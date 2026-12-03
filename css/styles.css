@@ -3271,3 +3271,10 @@ button.tn-cw{cursor:pointer}button.tn-cw:hover{background:var(--soft)}
 @keyframes dkSway2{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,0)}}
 .dk-anim.dk-s-idle .ch-eyes{animation-timing-function:cubic-bezier(.45,0,.55,1)}
 .dk-anim.dk-s-idle .dk-me2{animation-timing-function:cubic-bezier(.45,0,.55,1)}
+/* desk scene layers: each is its own drawing, so only the small moving ones redraw; you move as a whole layer */
+.dk-lay{position:relative;width:100%;height:100%;overflow:hidden}
+.dk-lay>.dk-l,.dk-lay>.dk-me,.dk-me>.dk-l{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dk-anim>.dk-lfx,.dk-anim>.dk-me,.dk-anim .dk-me2{will-change:transform}
+.dk-off .dk-me,.dk-off .dk-me2,.dk-off .ch-eyes{animation-play-state:paused!important}
+@keyframes dkSway2{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(.6%,0,0)}}
+@keyframes dkStretch{0%,78%,100%{transform:translate3d(0,0,0)}84%,90%{transform:translate3d(0,-2.6%,0)}}
