@@ -974,9 +974,10 @@ function badgePass(done){
   const idle = window.requestIdleCallback || (f => setTimeout(() => f({timeRemaining: () => 8}), 16));
   const step = dl => {
     if (botsVer !== gen){ passRunning = false; setTimeout(() => badgePass(), 500); return; }     // bots changed mid-way: start over
-    const t0 = performance.now();
-    while (i < ROSTER_N && performance.now() - t0 < 12){
-      const end = Math.min(ROSTER_N, i + 100);
+    // only use the spare time in each frame (idle callbacks say how much), so animations keep their frames
+    const t0 = performance.now(), budget = dl && dl.timeRemaining ? Math.max(2, Math.min(8, dl.timeRemaining() - 1)) : 6;
+    while (i < ROSTER_N && performance.now() - t0 < budget){
+      const end = Math.min(ROSTER_N, i + 40);
       for (; i < end; i++){ const got = badgeCache.get(i) || earnedFor(botStats(i)); let n = 0; for (const id of got){ counts[id]++; n += PT[id]; } pts[i] = n; }
     }
     if (i < ROSTER_N){ idle(step); return; }

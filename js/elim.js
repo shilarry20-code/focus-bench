@@ -330,7 +330,14 @@ function elBegin(G){
   elInternal = true;
   // the game runs on the stopwatch: switch to it and start
   try {
-    if (P.mode !== 'stopwatch'){ if (S.running && S.phase === 'focus') reset(); P.mode = 'stopwatch'; saveP(); S.flowBreakMin = 5; resetCycle(true); renderTimerPane(); }
+    // if you were already in a focus block (running or paused), that time carries over into the stopwatch instead of
+    // being reset, so the session keeps counting from where it was and is logged as one when you finish
+    if (P.mode !== 'stopwatch'){
+      const carry = S.phase === 'focus' ? focusElapsed() : 0, seg = {segOff: S.segOff || 0, segTask: S.segTask, segTag: S.segTag, segAt: S.segAt};
+      P.mode = 'stopwatch'; saveP(); S.flowBreakMin = 5; resetCycle(true);
+      if (carry >= 1000){ S.flowAcc = carry; Object.assign(S, seg); saveState(); }
+      renderTimerPane();
+    }
     if (!S.running) start();
   } catch(e){ console.error(e); }
   elInternal = false;
