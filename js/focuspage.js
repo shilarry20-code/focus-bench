@@ -44,6 +44,19 @@ function dayStrip(sess, o = {}){
   const total = sess.reduce((a, s) => a + (s.b - s.a), 0);
   return `<div class="dstrip${o.cls ? ' ' + o.cls : ''}" role="img" aria-label="${esc((o.label || 'Studied') + ': ' + fmtMin(Math.round(total / 60000)) + ' in ' + sess.length + ' block' + (sess.length === 1 ? '' : 's'))}">${o.title ? `<span class="ds-lab">${o.title}</span>` : ''}<div class="ds-trk">${segs}${showNow ? `<b class="ds-now" style="left:${x(now).toFixed(2)}%"></b>` : ''}</div>${axis}</div>`;
 }
+// colors: your own activities use your activity colors; anything else (other people's) gets a steady color by name
+const DS_FIX = {Homework: '#3b6fe0', Reading: '#e0663b', Project: '#1f9d6b', 'Exam prep': '#e0a21b', Review: '#8b5cf6', Match: '#d23f6a'};
+function dsColor(tag){
+  if (tag && P.tags.includes(tag)) return actColor(tag);
+  if (DS_FIX[tag]) return DS_FIX[tag];
+  let h = 0; String(tag || '').split('').forEach(c => h = h * 31 + c.charCodeAt(0) | 0); return `hsl(${Math.abs(h) % 360} 60% 52%)`;
+}
+// anyone's day: yours from your log, someone else's from their (simulated) day
+function daySessionsOf(w, day0 = dayStart()){
+  if (w === ME) return daySessionsMe(day0);
+  const d = typeof botDay === 'function' ? botDay(w, dayKey(day0 + 12 * 36e5)) : null;
+  return d ? d.sessions.map(x => ({a: day0 + x.a * 60000, b: day0 + x.b * 60000, task: x.match ? 'Ranked match' : (x.task || x.subj), tag: x.match ? 'Match' : x.tag, color: dsColor(x.match ? 'Match' : x.tag), live: !!x.live})) : [];
+}
 // minutes two people studied at the same time
 function dsOverlap(A, B){ let t = 0; A.forEach(a => B.forEach(b => { t += Math.max(0, Math.min(a.b, b.b) - Math.max(a.a, b.a)); })); return Math.round(t / 60000); }
 
@@ -109,10 +122,36 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-fztag]'); if (!t) return;
   const sel = $('#tagSel'); sel.value = t.dataset.fztag; sel.dispatchEvent(new Event('change', {bubbles: true})); fzRender();
 });
-setInterval(() => { try { fzRender(); todayPop(); } catch(err){ console.error(err); } }, 5000);
+setInterval(() => { try { fzRender(); todayPop(); statsDays(); } catch(err){ console.error(err); } }, 5000);
 { const _r = renderAll; renderAll = function(){ const x = _r.apply(this, arguments); try { fzRender(); } catch(err){ console.error(err); } return x; }; }
-{ const _r = renderLog; renderLog = function(){ const x = _r.apply(this, arguments); try { fzRender(); todayPop(); } catch(err){ console.error(err); } return x; }; }
+{ const _r = renderLog; renderLog = function(){ const x = _r.apply(this, arguments); try { fzRender(); todayPop(); statsDays(); } catch(err){ console.error(err); } return x; }; }
 { const _o = onPageShown; onPageShown = function(name){ const x = _o.apply(this, arguments); if (name === 'focus') setTimeout(() => { fzApply(); }, 0); return x; }; }
+
+/* ---- Stats: your days, one bar per day, and your typical day ---- */
+let stDaysN = 14;
+function statsDays(){
+  const el = $('#stDays'); if (!el || $('#page-stats').hidden) return;
+  const t0 = dayStart(), rows = [];
+  for (let i = 0; i < stDaysN; i++){ const d0 = dayStart(t0 - i * 864e5 + 12 * 36e5); rows.push({d0, s: daySessionsMe(d0)}); }
+  // typical day: minutes in each half hour over the last 30 days
+  const bins = new Array(48).fill(0), since = t0 - 29 * 864e5;
+  LOG.forEach(e => { if (e.t < since) return; let a = e.t - e.min * 60000; while (a < e.t){ const d = new Date(a), k = d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0), nx = Math.min(e.t, a + (30 - d.getMinutes() % 30) * 60000 - d.getSeconds() * 1000); bins[k] += (nx - a) / 60000; a = nx; } });
+  const mx = Math.max(...bins), tot = bins.reduce((a, b) => a + b, 0);
+  let peak = '';
+  if (tot > 0){ let best = -1, at = 0; for (let k = 0; k <= 40; k++){ const v = bins.slice(k, k + 8).reduce((a, b) => a + b, 0); if (v > best){ best = v; at = k; } }
+    peak = `Most of your studying happens <b>${dsHour(at / 2 | 0)}${at % 2 ? ':30' : ''}–${dsHour((at + 8) / 2 | 0)}${(at + 8) % 2 ? ':30' : ''}</b> (${Math.round(best / tot * 100)}% of the last 30 days)`; }
+  const lo = Math.min(6, ...rows.flatMap(r => r.s.map(s => Math.floor((s.a - r.d0) / 36e5))));
+  const typ = `<div class="st-typ"><div class="st-typh"><b>Typical day</b><small>${peak || 'Study a few days and your usual hours show up here'}</small></div>
+    <div class="st-heat" aria-label="When you usually study">${bins.map((v, k) => `<i style="--o:${mx ? (v / mx).toFixed(3) : 0}" title="${dsHour(k / 2 | 0)}${k % 2 ? ':30' : ''} · ${fmtMin(Math.round(v / 30))} a day on average"></i>`).join('')}</div>
+    <div class="ds-ax st-heatax">${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${dsHour(h)}</span>`).join('')}</div></div>`;
+  const list = rows.map(r => { const m = Math.round(r.s.reduce((a, s) => a + s.b - s.a, 0) / 60000), d = new Date(r.d0 + 12 * 36e5);
+    return `<div class="st-row"><span class="st-d"><b>${r.d0 === t0 ? 'Today' : d.toLocaleDateString(undefined, {weekday: 'short'})}</b><small>${d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</small></span>${dayStrip(r.s, {day0: r.d0, from: lo, to: 24, axis: false, now: r.d0 === t0, cls: 'sm', label: d.toDateString()})}<b class="st-m">${m ? fmtMin(m) : '–'}</b></div>`; }).join('');
+  const html = `<div class="h first st-dh"><span>Your days</span><span class="seg" data-stdays>${[7, 14, 30].map(n => `<button data-v="${n}" aria-pressed="${stDaysN === n}">${n} days</button>`).join('')}</span></div>${typ}
+    <div class="st-rows">${list}<div class="st-row st-axrow"><span class="st-d"></span>${dayStrip([], {from: lo, to: 24, now: false, cls: 'sm axonly'})}<b class="st-m"></b></div></div>`;
+  if (el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-stdays] button'); if (!b) return; stDaysN = +b.dataset.v; statsDays(); });
+{ const _o = onPageShown; onPageShown = function(name){ const x = _o.apply(this, arguments); if (name === 'stats') setTimeout(statsDays, 0); return x; }; }
 
 /* ---- the today pill in the header: hover or tap shows today's bar ---- */
 function todayPop(){

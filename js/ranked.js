@@ -1762,6 +1762,10 @@ function renderProfilePage(){
   const tabBody = {
     desk: () => `<div class="pf-cols"><div class="card pf-today"><b class="pf-ct">At the desk today</b><div class="pf-big">${todayMin ? fmtMin(todayMin) : '0m'}</div>
         <div class="pf-tags">${todaySubs.length ? todaySubs.map(x => `<span>${esc(x)}</span>`).join('') : `<span class="none">${w === ME ? 'Nothing yet today' : 'Hasn’t studied yet today'}</span>`}</div>
+        ${typeof dayStrip === 'function' ? (() => { const d0 = dayStart(), them = daySessionsOf(w, d0);
+          if (w === ME) return `<div class="pf-ds">${dayStrip(them, {label: 'Today'})}</div>`;
+          const me = daySessionsOf(ME, d0), ov = dsOverlap(them, me), lo = Math.max(0, Math.min(6, ...them.concat(me).map(x => Math.floor((x.a - d0) / 36e5))));
+          return `<div class="pf-ds">${dayStrip(them, {title: esc(B ? B.name : 'Them'), label: 'Their day', cls: 'sm', from: lo, axis: false})}${dayStrip(me, {title: 'You', label: 'Your day', cls: 'sm you', from: lo})}${ov ? `<small class="pf-ov">Studied at the same time: <b>${fmtMin(ov)}</b></small>` : ''}</div>`; })() : ''}
         <small>${B ? `Typical sitting about ${fmtMin(st.sit)} · studies in the ${esc(B.peak.toLowerCase())}` : avgSit ? `Your average sitting is ${fmtMin(avgSit)}` : 'Start a session and it shows up here'}</small></div>
       <div class="card pf-week"><b class="pf-ct">This week</b><div class="pf-bars">${wkDays.map(x => `<span class="${x.dk === today ? 'today' : ''}${x.fut ? ' fut' : ''}" title="${x.m ? fmtMin(x.m) : 'no study'}"><i style="height:${x.m ? Math.max(4, Math.round(x.m / wkMax * 100)) : 3}%"></i><small>${x.l}</small></span>`).join('')}</div>
         <small>${fmtMin(wkDays.reduce((a, d) => a + d.m, 0))} so far · best week ${fmtMin(st.maxWeek)}</small></div></div>`,

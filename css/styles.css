@@ -3447,3 +3447,24 @@ body.focus-mode .fz-ctrl{width:min(100%,520px)}
 .fz-ctrl .dock-btn{flex-direction:column;gap:3px;height:auto;padding:8px 4px 7px;font-size:12px}
 @media(max-width:760px){.fz-modes .modes{display:flex}.fz-top{top:10px;right:10px}}
 .fz-ctrl .dock-btn span{white-space:normal;line-height:1.15;text-align:center}
+/* day bar on profiles */
+.pf-ds{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+.pf-ds .dstrip.sm .ds-lab{font-size:10.5px;margin-bottom:3px;letter-spacing:.06em}
+.pf-ds .dstrip.you .ds-s{--c:var(--accent)!important}
+.pf-ov{font-size:12.5px;color:var(--muted)}.pf-ov b{color:var(--ink)}
+/* Stats: your days */
+.st-days{display:flex;flex-direction:column;gap:14px}
+.st-dh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.st-dh .seg button{text-transform:none;letter-spacing:0}
+.st-typ{background:var(--soft);border-radius:var(--r-ctl);padding:12px 14px}
+.st-typh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.st-typh small{font-size:12.5px;color:var(--muted)}.st-typh small b{color:var(--ink)}
+.st-heat{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:2px;height:22px}
+.st-heat i{background:color-mix(in srgb,var(--accent) calc(var(--o) * 100%),var(--surface));border-radius:2px}
+.st-heatax{margin-top:4px}
+.st-rows{display:flex;flex-direction:column;gap:7px}
+.st-row{display:grid;grid-template-columns:62px minmax(0,1fr) 56px;align-items:center;gap:12px}
+.st-d{display:flex;flex-direction:column;line-height:1.15}.st-d b{font-size:13px}.st-d small{font-size:11px;color:var(--muted)}
+.st-m{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.st-axrow .ds-trk{display:none}.st-axrow .ds-ax{margin-top:0}
+@media(max-width:600px){.st-row{grid-template-columns:44px minmax(0,1fr) 46px;gap:8px}.st-d small{display:none}}
+.pf-ds .ds-lab{text-transform:none;letter-spacing:0;font-size:12px}
