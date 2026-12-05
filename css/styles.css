@@ -3474,3 +3474,8 @@ body.focus-mode .fz-ctrl{width:min(100%,520px)}
 .el-ds{display:block;width:100%;max-width:170px;margin-top:4px}
 .dstrip.xs .ds-trk{height:5px;border-radius:3px}.dstrip.xs .ds-s{border-radius:2px;min-width:2px}
 .el-st .who{min-width:0}
+/* the timer digits fit the dial column, whatever the style */
+.fz-dialcol{container-type:inline-size}
+.fz-dialcol .time{white-space:nowrap}
+body[data-style="digits"] .fz-dialcol .time{font-size:calc(min(clamp(80px,26vw,170px), 30cqi) * var(--dscale) * var(--tscale) * 1.15)}
+body[data-style="bar"] .fz-dialcol .time{font-size:calc(min(clamp(64px,19vw,104px), 27cqi) * var(--dscale) * var(--tscale) * 1.1)}
