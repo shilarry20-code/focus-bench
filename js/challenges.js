@@ -214,15 +214,19 @@ function chItem(per, c, canRr){
     <small class="chl-v">${p.done ? `+${chXp(per, c.id)} XP${(() => { try { const n = coChKey(per + '|' + c.id); return n ? ' · +' + n.toLocaleString() + ' coins' : ''; } catch(e){ return ''; } })()}` : `${fmt(p.v)} / ${fmt(c.n)}`}</small>
     ${!p.done && canRr && per === 'd' ? `<button class="chl-rr" data-chrr="${per}|${c.id}" aria-label="Reroll this challenge" title="Swap for another (1 free a day)"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>` : ''}</li>`;
 }
+let chTab = 'd';
+document.addEventListener('click', e => { const b = e.target.closest('[data-chtab]'); if (!b) return; chTab = b.dataset.chtab; chRender(); });
 function chRender(){
   const full = $('#chalSlot'), rk = $('#chalRk'); if (!full && !rk) return;
   if (typeof RK_READY !== 'undefined' && !RK_READY) return;
   const sets = chSets(), canRr = !(CHL.rr.day === dayKey(Date.now()) && CHL.rr.used >= 1);
   if (full && !$('#page-focus').hidden){
-    full.innerHTML = `<div class="card chl"><div class="h first chl-h"><span>Challenges</span><small>${canRr ? '1 free daily reroll today' : 'Daily reroll used'}</small></div>
-      ${['d', 'w', 'm'].map(per => { const S = sets[per], nd = S.list.filter(c => CHL.done[S.k + '|' + c.id]).length;
-        return `<div class="chl-sec"><div class="chl-sh"><b>${CH_NAME[per]}</b><span>${nd}/${S.list.length} · all done +${CHX_ALL[per]} XP${(() => { try { return ' · +' + coChKey(per + '|all').toLocaleString() + ' coins'; } catch(e){ return ''; } })()} · ${chLeft(per)}</span></div><ul>${S.list.map(c => chItem(per, c, canRr)).join('')}</ul></div>`; }).join('')}
-      <p class="hint">${(CHL.total || 0).toLocaleString()} challenge${CHL.total === 1 ? '' : 's'} completed so far.</p></div>`;
+    // one list at a time: Daily, Weekly or Monthly
+    full.innerHTML = `<div class="card chl"><div class="h first chl-h"><span>Challenges</span><div class="seg chl-tabs" role="tablist">${['d', 'w', 'm'].map(per => { const S = sets[per], nd = S.list.filter(c => CHL.done[S.k + '|' + c.id]).length;
+        return `<button role="tab" data-chtab="${per}" aria-pressed="${chTab === per}" aria-selected="${chTab === per}">${CH_NAME[per]} <small>${nd}/${S.list.length}</small></button>`; }).join('')}</div></div>
+      ${[chTab].map(per => { const S = sets[per], nd = S.list.filter(c => CHL.done[S.k + '|' + c.id]).length;
+        return `<div class="chl-sec"><div class="chl-sh"><span>${nd}/${S.list.length} · all done +${CHX_ALL[per]} XP${(() => { try { return ' · +' + coChKey(per + '|all').toLocaleString() + ' coins'; } catch(e){ return ''; } })()} · ${chLeft(per)}</span></div><ul>${S.list.map(c => chItem(per, c, canRr)).join('')}</ul></div>`; }).join('')}
+      <p class="hint">${chTab === 'd' ? (canRr ? '1 free reroll today · ' : 'Daily reroll used · ') : ''}${(CHL.total || 0).toLocaleString()} completed so far</p></div>`;
   }
   if (rk && !$('#page-ranked').hidden){
     const mine = ['d', 'w', 'm'].flatMap(per => sets[per].list.filter(c => chDef(c.id) && chDef(c.id).kind === 'ranked').map(c => [per, c]));

@@ -220,9 +220,11 @@ function dkSceneHtml(w){ return `<div class="dk-scene">${dkScene(w, {cls: 'ch-li
 const dkIO = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('dk-off', !e.isIntersecting); e.target.querySelectorAll('svg').forEach(sv => { try { e.isIntersecting ? sv.unpauseAnimations() : sv.pauseAnimations(); } catch(_){} }); })) : null;
 function dkWatch(){
   document.querySelectorAll('.dk-scene').forEach(el => {
-    const pg = el.closest('#page-profile'); if (!pg || pg.hidden || typeof profWho === 'undefined' || profWho == null) return;
-    const sv = el.querySelector('.dk-lay'), want = `${dkSky().k}|${dkStateOf(profWho)}|${dkAnimOn() ? '' : new Date().getMinutes()}`;
-    if (!sv || sv.dataset.dk !== want){ el.innerHTML = dkScene(profWho, {cls: 'ch-live'}); }
+    // any desk on screen: the Focus banner (data-who="me") or the profile you're looking at
+    const pg = el.closest('.page'); if (!pg || pg.hidden) return;
+    const who = el.dataset.who === 'me' ? ME : el.dataset.who ? +el.dataset.who : (typeof profWho !== 'undefined' ? profWho : null); if (who == null) return;
+    const sv = el.querySelector('.dk-lay'), want = `${dkSky().k}|${dkStateOf(who)}|${dkAnimOn() ? '' : new Date().getMinutes()}`;
+    if (!sv || sv.dataset.dk !== want){ el.innerHTML = dkScene(who, {cls: 'ch-live', view: el.dataset.view || undefined}); }
     const nv = el.querySelector('.dk-lay'); if (dkIO && nv && !nv.dataset.io){ nv.dataset.io = 1; dkIO.observe(nv); }
   });
 }
