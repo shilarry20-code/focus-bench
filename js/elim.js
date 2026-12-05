@@ -530,7 +530,7 @@ function elGameHtml(G, t, opts = {}){
       ${opts.replay ? '' : me.st === 'out' || S.over ? `<div class="el-btns"><button class="small-btn" data-el="browse">Back to lobbies</button>${G.done || me.st === 'out' ? `<button class="small-btn" data-el="share">Share to Feed</button><button class="small-btn" data-rp="el:${L.id}">View replay</button><button class="small-btn" data-el="close">Close</button>` : ''}</div>` : `<div class="el-btns"><button class="small-btn accent" data-el="brk">${me.st === 'break' ? 'Back to studying' : 'Take a break'}</button><button class="small-btn danger" data-el="stop">Stop (you're out)</button></div>`}</div>`;
   }
   const order = S.ps.slice().sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || elR(b.w) - elR(a.w));
-  const stand = `<div class="card"><div class="h first">Standings</div><ul class="el-st">${order.map(p => `<li class="${p.st}${(opts.replay ? opts.follow : EL.follow) === p.w ? ' fol' : ''}" data-tile="${p.w}">${elAv(p.w)}<span class="who">${elWho(p.w)}<small>${Math.round(p.w === -1 && L.myR != null ? L.myR : elR(p.w)).toLocaleString()} Elo</small></span><span class="el-ps">${p.st === 'out' ? `Out · ${elOrd(p.place)}` : p.st === 'break' ? `Break · ${elClock(Math.max(0, S.a - p.used))} left` : p.st === 'wait' ? 'Ready' : S.over && S.over.winner === p.w ? 'Winner' : 'Studying'}</span></li>`).join('')}</ul></div>`;
+  const stand = `<div class="card"><div class="h first">Standings</div><ul class="el-st">${order.map(p => `<li class="${p.st}${(opts.replay ? opts.follow : EL.follow) === p.w ? ' fol' : ''}" data-tile="${p.w}">${elAv(p.w)}<span class="who">${elWho(p.w)}<small>${Math.round(p.w === -1 && L.myR != null ? L.myR : elR(p.w)).toLocaleString()} Elo</small>${L.t0 && now > L.t0 ? elDs(G, p.w, now) : ''}</span><span class="el-ps">${p.st === 'out' ? `Out · ${elOrd(p.place)}` : p.st === 'break' ? `Break · ${elClock(Math.max(0, S.a - p.used))} left` : p.st === 'wait' ? 'Ready' : S.over && S.over.winner === p.w ? 'Winner' : 'Studying'}</span></li>`).join('')}</ul></div>`;
   const arena = `<div class="card el-arena${S.sd ? ' sd' : ''}"><div class="el-count"><b>${S.alive}</b><small>of ${L.players.length} remaining</small></div><div class="el-grid">${L.players.map((w, k) => { const p = S.ps[k];
       return `<div class="el-tile ${p.st}${S.over && S.over.winner === w ? ' champ' : ''}${(opts.replay ? opts.follow : EL.follow) === w ? ' fol' : ''}" data-tile="${w}" title="${w === -1 ? 'You' : esc(bot(w).name)}${p.st === 'out' ? ` · out, ${elOrd(p.place)}` : p.st === 'break' ? ' · on a break' : ''}"><span class="num">${String(k + 1).padStart(3, '0')}</span>${elAv(w)}<small>${w === -1 ? 'You' : esc(bot(w).name)}</small><span class="elo">${Math.round(w === -1 && L.myR != null ? L.myR : elR(w)).toLocaleString()}</span>${p.st === 'break' && S.a > 0 ? `<i class="drain" style="width:${Math.max(0, (S.a - p.used) / S.a * 100)}%"></i>` : ''}</div>`; }).join('')}</div></div>`;
   const chat = L.rules.chat === 'off' ? '' : `<div class="card el-chat"><div class="h first">Match chat</div><div class="el-cl" id="elChatList">${(mine ? G.chat : elSysLines(G, now).concat(G.chat).sort((a, b) => a.t - b.t)).filter(m => m.t <= now).slice(-60).map(m => m.sys ? `<p class="sys">${esc(m.text)}</p>` : `<p><b>${m.w === -1 ? esc(myName()) : esc(bot(m.w).name)}</b> ${atLinks(esc(m.text))}</p>`).join('') || '<p class="hint">Quiet so far.</p>'}</div>
@@ -541,6 +541,17 @@ function elGameHtml(G, t, opts = {}){
   if ((opts.tab || EL.tab) === 'arena') return top + card + tabs + fc + arena + `<div class="el-main el-below">${vw}${chat}${tl}</div>`;
   return top + card + tabs + fc + `<div class="el-main">${stand}<div class="el-sidecol">${vw}${chat}${tl}</div></div>`;
 }
+// when someone studied in this game, as spans: you from your study/break switches, players from their breaks
+function elSpans(G, w, now){
+  const L = G.L; if (!L.t0 || now <= L.t0) return [];
+  if (w === -1){ const ev = G.me.ev, end = G.me.out ? Math.min(now, G.me.out.t) : now, out = [];
+    ev.forEach((e, k) => { if (e[1] !== 'S') return; const b = Math.min(end, k + 1 < ev.length ? ev[k + 1][0] : end); if (b > e[0]) out.push({a: e[0], b, live: k === ev.length - 1 && !G.me.out}); }); return out; }
+  const p = elBotPlan(L, w), end = Math.min(now, p.out || now), out = []; let t = L.t0;
+  p.br.slice().sort((x, y) => x[0] - y[0]).forEach(([s, e]) => { if (s >= end) return; if (s > t) out.push({a: t, b: Math.min(s, end)}); t = Math.max(t, e); });
+  if (end > t) out.push({a: t, b: end, live: !p.out || p.out > now});
+  return out;
+}
+const elDs = (G, w, now) => typeof dayStrip === 'function' ? `<span class="el-ds">${dayStrip(elSpans(G, w, now).map(s => ({...s, color: w === -1 ? 'var(--accent)' : '#2f9e6b', task: 'studying'})), {t0: G.L.t0, t1: Math.max(now, G.L.t0 + 60000), axis: false, now: false, cls: 'xs', label: w === -1 ? 'When you studied' : 'When they studied'})}</span>` : '';
 // knockout lines for a lobby you're watching
 function elSysLines(G, t){
   const S = elState(G, t), outs = S.ps.filter(p => p.out).sort((a, b) => a.out - b.out);

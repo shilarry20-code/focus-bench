@@ -128,7 +128,7 @@ function fdMake(w, t, light){
   }
   if (u < .25){       // a session they just finished
     const day = botDay(w, dk), s = day && day.sessions.filter(x => !x.live && x.b <= m && x.b > m - 60 && x.min >= 25).pop();
-    if (s) return {...base, type: 'session', d: {min: s.min, subj: s.subj, mode: s.mode, a: s.a, tot: day.sessions.filter(x => x.b <= s.b).reduce((n, x) => n + x.min, 0)}};
+    if (s) return {...base, type: 'session', d: {min: s.min, subj: s.subj, mode: s.mode, a: s.a, tot: day.sessions.filter(x => x.b <= s.b).reduce((n, x) => n + x.min, 0), day: day.sessions.filter(x => x.b <= s.b).map(x => [x.a, x.b])}};
   }
   const mood = h >= 22 || h < 5 ? 'tired' : '';
   return {...base, type: r() < .35 ? 'text' : 'scene', sc: {seed: fdHash(id), hue: B.hue, maj: B.major, hour: h, month: mo, mood, outgoing: emojiHabit(w) === 'often' || r() < .35}};
@@ -346,6 +346,8 @@ function fdCard(p){
       + tx(150, 110, hh ? `${hh}h ${d.min % 60}m` : `${d.min} min`, 32, '#2c2c2a') + tx(150, 130, esc(String(d.subj).slice(0, 26)), 11, '#5f5e5a')
       + ln(85, 144, 215, 144, '#b4b2a9', 1, ' stroke-dasharray="3 3"')
       + `<g font-size="11" fill="#444" font-family="ui-sans-serif,system-ui"><text x="88" y="166">Mode</text><text x="212" y="166" text-anchor="end">${esc(MODE_NAMES[d.mode] || 'Focus')}</text><text x="88" y="186">Started</text><text x="212" y="186" text-anchor="end">${st.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</text><text x="88" y="206">Today</text><text x="212" y="206" text-anchor="end">${tot}</text></g>`
+      + (d.day && d.day.length ? (() => { const lo = Math.min(6 * 60, ...d.day.map(x => x[0])), X = m => (85 + (m - lo) / (1440 - lo) * 130).toFixed(1);
+          return rc(85, 214, 130, 6, '#e4e1d8', 3) + d.day.map(([a, b]) => rc(X(a), 214, Math.max(2, X(b) - X(a)), 6, b === d.day[d.day.length - 1][1] ? '#2c2c2a' : '#8a877e', 2)).join(''); })() : '')
       + tx(150, 236, 'thank you for studying', 9, '#888780'));
   }
   if (p.type === 'match' || p.type === 'rank'){
@@ -632,7 +634,7 @@ function fdNewComposer(){
 const fdOpt = (map, cur, none) => (none ? `<option value="">${none}</option>` : '') + Object.entries(map).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(typeof v === 'string' ? v : v.n)}</option>`).join('');
 function fdShareItems(){
   const out = {}, last = LOG.length ? LOG[LOG.length - 1] : null;
-  if (last){ const dk = dayKey(last.t), tot = LOG.filter(x => dayKey(x.t) === dk).reduce((n, x) => n + x.min, 0); out.session = {label: `Your last session: ${last.min} min${last.task ? ` of ${last.task}` : ''}`, type: 'session', d: {min: last.min, subj: last.task || last.tag || 'Focus', mode: last.mode || 'pomodoro', a: 0, tot}}; }
+  if (last){ const dk = dayKey(last.t), tot = LOG.filter(x => dayKey(x.t) === dk).reduce((n, x) => n + x.min, 0); out.session = {label: `Your last session: ${last.min} min${last.task ? ` of ${last.task}` : ''}`, type: 'session', d: {min: last.min, subj: last.task || last.tag || 'Focus', mode: last.mode || 'pomodoro', a: 0, tot, day: LOG.filter(x => dayKey(x.t) === dk).map(x => { const e = new Date(x.t), b = e.getHours() * 60 + e.getMinutes(); return [Math.max(0, b - x.min), b]; })}}; }
   const h = (R.hist || []).find(x => !x.open);
   if (h) out.match = {label: `Your last match: ${h.r === 'W' ? 'beat' : 'lost to'} ${bot(h.b).name}`, type: 'match', d: {opp: h.b, ys: h.you, ts: h.them, dl: h.d, r: h.m, rk: rankOf(h.m).full}};
   if (h && h.r === 'W') out.rank = {label: `Your rank: ${myRk().full}`, type: 'rank', d: {opp: h.b, ys: h.you, ts: h.them, dl: h.d, r: R.mmr, rk: myRk().full}};

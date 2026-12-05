@@ -32,15 +32,17 @@ function dayStrip(sess, o = {}){
   let from = o.from != null ? o.from : 6, to = o.to != null ? o.to : 24;
   sess.forEach(s => { from = Math.min(from, Math.floor((s.a - day0) / 36e5)); to = Math.max(to, Math.ceil((s.b - day0) / 36e5)); });
   from = Math.max(0, from); to = Math.min(24, Math.max(to, from + 6));
-  const span = (to - from) * 36e5, x = t => Math.max(0, Math.min(100, (t - day0 - from * 36e5) / span * 100));
+  const win = o.t0 != null, T0 = win ? o.t0 : day0 + from * 36e5, T1 = win ? Math.max(o.t1, o.t0 + 60000) : day0 + to * 36e5;
+  const x = t => Math.max(0, Math.min(100, (t - T0) / (T1 - T0) * 100));
   const col = s => s.color || (o.color ? o.color(s) : (typeof actColor === 'function' && s.tag ? actColor(s.tag) : 'var(--accent)'));
   const segs = sess.map(s => { const l = x(s.a), w = Math.max(x(s.b) - l, .6), m = Math.max(1, Math.round((s.b - s.a) / 60000));
     const tip = `${dsClock(s.a)}–${s.live ? 'now' : dsClock(s.b)} · ${fmtMin(m)}${s.task ? ' · ' + s.task : s.tag ? ' · ' + s.tag : ''}`;
     return `<i class="ds-s${s.live ? ' live' : ''}" tabindex="0" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%;--c:${col(s)}" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></i>`; }).join('');
-  const now = Date.now(), showNow = o.now !== false && now >= day0 + from * 36e5 && now <= day0 + to * 36e5;
-  const step = to - from > 12 ? 6 : 3, ticks = [];
-  for (let h = Math.ceil(from / step) * step; h <= to; h += step) ticks.push(h);
-  const axis = o.axis === false ? '' : `<div class="ds-ax" aria-hidden="true">${ticks.map(h => `<span style="left:${x(day0 + h * 36e5).toFixed(2)}%">${dsHour(h)}</span>`).join('')}</div>`;
+  const now = Date.now(), showNow = o.now !== false && now >= T0 && now <= T1;
+  let ticks = [];
+  if (win){ const m = (T1 - T0) / 60000, st = [5, 10, 15, 30, 60, 120].find(v => m / v <= 5) || 240; for (let t = Math.ceil(T0 / (st * 60000)) * st * 60000; t <= T1; t += st * 60000) ticks.push([t, dsClock(t).replace(/ ([ap])m$/, '$1')]); }
+  else { const step = to - from > 12 ? 6 : 3; for (let h = Math.ceil(from / step) * step; h <= to; h += step) ticks.push([day0 + h * 36e5, dsHour(h)]); }
+  const axis = o.axis === false ? '' : `<div class="ds-ax${win ? ' win' : ''}" aria-hidden="true">${ticks.map(([t, l]) => `<span style="left:${x(t).toFixed(2)}%">${l}</span>`).join('')}</div>`;
   const total = sess.reduce((a, s) => a + (s.b - s.a), 0);
   return `<div class="dstrip${o.cls ? ' ' + o.cls : ''}" role="img" aria-label="${esc((o.label || 'Studied') + ': ' + fmtMin(Math.round(total / 60000)) + ' in ' + sess.length + ' block' + (sess.length === 1 ? '' : 's'))}">${o.title ? `<span class="ds-lab">${o.title}</span>` : ''}<div class="ds-trk">${segs}${showNow ? `<b class="ds-now" style="left:${x(now).toFixed(2)}%"></b>` : ''}</div>${axis}</div>`;
 }

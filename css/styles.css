@@ -3468,3 +3468,9 @@ body.focus-mode .fz-ctrl{width:min(100%,520px)}
 .st-axrow .ds-trk{display:none}.st-axrow .ds-ax{margin-top:0}
 @media(max-width:600px){.st-row{grid-template-columns:44px minmax(0,1fr) 46px;gap:8px}.st-d small{display:none}}
 .pf-ds .ds-lab{text-transform:none;letter-spacing:0;font-size:12px}
+/* day bars in matches and lobbies */
+.m-days{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.m-days .ds-lab{text-transform:none;letter-spacing:0;font-size:11.5px;margin-bottom:2px}
+.el-ds{display:block;width:100%;max-width:170px;margin-top:4px}
+.dstrip.xs .ds-trk{height:5px;border-radius:3px}.dstrip.xs .ds-s{border-radius:2px;min-width:2px}
+.el-st .who{min-width:0}
