@@ -1236,14 +1236,14 @@ function rankedTick(){
     else if (now >= c.plan[c.plan.length - 1][1] - 1000) c.ext = c.ext || 2;
     c.them = oppThem(c, now);
     const was = c.tapped; c.tapped = now >= c.plan[c.plan.length - 1][1]; if (c.tapped && !was) renderMatch();
-    if (running && !c.youDone){ const dt = Math.min(2000, Math.max(0, now - c.tick)); c.you += dt; c.last = now; }
+    if (running && !c.youDone){ const dt = Math.min(2000, Math.max(0, now - c.tick)); c.you += dt; c.last = now; rkSpan(c, now, dt); }
     else if (!c.youDone && !S.running && now - c.last > 30 * 60000){ c.youDone = true; c.youAt = c.last; }
     if (matchResolve(now)) return;
     if (now - rkLastSave > 5000){ rkLastSave = now; saveRanked(); }
   } else if (c.state === 'live'){
     if (running){
       const dt = Math.min(2000, Math.max(0, now - c.tick));
-      c.you += dt; if (c.them < c.target) c.them = Math.min(c.target, c.them + dt); c.last = now;
+      c.you += dt; if (c.them < c.target) c.them = Math.min(c.target, c.them + dt); c.last = now; rkSpan(c, now, dt);
       if (!c.tapped && c.them >= c.target){ c.tapped = true; renderMatch(); }
       if (c.tapped && c.you > c.target){ finalize('W', 'open'); return; }
     } else if (now - c.last > 30 * 60000){ endMatch('idle'); return; }
@@ -1262,6 +1262,14 @@ function matchTimes(h){
   }
   const close = Math.abs(h.ys - h.ts) < 120, f = x => close ? fmtSec(x) : fmtMin(Math.round(x / 60));
   return `${f(h.ys)} <i>vs</i> ${f(h.ts)}`;
+}
+// when you were studying during a match, as [start, end] spans (for the match's day bars)
+function rkSpan(c, now, dt){ if (!dt) return; const y = c.yb || (c.yb = []), l = y[y.length - 1]; if (l && now - l[1] < 5000) l[1] = now; else y.push([now - dt, now]); }
+function rkBars(c, now){
+  if (typeof dayStrip !== 'function') return '';
+  const t1 = Math.max(now, c.t0 + 10 * 60000), mine = (c.yb || []).map(([a, b]) => ({a, b, color: 'var(--accent)', task: 'You studying'}));
+  const theirs = c.plan ? c.plan.filter(([a]) => a < now).map(([a, b]) => ({a, b: Math.min(b, now), live: now < b, color: '#e0663b', task: BOTS[c.b].name + ' studying'})) : [{a: c.t0, b: c.t0 + (c.tapped ? c.target : c.them), color: '#e0663b', task: BOTS[c.b].name}];
+  return `<div class="m-days">${dayStrip(mine, {t0: c.t0, t1, title: 'You', label: 'When you studied', cls: 'sm', axis: false})}${dayStrip(theirs, {t0: c.t0, t1, title: esc(BOTS[c.b].name), label: 'When they studied', cls: 'sm'})}</div>`;
 }
 /* match card on the Focus page */
 const mm = ms => fmtMin(Math.floor(ms / 60000));
@@ -1335,6 +1343,7 @@ function renderMatch(fresh){
     bars[0].querySelector('i').style.width = `${c.you / max * 100}%`; bars[0].querySelector('b').textContent = mm(c.you);
     bars[1].querySelector('i').style.width = `${(c.tapped ? c.target : c.them) / max * 100}%`;
     if (c.plan){ const tb = bars[1].querySelector('b'); if (tb) tb.textContent = mm(c.tapped ? c.target : c.them); const st = slot.querySelector('.m-status'); if (st && st.innerHTML !== status) st.innerHTML = status; }
+    const md = slot.querySelector('.m-days'); if (md){ const h = rkBars(c, Date.now()); if (md.outerHTML !== h) md.outerHTML = h; }
     if (typeof mcRender === 'function') mcRender();
     return;
   }
@@ -1353,6 +1362,7 @@ function renderMatch(fresh){
       <div class="m-bar"><span>You</span><span class="trk"><i style="width:${c.you / max * 100}%"></i></span><b>${mm(c.you)}</b></div>
       <div class="m-bar bot"><span>${esc(B.name)}</span><span class="trk"><i style="width:${(c.tapped ? c.target : c.them) / max * 100}%"></i>${c.tapped ? `<em style="left:${c.target / max * 100}%"></em>` : ''}</span><b>${c.plan && live ? mm(c.tapped ? c.target : c.them) : c.tapped ? mm(c.target) : waiting ? 'ready' : live ? 'going…' : '?'}</b></div>
     </div>
+    ${rkBars(c, live ? Date.now() : (c.end || c.last || Date.now()))}
     ${live ? `${typeof mcBox === 'function' ? mcBox(c) : `<p class="m-chat">${esc(B.name)}: ${esc(botLine)}</p>`}<p class="m-status">${status}</p>
     <div class="m-foot"><span class="stakes">${c.friendly ? 'Friendly · no Elo change' : `Win <b class="pos">+${s.win}</b> · Loss <b class="neg">−${s.loss}</b>`}</span><span class="m-foot-btns"><button class="small-btn" data-dm="${c.b}">Message</button><button class="small-btn" data-act="m-end">End match</button></span></div>` : result + (typeof mcBox === 'function' ? mcBox(c) : '')}
   </div>`;
