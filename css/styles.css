@@ -3489,3 +3489,12 @@ body[data-style="ring"] .fz-dialcol .phase,body[data-style="ring"] .fz-dialcol .
 .fz-ctrl{container-type:inline-size}
 .fz-modes .modes{grid-template-columns:repeat(6,minmax(0,1fr))}
 @container (max-width:540px){.fz-modes .modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* the banner keeps the scene's shape: taller on wide screens (up to a limit), never squashing you */
+.fz-desk,.fz[data-desk="tall"] .fz-desk{height:auto;aspect-ratio:980/190;min-height:140px;max-height:300px}
+.fz[data-desk="tall"] .fz-desk{aspect-ratio:980/250;max-height:420px;min-height:190px}
+@media(max-width:760px){.fz-desk{min-height:150px}.fz[data-desk="tall"] .fz-desk{min-height:210px}}
+/* the banner keeps the scene's shape: taller on wide screens (up to a limit), never squashing you */
+.fz-desk,.fz[data-desk="tall"] .fz-desk{height:auto;aspect-ratio:980/190;min-height:140px;max-height:300px}
+.fz[data-desk="tall"] .fz-desk{aspect-ratio:980/250;max-height:420px;min-height:190px}
+@media(max-width:760px){.fz-desk{min-height:150px}.fz[data-desk="tall"] .fz-desk{min-height:210px}}
+@media(max-width:760px){.fz-dh{display:none}}

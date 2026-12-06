@@ -210,7 +210,7 @@ function dkScene(w, opt = {}){
   if (sky.dark) top += `<rect x="-600" y="-400" width="1200" height="700" fill="#0c1030" opacity="${lit ? sky.dark * .75 : sky.dark}"/>`;
   if (lit && sky.k !== 2){ const s = ['left', 'right'].find(k => DK_ITEMS[d[k]] && DK_ITEMS[d[k]].light), [x, y] = DK_AT[s];
     top += `<defs><radialGradient id="dkLamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs><ellipse cx="${x - 10}" cy="${y - 20}" rx="120" ry="80" fill="url(#dkLamp)">${anim ? '<animate attributeName="opacity" values="0;.6;.85;1" keyTimes="0;.3;.5;1" dur="1.4s" fill="freeze"/>' : ''}</ellipse>`; }
-  const vb = opt.view || '-290 -48 700 271', L = (g, cls) => g ? `<svg class="dk-l ${cls}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>` : '';
+  const vb = opt.view || '-290 -48 700 271', L = (g, cls) => g ? `<svg class="dk-l ${cls}" viewBox="${vb}" preserveAspectRatio="${opt.par || 'xMidYMid slice'}" aria-hidden="true">${g}</svg>` : '';
   return `<div class="dk-svg dk-lay dk-s-${st}${anim ? ' dk-anim' : ''}${st === 'study' ? ' dk-k-' + d.kit : ''}${opt.cls ? ' ' + opt.cls : ''}" data-dk="${sky.k}|${st}|${anim ? '' : new Date().getMinutes()}" role="img" aria-label="${esc((w === ME ? 'Your desk' : pName(w) + '’s desk') + (st === 'study' ? ', studying now' : st === 'break' ? ', on a break' : ''))}">`
     + L(back, 'dk-lb') + L(backFx, 'dk-lfx') + `<div class="dk-me">${L(chFigure(look), 'dk-me2')}</div>` + L(front, 'dk-lf') + L(frontFx, 'dk-lfx') + L(top, 'dk-lt') + `</div>`;
 }
@@ -224,7 +224,7 @@ function dkWatch(){
     const pg = el.closest('.page'); if (!pg || pg.hidden) return;
     const who = el.dataset.who === 'me' ? ME : el.dataset.who ? +el.dataset.who : (typeof profWho !== 'undefined' ? profWho : null); if (who == null) return;
     const sv = el.querySelector('.dk-lay'), want = `${dkSky().k}|${dkStateOf(who)}|${dkAnimOn() ? '' : new Date().getMinutes()}`;
-    if (!sv || sv.dataset.dk !== want){ el.innerHTML = dkScene(who, {cls: 'ch-live', view: el.dataset.view || undefined}); }
+    if (!sv || sv.dataset.dk !== want){ el.innerHTML = dkScene(who, {cls: 'ch-live', view: el.dataset.view || undefined, par: el.dataset.par || undefined}); }
     const nv = el.querySelector('.dk-lay'); if (dkIO && nv && !nv.dataset.io){ nv.dataset.io = 1; dkIO.observe(nv); }
   });
 }
