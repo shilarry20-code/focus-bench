@@ -63,7 +63,8 @@ function daySessionsOf(w, day0 = dayStart()){
 function dsOverlap(A, B){ let t = 0; A.forEach(a => B.forEach(b => { t += Math.max(0, Math.min(a.b, b.b) - Math.max(a.a, b.a)); })); return Math.round(t / 60000); }
 
 /* ---- the page ---- */
-const FZ_VIEW = '-410 -14 980 196';
+// the banner shows you from the top of your head to the front of the desk; if it has to crop, it keeps your head
+const FZ_VIEW = {short: '-410 -12 980 190', tall: '-410 -40 980 250'}, FZ_PAR = 'xMidYMin slice';
 function fzApply(){
   const f = fzP(), fz = $('#fz'); if (!fz) return;
   fz.dataset.layout = f.layout; fz.dataset.desk = f.hide.desk ? 'off' : f.desk; fz.dataset.bg = f.bg;
@@ -76,11 +77,12 @@ function fzApply(){
 // your desk across the top: you study there when the timer runs
 function fzDesk(force){
   const w = $('#fzDesk'), f = fzP(); if (!w || typeof dkScene !== 'function') return;
-  if (!f.hide.desk && (force || !w.firstChild)) w.innerHTML = `<div class="dk-scene fz-scene" data-who="me" data-view="${FZ_VIEW}">${dkScene(ME, {cls: 'ch-live', view: FZ_VIEW})}</div>`;
+  const vb = FZ_VIEW[f.desk] || FZ_VIEW.short;
+  if (!f.hide.desk && (force || !w.firstChild)) w.innerHTML = `<div class="dk-scene fz-scene" data-who="me" data-view="${vb}" data-par="${FZ_PAR}">${dkScene(ME, {cls: 'ch-live', view: vb, par: FZ_PAR})}</div>`;
   const t = $('#fzDeskTag'); if (!t) return;
   const st = dkStateOf(ME), sub = esc(P.task || P.tag || '');
   const html = st === 'study' ? `<i class="live"></i>Studying · ${fmtMin(Math.max(0, Math.round((focusElapsed()) / 60000)))} in${sub ? ' · ' + sub : ''}`
-    : st === 'break' ? `<i class="brk"></i>On a break` : `<i></i>At your desk · press Start and your ${dkOf(ME).kit === 'laptop' ? 'laptop' : 'notebook'} comes out`;
+    : st === 'break' ? `<i class="brk"></i>On a break` : `<i></i>At your desk<span class="fz-dh"> · press Start and your ${dkOf(ME).kit === 'laptop' ? 'laptop' : 'notebook'} comes out</span>`;
   if (t.innerHTML !== html) t.innerHTML = html;
 }
 function fzBg(){
