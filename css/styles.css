@@ -3479,3 +3479,13 @@ body.focus-mode .fz-ctrl{width:min(100%,520px)}
 .fz-dialcol .time{white-space:nowrap}
 body[data-style="digits"] .fz-dialcol .time{font-size:calc(min(clamp(80px,26vw,170px), 30cqi) * var(--dscale) * var(--tscale) * 1.15)}
 body[data-style="bar"] .fz-dialcol .time{font-size:calc(min(clamp(64px,19vw,104px), 27cqi) * var(--dscale) * var(--tscale) * 1.1)}
+/* the dial grows with the card: the dial column takes about half the width, the circle fills it */
+.fz-timer.timer-card{grid-template-columns:minmax(260px,1fr) minmax(320px,1.1fr)}
+.fz-dialcol .dial-wrap{width:min(100%,calc(500px * var(--tscale)))}
+body[data-style="ring"] .fz-dialcol .time{font-size:calc(min(128px,24cqi) * var(--dscale) * var(--tscale))}
+body[data-style="ring"] .fz-dialcol .readout{gap:6px}
+body[data-style="ring"] .fz-dialcol .phase,body[data-style="ring"] .fz-dialcol .phase-label{font-size:max(12px,2.6cqi)}
+@media(max-width:760px){.fz-timer.timer-card{grid-template-columns:minmax(0,1fr)}}
+.fz-ctrl{container-type:inline-size}
+.fz-modes .modes{grid-template-columns:repeat(6,minmax(0,1fr))}
+@container (max-width:540px){.fz-modes .modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
