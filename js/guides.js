@@ -20,73 +20,200 @@ function saveGuides(){
 }
 const guideById = id => GUIDES.find(g => g.id === id);
 
-/* ---- Markdown → HTML (the parts study guides use) ---- */
+/* ---- Markdown → HTML (the parts study guides use) ----
+   Beyond ordinary Markdown, guides understand:
+   {{blank}} fill-in-the-blank · $$ math $$ · ![caption](https://…) images · Term :: definition (glossary)
+   > Tip: / Warning: / Example: / Definition: / Exam tip: / Mnemonic: … callouts · @ 1914 — event (timeline)
+   ```flow  A -> B -> C  ``` diagrams · +++ Title … +++ folds · +++ steps: Title (one step at a time)
+   +++ match: Title (left = right lines) · +++ order: Title (lines in the right order)
+   Blanks and glossary terms become flashcards too. */
+const MATH_SYM = {alpha: 'α', beta: 'β', gamma: 'γ', Gamma: 'Γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', Pi: 'Π', sigma: 'σ', Sigma: 'Σ', phi: 'φ', Phi: 'Φ', omega: 'ω', Omega: 'Ω', rho: 'ρ', tau: 'τ', eta: 'η', chi: 'χ', psi: 'ψ',
+  times: '×', div: '÷', pm: '±', mp: '∓', cdot: '·', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', equiv: '≡', infty: '∞', sum: '∑', prod: '∏', int: '∫', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', Leftrightarrow: '⇔', partial: '∂', nabla: '∇',
+  deg: '°', circ: '°', ldots: '…', cdots: '⋯', propto: '∝', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨', angle: '∠', perp: '⊥', parallel: '∥', sim: '∼', '%': '%', '$': '$', '{': '{', '}': '}', '\\': ' ', ',': ' ', ';': ' ', ' ': ' ', quad: ' '};
+// a small TeX-like formula renderer: fractions, roots, powers, subscripts, Greek letters and symbols
+function mdMath(src){
+  const s = String(src); let i = 0;
+  const arg = () => { while (s[i] === ' ') i++; if (s[i] === '{'){ i++; const h = seq('}'); i++; return h; } if (s[i] === '\\') return cmd(); const c = s[i++] || ''; return /[a-zA-Z]/.test(c) ? `<i>${c}</i>` : esc(c); };
+  const raw = () => { while (s[i] === ' ') i++; if (s[i] !== '{') return esc(s[i++] || ''); let d = 0, t = ''; i++; while (i < s.length && !(s[i] === '}' && d === 0)){ if (s[i] === '{') d++; if (s[i] === '}') d--; t += s[i++]; } i++; return esc(t); };
+  function cmd(){
+    i++; let n = ''; if (/[a-zA-Z]/.test(s[i] || '')) while (/[a-zA-Z]/.test(s[i] || '')) n += s[i++]; else n = s[i++] || '';
+    if (n === 'frac' || n === 'dfrac' || n === 'tfrac'){ const a = arg(), b = arg(); return `<span class="mf"><span>${a}</span><span>${b}</span></span>`; }
+    if (n === 'sqrt'){ let k = ''; if (s[i] === '['){ i++; while (i < s.length && s[i] !== ']') k += s[i++]; i++; } return `<span class="msq">${k ? `<sup>${esc(k)}</sup>` : ''}√<span>${arg()}</span></span>`; }
+    if (n === 'text' || n === 'mathrm' || n === 'textrm' || n === 'mbox') return `<span class="mt">${raw()}</span>`;
+    if (n === 'overline' || n === 'bar') return `<span class="mo">${arg()}</span>`;
+    if (n === 'left' || n === 'right' || n === 'displaystyle') return '';
+    return MATH_SYM[n] != null ? MATH_SYM[n] : esc('\\' + n);
+  }
+  function seq(end){
+    let h = '';
+    while (i < s.length && s[i] !== end){
+      const c = s[i];
+      if (c === '^'){ i++; h += `<sup>${arg()}</sup>`; }
+      else if (c === '_'){ i++; h += `<sub>${arg()}</sub>`; }
+      else if (c === '\\') h += cmd();
+      else if (c === '{'){ i++; h += seq('}'); i++; }
+      else if (/[a-zA-Z]/.test(c)){ let w = ''; while (/[a-zA-Z]/.test(s[i] || '')) w += s[i++]; h += w.length === 1 ? `<i>${w}</i>` : `<span class="mt">${w}</span>`; }
+      else if ('=+<>'.includes(c)){ h += ` ${esc(c)} `; i++; }
+      else if (c === '-'){ h += ' − '; i++; }
+      else if (c === '*'){ h += ' · '; i++; }
+      else { h += esc(c); i++; }
+    }
+    return h;
+  }
+  return `<span class="g-mathi">${seq(null).replace(/\s{2,}/g, ' ').trim()}</span>`;
+}
+let MD_ST = null;   // the guide being rendered: collects flashcards made from blanks
 function mdInline(t){
-  const codes = [];
-  let s = esc(t).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  const keep = [], put = h => { keep.push(h); return `\u0000${keep.length - 1}\u0000`; };
+  let s = String(t), src = s;
+  s = s.replace(/`([^`]+)`/g, (_, c) => put(`<code>${esc(c)}</code>`))
+       .replace(/\$\$(.+?)\$\$/g, (_, m) => put(mdMath(m)))
+       .replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<img class="g-img-in" src="${esc(u)}" alt="${esc(a)}" loading="lazy">`))
+       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`));
+  s = esc(s);
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<b>$1</b>')
        .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<i>$2</i>').replace(/(^|[^_\w])_(?!\s)(.+?)_(?!\w)/g, '$1<i>$2</i>')
-       .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/==(.+?)==/g, '<mark>$1</mark>')
-       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  return s.replace(/\u0000(\d+)\u0000/g, (_, k) => `<code>${codes[+k]}</code>`);
+       .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/==(.+?)==/g, '<mark>$1</mark>');
+  // {{blank}}: hidden until clicked; in a guide each blank is also a flashcard (the sentence with that blank)
+  let k = 0; const blanks = [...src.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]);
+  s = s.replace(/\{\{(.+?)\}\}/g, (_, a) => {
+    let id = '';
+    if (MD_ST && !MD_ST.noCards){ const me = k; let c = -1; const q = src.replace(/\{\{(.+?)\}\}/g, (__, x) => (++c === me ? '_____' : x)).replace(/^\s*([-*+]|\d+[.)])\s+(\[.\]\s+)?/, '');
+      const n = ++MD_ST.cn; MD_ST.cards.push({n, q: 'Fill in the blank: ' + q, a: blanks[me], h: MD_ST.head, kind: 'blank'}); id = ` id="fc${n}"`; }
+    k++;
+    return `<button type="button" class="g-cloze"${id} aria-label="Blank. Click to reveal"><span>${a}</span></button>`;
+  });
+  return s.replace(/\u0000(\d+)\u0000/g, (_, j) => keep[+j]);
 }
+const CALLOUTS = {tip: 'Tip', note: 'Note', warning: 'Warning', 'common mistake': 'Common mistake', example: 'Example', definition: 'Definition', 'exam tip': 'Exam tip', mnemonic: 'Mnemonic', important: 'Important', remember: 'Remember', 'key idea': 'Key idea', formula: 'Formula', summary: 'Summary', question: 'Think about it'};
+const CALL_KIND = {tip: 'tip', note: 'note', warning: 'warn', 'common mistake': 'warn', example: 'ex', definition: 'def', 'exam tip': 'exam', mnemonic: 'mn', important: 'warn', remember: 'key', 'key idea': 'key', formula: 'def', summary: 'note', question: 'ex'};
+const CALL_IC = {tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', note: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', warn: '<path d="M12 3l10 18H2zM12 10v4M12 17.5h.01"/>',
+  ex: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>', def: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 8h6"/>', exam: '<path d="M9 11l3 3 7-7"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  mn: '<path d="M9.5 3A3.5 3.5 0 0 0 6 6.5 3.5 3.5 0 0 0 4 13a3.5 3.5 0 0 0 4 5.5A3 3 0 0 0 12 20V4a3 3 0 0 0-2.5-1zM14.5 3A3.5 3.5 0 0 1 18 6.5 3.5 3.5 0 0 1 20 13a3.5 3.5 0 0 1-4 5.5A3 3 0 0 1 12 20"/>', key: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>'};
+const callIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CALL_IC[k] || CALL_IC.note}</svg>`;
+// a fixed shuffle for a block, so quick checks don't reshuffle every time the page redraws
+function mdShuffle(arr, seed){ let h = 0; String(seed).split('').forEach(c => h = h * 31 + c.charCodeAt(0) | 0); const a = arr.slice(); for (let k = a.length - 1; k > 0; k--){ h = (h * 1103515245 + 12345) & 0x7fffffff; const j = h % (k + 1); [a[k], a[j]] = [a[j], a[k]]; }
+  if (a.length > 1 && a.every((x, k) => x === arr[k])) a.push(a.shift()); return a; }
 function mdRender(src, opts){
-  const L = String(src || '').replace(/\r\n?/g, '\n').split('\n'), out = [], heads = [];
-  let i = 0, qn = 0, curHead = null;
-  const cards = [];
+  const L = String(src || '').replace(/\r\n?/g, '\n').split('\n');
+  const st = opts && opts.st ? opts.st : {heads: [], cards: [], qn: 0, cn: 0, head: null, terms: [], noCards: false};
+  const prev = MD_ST; MD_ST = st;
   const listRe = /^(\s*)([-*+]|\d+[.)])\s+(\[( |x|X)\]\s+)?(.*)$/;
-  while (i < L.length){
-    const line = L[i];
-    if (/^\s*$/.test(line)){ i++; continue; }
-    let m;
-    if ((m = line.match(/^\s*```(.*)$/))){                       // code block
-      const buf = []; i++;
-      while (i < L.length && !/^\s*```/.test(L[i])) buf.push(L[i++]);
-      i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue;
-    }
-    if ((m = line.match(/^(#{1,4})\s+(.*)$/))){                  // heading
-      const lv = m[1].length, id = 'gh' + heads.length; heads.push({lv, text: m[2].replace(/[*_`=~]/g, ''), id}); curHead = id;
-      out.push(`<h${lv + 1} id="${id}">${mdInline(m[2])}</h${lv + 1}>`); i++; continue;
-    }
-    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)){ out.push('<hr>'); i++; continue; }
-    if ((m = line.match(/^\s*Q[:.)]\s*(.*)$/i))){                // flashcard: Q: … A: …
-      const q = [m[1]], a = []; i++;
-      const stop = t => /^\s*$/.test(t) || /^#{1,4}\s/.test(t) || /^\s*```/.test(t);    // a blank line or heading ends the card
-      while (i < L.length && !/^\s*A[:.)]/i.test(L[i]) && !stop(L[i])) q.push(L[i++].trim());
-      if (i < L.length && (m = L[i].match(/^\s*A[:.)]\s*(.*)$/i))){ a.push(m[1]); i++; while (i < L.length && !stop(L[i]) && !/^\s*Q[:.)]/i.test(L[i])) a.push(L[i++].trim()); }
-      qn++; cards.push({n: qn, q: q.join('\n'), a: a.join('\n'), h: curHead});
-      out.push(`<details class="qa" id="fc${qn}"><summary><span class="qa-q">Q${qn}</span><span>${q.map(mdInline).join('<br>')}</span><span class="qa-tap">Show answer</span></summary><div class="qa-a">${a.length ? a.map(mdInline).join('<br>') : '<em>No answer written.</em>'}</div></details>`);
-      continue;
-    }
-    if (/^\s*>/.test(line)){                                     // quote / tip box
-      const buf = []; while (i < L.length && /^\s*>/.test(L[i])) buf.push(L[i++].replace(/^\s*>\s?/, ''));
-      out.push(`<blockquote>${mdRender(buf.join('\n'), {inner: true}).html}</blockquote>`); continue;
-    }
-    if (/^\s*\|/.test(line) && i + 1 < L.length && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])){   // table
-      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      const head = cells(line); i += 2; const rows = [];
-      while (i < L.length && /^\s*\|/.test(L[i])) rows.push(cells(L[i++]));
-      out.push(`<div class="g-tbl"><table><thead><tr>${head.map(c => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
-      continue;
-    }
-    if (listRe.test(line)){                                      // lists and checklists
-      let h = '';
-      while (i < L.length && (m = L[i].match(listRe))){
-        const ind = Math.min(4, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), ord = /\d/.test(m[2]);
-        if (m[3] && !opts?.inner){
-          const on = m[4] !== ' ';
-          h += `<li class="g-chk${on ? ' on' : ''}" style="--ind:${ind}"><label><input type="checkbox" data-gl="${i}" ${on ? 'checked' : ''}><span>${mdInline(m[5])}</span></label></li>`;
-        } else h += `<li class="${ord ? 'g-ol' : 'g-ul'}" style="--ind:${ind}"${ord ? ` data-n="${m[2].replace(/\D/g, '')}"` : ''}><span>${mdInline(m[5])}</span></li>`;
+  const glossRe = /^\s*([^\s:|>#`@+][^:]{0,80}?)\s+::\s+(.+)$/, tlRe = /^\s*@\s+(.+?)\s+(?:—|–|-|:)\s+(.+)$/, imgRe = /^\s*!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)\s*$/, foldRe = /^\s*\+\+\+\s*(.*)$/;
+  const blockStart = t => /^(#{1,4}\s|\s*```|\s*>|\s*\||\s*Q[:.)]|\s*(---+|\*\*\*+)\s*$|\s*\+\+\+|\s*@\s|\s*\$\$.*\$\$\s*$)/i.test(t) || glossRe.test(t) || imgRe.test(t);
+  function parse(i, end){
+    const out = [];
+    while (i < end){
+      const line = L[i];
+      if (/^\s*$/.test(line)){ i++; continue; }
+      let m;
+      if ((m = line.match(/^\s*```\s*(\w*)\s*$/)) || /^\s*```/.test(line)){            // code block, or a flow diagram
+        const lang = m ? m[1].toLowerCase() : '', buf = []; i++;
+        while (i < end && !/^\s*```\s*$/.test(L[i])) buf.push(L[i++]);
         i++;
-        while (i < L.length && /^\s{2,}\S/.test(L[i]) && !listRe.test(L[i])){ h = h.replace(/<\/span><\/(label><\/)?li>$/, ` ${mdInline(L[i].trim())}</span></$1li>`); i++; }
+        if (lang === 'flow' || lang === 'diagram'){
+          out.push(`<div class="g-flow" role="img" aria-label="Diagram">${buf.filter(x => x.trim()).map(r => `<div class="g-fr" style="--n:${r.split(/\s*(?:->|→)\s*/).length}">${r.split(/\s*(?:->|→)\s*/).map(n => `<span class="g-fn"><span>${mdInline(n.trim())}</span></span>`).join('')}</div>`).join('')}</div>`);
+        } else out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`);
+        continue;
       }
-      out.push(`<ul class="g-list">${h}</ul>`); continue;
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))){                                    // heading
+        const lv = m[1].length, id = 'gh' + st.heads.length; st.heads.push({lv, text: m[2].replace(/[*_`=~{}$]/g, ''), id}); st.head = id;
+        out.push(`<h${lv + 1} id="${id}">${mdInline(m[2])}</h${lv + 1}>`); i++; continue;
+      }
+      if ((m = line.match(foldRe))){                                                 // +++ blocks
+        const head = m[1].trim(); let j = i + 1;
+        while (j < end && !/^\s*\+\+\+\s*$/.test(L[j])) j++;
+        const km = head.match(/^(steps|match|order)\s*:\s*(.*)$/i), kind = km ? km[1].toLowerCase() : 'fold', title = (km ? km[2] : head) || '';
+        const body = L.slice(i + 1, j);
+        if (kind === 'steps'){
+          const steps = []; body.forEach(x => { if (/^\s*\d+[.)]\s+/.test(x) || !steps.length) steps.push([x.replace(/^\s*\d+[.)]\s+/, '')]); else if (x.trim()) steps[steps.length - 1].push(x.trim()); });
+          const ss = steps.filter(s => s.join('').trim());
+          out.push(`<div class="g-steps" data-shown="0" data-n="${ss.length}"><div class="g-steps-h">${callIcon('ex')}<b>${mdInline(title || 'Worked example')}</b><small class="g-steps-c">${ss.length} step${ss.length === 1 ? '' : 's'}</small></div>
+            <ol>${ss.map((s, k) => `<li class="g-step" data-k="${k}" hidden><span class="g-sn">${k + 1}</span><div>${s.map(mdInline).join('<br>')}</div></li>`).join('')}</ol>
+            <div class="g-steps-b"><button type="button" class="small-btn accent" data-gstep="next">Show step 1</button><button type="button" class="small-btn" data-gstep="all">Show all</button><button type="button" class="link-btn" data-gstep="reset" hidden>Start over</button></div></div>`);
+        } else if (kind === 'match'){
+          const pairs = body.map(x => x.match(/^\s*(?:[-*+]\s+)?(.+?)\s+(?:=|->|→)\s+(.+)$/)).filter(Boolean).map(p => [p[1].trim(), p[2].trim()]);
+          const opts2 = mdShuffle(pairs.map(p => p[1]), title + pairs.length);
+          out.push(`<div class="g-check g-match" data-kind="match"><div class="g-check-h">${callIcon('exam')}<b>${mdInline(title || 'Match them up')}</b><small>Quick check</small></div>
+            <div class="g-mrows">${pairs.map((p, k) => `<label class="g-mrow" data-a="${esc(p[1])}"><span>${mdInline(p[0])}</span><select aria-label="Match for ${esc(p[0].replace(/[*_`=]/g, ''))}"><option value="">Choose…</option>${opts2.map(o => `<option value="${esc(o)}">${esc(o.replace(/[*_`=]/g, ''))}</option>`).join('')}</select><i class="g-mk" aria-hidden="true"></i></label>`).join('')}</div>
+            <div class="g-check-b"><button type="button" class="small-btn accent" data-gcheck="check">Check</button><button type="button" class="link-btn" data-gcheck="reset">Reset</button><span class="g-check-r" aria-live="polite"></span></div></div>`);
+        } else if (kind === 'order'){
+          const items = body.map(x => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean), sh = mdShuffle(items, title + items.length);
+          out.push(`<div class="g-check g-order" data-kind="order" data-ans="${esc(JSON.stringify(items))}"><div class="g-check-h">${callIcon('exam')}<b>${mdInline(title || 'Put these in order')}</b><small>Quick check</small></div>
+            <ol class="g-olist">${sh.map(t => `<li data-t="${esc(t)}"><span class="g-on"></span><span class="g-ot">${mdInline(t)}</span><button type="button" class="g-om" data-gmove="-1" aria-label="Move up">↑</button><button type="button" class="g-om" data-gmove="1" aria-label="Move down">↓</button></li>`).join('')}</ol>
+            <div class="g-check-b"><button type="button" class="small-btn accent" data-gcheck="check">Check</button><button type="button" class="link-btn" data-gcheck="reset">Shuffle again</button><span class="g-check-r" aria-live="polite"></span></div></div>`);
+        } else {
+          out.push(`<details class="g-fold"><summary>${mdInline(title || 'More')}</summary><div class="g-fold-b">${parse(i + 1, j)}</div></details>`);
+        }
+        i = Math.min(end, j + 1); continue;
+      }
+      if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)){ out.push('<hr>'); i++; continue; }
+      if ((m = line.match(/^\s*\$\$(.+)\$\$\s*$/))){ out.push(`<div class="g-math">${mdMath(m[1])}</div>`); i++; continue; }   // a formula on its own line
+      if ((m = line.match(imgRe))){ out.push(`<figure class="g-fig"><img src="${esc(m[2])}" alt="${esc(m[1])}" loading="lazy" onerror="this.parentNode.classList.add('g-broken')">${m[1] ? `<figcaption>${mdInline(m[1])}</figcaption>` : ''}</figure>`); i++; continue; }
+      if (glossRe.test(line)){                                                       // glossary: Term :: definition
+        let h = '';
+        while (i < end && (m = L[i].match(glossRe))){
+          const term = m[1].trim(), def = m[2].trim(); let id = '';
+          if (!st.noCards){ const n = ++st.cn; st.cards.push({n, q: term, a: def, h: st.head, kind: 'term'}); id = ` id="fc${n}"`; }
+          st.terms.push({t: term.replace(/[*_`=~]/g, ''), d: def});
+          h += `<div class="g-gl"${id}><dt>${mdInline(term)}</dt><dd>${mdInline(def)}</dd></div>`; i++;
+        }
+        out.push(`<dl class="g-gloss">${h}</dl>`); continue;
+      }
+      if (tlRe.test(line)){                                                          // timeline: @ when — what
+        let h = '';
+        while (i < end && (m = L[i].match(tlRe))){ h += `<li><b class="g-tw">${mdInline(m[1])}</b><span>${mdInline(m[2])}</span></li>`; i++;
+          while (i < end && /^\s{2,}\S/.test(L[i]) && !tlRe.test(L[i])){ h = h.replace(/<\/span><\/li>$/, `<br>${mdInline(L[i].trim())}</span></li>`); i++; } }
+        out.push(`<ol class="g-tl">${h}</ol>`); continue;
+      }
+      if ((m = line.match(/^\s*Q[:.)]\s*(.*)$/i))){                                  // flashcard: Q: … A: …
+        const q = [m[1]], a = []; i++;
+        const stop = t => /^\s*$/.test(t) || /^#{1,4}\s/.test(t) || /^\s*```/.test(t) || /^\s*\+\+\+/.test(t);
+        while (i < end && !/^\s*A[:.)]/i.test(L[i]) && !stop(L[i])) q.push(L[i++].trim());
+        if (i < end && (m = L[i].match(/^\s*A[:.)]\s*(.*)$/i))){ a.push(m[1]); i++; while (i < end && !stop(L[i]) && !/^\s*Q[:.)]/i.test(L[i])) a.push(L[i++].trim()); }
+        const qn = ++st.qn, n = ++st.cn; st.cards.push({n, q: q.join('\n'), a: a.join('\n'), h: st.head});
+        const nc = st.noCards; st.noCards = true;
+        out.push(`<details class="qa" id="fc${n}"><summary><span class="qa-q">Q${qn}</span><span>${q.map(mdInline).join('<br>')}</span><span class="qa-tap">Show answer</span></summary><div class="qa-a">${a.length ? a.map(mdInline).join('<br>') : '<em>No answer written.</em>'}</div></details>`);
+        st.noCards = nc;
+        continue;
+      }
+      if (/^\s*>/.test(line)){                                                       // tip box, or a callout like "> Tip: …"
+        const buf = []; while (i < end && /^\s*>/.test(L[i])) buf.push(L[i++].replace(/^\s*>\s?/, ''));
+        const cm = buf[0].match(/^\s*(\*\*)?(tip|note|warning|common mistake|example|definition|exam tip|mnemonic|important|remember|key idea|formula|summary|question)(\*\*)?\s*:\s*(.*)$/i);
+        if (cm){ const key = cm[2].toLowerCase(), kd = CALL_KIND[key]; buf[0] = cm[4];
+          out.push(`<aside class="g-call g-call-${kd}">${callIcon(kd)}<div><b class="g-call-t">${CALLOUTS[key]}</b>${mdRender(buf.join('\n'), {inner: true, st}).html}</div></aside>`); }
+        else out.push(`<blockquote>${mdRender(buf.join('\n'), {inner: true, st}).html}</blockquote>`);
+        continue;
+      }
+      if (/^\s*\|/.test(line) && i + 1 < end && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])){   // table
+        const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const head = cells(line); i += 2; const rows = [];
+        while (i < end && /^\s*\|/.test(L[i])) rows.push(cells(L[i++]));
+        out.push(`<div class="g-tbl"><table><thead><tr>${head.map(c => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        continue;
+      }
+      if (listRe.test(line)){                                                        // lists and checklists
+        let h = '';
+        while (i < end && (m = L[i].match(listRe))){
+          const ind = Math.min(4, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), ord = /\d/.test(m[2]);
+          if (m[3] && !(opts && opts.inner)){
+            const on = m[4] !== ' ';
+            h += `<li class="g-chk${on ? ' on' : ''}" style="--ind:${ind}"><label><input type="checkbox" data-gl="${i}" ${on ? 'checked' : ''}><span>${mdInline(m[5])}</span></label></li>`;
+          } else h += `<li class="${ord ? 'g-ol' : 'g-ul'}" style="--ind:${ind}"${ord ? ` data-n="${m[2].replace(/\D/g, '')}"` : ''}><span>${mdInline(m[5])}</span></li>`;
+          i++;
+          while (i < end && /^\s{2,}\S/.test(L[i]) && !listRe.test(L[i])){ h = h.replace(/<\/span><\/(label><\/)?li>$/, ` ${mdInline(L[i].trim())}</span></$1li>`); i++; }
+        }
+        out.push(`<ul class="g-list">${h}</ul>`); continue;
+      }
+      const buf = [line]; i++;                                                       // paragraph
+      while (i < end && !/^\s*$/.test(L[i]) && !blockStart(L[i]) && !listRe.test(L[i])) buf.push(L[i++]);
+      out.push(`<p>${buf.map(x => mdInline(x.trim())).join('<br>')}</p>`);
     }
-    const buf = [line]; i++;                                     // paragraph
-    while (i < L.length && !/^\s*$/.test(L[i]) && !/^(#{1,4}\s|\s*```|\s*>|\s*\||\s*Q[:.)]|\s*(---+|\*\*\*+)\s*$)/i.test(L[i]) && !listRe.test(L[i])) buf.push(L[i++]);
-    out.push(`<p>${buf.map(x => mdInline(x.trim())).join('<br>')}</p>`);
+    return out.join('\n');
   }
-  return {html: out.join('\n'), heads, qn, cards};
+  const html = parse(0, L.length);
+  MD_ST = prev;
+  return {html, heads: st.heads, qn: st.qn, cards: st.cards, terms: st.terms};
 }
 function guideProgress(g){
   let total = 0, done = 0, qa = 0;
@@ -201,7 +328,7 @@ function renderGuides(){
   };
   el.innerHTML = `<div class="g-bar"><input id="gSearch" type="search" placeholder="Search guides" value="${esc(GF.q)}" aria-label="Search guides">
       <select id="gClass" aria-label="Class"><option value="all">All classes</option>${classes.map(c => `<option ${GF.cls === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}${GUIDES.some(g => !g.cls) ? `<option value="" ${GF.cls === '' ? 'selected' : ''}>No class</option>` : ''}</select>
-      <span class="g-bar-sp"></span><button class="small-btn" data-ga="import">Import</button><button class="small-btn accent" data-ga="new">+ New guide</button></div>
+      <span class="g-bar-sp"></span><button class="small-btn" data-ga="sample" title="Add a sample guide that shows every feature">Sample guide</button><button class="small-btn" data-ga="import">Import</button><button class="small-btn accent" data-ga="new">+ New guide</button></div>
     ${GUIDES.length ? (shown.length ? order.map(c => `<div class="g-group"><div class="h">${c ? esc(c) : 'No class'} <small class="pf-sub">${groups[c].length}</small></div><div class="g-grid">${groups[c].sort((a, b) => (a.exam || '9') .localeCompare(b.exam || '9') || b.updated - a.updated).map(card).join('')}</div></div>`).join('') : `<p class="hint">${archived.length ? 'No active guides match.' : 'No guides match.'}</p>`) + (archived.length ? `<details class="g-archived"${GF.archOpen ? ' open' : ''}><summary>Archived <small class="pf-sub">${archived.length}</small></summary><div class="g-grid">${archived.sort((a, b) => (b.archived || 0) - (a.archived || 0)).map(card).join('')}</div></details>` : '')
       : `<div class="card g-empty"><b>No study guides yet</b><p>Write one here, or import guides as Markdown, text or JSON files. Ask Claude to “make a Focus Desk study guide” on any topic, then import the file it gives you.</p><div class="g-empty-btns"><button class="small-btn accent" data-ga="new">+ New guide</button><button class="small-btn" data-ga="import">Import</button><button class="small-btn" data-ga="sample">Add a sample guide</button></div></div>`}`;
 }
@@ -210,13 +337,15 @@ function renderGuideView(){
   const g = guideById(gView), r = mdRender(g.body), p = guideProgress(g), mins = guideMinutes(g), ex = examText(g), qs = quizSummary(g), tab = guideTab(g);
   // the title sits above two tabs: the guide itself, and its practice quizzes
   const top = `<div class="g-bar"><button class="small-btn" data-ga="back">← All guides</button><span class="g-bar-sp"></span>
-      <button class="small-btn accent" data-ga="study">▶ Study this</button>${r.cards.length ? `<button class="small-btn" data-ga="fc">Flashcards (${r.cards.length})</button>` : ''}<button class="small-btn" data-ga="edit">Edit</button><button class="small-btn g-arch-btn" data-garch="${g.id}">${g.archived ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg> Unarchive' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg> Archive'}</button><button class="small-btn" data-ga="export">Export</button><button class="small-btn" data-ga="del">Delete</button></div>
+      <button class="small-btn accent" data-ga="study">▶ Study this</button>${r.cards.length ? `<button class="small-btn" data-ga="fc">Flashcards (${r.cards.length})</button>` : ''}<button class="small-btn" data-ga="print" title="Print the guide, or save it as a PDF">Print</button><button class="small-btn" data-ga="edit">Edit</button><button class="small-btn g-arch-btn" data-garch="${g.id}">${g.archived ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg> Unarchive' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg> Archive'}</button><button class="small-btn" data-ga="export">Export</button><button class="small-btn" data-ga="del">Delete</button></div>
     ${g.archived ? `<p class="g-arch-note">This guide is archived. It’s kept with all its quizzes and history; unarchive it to bring it back to your list.</p>` : ''}
     <header class="g-head g-top"><h2>${esc(g.title)}</h2><div class="g-sub">${g.cls ? `<span class="g-cls">${esc(g.cls)}</span>` : ''}${ex ? `<span class="g-ex${examSoon(g) ? ' soon' : ''}">${ex}</span>` : ''}${g.tags.map(t => `<i class="g-tag">${esc(t)}</i>`).join('')}</div></header>
     <div class="g-tabs" role="tablist" aria-label="Guide sections">
       <button role="tab" data-gtab="guide" aria-selected="${tab === 'guide'}">Guide</button>
+      <button role="tab" data-gtab="cheat" aria-selected="${tab === 'cheat'}">Cheat sheet</button>
       <button role="tab" data-gtab="quizzes" aria-selected="${tab === 'quizzes'}">Practice quizzes${qs.n ? `<span class="g-tab-n">${qs.n}</span>` : ''}</button></div>`;
   if (tab === 'quizzes'){ $('#guidesBody').innerHTML = top + quizPage(g); return; }
+  if (tab === 'cheat'){ $('#guidesBody').innerHTML = top + cheatPage(g); return; }
   $('#guidesBody').innerHTML = top + `
     <div class="g-view">
       <article class="card g-doc"><div class="g-md" data-gid="${g.id}">${r.html || '<p class="hint">This guide is empty. Click Edit to write it.</p>'}</div></article>
@@ -239,7 +368,11 @@ function fitGuideSide(){
   s.style.maxHeight = Math.max(240, innerHeight - Math.max(16, s.getBoundingClientRect().top) - 16) + 'px';
 }
 addEventListener('scroll', fitGuideSide, {passive: true}); addEventListener('resize', fitGuideSide);
-const MD_HELP = `<details class="g-help"><summary>Formatting help</summary><div><code># Heading</code> <code>**bold**</code> <code>*italic*</code> <code>==highlight==</code> <code>- bullet</code> <code>1. numbered</code> <code>- [ ] checklist item</code> <code>&gt; tip box</code> <code>\`code\`</code> <code>| table | row |</code><br>Flashcards: a line starting <code>Q:</code> followed by a line starting <code>A:</code>. The answer stays hidden until clicked.</div></details>`;
+const MD_HELP = `<details class="g-help"><summary>Formatting help</summary><div><code># Heading</code> <code>**bold**</code> <code>*italic*</code> <code>==highlight==</code> <code>- bullet</code> <code>1. numbered</code> <code>- [ ] checklist item</code> <code>&gt; tip box</code> <code>\`code\`</code> <code>| table | row |</code><br>Flashcards: a line starting <code>Q:</code> followed by a line starting <code>A:</code>. The answer stays hidden until clicked.
+  <br>Fill in the blank: <code>{{answer}}</code> · Glossary: <code>Term :: meaning</code> · Formula: <code>$$\\frac{a}{b}$$</code> (also <code>x^2</code>, <code>\\sqrt{x}</code>, <code>\\alpha</code>) · Image: <code>![caption](https://…)</code>
+  <br>Callouts: <code>&gt; Tip:</code> <code>&gt; Common mistake:</code> <code>&gt; Example:</code> <code>&gt; Definition:</code> <code>&gt; Exam tip:</code> <code>&gt; Mnemonic:</code> <code>&gt; Remember:</code> · Timeline: <code>@ 1914 — event</code>
+  <br>Blocks that end with a line of <code>+++</code>: <code>+++ Title</code> (fold) · <code>+++ steps: Title</code> then numbered steps · <code>+++ match: Title</code> then <code>left = right</code> lines · <code>+++ order: Title</code> then lines in the right order
+  <br>Diagram: <code>\`\`\`flow</code>, then lines like <code>Step one -&gt; Step two -&gt; Result</code>, then <code>\`\`\`</code>. Blanks and glossary terms become flashcards too.</div></details>`;
 function renderGuideEditor(){
   const g = gEdit;
   $('#guidesBody').innerHTML = `<div class="g-bar"><button class="small-btn" data-ga="cancel">Cancel</button><span class="g-bar-sp"></span><button class="small-btn accent" data-ga="save">Save guide</button></div>
@@ -249,6 +382,7 @@ function renderGuideEditor(){
         <label>Exam date<input id="geExam" type="date" value="${esc(g.exam)}"></label>
         <label class="g-f-tags">Tags<input id="geTags" value="${esc(g.tags.join(', '))}" placeholder="chapters 4–7, formulas"></label></div>
       <div class="g-tools" role="toolbar" aria-label="Formatting">${[['h','H','Heading'],['b','<b>B</b>','Bold'],['i','<i>I</i>','Italic'],['hl','<mark>H</mark>','Highlight'],['ul','• List','Bullet list'],['ol','1. List','Numbered list'],['chk','☐ Checklist','Checklist item'],['qa','Q&amp;A','Flashcard question'],['quote','❝ Tip','Tip box'],['tbl','Table','Table']].map(([k, l, t]) => `<button class="small-btn" data-gt="${k}" title="${t}">${l}</button>`).join('')}</div>
+      <div class="g-ins"><label>Insert<select id="geIns"><option value="">Choose…</option>${GE_INSERT.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><small class="hint">Blanks, glossary terms, formulas, callouts, steps, quick checks, timelines, diagrams, folds and images</small></div>
       <div class="g-ed-split"><textarea id="geBody" spellcheck="true" placeholder="Write your guide here.">${esc(g.body)}</textarea><div class="g-md g-prev" id="gePrev"></div></div>
       ${MD_HELP}
     </div>`;
@@ -256,6 +390,21 @@ function renderGuideEditor(){
   $('#geTitle').focus();
 }
 function geUpdatePreview(){ const b = $('#geBody'), pv = $('#gePrev'); if (b && pv) pv.innerHTML = mdRender(b.value).html || '<p class="hint">Preview shows up here.</p>'; }
+// the editor's Insert menu: [key, label, text to insert (or a function for things that wrap the selection)]
+const GE_INSERT = [
+  ['blank', 'Fill in the blank', w => w('{{', '}}', 'answer')],
+  ['term', 'Glossary term', 'Term :: what it means'],
+  ['math', 'Formula', w => w('$$', '$$', 'A = \\frac{b}{c}')],
+  ['tip', 'Callout: Tip', '> Tip: '], ['warn', 'Callout: Common mistake', '> Common mistake: '], ['ex', 'Callout: Example', '> Example: '],
+  ['def', 'Callout: Definition', '> Definition: '], ['exam', 'Callout: Exam tip', '> Exam tip: '], ['mn', 'Callout: Mnemonic', '> Mnemonic: '],
+  ['steps', 'Step-by-step solution', '+++ steps: Worked example\n1. First step\n2. Second step\n3. The answer\n+++'],
+  ['match', 'Quick check: matching', '+++ match: Match each term to its meaning\nTerm one = Meaning one\nTerm two = Meaning two\nTerm three = Meaning three\n+++'],
+  ['order', 'Quick check: put in order', '+++ order: Put these in order\nFirst\nSecond\nThird\n+++'],
+  ['tl', 'Timeline', '@ 1900 — What happened\n@ 1950 — What happened next'],
+  ['flow', 'Diagram', '```flow\nStart -> Middle step -> Result\n```'],
+  ['fold', 'Fold (click to open)', '+++ Title shown when folded\nWhat shows when it opens.\n+++'],
+  ['img', 'Image', '![Caption](https://example.com/picture.png)'],
+];
 function geWrap(kind){
   const ta = $('#geBody'), a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, sel = v.slice(a, b);
   const lineStart = v.lastIndexOf('\n', a - 1) + 1;
@@ -264,7 +413,8 @@ function geWrap(kind){
   ({h: () => prefix('## '), b: () => wrap('**', '**', 'bold text'), i: () => wrap('*', '*', 'italic text'), hl: () => wrap('==', '==', 'key term'),
     ul: () => prefix('- '), ol: () => prefix(k => `${k + 1}. `), chk: () => prefix('- [ ] '), quote: () => prefix('> '),
     qa: () => ta.setRangeText(`${a === lineStart ? '' : '\n'}\nQ: ${sel || 'Question?'}\nA: Answer\n`, a, b, 'end'),
-    tbl: () => ta.setRangeText(`${a === lineStart ? '' : '\n'}\n| Term | Meaning |\n| --- | --- |\n| | |\n`, a, b, 'end')})[kind]();
+    tbl: () => ta.setRangeText(`${a === lineStart ? '' : '\n'}\n| Term | Meaning |\n| --- | --- |\n| | |\n`, a, b, 'end'),
+    ...Object.fromEntries(GE_INSERT.map(([k, , w]) => [k, () => typeof w === 'function' ? w(wrap, sel) : ta.setRangeText(`${a === lineStart ? '' : '\n'}\n${w}\n`, a, b, 'end')]))})[kind]();
   ta.focus(); geUpdatePreview();
 }
 function gEditorSave(){
@@ -311,53 +461,134 @@ function studyGuide(g){
   toast(`Task set to “${guideTask(g)}”. Press Start when you're ready.`);
 }
 const SAMPLE_GUIDE = `---
-title: How study guides work
-class: Focus Desk
-tags: example
+title: Sample guide · Supply and demand
+class: Sample
+tags: example, every feature
 ---
-Study guides are written in **Markdown**. Import them as files, or write them here.
+> Note: This sample shows everything a study guide can do, using a short economics topic. Press **Edit** to see how each part is written, **Export** to save it as a file, or **Cheat sheet** to see the must-knows on one page.
 
-## Checklists
-- [x] Open this sample
-- [ ] Check off a box (it saves right away)
-- [ ] Press **Study this** to time a session for this guide
+## What you need to know
+- [ ] Explain the law of demand and the law of supply
+- [ ] Find the equilibrium price and quantity from two equations
+- [ ] Predict what a shift in demand or supply does to price and quantity
+- [ ] Work out the price elasticity of demand
 
-## Flashcards
-Q: What does a line starting with Q: make?
-A: A flashcard. The answer stays hidden until you click it.
+## Key terms
+Demand :: how much buyers are willing and able to buy at each price
+Supply :: how much sellers are willing and able to sell at each price
+Equilibrium :: the price where the quantity demanded equals the quantity supplied
+Surplus :: more is supplied than demanded at the current price, so the price falls
+Shortage :: more is demanded than supplied at the current price, so the price rises
+Elasticity :: how strongly the quantity bought responds to a change in price
 
-Q: Where do answers go?
-A: On the line right after the question, starting with A:
+## The laws of supply and demand
+When the price rises, the quantity demanded {{falls}} and the quantity supplied {{rises}}.
 
-## Everything else
-> Tip boxes start with >, and ==highlights== use double equals signs.
+==A change in the price moves you along a curve; a change in anything else shifts the whole curve.==
 
-| Syntax | Result |
-| --- | --- |
-| \`**bold**\` | **bold** |
-| \`- [ ] item\` | a checklist item |
+| Change | Which curve | Price | Quantity |
+| --- | --- | --- | --- |
+| Incomes rise (normal good) | Demand shifts right | Up | Up |
+| A substitute gets cheaper | Demand shifts left | Down | Down |
+| Better technology | Supply shifts right | Down | Up |
+| A key input gets pricier | Supply shifts left | Up | Down |
+
+> Mnemonic: "Price moves you along the line; anything else moves the line."
+
+> Common mistake: "Demand increased" means the whole curve shifted right. It does not mean people bought more because the price fell; that's a movement along the curve.
+
+\`\`\`flow
+Incomes rise -> Demand shifts right -> Shortage at the old price -> Price rises -> New equilibrium
+Better technology -> Supply shifts right -> Surplus at the old price -> Price falls -> New equilibrium
+\`\`\`
+
+Q: Why does a shortage push the price up?
+A: Buyers compete for too few goods, so sellers can charge more until the shortage is gone.
+
+Q: If both demand and supply shift right, what happens to quantity?
+A: Quantity rises for sure. The price could go either way, depending on which shift is bigger.
+
+![Alfred Marshall's original supply and demand diagram, 1890](https://upload.wikimedia.org/wikipedia/commons/f/f9/Marshall%27s_Supply_and_Demand_Graph.png)
+
+## Finding equilibrium
+The demand and supply for a product are:
+
+$$Q_d = 100 - 2P$$
+$$Q_s = 20 + 2P$$
+
++++ steps: Find the equilibrium price and quantity
+1. Set the quantity demanded equal to the quantity supplied: 100 − 2P = 20 + 2P
+2. Move the P terms to one side and the numbers to the other: 80 = 4P
+3. Solve for the price: P = 20
+4. Put P back into either equation: Q = 100 − 2(20) = 60
+5. The equilibrium is a price of $20 and a quantity of 60
++++
+
+> Exam tip: check your answer in the *other* equation. 20 + 2(20) = 60, so it matches.
+
+## Elasticity
+$$E_d = \\frac{\\% \\Delta Q_d}{\\% \\Delta P}$$
+
+> Definition: demand is **elastic** when the size of E is more than 1, and **inelastic** when it's less than 1.
+
++++ Why is gasoline inelastic? (click to open)
+People still need to drive to work and school, so even a big price jump only cuts the amount bought a little. When there are few close substitutes, demand is inelastic.
++++
+
+Q: The price rises 10% and the quantity demanded falls 25%. Is demand elastic?
+A: Yes. E = 25% ÷ 10% = 2.5, which is more than 1.
+
+## Quick checks
++++ match: Match each event to what it does in the coffee market
+The price of tea falls = Demand for coffee shifts left
+Coffee becomes trendy = Demand for coffee shifts right
+The price of coffee rises = A movement along the demand curve
+A frost destroys coffee crops = Supply of coffee shifts left
++++
+
++++ order: Put the steps of a demand shock in order
+Something other than the price changes
+The demand curve shifts
+A shortage or surplus appears at the old price
+The price adjusts
+The market settles at a new equilibrium
++++
+
+## A short history
+@ 1776 — Adam Smith's *The Wealth of Nations* describes the "invisible hand" of markets
+@ 1890 — Alfred Marshall's *Principles of Economics* popularizes the supply and demand diagram
+@ 1936 — John Maynard Keynes argues that total demand drives the whole economy
 
 ---
-quiz: Sample quiz
+quiz: Supply and demand check
+pick: 4
 ---
-1. Where do practice quizzes live?
-a) In a separate tab
-*b) Inside the study guide they belong to
-c) In your notes
-Why: Each guide has a Practice quizzes section below it, so everything for one class stays in one place.
-Review: The Practice quizzes section of this guide
+1. What happens to the price when there is a surplus?
+a) It rises
+*b) It falls
+c) It stays the same
+Why: Sellers cut prices to get rid of the extra goods.
+Review: Key terms
 
-2. True or false: getting a question wrong shows what to review.
-Answer: True
-Why: Quizzes can include a Review line for each question.
-Review: The quiz format in Import quiz
+2. True or false: a fall in the price of a good shifts its demand curve.
+Answer: False
+Why: A change in the good's own price is a movement along the curve, not a shift.
+Review: The laws of supply and demand
 
-3. Which of these can you do after finishing a quiz? (select all)
-*a) Retake the whole quiz
-*b) Retry only the questions you missed
-c) Change the answers you gave
-Why: Your answers are locked in, but you can retake or practice the misses.
-Review: The results screen
+3. With Qd = 100 − 2P and Qs = 20 + 2P, what is the equilibrium price?
+a) $10
+*b) $20
+c) $40
+d) $60
+Why: 100 − 2P = 20 + 2P gives 80 = 4P, so P = 20.
+Review: Finding equilibrium
+
+4. Which of these shift the supply curve? (select all)
+*a) Better technology
+*b) A key input gets more expensive
+c) Buyers' incomes rise
+Why: Technology and input costs change what it costs to produce; incomes affect demand.
+Review: The laws of supply and demand
 `;
 
 /* ---- import dialog ---- */
@@ -385,6 +616,29 @@ Normal text, **bold**, *italic*, ==highlight==
 | --- | --- |
 Q: Flashcard question
 A: Its answer
+Fill in the {{blank}}           (hidden until clicked; also a flashcard)
+Term :: definition              (glossary; hover the term anywhere)
+$$A = \\frac{b}{c}$$              (formula: \\frac \\sqrt ^ _ \\alpha \\times …)
+> Tip: / Common mistake: / Example: / Definition: / Exam tip: / Mnemonic: / Remember:
+@ 1914 — what happened          (timeline)
+![caption](https://…image.png)
+\`\`\`flow
+Step one -> Step two -> Result   (diagram, one row per line)
+\`\`\`
++++ Title                       (folds away; click to open)
+anything
++++
++++ steps: Worked example       (revealed one step at a time)
+1. first step
+2. second step
++++
++++ match: Match them           (quick check)
+term = meaning
++++
++++ order: Put in order         (quick check: lines in the right order)
+first
+second
++++
 
 ---
 quiz: Practice quiz title     (optional: quizzes at the end
@@ -430,7 +684,7 @@ $('#page-guides').addEventListener('click', e => {
   const a = b.dataset.ga, g = gView && guideById(gView);
   if (a === 'new'){ gEdit = makeGuide({title: '', body: ''}); gEdit.title = ''; renderGuides(); }
   else if (a === 'import') openImport();
-  else if (a === 'sample'){ importGuides(parseGuides(SAMPLE_GUIDE), false); renderGuides(); }
+  else if (a === 'sample'){ const sg = parseGuides(SAMPLE_GUIDE); importGuides(sg, true); const made = GUIDES.find(x => x.title === sg[0].title && x.cls === sg[0].cls); if (made){ gView = made.id; setGuideTab(made.id, 'guide'); } renderGuides(); window.scrollTo(0, 0); }
   else if (a === 'back'){ gView = null; renderGuides(); }
   else if (a === 'edit' && g){ gEdit = {...g, tags: [...g.tags]}; renderGuides(); }
   else if (a === 'cancel'){ gEdit = null; renderGuides(); }
@@ -457,6 +711,7 @@ $('#page-guides').addEventListener('input', e => {
 });
 $('#page-guides').addEventListener('change', e => {
   if (e.target.id === 'gClass'){ GF.cls = e.target.value; renderGuides(); }
+  if (e.target.id === 'geIns' && e.target.value){ const v = e.target.value; e.target.value = ''; geWrap(v); }
   const c = e.target.closest('[data-gl]'); if (c){ const g = guideById(c.closest('[data-gid]').dataset.gid); if (g){ toggleCheck(g, +c.dataset.gl, c.checked); renderGuides(); } }
 });
 $('#page-guides').addEventListener('keydown', e => { if (e.target.id === 'geBody' && (e.ctrlKey || e.metaKey) && e.key === 's'){ e.preventDefault(); gEditorSave(); } });
