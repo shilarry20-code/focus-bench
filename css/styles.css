@@ -3498,3 +3498,23 @@ body[data-style="ring"] .fz-dialcol .phase,body[data-style="ring"] .fz-dialcol .
 .fz[data-desk="tall"] .fz-desk{aspect-ratio:980/250;max-height:420px;min-height:190px}
 @media(max-width:760px){.fz-desk{min-height:150px}.fz[data-desk="tall"] .fz-desk{min-height:210px}}
 @media(max-width:760px){.fz-dh{display:none}}
+/* Make a guide with AI */
+.gai-steps{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:16px}
+.gai-steps>li>b{display:block;margin-bottom:8px;font-size:14.5px}
+.gai-steps>li::marker{font-weight:700;color:var(--accent)}
+.gai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.gai-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.gai-grid input{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 10px}
+.gai-row{display:flex;align-items:center;gap:10px;margin:7px 0;flex-wrap:wrap}
+.gai-row>span{width:140px;font-size:13px;font-weight:600;color:var(--muted)}
+.gai-row .seg{flex-wrap:wrap}
+.gai-copy{display:flex;align-items:center;gap:12px}
+.gai-prompt{width:100%;box-sizing:border-box;height:180px;margin-top:8px;font:12px/1.45 ui-monospace,Menlo,monospace}
+#gaiReply{width:100%;box-sizing:border-box;min-height:120px}
+.gai-prev{display:flex;flex-direction:column;gap:3px;background:var(--soft);border-radius:var(--r-ctl);padding:10px 12px;margin-top:8px}
+.gai-prev small{color:var(--muted)}
+.gai-prev details summary{cursor:pointer;font-size:13px;color:var(--accent);margin-top:4px}
+.gai-md{max-height:320px;overflow:auto;background:var(--surface);border-radius:var(--r-ctl);padding:10px 14px;margin-top:6px}
+.g-imp-bad{color:var(--danger,#c2410c);font-size:13px;margin:6px 0 0}
+@media(max-width:600px){.gai-grid{grid-template-columns:1fr}.gai-row>span{width:100%}}
+.gai-row .seg{flex:1;justify-content:flex-start}
