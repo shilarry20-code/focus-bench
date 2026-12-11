@@ -465,35 +465,37 @@ title: Sample guide
 class: Sample
 tags: how-to, format
 ---
-> Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template.
+> Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template. The tabs above are its units: in your own guides, make each unit or chapter a tab the same way.
 
-## Checklist
+## Unit 1 · Getting started
+### Checklist
 Lines that start with \`- [ ]\` become boxes you tick off as you go. They fill the progress bar on the right.
 - [ ] Read through every section of this sample
 - [ ] Try both quick checks
 - [ ] Study the flashcards
 
-## Text and lists
-Write \`##\` for a section and \`###\` for a smaller heading under it. Each \`##\` section gets its own tab at the top of the guide, so you can study one unit or chapter at a time, and the headings inside it show in the Contents list on the right.
-### A smaller heading
+### Text and lists
+Write \`##\` for a unit or chapter, \`###\` for a topic inside it, and \`####\` for a smaller heading. Each \`##\` unit gets its own tab at the top of the guide, so you can study one unit at a time, and the headings inside it show in the Contents list on the right.
+#### A smaller heading
 Text can be **bold**, *italic*, ==highlighted== or ~~crossed out~~, and \`code\` looks like this.
 - A bullet point
   - A bullet inside it
 1. A numbered step
 2. The next step
 
-## Glossary
+### Glossary
 Write a term, two colons, then what it means, all on one line. Every term becomes a flashcard, and when the term shows up again in the same section, hover or tap it to see the meaning.
 Term :: a word or phrase you need to know
 Definition :: what the term means, in a sentence or two
 Callout :: a colored box that makes a tip, warning or example stand out
 Try it: hover the word callout in this sentence.
 
-## Fill in the blank
+## Unit 2 · Testing yourself
+### Fill in the blank
 Put the answer between double curly braces. It shows as a blank you click to reveal, and every blank is a flashcard too.
 A blank hides {{the answer}} until you click it, so you can {{test yourself}} as you read.
 
-## Flashcards
+### Flashcards
 Write \`Q:\` on one line and \`A:\` on the next. The answer stays hidden until you click it.
 Q: What does a line starting with Q: make?
 A: A flashcard question. The line starting with A: under it is the answer.
@@ -501,7 +503,31 @@ A: A flashcard question. The line starting with A: under it is the answer.
 Q: Where can you study every flashcard in a guide at once?
 A: The Flashcards button at the top, or Study in the Flashcards box on the right.
 
-## Callouts
+### Step by step
++++ steps: How to write a step-by-step block
+1. Start a line with three plus signs, the word steps, a colon and a title
+2. Write each step as a numbered line
+3. Finish with a line of just three plus signs
+4. In the guide, the steps appear one at a time when you press Show step
++++
+
+### Quick checks
++++ match: Match each part to what it does
+Checklist = Boxes you tick off
+Blank = Hides a word until clicked
+Fold = Opens when clicked
+Callout = A colored box
++++
+
++++ order: Put these study steps in order
+Read the section
+Cover the answers
+Test yourself
+Review what you missed
++++
+
+## Unit 3 · Showing information
+### Callouts
 Start a line with \`>\`, a label and a colon to make a colored box.
 > Tip: Shortcuts and good habits.
 
@@ -517,7 +543,7 @@ Start a line with \`>\`, a label and a colon to make a colored box.
 
 > Remember: The one thing not to forget.
 
-## Tables
+### Tables
 | Part | What it's for | On the cheat sheet |
 | --- | --- | --- |
 | Highlight | The one fact you must remember | Yes |
@@ -525,58 +551,36 @@ Start a line with \`>\`, a label and a colon to make a colored box.
 | Blank | A key word to recall | Yes, filled in |
 | Plain text | Explanations | No |
 
-## Formulas
+### Formulas
 Put math between two pairs of dollar signs. Fractions, powers, subscripts, roots and symbols are drawn properly.
 $$\\text{score} = \\frac{\\text{right answers}}{\\text{questions}} \\times 100$$
 $$x^2 + y_1 \\ge \\sqrt{z}$$
 
-## Diagrams
+### Diagrams
 Start a block with three backticks and the word flow, write each row as boxes joined by arrows, then close the block.
 \`\`\`flow
 Read a section -> Cover the answers -> Test yourself -> Check what you missed
 Missed something -> Reread that part -> Test yourself again
 \`\`\`
 
-## Step by step
-+++ steps: How to write a step-by-step block
-1. Start a line with three plus signs, the word steps, a colon and a title
-2. Write each step as a numbered line
-3. Finish with a line of just three plus signs
-4. In the guide, the steps appear one at a time when you press Show step
-+++
-
-## Quick checks
-+++ match: Match each part to what it does
-Checklist = Boxes you tick off
-Blank = Hides a word until clicked
-Fold = Opens when clicked
-Callout = A colored box
-+++
-
-+++ order: Put these study steps in order
-Read the section
-Cover the answers
-Test yourself
-Review what you missed
-+++
-
-## Timeline
+### Timeline
 Start a line with @, then a time, a dash and what happens.
 @ Week 1 — Make the guide and read it once
 @ Week 2 — Study the flashcards every day
 @ Exam week — Take the practice quizzes and read the cheat sheet
 
-## Folds
+### Images
+Write an exclamation mark, the caption in square brackets, then the image's link in round brackets, all on one line.
+![An example image, with its caption underneath](assets/sample-image.svg)
+
+## Unit 4 · Extras and review
+### Folds
 +++ Click to open this fold
 Anything can go inside a fold: text, lists, flashcards and more. Use folds for long examples or extra detail, so the guide stays short.
 - [ ] A checklist item inside a fold still counts toward your progress
 +++
 
-## Images
-Write an exclamation mark, the caption in square brackets, then the image's link in round brackets, all on one line.
-![An example image, with its caption underneath](assets/sample-image.svg)
-
-## Cheat sheet and printing
+### Cheat sheet and printing
 The **Cheat sheet** tab collects the must-knows from the whole guide on one page. **Print** saves the guide or the cheat sheet as a PDF.
 > Remember: ==Highlights, blanks, glossary terms, formulas and callouts like Exam tip and Definition all go on the cheat sheet.==
 
