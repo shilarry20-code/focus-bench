@@ -124,3 +124,12 @@ function gPrint(){
   addEventListener('afterprint', undo);
   setTimeout(() => { try { print(); } catch(err){ toast("Printing isn't available here."); undo(); } }, 50);
 }
+
+/* the old sample guide (an economics example) is swapped for the new one, which isn't about any subject */
+(function swapOldSample(){
+  if (typeof guidesReady === 'undefined' || !guidesReady){ setTimeout(swapOldSample, 500); return; }
+  const old = GUIDES.find(g => /^Sample guide · Supply and demand$/.test(g.title) && g.cls === 'Sample'); if (!old) return;
+  const fresh = parseGuides(SAMPLE_GUIDE)[0]; if (!fresh) return;
+  Object.assign(old, {title: fresh.title, cls: fresh.cls, tags: fresh.tags, exam: fresh.exam || '', body: fresh.body, quizzes: fresh.quizzes || [], updated: Date.now()});
+  saveGuides(); if (!$('#page-guides').hidden) renderGuides(); renderGuideSlot();
+})();
