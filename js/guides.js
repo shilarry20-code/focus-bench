@@ -465,7 +465,9 @@ title: Sample guide
 class: Sample
 tags: how-to, format
 ---
-> Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template. The tabs above are its units: in your own guides, make each unit or chapter a tab the same way.
+> Important: **Tabs.** Every line that starts with \`## \` gets its own tab at the top of the guide, named by that heading. Above, the tabs are Unit 1, Unit 2, Unit 3 and Unit 4 because this guide has four \`##\` headings. Make each unit or chapter of your class a \`##\` heading (like \`## Chapter 4: Receivables\`), and put the topics inside it as \`###\` headings, so you get one tab per unit. **All** shows the whole guide at once.
+
+> Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template.
 
 ## Unit 1 · Getting started
 ### Checklist
