@@ -474,7 +474,7 @@ Lines that start with \`- [ ]\` become boxes you tick off as you go. They fill t
 - [ ] Study the flashcards
 
 ## Text and lists
-Write \`##\` for a section and \`###\` for a smaller heading under it. Headings make the Contents list on the right.
+Write \`##\` for a section and \`###\` for a smaller heading under it. Each \`##\` section gets its own tab at the top of the guide, so you can study one unit or chapter at a time, and the headings inside it show in the Contents list on the right.
 ### A smaller heading
 Text can be **bold**, *italic*, ==highlighted== or ~~crossed out~~, and \`code\` looks like this.
 - A bullet point
