@@ -735,8 +735,8 @@ document.addEventListener('pointerup', e => {
 setInterval(() => {
   if (document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const now = Date.now();
-  document.querySelectorAll('.ch-live').forEach(el => {
-    if (!el.isConnected || !el.getClientRects().length) return;
+  document.querySelectorAll('.page:not([hidden]) .ch-live, .side .ch-live, .modal:not([hidden]) .ch-live, .fz-cz .ch-live, #bdgTip .ch-live').forEach(el => {
+    if (!el.isConnected) return;
     if (!el._nb){ el._nb = now + 800 + Math.random() * 3000; return; }
     if (now < el._nb) return;
     const twice = Math.random() < .18; el._nb = now + 2200 + Math.random() * 4200;

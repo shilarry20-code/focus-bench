@@ -988,6 +988,8 @@ function badgePass(done){
   idle(step);
 }
 const computeRarity = done => badgePass(done);
+// rarity and everyone's points are already worked out for today (so callers needn't wait or draw twice)
+const rarReady = () => !!(R.rar && R.rar.day === R.lastSim && R.rar.v === RAR_V && lbPts);
 const ensureBotPoints = done => badgePass(done);
 function badgeHtml(id, size){
   const a = achById(id); if (!a) return '';
@@ -1413,7 +1415,7 @@ function renderRanked(){
   rkModesRender();
   $('#rkMore').hidden = all.length <= rkHistShown;
   // ladder: 10 above and 10 below you
-  const order = sortedBots(); let pos = order.findIndex(i => botRating(i) < R.mmr); if (pos < 0) pos = order.length;
+  const order = sortedBots(); let lo = 0, hi = order.length; while (lo < hi){ const mid = (lo + hi) >> 1; if (botRating(order[mid]) < R.mmr) hi = mid; else lo = mid + 1; } const pos = lo;
   const from = Math.max(0, pos - 10), to = Math.min(order.length, pos + 10), nem = nemesis();
   const row = (i, place) => { const B = BOTS[i], r = botRating(i), para = R.para.h === i, mv = r - OV_R[i] - PREV[i], rec = R.rec[i], feat = botFeatured(i)[0];
     return `<li data-bot="${i}"${para ? ' class="para-row"' : ''}><span class="pl">#${place.toLocaleString()}</span><span class="mv ${mv > 0 ? 'up' : mv < 0 ? 'dn' : ''}">${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}</span>${avatar(B, 'sm')}<span class="who"><b>${esc(B.name)}</b><small>${B.style}${rec ? ` · ${i === nem ? 'nemesis' : rec[0] + rec[1] >= 3 ? 'rival' : 'played'} ${rec[0]}–${rec[1]}` : ''}</small></span>${feat ? badgeHtml(feat) : '<span></span>'}${emblem(rkOf(i), 'xs')}<span class="rt">${r.toLocaleString()}</span></li>`; };

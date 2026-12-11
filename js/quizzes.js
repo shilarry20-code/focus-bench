@@ -27,32 +27,32 @@ const LETTERS = 'ABCDEFGH';
 
 /* ---- reading quizzes: text (made by Claude or by hand) or JSON ---- */
 const QZ_FORMAT = `---
-quiz: Chapter 4 practice
+quiz: Unit 3 practice
 pick: 10
 ---
-1. What does an adjusting entry do?
-a) Records cash received from customers
-*b) Updates accounts at the end of a period
-c) Closes the books for the year
-Why: Under accrual accounting, adjusting entries bring revenues and expenses up to date.
-Review: Chapter 4, adjusting entries
+1. A multiple-choice question?
+a) A wrong choice
+*b) The right choice (the * in front of the letter marks it)
+c) Another wrong choice
+Why: Why the right choice is right.
+Review: The section or topic to go back to
 
-2. True or false: Prepaid rent is an asset.
+2. True or false: a statement to judge.
 Answer: True
-Why: It is paid now but used up in future periods.
-Review: Chapter 4, prepaid expenses
+Why: Why it's true or false.
+Review: The section or topic to go back to
 
-3. Which of these are current assets? (select all)
-*a) Cash
-*b) Accounts receivable
-c) Equipment
-Why: Current assets are used or turned into cash within a year.
-Review: Chapter 5, classified balance sheet
+3. A question with more than one right answer (select all)
+*a) A right choice
+*b) Another right choice
+c) A wrong choice
+Why: Why those are the right ones.
+Review: The section or topic to go back to
 
-4. What is the accounting equation?
-Answer: Assets = Liabilities + Equity
-Why: It always balances.
-Review: Chapter 1`;
+4. A short-answer question?
+Answer: The answer
+Why: A line explaining it.
+Review: The section or topic to go back to`;
 
 const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study app. Use exactly this plain-text format, inside one code block (or as a .md file):
 
@@ -65,7 +65,6 @@ Rules:
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - True/false or short answer: no choices, just an "Answer:" line.
 - Give every question a "Why:" line explaining the answer, and a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
-- Don't repeat the same question with different wording; make each question test something distinct.
 - No other text inside the code block.
 
 The quiz should be on: `;
@@ -803,7 +802,7 @@ function renderQuizEditor(){
       <textarea data-qf="q" rows="2" placeholder="Question">${esc(x.q)}</textarea>
       ${choiceRows}
       <div class="qe-notes"><label>Why <small>(shown after answering)</small><input type="text" data-qf="why" value="${esc(x.why)}" placeholder="Explain the answer"></label>
-        <label>Review <small>(shown when you miss it)</small><input type="text" data-qf="review" value="${esc(x.review)}" placeholder="e.g. Chapter 4, adjusting entries"></label></div>
+        <label>Review <small>(shown when you miss it)</small><input type="text" data-qf="review" value="${esc(x.review)}" placeholder="e.g. the section or topic to go back to"></label></div>
       ${err ? `<p class="qe-err">${esc(err)}</p>` : ''}</div>`;
   };
   $('#guidesBody').innerHTML = bar + head + `

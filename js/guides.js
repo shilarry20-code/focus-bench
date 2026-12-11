@@ -68,7 +68,7 @@ function mdInline(t){
   let s = String(t), src = s;
   s = s.replace(/`([^`]+)`/g, (_, c) => put(`<code>${esc(c)}</code>`))
        .replace(/\$\$(.+?)\$\$/g, (_, m) => put(mdMath(m)))
-       .replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<img class="g-img-in" src="${esc(u)}" alt="${esc(a)}" loading="lazy">`))
+       .replace(/!\[([^\]]*)\]\(((?:https?:\/\/|assets\/)[^)\s]+)\)/g, (_, a, u) => put(`<img class="g-img-in" src="${esc(u)}" alt="${esc(a)}" loading="lazy">`))
        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`));
   s = esc(s);
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<b>$1</b>')
@@ -99,7 +99,7 @@ function mdRender(src, opts){
   const st = opts && opts.st ? opts.st : {heads: [], cards: [], qn: 0, cn: 0, head: null, terms: [], noCards: false};
   const prev = MD_ST; MD_ST = st;
   const listRe = /^(\s*)([-*+]|\d+[.)])\s+(\[( |x|X)\]\s+)?(.*)$/;
-  const glossRe = /^\s*([^\s:|>#`@+][^:]{0,80}?)\s+::\s+(.+)$/, tlRe = /^\s*@\s+(.+?)\s+(?:—|–|-|:)\s+(.+)$/, imgRe = /^\s*!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)\s*$/, foldRe = /^\s*\+\+\+\s*(.*)$/;
+  const glossRe = /^\s*([^\s:|>#`@+][^:]{0,80}?)\s+::\s+(.+)$/, tlRe = /^\s*@\s+(.+?)\s+(?:—|–|-|:)\s+(.+)$/, imgRe = /^\s*!\[([^\]]*)\]\(((?:https?:\/\/|assets\/)[^)\s]+)\)\s*$/, foldRe = /^\s*\+\+\+\s*(.*)$/;
   const blockStart = t => /^(#{1,4}\s|\s*```|\s*>|\s*\||\s*Q[:.)]|\s*(---+|\*\*\*+)\s*$|\s*\+\+\+|\s*@\s|\s*\$\$.*\$\$\s*$)/i.test(t) || glossRe.test(t) || imgRe.test(t);
   function parse(i, end){
     const out = [];
@@ -377,8 +377,8 @@ function renderGuideEditor(){
   const g = gEdit;
   $('#guidesBody').innerHTML = `<div class="g-bar"><button class="small-btn" data-ga="cancel">Cancel</button><span class="g-bar-sp"></span><button class="small-btn accent" data-ga="save">Save guide</button></div>
     <div class="card g-ed">
-      <div class="g-ed-meta"><label class="g-f-title">Title<input id="geTitle" maxlength="120" value="${esc(g.title)}" placeholder="ACCT 200 · Exam 2 review"></label>
-        <label>Class<input id="geCls" maxlength="60" value="${esc(g.cls)}" placeholder="ACCT 200" list="geClsList"><datalist id="geClsList">${[...new Set(GUIDES.map(x => x.cls).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+      <div class="g-ed-meta"><label class="g-f-title">Title<input id="geTitle" maxlength="120" value="${esc(g.title)}" placeholder="Unit 3 review"></label>
+        <label>Class<input id="geCls" maxlength="60" value="${esc(g.cls)}" placeholder="Class name" list="geClsList"><datalist id="geClsList">${[...new Set(GUIDES.map(x => x.cls).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
         <label>Exam date<input id="geExam" type="date" value="${esc(g.exam)}"></label>
         <label class="g-f-tags">Tags<input id="geTags" value="${esc(g.tags.join(', '))}" placeholder="chapters 4–7, formulas"></label></div>
       <div class="g-tools" role="toolbar" aria-label="Formatting">${[['h','H','Heading'],['b','<b>B</b>','Bold'],['i','<i>I</i>','Italic'],['hl','<mark>H</mark>','Highlight'],['ul','• List','Bullet list'],['ol','1. List','Numbered list'],['chk','☐ Checklist','Checklist item'],['qa','Q&amp;A','Flashcard question'],['quote','❝ Tip','Tip box'],['tbl','Table','Table']].map(([k, l, t]) => `<button class="small-btn" data-gt="${k}" title="${t}">${l}</button>`).join('')}</div>
@@ -461,134 +461,153 @@ function studyGuide(g){
   toast(`Task set to “${guideTask(g)}”. Press Start when you're ready.`);
 }
 const SAMPLE_GUIDE = `---
-title: Sample guide · Supply and demand
+title: Sample guide
 class: Sample
-tags: example, every feature
+tags: how-to, format
 ---
-> Note: This sample shows everything a study guide can do, using a short economics topic. Press **Edit** to see how each part is written, **Export** to save it as a file, or **Cheat sheet** to see the must-knows on one page.
+> Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template.
 
-## What you need to know
-- [ ] Explain the law of demand and the law of supply
-- [ ] Find the equilibrium price and quantity from two equations
-- [ ] Predict what a shift in demand or supply does to price and quantity
-- [ ] Work out the price elasticity of demand
+## Checklist
+Lines that start with \`- [ ]\` become boxes you tick off as you go. They fill the progress bar on the right.
+- [ ] Read through every section of this sample
+- [ ] Try both quick checks
+- [ ] Study the flashcards
 
-## Key terms
-Demand :: how much buyers are willing and able to buy at each price
-Supply :: how much sellers are willing and able to sell at each price
-Equilibrium :: the price where the quantity demanded equals the quantity supplied
-Surplus :: more is supplied than demanded at the current price, so the price falls
-Shortage :: more is demanded than supplied at the current price, so the price rises
-Elasticity :: how strongly the quantity bought responds to a change in price
+## Text and lists
+Write \`##\` for a section and \`###\` for a smaller heading under it. Headings make the Contents list on the right.
+### A smaller heading
+Text can be **bold**, *italic*, ==highlighted== or ~~crossed out~~, and \`code\` looks like this.
+- A bullet point
+  - A bullet inside it
+1. A numbered step
+2. The next step
 
-## The laws of supply and demand
-When the price rises, the quantity demanded {{falls}} and the quantity supplied {{rises}}.
+## Glossary
+Write a term, two colons, then what it means, all on one line. Every term becomes a flashcard, and when the term shows up again in the same section, hover or tap it to see the meaning.
+Term :: a word or phrase you need to know
+Definition :: what the term means, in a sentence or two
+Callout :: a colored box that makes a tip, warning or example stand out
+Try it: hover the word callout in this sentence.
 
-==A change in the price moves you along a curve; a change in anything else shifts the whole curve.==
+## Fill in the blank
+Put the answer between double curly braces. It shows as a blank you click to reveal, and every blank is a flashcard too.
+A blank hides {{the answer}} until you click it, so you can {{test yourself}} as you read.
 
-| Change | Which curve | Price | Quantity |
-| --- | --- | --- | --- |
-| Incomes rise (normal good) | Demand shifts right | Up | Up |
-| A substitute gets cheaper | Demand shifts left | Down | Down |
-| Better technology | Supply shifts right | Down | Up |
-| A key input gets pricier | Supply shifts left | Up | Down |
+## Flashcards
+Write \`Q:\` on one line and \`A:\` on the next. The answer stays hidden until you click it.
+Q: What does a line starting with Q: make?
+A: A flashcard question. The line starting with A: under it is the answer.
 
-> Mnemonic: "Price moves you along the line; anything else moves the line."
+Q: Where can you study every flashcard in a guide at once?
+A: The Flashcards button at the top, or Study in the Flashcards box on the right.
 
-> Common mistake: "Demand increased" means the whole curve shifted right. It does not mean people bought more because the price fell; that's a movement along the curve.
+## Callouts
+Start a line with \`>\`, a label and a colon to make a colored box.
+> Tip: Shortcuts and good habits.
 
+> Common mistake: Errors people often make.
+
+> Example: A worked example or a sample answer.
+
+> Definition: An exact definition to learn word for word.
+
+> Exam tip: What's likely to be tested.
+
+> Mnemonic: A memory trick, like an acronym or a rhyme.
+
+> Remember: The one thing not to forget.
+
+## Tables
+| Part | What it's for | On the cheat sheet |
+| --- | --- | --- |
+| Highlight | The one fact you must remember | Yes |
+| Glossary term | Words and what they mean | Yes |
+| Blank | A key word to recall | Yes, filled in |
+| Plain text | Explanations | No |
+
+## Formulas
+Put math between two pairs of dollar signs. Fractions, powers, subscripts, roots and symbols are drawn properly.
+$$\\text{score} = \\frac{\\text{right answers}}{\\text{questions}} \\times 100$$
+$$x^2 + y_1 \\ge \\sqrt{z}$$
+
+## Diagrams
+Start a block with three backticks and the word flow, write each row as boxes joined by arrows, then close the block.
 \`\`\`flow
-Incomes rise -> Demand shifts right -> Shortage at the old price -> Price rises -> New equilibrium
-Better technology -> Supply shifts right -> Surplus at the old price -> Price falls -> New equilibrium
+Read a section -> Cover the answers -> Test yourself -> Check what you missed
+Missed something -> Reread that part -> Test yourself again
 \`\`\`
 
-Q: Why does a shortage push the price up?
-A: Buyers compete for too few goods, so sellers can charge more until the shortage is gone.
-
-Q: If both demand and supply shift right, what happens to quantity?
-A: Quantity rises for sure. The price could go either way, depending on which shift is bigger.
-
-![Alfred Marshall's original supply and demand diagram, 1890](https://upload.wikimedia.org/wikipedia/commons/f/f9/Marshall%27s_Supply_and_Demand_Graph.png)
-
-## Finding equilibrium
-The demand and supply for a product are:
-
-$$Q_d = 100 - 2P$$
-$$Q_s = 20 + 2P$$
-
-+++ steps: Find the equilibrium price and quantity
-1. Set the quantity demanded equal to the quantity supplied: 100 − 2P = 20 + 2P
-2. Move the P terms to one side and the numbers to the other: 80 = 4P
-3. Solve for the price: P = 20
-4. Put P back into either equation: Q = 100 − 2(20) = 60
-5. The equilibrium is a price of $20 and a quantity of 60
+## Step by step
++++ steps: How to write a step-by-step block
+1. Start a line with three plus signs, the word steps, a colon and a title
+2. Write each step as a numbered line
+3. Finish with a line of just three plus signs
+4. In the guide, the steps appear one at a time when you press Show step
 +++
-
-> Exam tip: check your answer in the *other* equation. 20 + 2(20) = 60, so it matches.
-
-## Elasticity
-$$E_d = \\frac{\\% \\Delta Q_d}{\\% \\Delta P}$$
-
-> Definition: demand is **elastic** when the size of E is more than 1, and **inelastic** when it's less than 1.
-
-+++ Why is gasoline inelastic? (click to open)
-People still need to drive to work and school, so even a big price jump only cuts the amount bought a little. When there are few close substitutes, demand is inelastic.
-+++
-
-Q: The price rises 10% and the quantity demanded falls 25%. Is demand elastic?
-A: Yes. E = 25% ÷ 10% = 2.5, which is more than 1.
 
 ## Quick checks
-+++ match: Match each event to what it does in the coffee market
-The price of tea falls = Demand for coffee shifts left
-Coffee becomes trendy = Demand for coffee shifts right
-The price of coffee rises = A movement along the demand curve
-A frost destroys coffee crops = Supply of coffee shifts left
++++ match: Match each part to what it does
+Checklist = Boxes you tick off
+Blank = Hides a word until clicked
+Fold = Opens when clicked
+Callout = A colored box
 +++
 
-+++ order: Put the steps of a demand shock in order
-Something other than the price changes
-The demand curve shifts
-A shortage or surplus appears at the old price
-The price adjusts
-The market settles at a new equilibrium
++++ order: Put these study steps in order
+Read the section
+Cover the answers
+Test yourself
+Review what you missed
 +++
 
-## A short history
-@ 1776 — Adam Smith's *The Wealth of Nations* describes the "invisible hand" of markets
-@ 1890 — Alfred Marshall's *Principles of Economics* popularizes the supply and demand diagram
-@ 1936 — John Maynard Keynes argues that total demand drives the whole economy
+## Timeline
+Start a line with @, then a time, a dash and what happens.
+@ Week 1 — Make the guide and read it once
+@ Week 2 — Study the flashcards every day
+@ Exam week — Take the practice quizzes and read the cheat sheet
+
+## Folds
++++ Click to open this fold
+Anything can go inside a fold: text, lists, flashcards and more. Use folds for long examples or extra detail, so the guide stays short.
+- [ ] A checklist item inside a fold still counts toward your progress
++++
+
+## Images
+Write an exclamation mark, the caption in square brackets, then the image's link in round brackets, all on one line.
+![An example image, with its caption underneath](assets/sample-image.svg)
+
+## Cheat sheet and printing
+The **Cheat sheet** tab collects the must-knows from the whole guide on one page. **Print** saves the guide or the cheat sheet as a PDF.
+> Remember: ==Highlights, blanks, glossary terms, formulas and callouts like Exam tip and Definition all go on the cheat sheet.==
 
 ---
-quiz: Supply and demand check
+quiz: Sample quiz
 pick: 4
 ---
-1. What happens to the price when there is a surplus?
-a) It rises
-*b) It falls
-c) It stays the same
-Why: Sellers cut prices to get rid of the extra goods.
-Review: Key terms
+1. What does a line starting with Q: make?
+a) A heading
+*b) A flashcard
+c) A checklist item
+Why: A Q: line and the A: line under it make a flashcard.
+Review: Flashcards
 
-2. True or false: a fall in the price of a good shifts its demand curve.
-Answer: False
-Why: A change in the good's own price is a movement along the curve, not a shift.
-Review: The laws of supply and demand
+2. True or false: every fill-in blank is also a flashcard.
+Answer: True
+Why: Blanks are added to the guide's flashcards automatically.
+Review: Fill in the blank
 
-3. With Qd = 100 − 2P and Qs = 20 + 2P, what is the equilibrium price?
-a) $10
-*b) $20
-c) $40
-d) $60
-Why: 100 − 2P = 20 + 2P gives 80 = 4P, so P = 20.
-Review: Finding equilibrium
+3. Which of these go on the cheat sheet? (select all)
+*a) Glossary terms
+*b) Formulas
+*c) Highlights
+d) Plain paragraphs
+Why: The cheat sheet only collects the parts marked as must-know.
+Review: Cheat sheet and printing
 
-4. Which of these shift the supply curve? (select all)
-*a) Better technology
-*b) A key input gets more expensive
-c) Buyers' incomes rise
-Why: Technology and input costs change what it costs to produce; incomes affect demand.
-Review: The laws of supply and demand
+4. What goes between a term and its meaning in a glossary line?
+Answer: Two colons
+Why: A glossary line is the term, two colons, then the meaning.
+Review: Glossary
 `;
 
 /* ---- import dialog ---- */
@@ -597,15 +616,15 @@ function openImport(){
   $('#gImpBody').innerHTML = `<h3 id="gImpTitle">Import study guides</h3>
     <p class="hint">Markdown (.md), plain text (.txt) or JSON (.json). One file can hold several guides: start each with its own front matter block.</p>
     <div class="g-imp-row"><label class="small-btn accent g-file">Choose files<input type="file" id="gImpFile" accept=".md,.markdown,.txt,.json,text/markdown,text/plain,application/json" multiple hidden></label><span class="hint">or paste below</span></div>
-    <textarea id="gImpText" placeholder="---\ntitle: ACCT 200 · Exam 2 review\nclass: ACCT 200\nexam: 2026-11-20\ntags: chapters 4–7\n---\n## Chapter 4\n- [ ] Know the accrual basis\nQ: What is an adjusting entry?\nA: …"></textarea>
+    <textarea id="gImpText" placeholder="---\ntitle: Unit 3 review\nclass: Class name\nexam: 2026-11-20\ntags: unit 3\n---\n## Topic one\n- [ ] Something to know\nQ: A question about topic one\nA: Its answer"></textarea>
     <label class="g-imp-chk"><input type="checkbox" id="gImpReplace" checked> Update guides with the same title and class instead of adding copies</label>
     <div id="gImpFound" class="g-imp-found"></div>
     <div class="g-imp-btns"><button class="small-btn" data-gi="cancel">Cancel</button><button class="small-btn accent" data-gi="go" disabled>Import</button></div>
     <details class="g-help"><summary>The format, for writing guides elsewhere</summary><pre>${esc(`---
 title: Guide title            (required)
-class: ACCT 200               (optional)
+class: Class name             (optional)
 exam: 2026-11-20              (optional, YYYY-MM-DD)
-tags: chapter 4, formulas     (optional, comma separated)
+tags: unit 3, review          (optional, comma separated)
 ---
 ## Section heading
 Normal text, **bold**, *italic*, ==highlight==
@@ -749,8 +768,8 @@ function onPageShown(name){
   if (name === 'guides') renderGuides();
   if (name === 'profile'){ if (profWho == null){ showPage('ranked'); return; } renderProfilePage(); }
   if (name === 'leaders'){ renderLeaders(); if (!lbPts) ensureBotPoints(() => { if (!$('#page-leaders').hidden) renderLeaders(); }); }
-  if (name === 'ranked'){ renderRanked(); computeRarity(() => { if (!$('#page-ranked').hidden) renderRanked(); }); }
-  if (name === 'awards') computeRarity(() => { if (!$('#page-awards').hidden) renderAwards(); });
+  if (name === 'ranked'){ renderRanked(); if (!rarReady()) computeRarity(() => { if (!$('#page-ranked').hidden) renderRanked(); }); }
+  if (name === 'awards'){ if (rarReady()) renderAwards(); else computeRarity(() => { if (!$('#page-awards').hidden) renderAwards(); }); }
 }
 
 let lbPts = null;

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="Inter, system-ui, sans-serif">
+  <rect width="640" height="260" fill="#f4f6fa"/>
+  <g font-size="20" font-weight="700" fill="#1b2130" text-anchor="middle">
+    <rect x="40" y="80" width="150" height="100" rx="14" fill="#ffffff" stroke="#3b6fe0" stroke-width="3"/>
+    <text x="115" y="125">Picture</text><text x="115" y="152" font-size="15" font-weight="500" fill="#5b6475">goes here</text>
+    <rect x="245" y="80" width="150" height="100" rx="14" fill="#ffffff" stroke="#1f9d6b" stroke-width="3"/>
+    <text x="320" y="125">Caption</text><text x="320" y="152" font-size="15" font-weight="500" fill="#5b6475">underneath</text>
+    <rect x="450" y="80" width="150" height="100" rx="14" fill="#ffffff" stroke="#e0662b" stroke-width="3"/>
+    <text x="525" y="125">Any link</text><text x="525" y="152" font-size="15" font-weight="500" fill="#5b6475">to an image</text>
+  </g>
+  <g stroke="#9aa3b5" stroke-width="3" fill="#9aa3b5"><path d="M196 130h40"/><path d="M236 122l10 8-10 8z"/><path d="M401 130h40"/><path d="M441 122l10 8-10 8z"/></g>
+  <text x="320" y="48" font-size="16" font-weight="600" fill="#5b6475" text-anchor="middle">An example image in a study guide</text>
+</svg>

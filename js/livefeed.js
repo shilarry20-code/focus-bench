@@ -217,7 +217,8 @@ function lfFresh(cb){
   if (LF.hours && Date.now() - LF.at < 25000) return true;
   const {dk, m, h} = lfNow(), ready = planDay === dk && LF.pairKey === dk + '|' + Math.floor(m / 120) * 120 && LF.hDay === dk && LF.hUpTo >= h && LF.ix && LF.ix.day === dk;
   if (!ready){ lfPrep().then(ok => { if (ok){ LF.at = 0; cb && cb(); } }); return !!LF.hours; }
-  try { lfCompute(); } catch(e){ console.error(e); }
+  // remember when, so the next 25 seconds reuse it instead of counting everyone again
+  try { if (lfCompute() !== false) LF.at = Date.now(); } catch(e){ console.error(e); }
   return !!LF.hours;
 }
 const hourLabel = x => x === 0 ? '12 AM' : x < 12 ? `${x} AM` : x === 12 ? 'noon' : `${x - 12} PM`;

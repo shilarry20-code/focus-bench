@@ -662,9 +662,10 @@ function btPickWhat(q, side){ return q.mk === 'match' || q.mk === 'h2h' ? btName
 /* the questions on the board */
 let LB_TOPC = null;
 function mkTopBy(fi, n){
-  const key = botsVer + '|' + fi + '|' + dayKey(Date.now()); if (LB_TOPC && LB_TOPC[key]) return LB_TOPC[key];
+  // kept per leaderboard (several are asked for on every redraw), until the players change or the day turns
+  const gen = botsVer + '|' + dayKey(Date.now()), key = fi + '|' + n; if (!LB_TOPC || LB_TOPC.gen !== gen) LB_TOPC = {gen}; if (LB_TOPC[key]) return LB_TOPC[key];
   const top = []; for (let i = 0; i < ROSTER_N; i++){ const v = BS[i * BF + fi]; if (top.length < n || v > top[top.length - 1][0]){ top.push([v, i]); top.sort((a, b) => b[0] - a[0]); if (top.length > n) top.pop(); } }
-  LB_TOPC = {[key]: top.map(x => x[1])}; return LB_TOPC[key];
+  LB_TOPC[key] = top.map(x => x[1]); return LB_TOPC[key];
 }
 /* ranked top matches: the live 1v1s between top-1,000 players (the ones you can watch). Yes = a wins (more minutes).
    The crowd sees each player's minutes so far and whether they're still going, never how long they planned to study. */
@@ -1063,3 +1064,11 @@ document.addEventListener('submit', ev => {
 { const _s = onPageShown; onPageShown = function(name){ const x = _s.apply(this, arguments); if (name === 'markets'){ try { btSettle(); } catch(e){ console.error(e); } mkRender(); } return x; }; }
 setInterval(() => { if (typeof RK_READY === 'undefined' || !RK_READY || document.hidden) return; try { btSettle(); } catch(e){ console.error('markets', e); } const pg = $('#page-markets'); if (pg && !pg.hidden && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#mkBody form, .mk-search'))) mkRender(); }, 60000);
 (function btStart(){ if (typeof RK_READY === 'undefined' || !RK_READY) return setTimeout(btStart, 3000); try { btSettle(); } catch(e){ console.error('markets', e); } })();
+{ const _f = btFair, C = new Map();
+  btFair = function(q, now){
+    if (!q || q.mk === 'combo') return _f.apply(this, arguments);
+    const t = now || Date.now(), k = btKey(q), c = C.get(k);
+    if (c && Math.abs(t - c.t) < 1500) return c.v;
+    const v = _f.apply(this, arguments); if (C.size > 4000) C.clear(); C.set(k, {t, v}); return v;
+  };
+}
