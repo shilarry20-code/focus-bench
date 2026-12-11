@@ -145,13 +145,13 @@ function gUnits(){
   if (!hs.length) return;
   const top = Math.min(...hs.map(h => +h.tagName[1])), all = hs.filter(h => +h.tagName[1] === top);
   const name = h => { const c = h.cloneNode(true); c.querySelectorAll('button').forEach(b => b.remove()); return c.textContent.trim(); };
-  // one tab per unit or chapter: headings that start the same way ("Ch 8: Payroll", "Ch 8: Bonds") share a tab named
-  // by that start ("Ch 8"); headings with no such start that sit next to each other share one tab too
+  // one tab per unit or chapter: headings next to each other that start the same way ("Ch 8: Payroll", "Ch 8: Bonds")
+  // share a tab named by that start ("Ch 8"); every other heading is its own tab
   const pre = t => { const m = t.match(/^(.{1,28}?)\s*(?::|·|—|–|\s-)\s+\S/); return m ? m[1].trim() : null; };
   const groups = [];
   all.forEach(h => { const t = name(h), p = pre(t), last = groups[groups.length - 1];
-    if (last && (p ? last.key === p : last.key === null)) last.hs.push(h); else groups.push({key: p, hs: [h], first: t}); });
-  groups.forEach((g, k) => { g.name = g.key || (g.hs.length === 1 ? g.first : (groups.slice(0, k).some(x => x.key) ? 'More' : 'Overview')); g.title = g.hs.map(name).join(' · '); });
+    if (last && p && last.key === p) last.hs.push(h); else groups.push({key: p, hs: [h], first: t}); });
+  groups.forEach((g, k) => { g.name = g.key || g.first; g.title = g.hs.map(name).join(' · '); });
   if (groups.length < 2) return;
   const heads = groups.map(g => g.hs[0]), starts = new Map(groups.map((g, k) => [g.hs[0], k]));
   // one block per tab; anything before the first heading goes with the first tab
