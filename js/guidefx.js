@@ -161,8 +161,12 @@ function gUnits(){
     u.appendChild(nav);
   });
   const prog = u => { const c = [...u.querySelectorAll('input[type=checkbox]')]; return c.length ? `<small class="g-unit-n${c.every(x => x.checked) ? ' done' : ''}">${c.filter(x => x.checked).length}/${c.length}</small>` : ''; };
-  const bar = document.createElement('div'); bar.className = 'g-units'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Sections');
-  bar.innerHTML = `<button role="tab" data-gunit="all">All</button>` + heads.map((h, k) => `<button role="tab" data-gunit="${k}" title="${esc(groups[k].title)}">${esc(names[k])}${prog(units[k])}</button>`).join('');
+  // a slim bar with the section you're on; hover it (or tap it) and every section's tab drops down over the guide
+  const bar = document.createElement('div'); bar.className = 'g-units';
+  bar.innerHTML = `<div class="g-ucur"><button class="g-uarr" data-gunit="prev" aria-label="Previous section" title="Previous section">‹</button>
+      <button class="g-uname" data-gutog aria-haspopup="true" title="Show every section"><span class="g-uname-t"></span><span class="g-uhint">${units.length} sections ▾</span></button>
+      <button class="g-uarr" data-gunit="next" aria-label="Next section" title="Next section">›</button></div>
+    <div class="g-ulist" role="tablist" aria-label="Sections"><button role="tab" data-gunit="all">All</button>` + heads.map((h, k) => `<button role="tab" data-gunit="${k}" title="${esc(groups[k].title)}">${esc(names[k])}${prog(units[k])}</button>`).join('') + `</div>`;
   doc.insertBefore(bar, doc.firstChild);
   // the bar covers the guide as it scrolls under it, so it takes the card's own solid color (themes can change it)
   const bg = getComputedStyle(doc).backgroundColor; if (bg && !/rgba\(.*,\s*0(\.\d+)?\)$|transparent/.test(bg)) bar.style.background = bg;
@@ -172,6 +176,8 @@ function gUnits(){
 function gShowUnit(pick, scroll){
   const md = document.querySelector('#guidesBody .g-md[data-gid]'); if (!md) return;
   const units = [...md.querySelectorAll(':scope > .g-unit')]; if (!units.length) return;
+  const was = G_UNIT[md.dataset.gid];
+  if (pick === 'prev' || pick === 'next'){ const at = was === 'all' || was == null ? (pick === 'next' ? -1 : units.length) : +was; pick = at + (pick === 'next' ? 1 : -1); if (pick < 0 || pick >= units.length) return; }
   pick = pick === 'all' ? 'all' : Math.max(0, Math.min(units.length - 1, +pick));
   G_UNIT[md.dataset.gid] = pick; gUnitSave();
   units.forEach((u, k) => u.classList.toggle('off', pick !== 'all' && k !== pick));
@@ -179,8 +185,11 @@ function gShowUnit(pick, scroll){
   document.querySelectorAll('#guidesBody .g-units [data-gunit]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.gunit === String(pick))));
   // the Contents list shows just this section's headings
   document.querySelectorAll('#guidesBody .g-toc [data-gh]').forEach(a => { const h = document.getElementById(a.dataset.gh), u = h && h.closest('.g-unit'); a.hidden = !!(u && u.classList.contains('off')); });
-  const on = document.querySelector('#guidesBody .g-units [aria-selected="true"]'); on && on.scrollIntoView({block: 'nearest', inline: 'nearest'});
-  if (scroll){ const bar = document.querySelector('#guidesBody .g-units'), doc = bar && bar.closest('.g-doc');
+  const on = document.querySelector('#guidesBody .g-ulist [aria-selected="true"]'), bar = document.querySelector('#guidesBody .g-units');
+  if (bar){ const t = bar.querySelector('.g-uname-t'); t.innerHTML = pick === 'all' ? 'All sections' : (on ? on.innerHTML : '');
+    bar.querySelector('[data-gunit="prev"]').disabled = pick === 0; bar.querySelector('[data-gunit="next"]').disabled = pick === units.length - 1;
+    bar.classList.remove('open'); if (scroll) bar.classList.add('shut'); }
+  if (scroll){ const doc = bar && bar.closest('.g-doc');
     if (doc && doc.getBoundingClientRect().top < 0) window.scrollTo({top: scrollY + doc.getBoundingClientRect().top - 12, behavior: 'auto'}); }
   if (typeof fitGuideSide === 'function') fitGuideSide();
 }
@@ -188,9 +197,15 @@ function gShowUnit(pick, scroll){
 function gUnitReveal(el){ const u = el && el.closest('.g-unit.off'); if (u) gShowUnit(+u.dataset.unit, false); }
 $('#page-guides').addEventListener('click', e => {
   const t = e.target.closest('[data-gunit]'); if (t){ e.preventDefault(); gShowUnit(t.dataset.gunit, true); return; }
+  const o = e.target.closest('[data-gutog]'); if (o){ e.preventDefault(); const b = o.closest('.g-units'); b.classList.remove('shut'); b.classList.toggle('open'); return; }
+  const ob = document.querySelector('#guidesBody .g-units.open'); if (ob && !e.target.closest('.g-units')) ob.classList.remove('open');
   const j = e.target.closest('[data-fcjump]'); if (j) gUnitReveal(document.getElementById('fc' + j.dataset.fcjump));
   const h = e.target.closest('[data-gh]'); if (h) gUnitReveal(document.getElementById(h.dataset.gh));
 }, true);
 { const _v = renderGuideView; renderGuideView = function(){ const x = _v.apply(this, arguments); try { gUnits(); } catch(err){ console.error(err); } return x; }; }
 { const _p = gPrint; gPrint = function(){ const md = document.querySelector('#guidesBody .g-md[data-gid]'); const off = md ? [...md.querySelectorAll('.g-unit.off')] : [];
   off.forEach(u => u.classList.remove('off')); const back = () => { off.forEach(u => u.classList.add('off')); removeEventListener('afterprint', back); }; addEventListener('afterprint', back); return _p.apply(this, arguments); }; }
+
+// after picking a section the list stays closed until the mouse leaves the bar, so it doesn't sit over what you picked
+document.addEventListener('mouseout', e => { const b = e.target.closest && e.target.closest('#guidesBody .g-units.shut'); if (b && !b.contains(e.relatedTarget)) b.classList.remove('shut'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const b = document.querySelector('#guidesBody .g-units.open'); b && b.classList.remove('open'); } });
