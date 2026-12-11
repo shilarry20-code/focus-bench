@@ -3652,3 +3652,19 @@ body.m-off .fz-dtag i.live::after{animation:none;display:none}
 .g-toc a[hidden]{display:none}
 @media print{.g-units,.g-unit-nav{display:none!important}.g-unit.off{display:block!important}}
 body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
+
+/* ---- tighter cheat sheet ---- */
+.g-cheat-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.g-cs-sel{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.g-cs-sel select{max-width:280px}
+.g-cs-grid{columns:3 260px;column-gap:10px}
+.g-cs{padding:10px 12px;margin:0 0 10px;gap:6px}
+.g-cs h3{font-size:13.5px}
+.g-cs-facts,.g-cs-terms div,.g-cs-call{font-size:12.5px;line-height:1.4}
+.g-cs-facts{gap:2px;padding-left:15px}
+.g-cs-terms{gap:2px}
+.g-cs-math{padding:6px 8px;font-size:12.5px}
+.g-cs-grid.g-cs-one{columns:auto}
+.g-cs-one .g-cs{padding:14px 16px}
+.g-cs-one .g-cs-facts{columns:2 320px;column-gap:28px;display:block}.g-cs-one .g-cs-facts li{break-inside:avoid;margin-bottom:3px}
+.g-cs-one .g-cs-terms{columns:2 320px;column-gap:28px;display:block}.g-cs-one .g-cs-terms div{break-inside:avoid}
