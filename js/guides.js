@@ -461,7 +461,7 @@ function studyGuide(g){
   toast(`Task set to “${guideTask(g)}”. Press Start when you're ready.`);
 }
 const SAMPLE_GUIDE = `---
-title: Sample guide · Every feature
+title: Sample guide
 class: Sample
 tags: how-to, format
 ---
