@@ -78,40 +78,69 @@ function gEnhanceView(){
 
 /* ---- Cheat sheet: the must-knows of a guide on one page, section by section ---- */
 function cheatPage(g){
-  const L = String(g.body || '').replace(/\r\n?/g, '\n').split('\n'), secs = [];
-  let cur = {name: 'Overview', terms: [], bold: [], facts: [], math: [], calls: []}; secs.push(cur);
+  const L = String(g.body || '').replace(/\r\n?/g, '\n').split('\n');
+  // sections follow the guide's tabs: one per top-level heading (anything before the first heading joins the first)
+  let inC = false; const lv = L.map(x => { if (/^\s*```/.test(x)){ inC = !inC; return 0; } const m = !inC && x.match(/^(#{1,4})\s+\S/); return m ? m[1].length : 0; });
+  const top = Math.min(...lv.filter(Boolean), 9);
+  const secs = []; let cur = null;
+  const mk = n => ({name: n, terms: [], facts: [], math: [], calls: []});
   let inCode = false, call = null;
   const flush = () => { if (call){ cur.calls.push(call); call = null; } };
-  const fill = t => t.replace(/\{\{(.+?)\}\}/g, '**$1**');
-  L.forEach(line => {
+  const words = t => t.split(/\s+/).filter(Boolean);
+  // a highlighted or blank phrase with only a few words around it, so each line stays short
+  const clip = (t, max) => { t = t.trim(); if (t.length <= max) return t;
+    const at = t.search(/==|\{\{|\*\*/); if (at < 0) return t.slice(0, max).replace(/\s+\S*$/, '') + '…';
+    const pre = words(t.slice(0, at)), post = words(t.slice(at));
+    // keep everything up to the last highlight or blank, plus a few words after it
+    let last = 0; post.forEach((w, k) => { if (/==|\}\}|\*\*/.test(w)) last = k; });
+    const a = pre.slice(-5), keep = Math.max(11, last + 4), b = post.slice(0, keep);
+    let out = (pre.length > 5 ? '…' : '') + [...a, ...b].join(' ') + (post.length > keep ? '…' : '');
+    // don't leave a highlight or blank cut in half
+    [['==', '=='], ['{{', '}}'], ['**', '**']].forEach(([o]) => { if ((out.split(o).length - 1) % 2 && o !== '{{') out = out.replace(/…$/, '') + o + '…'; });
+    if ((out.match(/\{\{/g) || []).length > (out.match(/\}\}/g) || []).length) out = out.replace(/…$/, '') + '}}…';
+    return out; };
+  const fill = t => t.replace(/\{\{(.+?)\}\}/g, '==$1==');
+  L.forEach((line, k) => {
     if (/^\s*```/.test(line)){ inCode = !inCode; return; } if (inCode) return;
     let m;
-    if ((m = line.match(/^(#{1,2})\s+(.*)$/))){ flush(); cur = {name: m[2].replace(/[*_`=~{}$]/g, ''), terms: [], bold: [], facts: [], math: [], calls: []}; secs.push(cur); return; }
-    const cm = line.match(/^\s*>\s?\s*(\*\*)?(definition|exam tip|mnemonic|remember|key idea|formula|important|common mistake|warning|summary)(\*\*)?\s*:\s*(.*)$/i);
+    if (lv[k] === top){ if (cur) flush(); cur = mk(line.replace(/^#+\s+/, '').replace(/[*_`=~{}$]/g, '').trim()); secs.push(cur); return; }
+    if (!cur){ cur = mk('Overview'); secs.push(cur); }
+    if (lv[k]) { flush(); return; }
+    const cm = line.match(/^\s*>\s?\s*(\*\*)?(exam tip|mnemonic|remember|formula)(\*\*)?\s*:\s*(.*)$/i);
     if (cm){ flush(); call = {k: cm[2].toLowerCase(), t: [cm[4]]}; return; }
     if (call && /^\s*>/.test(line)){ call.t.push(line.replace(/^\s*>\s?/, '')); return; }
     flush();
-    if (/^\s*>/.test(line)) return;   // other callouts and tip boxes (Note, Tip, Example…) aren't must-knows
-    if ((m = line.match(/^\s*([^\s:|>#`@+][^:]{0,80}?)\s+::\s+(.+)$/))){ cur.terms.push([m[1].trim(), m[2].trim()]); return; }
+    if (/^\s*>/.test(line)) return;
+    if ((m = line.match(/^\s*([^\s:|>#`@+][^:]{0,80}?)\s+::\s+(.+)$/))){ const d = words(m[2].replace(/[*_`=~]|\{\{|\}\}/g, '')); cur.terms.push([m[1].trim(), d.slice(0, 8).join(' ') + (d.length > 8 ? '…' : '')]); return; }
     if (/\$\$.+?\$\$/.test(line)){ cur.math.push(line.replace(/^\s*([-*+]|\d+[.)])\s+/, '').trim()); return; }
-    if (/==.+?==|\{\{.+?\}\}/.test(line)){ cur.facts.push(fill(line.replace(/^\s*(?:[-*+]|\d+[.)])\s+(\[.\]\s+)?/, '').replace(/^\s*(Q|A)[:.)]\s*/i, '').trim())); }
-    (line.match(/\*\*(.+?)\*\*/g) || []).forEach(b => { const t = b.slice(2, -2).trim(); if (t.length < 60 && !cur.bold.some(x => x.toLowerCase() === t.toLowerCase())) cur.bold.push(t); });
+    if (!/==.+?==|\{\{.+?\}\}/.test(line)) return;
+    let fact;
+    if (/^\s*\|/.test(line)){                                  // a table row: its first cell, then the marked cell
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()).filter(Boolean);
+      const hit = cells.findIndex(c => /==.+?==|\{\{.+?\}\}/.test(c));
+      fact = hit > 0 ? cells[0].replace(/==/g, '') + ': ' + cells[hit] : cells.slice(0, 2).join(': ');
+      fact = clip(fact, 90);
+    } else {
+      const t = line.replace(/^\s*(?:[-*+]|\d+[.)])\s+(\[.\]\s+)?/, '').replace(/^\s*(Q|A)[:.)]\s*/i, '');
+      const sents = t.split(/(?<=[.!?])\s+(?=[A-Z(])/).filter(x => /==.+?==|\{\{.+?\}\}/.test(x));
+      fact = clip(sents.join(' '), 110);
+    }
+    fact = fill(fact);
+    if (fact && !cur.facts.includes(fact)) cur.facts.push(fact);
   });
-  flush();
-  const used = secs.filter(s => s.terms.length || s.bold.length || s.facts.length || s.math.length || s.calls.length);
-  const kn = {definition: 'Definition', 'exam tip': 'Exam tip', mnemonic: 'Mnemonic', remember: 'Remember', 'key idea': 'Key idea', formula: 'Formula', important: 'Important', 'common mistake': 'Common mistake', warning: 'Warning', summary: 'Summary'};
-  const card = s => {
-    const glossT = new Set(s.terms.map(t => t[0].toLowerCase().replace(/[*_`=~]/g, '')));
-    const bold = s.bold.filter(b => !glossT.has(b.toLowerCase()));
-    return `<section class="g-cs"><h3>${esc(s.name)}</h3>
-      ${s.terms.length ? `<dl class="g-cs-terms">${s.terms.map(([t, d]) => `<div><dt>${mdInline(t)}</dt><dd>${mdInline(d)}</dd></div>`).join('')}</dl>` : ''}
+  if (cur) flush();
+  const pick = typeof G_UNIT !== 'undefined' ? G_UNIT[g.id] : undefined;
+  const one = pick !== undefined && pick !== 'all' && secs.length > 1 && secs[+pick] ? +pick : null;
+  const shown = (one === null ? secs : [secs[one]]).filter(s => s.terms.length || s.facts.length || s.math.length || s.calls.length);
+  const kn = {'exam tip': 'Exam tip', mnemonic: 'Mnemonic', remember: 'Remember', formula: 'Formula'};
+  const card = s => `<section class="g-cs"><h3>${esc(s.name)}</h3>
       ${s.math.length ? `<div class="g-cs-math">${s.math.map(x => `<div>${mdInline(x)}</div>`).join('')}</div>` : ''}
       ${s.facts.length ? `<ul class="g-cs-facts">${s.facts.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul>` : ''}
-      ${s.calls.length ? s.calls.map(c => `<div class="g-cs-call g-call-${CALL_KIND[c.k] || 'note'}"><b>${kn[c.k] || c.k}</b> ${c.t.filter(Boolean).map(mdInline).join(' ')}</div>`).join('') : ''}
-      ${bold.length ? `<div class="g-cs-bold">${bold.map(b => `<i>${mdInline(b)}</i>`).join('')}</div>` : ''}</section>`;
-  };
-  return `<div class="g-cheat"><div class="g-cheat-bar"><p class="hint">Everything this guide marks as must-know, on one page: glossary terms, formulas, highlights, filled-in blanks, key callouts and bold terms.</p><button class="small-btn accent" data-ga="print">Print or save as PDF</button></div>
-    ${used.length ? `<div class="g-cs-grid">${used.map(card).join('')}</div>` : `<div class="card"><p class="hint">Nothing to put on a cheat sheet yet. Mark key facts in the guide with ==highlights==, **bold**, {{blanks}}, $$formulas$$, Term :: definition lines or callouts like “> Exam tip:”.</p></div>`}</div>`;
+      ${s.terms.length ? `<dl class="g-cs-terms">${s.terms.map(([t, d]) => `<div><dt>${mdInline(t)}</dt><dd>${mdInline(d)}</dd></div>`).join('')}</dl>` : ''}
+      ${s.calls.map(c => { const t = words(c.t.filter(Boolean).join(' ')); return `<div class="g-cs-call g-call-${CALL_KIND[c.k] || 'note'}"><b>${kn[c.k] || c.k}</b> ${mdInline(t.slice(0, 26).join(' ') + (t.length > 26 ? '…' : ''))}</div>`; }).join('')}</section>`;
+  const sel = secs.length > 1 ? `<label class="g-cs-sel">Section <select data-gcsel="${g.id}"><option value="all"${one === null ? ' selected' : ''}>All sections</option>${secs.map((x, k) => `<option value="${k}"${one === k ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '';
+  return `<div class="g-cheat"><div class="g-cheat-bar"><p class="hint">The must-knows on one page: highlights and blanks (with a few words around them), formulas, glossary terms, and Exam tip, Remember and Mnemonic boxes.</p><span class="g-cheat-r">${sel}<button class="small-btn accent" data-ga="print" title="Print the cheat sheet, or save it as a PDF">Print or save as PDF</button></span></div>
+    ${shown.length ? `<div class="g-cs-grid${one !== null ? ' g-cs-one' : ''}">${shown.map(card).join('')}</div>` : `<div class="card"><p class="hint">${one === null ? 'Nothing to put on a cheat sheet yet. Mark key facts in the guide with ==highlights==, {{blanks}}, $$formulas$$, Term :: definition lines, or Exam tip, Remember and Mnemonic callouts.' : 'Nothing in this section is marked as must-know yet. Mark key facts with ==highlights==, {{blanks}}, $$formulas$$ or Term :: definition lines.'}</p></div>`}</div>`;
 }
 
 /* ---- Print (or save as PDF): the guide or the cheat sheet, with every answer, blank and step shown ---- */
@@ -209,3 +238,7 @@ $('#page-guides').addEventListener('click', e => {
 // after picking a section the list stays closed until the mouse leaves the bar, so it doesn't sit over what you picked
 document.addEventListener('mouseout', e => { const b = e.target.closest && e.target.closest('#guidesBody .g-units.shut'); if (b && !b.contains(e.relatedTarget)) b.classList.remove('shut'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const b = document.querySelector('#guidesBody .g-units.open'); b && b.classList.remove('open'); } });
+
+// the cheat sheet's section picker shares its choice with the guide's section tabs
+$('#page-guides').addEventListener('change', e => { const sl = e.target.closest('[data-gcsel]'); if (!sl) return;
+  G_UNIT[sl.dataset.gcsel] = sl.value === 'all' ? 'all' : +sl.value; gUnitSave(); renderGuideView(); });

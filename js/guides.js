@@ -583,8 +583,8 @@ Anything can go inside a fold: text, lists, flashcards and more. Use folds for l
 +++
 
 ### Cheat sheet and printing
-The **Cheat sheet** tab collects the must-knows from the whole guide on one page. **Print** saves the guide or the cheat sheet as a PDF.
-> Remember: ==Highlights, blanks, glossary terms, formulas and callouts like Exam tip and Definition all go on the cheat sheet.==
+The **Cheat sheet** tab collects the must-knows on one page, for the whole guide or just one section. **Print** saves the guide or the cheat sheet as a PDF.
+> Remember: ==Highlights, blanks, glossary terms, formulas and Exam tip, Remember and Mnemonic boxes all go on the cheat sheet, shortened to a line or two.==
 
 ---
 quiz: Sample quiz
