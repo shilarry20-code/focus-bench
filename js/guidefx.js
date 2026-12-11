@@ -133,3 +133,59 @@ function gPrint(){
   Object.assign(old, {title: fresh.title, cls: fresh.cls, tags: fresh.tags, exam: fresh.exam || '', body: fresh.body, quizzes: fresh.quizzes || [], updated: Date.now()});
   saveGuides(); if (!$('#page-guides').hidden) renderGuides(); renderGuideSlot();
 })();
+
+/* ---- Section tabs: a guide with two or more top-level sections (units, chapters…) gets a tab for each one,
+   so you study one at a time instead of scrolling. The choice is kept per guide on this device. ---- */
+let G_UNIT = (() => { try { return store.get('fb.gunit', {}) || {}; } catch(e){ return {}; } })();
+const gUnitSave = () => { try { store.set('fb.gunit', G_UNIT); } catch(e){} };
+function gUnits(){
+  const md = document.querySelector('#guidesBody .g-md[data-gid]'); if (!md) return;
+  const doc = md.closest('.g-doc'), gid = md.dataset.gid;
+  const hs = [...md.children].filter(el => /^H[2-5]$/.test(el.tagName) && /^gh\d+$/.test(el.id));
+  if (!hs.length) return;
+  const top = Math.min(...hs.map(h => +h.tagName[1])), heads = hs.filter(h => +h.tagName[1] === top);
+  if (heads.length < 2) return;
+  // group everything into one block per section; anything before the first heading goes with the first section
+  const units = heads.map((h, k) => { const d = document.createElement('div'); d.className = 'g-unit'; d.dataset.unit = k; return d; });
+  let cur = 0; [...md.childNodes].forEach(n => { const k = heads.indexOf(n); if (k >= 0) cur = k; units[cur].appendChild(n); });
+  units.forEach(u => md.appendChild(u));
+  const name = h => { const c = h.cloneNode(true); c.querySelectorAll('button').forEach(b => b.remove()); return c.textContent.trim(); };
+  const names = heads.map(name);
+  units.forEach((u, k) => {
+    const nav = document.createElement('div'); nav.className = 'g-unit-nav';
+    nav.innerHTML = (k ? `<button class="small-btn" data-gunit="${k - 1}">← ${esc(names[k - 1])}</button>` : '<span></span>') +
+      (k < units.length - 1 ? `<button class="small-btn accent" data-gunit="${k + 1}">Next: ${esc(names[k + 1])} →</button>` : '');
+    u.appendChild(nav);
+  });
+  const prog = u => { const c = [...u.querySelectorAll('input[type=checkbox]')]; return c.length ? `<small class="g-unit-n${c.every(x => x.checked) ? ' done' : ''}">${c.filter(x => x.checked).length}/${c.length}</small>` : ''; };
+  const bar = document.createElement('div'); bar.className = 'g-units'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Sections');
+  bar.innerHTML = `<button role="tab" data-gunit="all">All</button>` + heads.map((h, k) => `<button role="tab" data-gunit="${k}">${esc(names[k])}${prog(units[k])}</button>`).join('');
+  doc.insertBefore(bar, doc.firstChild);
+  let pick = G_UNIT[gid]; if (pick !== 'all' && !(pick >= 0 && pick < units.length)) pick = 0;
+  gShowUnit(pick, false);
+}
+function gShowUnit(pick, scroll){
+  const md = document.querySelector('#guidesBody .g-md[data-gid]'); if (!md) return;
+  const units = [...md.querySelectorAll(':scope > .g-unit')]; if (!units.length) return;
+  pick = pick === 'all' ? 'all' : Math.max(0, Math.min(units.length - 1, +pick));
+  G_UNIT[md.dataset.gid] = pick; gUnitSave();
+  units.forEach((u, k) => u.classList.toggle('off', pick !== 'all' && k !== pick));
+  md.classList.toggle('g-all', pick === 'all');
+  document.querySelectorAll('#guidesBody .g-units [data-gunit]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.gunit === String(pick))));
+  // the Contents list shows just this section's headings
+  document.querySelectorAll('#guidesBody .g-toc [data-gh]').forEach(a => { const h = document.getElementById(a.dataset.gh), u = h && h.closest('.g-unit'); a.hidden = !!(u && u.classList.contains('off')); });
+  const on = document.querySelector('#guidesBody .g-units [aria-selected="true"]'); on && on.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  if (scroll){ const bar = document.querySelector('#guidesBody .g-units'), doc = bar && bar.closest('.g-doc');
+    if (doc && doc.getBoundingClientRect().top < 0) window.scrollTo({top: scrollY + doc.getBoundingClientRect().top - 12, behavior: 'auto'}); }
+  if (typeof fitGuideSide === 'function') fitGuideSide();
+}
+// anything that jumps to a spot in a hidden section (Contents, flashcard list) opens that section first
+function gUnitReveal(el){ const u = el && el.closest('.g-unit.off'); if (u) gShowUnit(+u.dataset.unit, false); }
+$('#page-guides').addEventListener('click', e => {
+  const t = e.target.closest('[data-gunit]'); if (t){ e.preventDefault(); gShowUnit(t.dataset.gunit, true); return; }
+  const j = e.target.closest('[data-fcjump]'); if (j) gUnitReveal(document.getElementById('fc' + j.dataset.fcjump));
+  const h = e.target.closest('[data-gh]'); if (h) gUnitReveal(document.getElementById(h.dataset.gh));
+}, true);
+{ const _v = renderGuideView; renderGuideView = function(){ const x = _v.apply(this, arguments); try { gUnits(); } catch(err){ console.error(err); } return x; }; }
+{ const _p = gPrint; gPrint = function(){ const md = document.querySelector('#guidesBody .g-md[data-gid]'); const off = md ? [...md.querySelectorAll('.g-unit.off')] : [];
+  off.forEach(u => u.classList.remove('off')); const back = () => { off.forEach(u => u.classList.add('off')); removeEventListener('afterprint', back); }; addEventListener('afterprint', back); return _p.apply(this, arguments); }; }
