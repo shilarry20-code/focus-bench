@@ -121,6 +121,7 @@ function gmBadge(x){
   if (r && x.id === 'boat-race' && r.best) return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
   if (r && x.id === 'match' && r.best) return `<span class="gm-badge">Best ${gmClock(r.best)}</span>`;
   if (r && x.id === 'tug-of-war' && r.plays) return `<span class="gm-badge">Won ${r.wins || 0} of ${r.plays}</span>`;
+  if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
 function gmSecsHtml(){
@@ -146,7 +147,7 @@ let gmPickFor = null;
 function gmOpenPick(gameId){
   const g = guideById(gView); if (!g) return;
   gmPickFor = gameId || null;
-  const x = gameId && gmGame(gameId), src = gmSources(g), sel = gmSel(g), lens = gameId && GM_LEN[gameId], len = gameId && (GM.opt[gameId] || lens[1][1]);
+  const x = gameId && gmGame(gameId), src = gmSources(g), sel = gmSel(g), lens = gameId && GM_LEN[gameId] && GM_LEN[gameId].length ? GM_LEN[gameId] : null, len = lens && (GM.opt[gameId] || lens[1][1]);
   let m = $('#gmPick'); if (!m){ m = document.createElement('div'); m.className = 'modal'; m.id = 'gmPick'; document.body.appendChild(m); }
   const row = s => `<label class="gm-src"><input type="checkbox" data-gsrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span>${esc(s.title)}</span><small>${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'} · ${esc(s.note)}</small></label>`;
   const quizzes = src.filter(s => s.kind !== 'terms'), terms = src.filter(s => s.kind === 'terms');
@@ -156,7 +157,7 @@ function gmOpenPick(gameId){
     ${terms.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>From the guide</b></div>${terms.map(row).join('')}</div>` : ''}
     ${!src.length ? '<p class="hint">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>' : ''}
     ${lens ? `<div class="gm-pick-sec"><b class="gm-pick-lab">${gameId === 'match' ? 'Size' : gameId === 'tug-of-war' ? 'Rope length' : 'Race length'}</b><div class="gm-lens">${lens.map(([l, v]) => `<button class="small-btn" data-glen="${v}" aria-pressed="${v === len}">${l} · ${v}</button>`).join('')}</div></div>` : ''}
-    <div class="gm-pick-f"><small class="hint" id="gmPickN"></small><span class="g-bar-sp"></span><button class="small-btn" data-gm="pickx">Cancel</button>${x ? `<button class="small-btn accent" data-gm="go">${gameId === 'boat-race' ? 'Start race' : 'Start'}</button>` : '<button class="small-btn accent" data-gm="pickx">Done</button>'}</div></div>`;
+    <div class="gm-pick-f"><small class="hint" id="gmPickN"></small><span class="g-bar-sp"></span><button class="small-btn" data-gm="pickx">Cancel</button>${x ? `<button class="small-btn accent" data-gm="go">${gameId === 'boat-race' ? 'Start race' : gameId === 'chess' ? 'Next: pick a mode' : 'Start'}</button>` : '<button class="small-btn accent" data-gm="pickx">Done</button>'}</div></div>`;
   m.hidden = false; gmPickCount();
 }
 function gmPickCount(){
@@ -184,7 +185,9 @@ document.addEventListener('click', e => {
 });
 // the tab's own controls
 $('#page-guides').addEventListener('click', e => {
-  const p = e.target.closest('[data-gplay]'); if (p){ gmOpenPick(p.dataset.gplay); return; }
+  const p = e.target.closest('[data-gplay]');
+  // chess has its own setup screen (pick a mode there); the others start from the picker
+  if (p){ const g = guideById(gView); if (p.dataset.gplay === 'chess' && g && gmPool(g, gmSel(g)).length >= 4) gmStart(g, 'chess'); else gmOpenPick(p.dataset.gplay); return; }
   const b = e.target.closest('#guidesBody [data-gm]'); if (!b) return;
   const a = b.dataset.gm;
   if (a === 'pick') gmOpenPick(null);
@@ -201,7 +204,7 @@ function gmStart(g, id){
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
-  GMR = {id, gid: g.id, pool, next: 0, log: [], timers: [], t0: Date.now(), done: false, len: GM.opt[id] || GM_LEN[id][1][1]};
+  GMR = {id, gid: g.id, pool, next: 0, log: [], timers: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)};
   GM_PLAYS[id]().start(GMR, st);
 }
 // the next question from the pool (it goes round again when it runs out)
