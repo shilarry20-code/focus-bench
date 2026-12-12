@@ -69,6 +69,7 @@ Rules:
 - True/false or short answer: no choices, just an "Answer:" line.
 - Under every wrong choice of a multiple-choice or select-all question, put a "Why not:" line explaining why that choice is wrong (what mistake or misunderstanding would lead someone to pick it). Every wrong choice needs one, with no exceptions.
 - Give every question a "Why:" line explaining why the correct answer is right. For true/false, also say why the other answer is wrong; for short answer, mention the most common wrong answer and why it's wrong.
+- Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
 - No other text inside the code block.
 

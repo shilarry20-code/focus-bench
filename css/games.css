@@ -354,3 +354,14 @@ body.gm-on{overflow:hidden}
 .cz-cap{display:flex;align-items:center;gap:6px;min-height:18px;margin-top:2px}
 .cz-capg{display:flex}.cz-capg .cz-pc{width:18px;height:18px;margin-right:-7px}.cz-capg .cz-pc:last-child{margin-right:0}
 .cz-adv{font-size:12px;color:#d9c7a5}
+/* the move list: scrollable, and each move can be tapped to look back */
+.cz-mvh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cz-nav{display:flex;gap:4px}.cz-nav button{background:#fffaf0;border:1px solid #c9b48a;border-radius:6px;padding:2px 8px;font-size:12px;color:#2b2420;cursor:pointer}
+.cz-nav button:hover{background:#fff}
+.cz-moves{max-height:230px;overflow:auto;align-content:start}
+.cz-mv{background:none;border:0;border-radius:5px;padding:1px 6px;text-align:left;font:inherit;color:#2b2420;cursor:pointer;justify-self:start}
+.cz-mv:hover{background:#efe5cc}.cz-mv.on{background:#ffd34d}
+.cz-mv.skip{color:#7a6b55}.cz-mv.skip.me{color:#b3362f}
+.cz-viewing{background:#fff0c9;border-radius:6px;padding:6px 10px;font-size:13px;color:#5a4205}.cz-viewing button{background:#5a3e26;color:#f4ecd8;border:0;border-radius:5px;padding:2px 8px;font-weight:700;font-size:12px;margin-left:4px;cursor:pointer}
+/* the square names sit on top of the pieces, in the corners */
+.cz-lab{z-index:2;font-size:10px;line-height:1}.cz-lab.rk{left:3px;top:3px}.cz-lab.fl{right:3px;bottom:2px}
