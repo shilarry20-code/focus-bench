@@ -3748,3 +3748,7 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .g-qz-match{color:var(--accent);font-weight:600}
 .g-qz-grid > [hidden]{display:none!important}
 .g-qzf input[type=search],.g-qzf select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--r-ctl) * .75);padding:7px 11px}
+
+/* Goal box at the top of a unit */
+.g-call-goal{--cc:#0e9fb3}
+.g-md .g-call-goal{border-left-width:4px;font-weight:500}

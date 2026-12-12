@@ -23,7 +23,7 @@ const guideById = id => GUIDES.find(g => g.id === id);
 /* ---- Markdown → HTML (the parts study guides use) ----
    Beyond ordinary Markdown, guides understand:
    {{blank}} fill-in-the-blank · $$ math $$ · ![caption](https://…) images · Term :: definition (glossary)
-   > Tip: / Warning: / Example: / Definition: / Exam tip: / Mnemonic: … callouts · @ 1914 — event (timeline)
+   > Goal: / Tip: / Warning: / Example: / Definition: / Exam tip: / Mnemonic: … callouts · @ 1914 — event (timeline)
    ```flow  A -> B -> C  ``` diagrams · +++ Title … +++ folds · +++ steps: Title (one step at a time)
    +++ match: Title (left = right lines) · +++ order: Title (lines in the right order)
    Blanks and glossary terms become flashcards too. */
@@ -85,9 +85,9 @@ function mdInline(t){
   });
   return s.replace(/\u0000(\d+)\u0000/g, (_, j) => keep[+j]);
 }
-const CALLOUTS = {tip: 'Tip', note: 'Note', warning: 'Warning', 'common mistake': 'Common mistake', example: 'Example', definition: 'Definition', 'exam tip': 'Exam tip', mnemonic: 'Mnemonic', important: 'Important', remember: 'Remember', 'key idea': 'Key idea', formula: 'Formula', summary: 'Summary', question: 'Think about it'};
-const CALL_KIND = {tip: 'tip', note: 'note', warning: 'warn', 'common mistake': 'warn', example: 'ex', definition: 'def', 'exam tip': 'exam', mnemonic: 'mn', important: 'warn', remember: 'key', 'key idea': 'key', formula: 'def', summary: 'note', question: 'ex'};
-const CALL_IC = {tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', note: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', warn: '<path d="M12 3l10 18H2zM12 10v4M12 17.5h.01"/>',
+const CALLOUTS = {goal: 'Goal', 'learning goal': 'Goal', objective: 'Goal', tip: 'Tip', note: 'Note', warning: 'Warning', 'common mistake': 'Common mistake', example: 'Example', definition: 'Definition', 'exam tip': 'Exam tip', mnemonic: 'Mnemonic', important: 'Important', remember: 'Remember', 'key idea': 'Key idea', formula: 'Formula', summary: 'Summary', question: 'Think about it'};
+const CALL_KIND = {goal: 'goal', 'learning goal': 'goal', objective: 'goal', tip: 'tip', note: 'note', warning: 'warn', 'common mistake': 'warn', example: 'ex', definition: 'def', 'exam tip': 'exam', mnemonic: 'mn', important: 'warn', remember: 'key', 'key idea': 'key', formula: 'def', summary: 'note', question: 'ex'};
+const CALL_IC = {goal: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>', tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', note: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', warn: '<path d="M12 3l10 18H2zM12 10v4M12 17.5h.01"/>',
   ex: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>', def: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 8h6"/>', exam: '<path d="M9 11l3 3 7-7"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   mn: '<path d="M9.5 3A3.5 3.5 0 0 0 6 6.5 3.5 3.5 0 0 0 4 13a3.5 3.5 0 0 0 4 5.5A3 3 0 0 0 12 20V4a3 3 0 0 0-2.5-1zM14.5 3A3.5 3.5 0 0 1 18 6.5 3.5 3.5 0 0 1 20 13a3.5 3.5 0 0 1-4 5.5A3 3 0 0 1 12 20"/>', key: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>'};
 const callIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CALL_IC[k] || CALL_IC.note}</svg>`;
@@ -179,7 +179,7 @@ function mdRender(src, opts){
       }
       if (/^\s*>/.test(line)){                                                       // tip box, or a callout like "> Tip: …"
         const buf = []; while (i < end && /^\s*>/.test(L[i])) buf.push(L[i++].replace(/^\s*>\s?/, ''));
-        const cm = buf[0].match(/^\s*(\*\*)?(tip|note|warning|common mistake|example|definition|exam tip|mnemonic|important|remember|key idea|formula|summary|question)(\*\*)?\s*:\s*(.*)$/i);
+        const cm = buf[0].match(/^\s*(\*\*)?(goal|learning goal|objective|tip|note|warning|common mistake|example|definition|exam tip|mnemonic|important|remember|key idea|formula|summary|question)(\*\*)?\s*:\s*(.*)$/i);
         if (cm){ const key = cm[2].toLowerCase(), kd = CALL_KIND[key]; buf[0] = cm[4];
           out.push(`<aside class="g-call g-call-${kd}">${callIcon(kd)}<div><b class="g-call-t">${CALLOUTS[key]}</b>${mdRender(buf.join('\n'), {inner: true, st}).html}</div></aside>`); }
         else out.push(`<blockquote>${mdRender(buf.join('\n'), {inner: true, st}).html}</blockquote>`);
@@ -377,7 +377,7 @@ function fitGuideSide(){
 addEventListener('scroll', fitGuideSide, {passive: true}); addEventListener('resize', fitGuideSide);
 const MD_HELP = `<details class="g-help"><summary>Formatting help</summary><div><code># Heading</code> <code>**bold**</code> <code>*italic*</code> <code>==highlight==</code> <code>- bullet</code> <code>1. numbered</code> <code>- [ ] checklist item</code> <code>&gt; tip box</code> <code>\`code\`</code> <code>| table | row |</code><br>Flashcards: a line starting <code>Q:</code> followed by a line starting <code>A:</code>. The answer stays hidden until clicked.
   <br>Fill in the blank: <code>{{answer}}</code> · Glossary: <code>Term :: meaning</code> · Formula: <code>$$\\frac{a}{b}$$</code> (also <code>x^2</code>, <code>\\sqrt{x}</code>, <code>\\alpha</code>) · Image: <code>![caption](https://…)</code>
-  <br>Callouts: <code>&gt; Tip:</code> <code>&gt; Common mistake:</code> <code>&gt; Example:</code> <code>&gt; Definition:</code> <code>&gt; Exam tip:</code> <code>&gt; Mnemonic:</code> <code>&gt; Remember:</code> · Timeline: <code>@ 1914 — event</code>
+  <br>Callouts: <code>&gt; Goal:</code> (at the top of each unit) <code>&gt; Tip:</code> <code>&gt; Common mistake:</code> <code>&gt; Example:</code> <code>&gt; Definition:</code> <code>&gt; Exam tip:</code> <code>&gt; Mnemonic:</code> <code>&gt; Remember:</code> · Timeline: <code>@ 1914 — event</code>
   <br>Blocks that end with a line of <code>+++</code>: <code>+++ Title</code> (fold) · <code>+++ steps: Title</code> then numbered steps · <code>+++ match: Title</code> then <code>left = right</code> lines · <code>+++ order: Title</code> then lines in the right order
   <br>Diagram: <code>\`\`\`flow</code>, then lines like <code>Step one -&gt; Step two -&gt; Result</code>, then <code>\`\`\`</code>. Blanks and glossary terms become flashcards too.</div></details>`;
 function renderGuideEditor(){
@@ -403,7 +403,7 @@ const GE_INSERT = [
   ['term', 'Glossary term', 'Term :: what it means'],
   ['math', 'Formula', w => w('$$', '$$', 'A = \\frac{b}{c}')],
   ['tip', 'Callout: Tip', '> Tip: '], ['warn', 'Callout: Common mistake', '> Common mistake: '], ['ex', 'Callout: Example', '> Example: '],
-  ['def', 'Callout: Definition', '> Definition: '], ['exam', 'Callout: Exam tip', '> Exam tip: '], ['mn', 'Callout: Mnemonic', '> Mnemonic: '],
+  ['goal', 'Callout: Goal (top of a unit)', '> Goal: By the end of this unit you can '], ['def', 'Callout: Definition', '> Definition: '], ['exam', 'Callout: Exam tip', '> Exam tip: '], ['mn', 'Callout: Mnemonic', '> Mnemonic: '],
   ['steps', 'Step-by-step solution', '+++ steps: Worked example\n1. First step\n2. Second step\n3. The answer\n+++'],
   ['match', 'Quick check: matching', '+++ match: Match each term to its meaning\nTerm one = Meaning one\nTerm two = Meaning two\nTerm three = Meaning three\n+++'],
   ['order', 'Quick check: put in order', '+++ order: Put these in order\nFirst\nSecond\nThird\n+++'],
@@ -477,6 +477,8 @@ tags: how-to, format
 > Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template.
 
 ## Unit 1 · Getting started
+> Goal: By the end of this unit you can set up a guide: tick off a checklist, split it into units with headings, format text, and write glossary terms.
+
 ### Checklist
 Lines that start with \`- [ ]\` become boxes you tick off as you go. They fill the progress bar on the right.
 - [ ] Read through every section of this sample
@@ -500,6 +502,8 @@ Callout :: a colored box that makes a tip, warning or example stand out
 Try it: hover the word callout in this sentence.
 
 ## Unit 2 · Testing yourself
+> Goal: By the end of this unit you can turn what you're learning into practice: fill-in blanks, flashcards, step-by-step solutions and quick checks.
+
 ### Fill in the blank
 Put the answer between double curly braces. It shows as a blank you click to reveal, and every blank is a flashcard too.
 A blank hides {{the answer}} until you click it, so you can {{test yourself}} as you read.
@@ -536,8 +540,10 @@ Review what you missed
 +++
 
 ## Unit 3 · Showing information
+> Goal: By the end of this unit you can show information clearly with callout boxes, tables, formulas, diagrams, timelines and images.
+
 ### Callouts
-Start a line with \`>\`, a label and a colon to make a colored box.
+Start a line with \`>\`, a label and a colon to make a colored box. Each unit in this guide starts with a **Goal** box (\`> Goal:\`) saying what you should be able to do by the end of it. Put one at the top of every unit.
 > Tip: Shortcuts and good habits.
 
 > Common mistake: Errors people often make.
@@ -583,6 +589,8 @@ Write an exclamation mark, the caption in square brackets, then the image's link
 ![An example image, with its caption underneath](assets/sample-image.svg)
 
 ## Unit 4 · Extras and review
+> Goal: By the end of this unit you can keep a guide short with folds, and use the cheat sheet and printing to review before an exam.
+
 ### Folds
 +++ Click to open this fold
 Anything can go inside a fold: text, lists, flashcards and more. Use folds for long examples or extra detail, so the guide stays short.
@@ -667,6 +675,7 @@ A: Its answer
 Fill in the {{blank}}           (hidden until clicked; also a flashcard)
 Term :: definition              (glossary; hover the term anywhere)
 $$A = \\frac{b}{c}$$              (formula: \\frac \\sqrt ^ _ \\alpha \\times …)
+> Goal: (put one at the top of each unit: what you should be able to do after it)
 > Tip: / Common mistake: / Example: / Definition: / Exam tip: / Mnemonic: / Remember:
 @ 1914 — what happened          (timeline)
 ![caption](https://…image.png)
