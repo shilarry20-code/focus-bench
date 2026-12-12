@@ -36,12 +36,12 @@
 /* Tic-tac-toe: notebook paper on a desk */
 .gm-tic-tac-toe{--bg:#c9a27a;--board:#fffdf6;--board-bd:#d6cbe8;--board-tx:#24303f;--board-h:#2f54d6;--board-font:Caveat,cursive;--board-size:30px;--tile:#fffdf6;--tile-bd:#d6cbe8;--tile-tx:#24303f;--key:#2f54d6;--key-tx:#fff;--btn:#fffdf6;--btn-tx:#2f54d6;--btn-bd:#2f54d6;--pill:#24303f;--pill-tx:#fff;--on:#ffd34d;--card:#fffdf6;--card-tx:#24303f;--card-bd:#2f54d6;--go:#2f54d6;--go-tx:#fff;
   background:#c9a27a repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 3px,transparent 3px 40px)}
-.tt-top{padding:80px 0 10px;background:none!important}.tt-top .rc-hud{top:12px}
+.tt-top{padding:96px 0 14px;background:none!important}.tt-top .rc-hud{top:12px}
 .tt-wrap{display:flex;justify-content:center}
-.tt-board{width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);background:#fffdf6 repeating-linear-gradient(180deg,transparent 0 27px,#c9dcf0 27px 28px);padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.25);transform:rotate(-1deg);border-left:6px double #f0a3a3}
-.tt-sq{border:0;background:none;cursor:pointer;padding:12%;border-right:5px solid #24303f;border-bottom:5px solid #24303f;border-radius:4px}
+.tt-board{width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));background:#fffdf6 repeating-linear-gradient(180deg,transparent 0 27px,#c9dcf0 27px 28px);padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.25);transform:rotate(-1deg);border-left:6px double #f0a3a3}
+.tt-sq{position:relative;min-width:0;min-height:0;border:0;background:none;cursor:pointer;padding:0;border-right:5px solid #24303f;border-bottom:5px solid #24303f;border-radius:4px}
 .tt-sq:nth-child(3n){border-right:0}.tt-sq:nth-child(n+7){border-bottom:0}
-.tt-sq.sel{background:rgba(255,211,77,.4)}.tt-sq.win{background:rgba(63,174,92,.3)}.tt-sq svg{width:100%;height:100%;animation:gmPop .25s}
+.tt-sq.sel{background:rgba(255,211,77,.4)}.tt-sq.win{background:rgba(63,174,92,.3)}.tt-sq svg{position:absolute;left:14%;top:14%;width:72%;height:72%;animation:gmPop .25s}
 /* Connect four: the blue board on a game-night table */
 .gm-connect-four{--bg:#5a3a24;--board:#fff;--board-bd:#1f5fd0;--board-tx:#1b1d24;--board-h:#1f5fd0;--board-font:Fredoka,sans-serif;--board-size:22px;--tile:#fff;--tile-bd:#bcd0f0;--tile-tx:#1b1d24;--key:#1f5fd0;--key-tx:#fff;--btn:#ffd34d;--btn-tx:#1b1d24;--btn-bd:#b38f1a;--pill:#3a2416;--pill-tx:#f4e6d8;--on:#ffd34d;--card:#fff;--card-tx:#1b1d24;--card-bd:#1f5fd0;--go:#e5383b;--go-tx:#fff;
   background:#6b4528 repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 70px)}
