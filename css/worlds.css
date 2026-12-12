@@ -105,3 +105,13 @@
 .gm-turtle-vs-hare{background:linear-gradient(#bfe8a0,#a7d887 120px,#e9dcc0 340px)}
 /* Boat race: the harbor water continues */
 .gm-boat-race{background:#1e6fd9 repeating-radial-gradient(circle at 30px -8px,transparent 0 22px,rgba(191,224,255,.18) 22px 25px,transparent 25px 60px) 0 0/60px 60px}
+
+/* ===== Answer feedback, in every game, whatever the theme: the right answer turns green with a ✓, a wrong pick turns
+   red with a ✗ and shakes. Themes can shape the tiles, but never hide this. ===== */
+.gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a){position:relative}
+.gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a).right{background:#d8f5cf!important;color:#14361a!important;border-color:#2f8a3a!important;box-shadow:0 0 0 4px #3fae5c,0 6px 0 #2f8a3a!important;opacity:1!important;-webkit-mask:none!important;mask:none!important}
+.gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a).wrong{background:#ffd9d2!important;color:#4a1410!important;border-color:#c0392b!important;box-shadow:0 0 0 4px #e5383b,0 6px 0 #a3262a!important;opacity:1!important;-webkit-mask:none!important;mask:none!important;animation:gmWrong .45s}
+.gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a):is(.right,.wrong)::after{position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);animation:gmPop .25s ease-out;z-index:2}
+.gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a).right::after{content:'✓';background:#2f8a3a}
+.gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a).wrong::after{content:'✗';background:#c0392b}
+@keyframes gmWrong{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
