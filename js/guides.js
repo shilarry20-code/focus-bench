@@ -345,7 +345,12 @@ function renderGuideView(){
       <button role="tab" data-gtab="cheat" aria-selected="${tab === 'cheat'}">Cheat sheet</button>
       <button role="tab" data-gtab="quizzes" aria-selected="${tab === 'quizzes'}">Practice quizzes${qs.n ? `<span class="g-tab-n">${qs.n}</span>` : ''}</button>
       <button role="tab" data-gtab="teach" aria-selected="${tab === 'teach'}">Teacher mode${(g.teach || []).length ? `<span class="g-tab-n">${g.teach.length}</span>` : ''}</button></div>`;
-  if (tab === 'quizzes'){ $('#guidesBody').innerHTML = top + quizPage(g); return; }
+  if (tab === 'quizzes'){
+    // a redraw keeps the search box focused (with the cursor where it was) and the filter applied
+    const a = document.activeElement, typing = a && a.id === 'qzSearch' ? [a.selectionStart, a.selectionEnd] : null;
+    $('#guidesBody').innerHTML = top + quizPage(g); qzFilter();
+    if (typing){ const i = $('#qzSearch'); if (i){ i.focus(); try { i.setSelectionRange(...typing); } catch(e){} } }
+    return; }
   if (tab === 'teach'){ $('#guidesBody').innerHTML = top + teachPage(g); return; }
   if (tab === 'cheat'){ $('#guidesBody').innerHTML = top + cheatPage(g); return; }
   $('#guidesBody').innerHTML = top + `
