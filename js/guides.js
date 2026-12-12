@@ -344,7 +344,8 @@ function renderGuideView(){
       <button role="tab" data-gtab="guide" aria-selected="${tab === 'guide'}">Guide</button>
       <button role="tab" data-gtab="cheat" aria-selected="${tab === 'cheat'}">Cheat sheet</button>
       <button role="tab" data-gtab="quizzes" aria-selected="${tab === 'quizzes'}">Practice quizzes${qs.n ? `<span class="g-tab-n">${qs.n}</span>` : ''}</button>
-      <button role="tab" data-gtab="teach" aria-selected="${tab === 'teach'}">Teacher mode${(g.teach || []).length ? `<span class="g-tab-n">${g.teach.length}</span>` : ''}</button></div>`;
+      <button role="tab" data-gtab="teach" aria-selected="${tab === 'teach'}">Teacher mode${(g.teach || []).length ? `<span class="g-tab-n">${g.teach.length}</span>` : ''}</button>
+      <button role="tab" data-gtab="games" aria-selected="${tab === 'games'}">Games</button></div>`;
   if (tab === 'quizzes'){
     // a redraw keeps the search box focused (with the cursor where it was) and the filter applied
     const a = document.activeElement, typing = a && a.id === 'qzSearch' ? [a.selectionStart, a.selectionEnd] : null;
@@ -352,6 +353,11 @@ function renderGuideView(){
     if (typing){ const i = $('#qzSearch'); if (i){ i.focus(); try { i.setSelectionRange(...typing); } catch(e){} } }
     return; }
   if (tab === 'teach'){ $('#guidesBody').innerHTML = top + teachPage(g); return; }
+  if (tab === 'games'){
+    const a = document.activeElement, typing = a && a.id === 'gmSearch' ? [a.selectionStart, a.selectionEnd] : null;
+    $('#guidesBody').innerHTML = top + gamesPage(g);
+    if (typing){ const i = $('#gmSearch'); if (i){ i.focus(); try { i.setSelectionRange(...typing); } catch(e){} } }
+    return; }
   if (tab === 'cheat'){ $('#guidesBody').innerHTML = top + cheatPage(g); return; }
   $('#guidesBody').innerHTML = top + `
     <div class="g-view">
