@@ -390,7 +390,10 @@ const gmMatch = (() => {
     R0 = r; ST = st;
     // pairs: a term and its meaning, or a question and its right answer, kept short enough for a card
     const fits = q => gmPlain(q.pairL || q.q).length <= 150 && gmPlain(q.pairR || q.ch[q.ok]).length <= 150;
-    const picked = gmShuffle(r.pool.filter(fits).length >= r.len ? r.pool.filter(fits) : r.pool).slice(0, r.len);
+    // prefer pairs whose cards all read differently (no two "True" cards), when there are enough
+    const base = gmShuffle(r.pool.filter(fits).length >= r.len ? r.pool.filter(fits) : r.pool), seenL = new Set(), seenR = new Set(), uniq = [];
+    base.forEach(q => { const l = normAns(gmPlain(q.pairL || q.q)), rt = normAns(gmPlain(q.pairR || q.ch[q.ok])); if (!seenL.has(l) && !seenR.has(rt)){ seenL.add(l); seenR.add(rt); uniq.push(q); } });
+    const picked = (uniq.length >= Math.min(r.len, base.length) ? uniq : uniq.concat(base.filter(q => !uniq.includes(q)))).slice(0, r.len);
     r.pairs = picked.map((q, k) => ({k, q, l: q.pairL || q.q, rt: q.pairR || q.ch[q.ok], miss: 0, done: false}));
     r.cards = gmShuffle(r.pairs.flatMap(p => [{p: p.k, side: 'l'}, {p: p.k, side: 'r'}])).map((c, i) => ({...c, i, tilt: (Math.random() * 5 - 2.5).toFixed(1), pin: PINS[i % PINS.length]}));
     r.pen = 0; r.sel = null; r.wrong = 0;
@@ -409,11 +412,19 @@ const gmMatch = (() => {
   function clock(){ if (!R0.done) ST.querySelector('#gmtT').textContent = gmClock(secs()); }
   function pickCard(i){
     const r = R0; if (r.done) return;
-    const c = r.cards[i], p = r.pairs[c.p]; if (p.done) return;
+    const c = r.cards[i]; let p = r.pairs[c.p]; if (p.done) return;
     const el = ST.querySelector(`[data-gcard="${i}"]`);
     if (r.sel == null){ r.sel = i; el.classList.add('sel'); return; }
     if (r.sel === i){ r.sel = null; el.classList.remove('sel'); return; }
     const a = r.cards[r.sel], ael = ST.querySelector(`[data-gcard="${r.sel}"]`); r.sel = null; ael.classList.remove('sel');
+    // cards that read the same (two "True" cards) are interchangeable: if this one reads like the right partner, swap them
+    if (a.side !== c.side && a.p !== c.p){
+      const txt = x => normAns(gmPlain(x.side === 'l' ? r.pairs[x.p].l : r.pairs[x.p].rt)), [L, Rc] = a.side === 'l' ? [a, c] : [c, a];
+      const twinR = r.cards.find(x => x.p === L.p && x.side === 'r'), twinL = r.cards.find(x => x.p === Rc.p && x.side === 'l');
+      if (twinR && !r.pairs[Rc.p].done && txt(Rc) === txt(twinR)){ const t = Rc.p; Rc.p = twinR.p; twinR.p = t; }
+      else if (twinL && !r.pairs[L.p].done && txt(L) === txt(twinL)){ const t = L.p; L.p = twinL.p; twinL.p = t; }
+    }
+    p = r.pairs[c.p];
     if (a.p === c.p && a.side !== c.side){
       p.done = true; [el, ael].forEach(x => { x.classList.add('got'); x.disabled = true; });
       if (p.q.src) gmRecord(p.q, p.miss ? -1 : p.q.ok); else r.log.push({q: p.q, pick: p.miss ? -1 : p.q.ok, ok: !p.miss});
