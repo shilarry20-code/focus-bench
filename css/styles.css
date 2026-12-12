@@ -3674,3 +3674,11 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 #gTip{position:fixed;z-index:3000;max-width:min(300px,calc(100vw - 16px));background:var(--ink);color:var(--surface);font-size:13px;font-weight:500;line-height:1.45;padding:8px 11px;border-radius:var(--r-ctl);box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;font-family:inherit}
 #gTip[hidden]{display:none}
 @media print{#gTip{display:none!important}}
+
+/* why a wrong choice is wrong */
+.qz-wn{margin:6px 0 0}
+.qz-wn b{font-weight:700}
+.qz-wnall{margin-top:8px}
+.qz-wnall summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--accent)}
+.qz-wnall .qz-wn{font-size:14px}
+.qe-wn{display:block;width:calc(100% - 64px);margin:-2px 0 8px 58px;font-size:13px;padding:6px 10px}
