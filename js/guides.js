@@ -368,6 +368,7 @@ function renderGuideView(){
   if (tab === 'games'){
     const a = document.activeElement, typing = a && a.id === 'gmSearch' ? [a.selectionStart, a.selectionEnd] : null;
     $('#guidesBody').innerHTML = top + gamesPage(g);
+    gmFit();
     if (typing){ const i = $('#gmSearch'); if (i){ i.focus(); try { i.setSelectionRange(...typing); } catch(e){} } }
     return; }
   if (tab === 'cheat'){ $('#guidesBody').innerHTML = top + cheatPage(g); return; }

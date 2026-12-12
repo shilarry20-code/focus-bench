@@ -370,3 +370,4 @@ body.gm-on{overflow:hidden}
 .gm-secm-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0 30px 14px 0}
 .gm-secm-h h3{margin:0;font-family:'Baloo 2',var(--f-round);font-size:28px}
 .gm-secm-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.gm-card[hidden],.gm-sec-h [hidden]{display:none}

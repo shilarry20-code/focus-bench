@@ -155,8 +155,9 @@ function gmSecsHtml(){
     // ready games first, then the rest in catalog order
     const list = GM_LIST.filter(x => x.sec === s.id && ok(x)).sort((a, b) => gmCan(b.id) - gmCan(a.id));
     if (!list.length) return '';
-    const shown = narrowed ? list : list.slice(0, 4);
-    return `<section class="gm-sec"><div class="gm-sec-h"><h4>${esc(s.name)}</h4><span class="hint">${esc(s.sub)}</span>${!narrowed && list.length > 4 ? `<button class="link-btn" data-gm="more" data-s="${s.id}">See all ${list.length}</button>` : ''}</div>
+    // every game is drawn; gmFit() then shows as many as fit in one row (all of them when searching or filtering)
+    const shown = list;
+    return `<section class="gm-sec${narrowed ? ' all' : ''}"><div class="gm-sec-h"><h4>${esc(s.name)}</h4><span class="hint">${esc(s.sub)}</span>${!narrowed ? `<button class="link-btn" data-gm="more" data-s="${s.id}" hidden>See all ${list.length}</button>` : ''}</div>
       <div class="gm-grid">${shown.map(gmCardHtml).join('')}</div></section>`;
   }).join('');
   return html || '<p class="hint">No games match.</p>';
@@ -221,8 +222,19 @@ $('#page-guides').addEventListener('click', e => {
   else if (a === 'more') gmSecOpen(b.dataset.s);
   else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
-$('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
-$('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
+$('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
+$('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
+// one full row per section: as many cards as the width holds (cards are at least 230px wide), and See all only when some don't fit
+function gmFit(){
+  const box = $('#gmSecs'); if (!box || !box.offsetWidth) return;
+  box.querySelectorAll('.gm-sec').forEach(sec => {
+    const grid = sec.querySelector('.gm-grid'), cards = [...grid.children], all = sec.classList.contains('all');
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 14, cols = Math.max(1, Math.floor((grid.clientWidth + gap) / (230 + gap)));
+    cards.forEach((c, k) => { c.hidden = !all && k >= cols; });
+    const more = sec.querySelector('[data-gm="more"]'); if (more) more.hidden = all || cards.length <= cols;
+  });
+}
+addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(gmFit, 80); });
 
 /* ---- the stage every game plays on ---- */
 let GMR = null;      // the game being played
