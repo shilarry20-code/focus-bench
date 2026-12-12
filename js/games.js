@@ -1,0 +1,535 @@
+/* ---------- Games: play with a study guide's quizzes and terms ----------
+   The Games tab sits next to Teacher mode. You pick what the questions come from (any of the guide's practice
+   quizzes, its mistake bank, and the terms and flashcards written in the guide), then play. The other players are
+   the app's own players, picked near your rating; how often they're right and how fast they answer follows their
+   rating. Every answer you give to a quiz question counts toward that question's history, the same as in a quiz, so
+   misses land in the mistake bank. Each game has its own look; they all play full screen over the app.
+   Records (best place, best time, wins) are kept on this device in 'fb.games'. */
+
+const GM = (() => { let s = {}; try { s = store.get('fb.games', {}) || {}; } catch(e){} return {sel: s.sel && typeof s.sel === 'object' ? s.sel : {}, rec: s.rec && typeof s.rec === 'object' ? s.rec : {}, opt: s.opt && typeof s.opt === 'object' ? s.opt : {}}; })();
+const gmSave = () => { try { store.set('fb.games', {sel: GM.sel, rec: GM.rec, opt: GM.opt}); } catch(e){} };
+// the page's search and filter (not saved)
+const GMF = {q: '', f: 'all', open: {}};
+// games that can be played so far; the rest show as coming soon
+const GM_PLAYS = {'boat-race': () => gmBoat, 'match': () => gmMatch, 'tug-of-war': () => gmTug};
+const gmCan = id => !!GM_PLAYS[id];
+const gmGame = id => GM_LIST.find(x => x.id === id);
+const gmShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const gmOrd = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
+const gmClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const gmPlain = s => String(s || '').replace(/\{\{|\}\}|==|\*\*|`/g, '').replace(/\$\$/g, '').trim();
+
+/* ---- where the questions come from ---- */
+function gmTerms(g){
+  // glossary terms, fill-in-the-blanks and Q:/A: flashcards written in the guide
+  try {
+    const r = mdRender(g.body), head = new Map(r.heads.map(h => [h.id, h.text]));
+    return r.cards.filter(c => c.q && c.a && String(c.a).length < 400).map(c => ({...c, h: head.get(c.h) || ''}));
+  } catch(e){ return []; }
+}
+function gmSources(g){
+  const out = guideQuizzes(g).map(qz => ({key: 'q:' + qz.id, title: qz.title, n: qz.questions.filter(x => x.type !== 'multi').length, kind: 'quiz',
+    note: qz.best != null ? `best ${Math.round(qz.best)}%` : 'not taken'}));
+  const miss = mistakePool(g).filter(it => it.x.type !== 'multi').length;
+  if (miss) out.push({key: 'miss', title: 'Mistake bank only', n: miss, kind: 'miss', note: `question${miss === 1 ? '' : 's'} you missed`});
+  const t = gmTerms(g).length;
+  if (t >= 4) out.push({key: 'terms', title: 'Terms and flashcards in this guide', n: t, kind: 'terms', note: 'from the guide itself'});
+  return out;
+}
+// what's picked for this guide: the saved choice, or everything except the mistake bank
+function gmSel(g){
+  const all = gmSources(g), saved = GM.sel[g.id];
+  const keys = Array.isArray(saved) ? saved.filter(k => all.some(s => s.key === k)) : [];
+  return keys.length ? keys : all.filter(s => s.kind !== 'miss').map(s => s.key);
+}
+// turn a quiz question into a game question (four choices or true/false)
+function gmFromQuiz(x, qz, shortPool){
+  if (x.type === 'mc' || x.type === 'tf'){
+    const idx = x.choices.map((_, i) => i), order = x.type === 'tf' ? idx : gmShuffle(idx);
+    return {q: x.q, ch: order.map(i => x.choices[i]), ok: order.indexOf(x.correct[0]), why: x.why || '', wn: x.wn ? order.map(i => x.wn[i] || '') : null, review: x.review || '', src: x, tag: qz.title};
+  }
+  if (x.type === 'short'){
+    const others = gmShuffle(shortPool.filter(a => normAns(a) !== normAns(x.answer))).slice(0, 3);
+    if (others.length < 3) return null;
+    const ch = gmShuffle([x.answer, ...others]);
+    return {q: x.q, ch, ok: ch.indexOf(x.answer), why: x.why || '', wn: null, review: x.review || '', src: x, tag: qz.title};
+  }
+  return null;     // select-all questions don't fit a one-tap answer
+}
+function gmFromCards(cards){
+  const out = [];
+  cards.forEach(c => {
+    const same = cards.filter(o => o !== c && (o.kind || '') === (c.kind || '')), pool = (same.length >= 3 ? same : cards.filter(o => o !== c));
+    // sometimes give the meaning and ask for the term (only when there are enough other terms to choose from)
+    const flip = c.kind === 'term' && same.length >= 3 && Math.random() < .4;
+    const right = flip ? c.q : c.a, wrong = gmShuffle([...new Set(pool.map(o => flip ? o.q : o.a).filter(v => normAns(v) !== normAns(right)))]).slice(0, 3);
+    if (wrong.length < 3) return;
+    const ch = gmShuffle([right, ...wrong]);
+    out.push({q: flip ? c.a : c.kind === 'term' ? `What does “${gmPlain(c.q)}” mean?` : c.q, ch, ok: ch.indexOf(right), why: '', wn: null, review: c.h ? `the “${gmPlain(c.h)}” section of the guide` : '', src: null, tag: 'Terms', card: c, pairL: c.q, pairR: c.a});
+  });
+  return out;
+}
+function gmPool(g, keys){
+  const quizzes = guideQuizzes(g), shortPool = quizzes.flatMap(qz => qz.questions.filter(x => x.type === 'short').map(x => x.answer));
+  const seen = new Set(), out = [], add = q => { if (!q) return; const k = normAns(q.q); if (seen.has(k)) return; seen.add(k); out.push(q); };
+  keys.forEach(k => {
+    if (k.startsWith('q:')){ const qz = quizzes.find(z => z.id === k.slice(2)); if (qz) qz.questions.forEach(x => add(gmFromQuiz(x, qz, shortPool))); }
+    else if (k === 'miss') mistakePool(g).forEach(it => { const qz = quizzes.find(z => z.id === it.q); if (qz) add(gmFromQuiz(it.x, qz, shortPool)); });
+    else if (k === 'terms') gmFromCards(gmTerms(g)).forEach(add);
+  });
+  // questions you've missed come up a little more often
+  return gmShuffle(out).sort((a, b) => (b.src && inMistakes(b.src) ? 1 : 0) - (a.src && inMistakes(a.src) ? 1 : 0) || Math.random() - .5);
+}
+
+/* ---- the other players: real players from the app, near your rating ---- */
+function gmBots(n){
+  const me = (typeof R !== 'undefined' && R && R.mmr) || 1000, out = [], seen = new Set();
+  for (let t = 0; out.length < n && t < 6000; t++){
+    const i = Math.floor(Math.random() * ROSTER_N); if (seen.has(i)) continue;
+    const r = typeof BS !== 'undefined' && BS ? botRating(i) : 1000;
+    if (t < 5000 && Math.abs(r - me) > 260) continue;
+    seen.add(i); const b = BOTS[i]; if (!b) continue;
+    // stronger players are right more often and answer faster
+    const k = Math.max(0, Math.min(1, (r - 500) / 3500));
+    out.push({w: i, b, name: b.name, r, acc: .62 + k * .3, spd: 5.3 - k * 2.5});
+  }
+  return out;
+}
+const gmBotDelay = p => Math.max(1.4, p.spd * (.55 + Math.random() * .9)) * 1000;
+const gmAv = p => p.me ? myAvatar('gm-av') : avatar(p.b, 'gm-av');
+
+/* ---- the Games tab ---- */
+function gamesPage(g){
+  const src = gmSources(g), sel = gmSel(g), pool = src.length ? gmPool(g, sel).length : 0;
+  const counts = {all: GM_LIST.length, vs: GM_LIST.filter(x => !x.solo).length, solo: GM_LIST.filter(x => x.solo).length, ready: Object.keys(GM_PLAYS).length};
+  GM_SECS.forEach(s => counts[s.id] = GM_LIST.filter(x => x.sec === s.id).length);
+  const opt = (v, l) => `<option value="${v}" ${GMF.f === v ? 'selected' : ''}>${l} (${counts[v]})</option>`;
+  return `<div class="gm-page">
+    <div class="gm-top"><div><h3 class="gm-h">Games</h3><p class="hint">Play with this guide’s quizzes and terms. Answer right to pull ahead. Questions you miss go to the quiz’s mistake bank.</p></div>
+      <button class="small-btn accent" data-gm="pick">Choose quizzes &amp; terms</button></div>
+    ${src.length ? `<div class="gm-with"><span class="gm-with-h">Playing with</span>${src.filter(s => sel.includes(s.key)).map(s => `<span class="gm-chip ${s.kind}">${esc(s.title)} · ${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'}</span>`).join('')}<span class="gm-with-n">${pool} question${pool === 1 ? '' : 's'} and terms ready</span></div>`
+      : `<div class="card g-empty"><b>Nothing to play with yet</b><p>Games use this guide’s practice quizzes, and its glossary terms and flashcards (lines like <code>Term :: meaning</code>, or <code>Q:</code> and <code>A:</code>). Import a quiz in Practice quizzes, or add at least 4 terms to the guide.</p></div>`}
+    <div class="gm-tools"><label class="gm-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gmSearch" type="search" placeholder="Search games" aria-label="Search games" value="${esc(GMF.q)}"></label>
+      <label class="gm-show">Show <select id="gmShow" aria-label="Filter games">${opt('all', 'All games')}<option value="ready" ${GMF.f === 'ready' ? 'selected' : ''}>Ready to play (${counts.ready})</option><optgroup label="Type">${GM_SECS.map(s => opt(s.id, s.name)).join('')}</optgroup><optgroup label="Players">${opt('vs', 'Against other players')}${opt('solo', 'Solo')}</optgroup></select></label>
+      <span class="g-bar-sp"></span><button class="gm-rand" data-gm="rand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg>Random game</button></div>
+    <div id="gmSecs">${gmSecsHtml()}</div>
+  </div>`;
+}
+function gmBadge(x){
+  if (!gmCan(x.id)) return '<span class="gm-badge soon">Soon</span>';
+  const r = GM.rec[x.id];
+  if (r && x.id === 'boat-race' && r.best) return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
+  if (r && x.id === 'match' && r.best) return `<span class="gm-badge">Best ${gmClock(r.best)}</span>`;
+  if (r && x.id === 'tug-of-war' && r.plays) return `<span class="gm-badge">Won ${r.wins || 0} of ${r.plays}</span>`;
+  return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
+}
+function gmSecsHtml(){
+  const words = GMF.q.trim().toLowerCase().split(/\s+/).filter(Boolean), f = GMF.f;
+  const ok = x => (f === 'all' || f === x.sec || (f === 'vs' && !x.solo) || (f === 'solo' && x.solo) || (f === 'ready' && gmCan(x.id)))
+    && words.every(w => (x.name + ' ' + x.blurb).toLowerCase().includes(w));
+  const narrowed = words.length || f !== 'all';
+  const html = GM_SECS.map(s => {
+    // ready games first, then the rest in catalog order
+    const list = GM_LIST.filter(x => x.sec === s.id && ok(x)).sort((a, b) => gmCan(b.id) - gmCan(a.id));
+    if (!list.length) return '';
+    const open = narrowed || GMF.open[s.id], shown = open ? list : list.slice(0, 4);
+    return `<section class="gm-sec"><div class="gm-sec-h"><h4>${esc(s.name)}</h4><span class="hint">${esc(s.sub)}</span>${!narrowed && list.length > 4 ? `<button class="link-btn" data-gm="more" data-s="${s.id}">${open ? 'Show less' : `See all ${list.length}`}</button>` : ''}</div>
+      <div class="gm-grid">${shown.map(x => `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}" ${gmCan(x.id) ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}">
+        <span class="gm-art">${x.art}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`).join('')}</div></section>`;
+  }).join('');
+  return html || '<p class="hint">No games match.</p>';
+}
+
+/* ---- picking what to play with (and the game's options) ---- */
+const GM_LEN = {'boat-race': [['Short', 10], ['Normal', 15], ['Long', 25]], 'match': [['6 pairs', 6], ['8 pairs', 8], ['10 pairs', 10]], 'tug-of-war': [['Quick', 5], ['Normal', 7], ['Long', 10]]};
+let gmPickFor = null;
+function gmOpenPick(gameId){
+  const g = guideById(gView); if (!g) return;
+  gmPickFor = gameId || null;
+  const x = gameId && gmGame(gameId), src = gmSources(g), sel = gmSel(g), lens = gameId && GM_LEN[gameId], len = gameId && (GM.opt[gameId] || lens[1][1]);
+  let m = $('#gmPick'); if (!m){ m = document.createElement('div'); m.className = 'modal'; m.id = 'gmPick'; document.body.appendChild(m); }
+  const row = s => `<label class="gm-src"><input type="checkbox" data-gsrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span>${esc(s.title)}</span><small>${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'} · ${esc(s.note)}</small></label>`;
+  const quizzes = src.filter(s => s.kind !== 'terms'), terms = src.filter(s => s.kind === 'terms');
+  m.innerHTML = `<div class="modal-card gm-pick" role="dialog" aria-modal="true" aria-label="Choose what to play with"><button class="x" data-gm="pickx" aria-label="Close">×</button>
+    <div class="gm-pick-h">${x ? `<span class="gm-pick-art">${x.art}</span>` : ''}<div><b>${x ? esc(x.name) : 'Choose quizzes & terms'}</b><small class="hint">Pick what the questions come from. Mix as many as you like.</small></div></div>
+    ${quizzes.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>Practice quizzes</b><button class="link-btn" data-gm="selall">Select all</button></div>${quizzes.map(row).join('')}</div>` : ''}
+    ${terms.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>From the guide</b></div>${terms.map(row).join('')}</div>` : ''}
+    ${!src.length ? '<p class="hint">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>' : ''}
+    ${lens ? `<div class="gm-pick-sec"><b class="gm-pick-lab">${gameId === 'match' ? 'Size' : gameId === 'tug-of-war' ? 'Rope length' : 'Race length'}</b><div class="gm-lens">${lens.map(([l, v]) => `<button class="small-btn" data-glen="${v}" aria-pressed="${v === len}">${l} · ${v}</button>`).join('')}</div></div>` : ''}
+    <div class="gm-pick-f"><small class="hint" id="gmPickN"></small><span class="g-bar-sp"></span><button class="small-btn" data-gm="pickx">Cancel</button>${x ? `<button class="small-btn accent" data-gm="go">${gameId === 'boat-race' ? 'Start race' : 'Start'}</button>` : '<button class="small-btn accent" data-gm="pickx">Done</button>'}</div></div>`;
+  m.hidden = false; gmPickCount();
+}
+function gmPickCount(){
+  const g = guideById(gView), m = $('#gmPick'); if (!g || !m) return;
+  const keys = [...m.querySelectorAll('[data-gsrc]:checked')].map(i => i.dataset.gsrc), n = gmPool(g, keys).length, x = gmPickFor && gmGame(gmPickFor);
+  const need = gmPickFor === 'match' ? 6 : 4;
+  m.querySelector('#gmPickN').textContent = `${n} question${n === 1 ? '' : 's'} and terms${x && !x.solo ? ` · you play ${gmPickFor === 'tug-of-war' ? '1 other player' : '3 other players'}` : ''}${n < need && x ? ` · pick at least ${need}` : ''}`;
+  const go = m.querySelector('[data-gm="go"]'); if (go) go.disabled = n < need;
+}
+function gmClosePick(){ const m = $('#gmPick'); if (m) m.hidden = true; }
+document.addEventListener('change', e => {
+  const c = e.target.closest('#gmPick [data-gsrc]'); if (!c) return;
+  const g = guideById(gView); if (!g) return;
+  GM.sel[g.id] = [...$('#gmPick').querySelectorAll('[data-gsrc]:checked')].map(i => i.dataset.gsrc); gmSave(); gmPickCount();
+});
+document.addEventListener('click', e => {
+  const m = e.target.closest('#gmPick'); if (!m) return;
+  if (e.target === m){ gmClosePick(); renderGuides(); return; }
+  const b = e.target.closest('[data-gm], [data-glen]'); if (!b) return;
+  if (b.dataset.glen){ GM.opt[gmPickFor] = +b.dataset.glen; gmSave(); m.querySelectorAll('[data-glen]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+  const a = b.dataset.gm, g = guideById(gView);
+  if (a === 'pickx'){ gmClosePick(); renderGuides(); }
+  else if (a === 'selall'){ m.querySelectorAll('[data-gsrc]').forEach(i => { if (i.dataset.gsrc !== 'miss') i.checked = true; }); GM.sel[g.id] = [...m.querySelectorAll('[data-gsrc]:checked')].map(i => i.dataset.gsrc); gmSave(); gmPickCount(); }
+  else if (a === 'go'){ const id = gmPickFor; gmClosePick(); gmStart(g, id); }
+});
+// the tab's own controls
+$('#page-guides').addEventListener('click', e => {
+  const p = e.target.closest('[data-gplay]'); if (p){ gmOpenPick(p.dataset.gplay); return; }
+  const b = e.target.closest('#guidesBody [data-gm]'); if (!b) return;
+  const a = b.dataset.gm;
+  if (a === 'pick') gmOpenPick(null);
+  else if (a === 'more'){ GMF.open[b.dataset.s] = !GMF.open[b.dataset.s]; $('#gmSecs').innerHTML = gmSecsHtml(); }
+  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS); gmOpenPick(ids[Math.floor(Math.random() * ids.length)]); }
+});
+$('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
+$('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
+
+/* ---- the stage every game plays on ---- */
+let GMR = null;      // the game being played
+function gmStart(g, id){
+  const pool = gmPool(g, gmSel(g)); if (pool.length < 4){ toast('Pick at least 4 questions or terms to play.'); return; }
+  gmEnd(true);
+  const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
+  document.body.appendChild(st); document.body.classList.add('gm-on');
+  GMR = {id, gid: g.id, pool, next: 0, log: [], timers: [], t0: Date.now(), done: false, len: GM.opt[id] || GM_LEN[id][1][1]};
+  GM_PLAYS[id]().start(GMR, st);
+}
+// the next question from the pool (it goes round again when it runs out)
+function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } return r.pool[r.next++]; }
+function gmEvery(fn, ms){ const t = setInterval(fn, ms); GMR.timers.push(() => clearInterval(t)); }
+function gmLater(fn, ms){ const r = GMR, t = setTimeout(() => { if (GMR === r) fn(); }, ms); r.timers.push(() => clearTimeout(t)); }
+// you answered: keep a log for the results and count it toward the quiz question
+function gmRecord(q, pick){
+  const ok = pick === q.ok; GMR.log.push({q, pick, ok});
+  if (q.src) try { recordAnswer(q.src, ok); } catch(e){}
+  return ok;
+}
+function gmEnd(silent){
+  const r = GMR; if (!r) return;
+  r.timers.forEach(f => f()); GMR = null;
+  if (r.log.some(l => l.q.src)) try { saveGuides(); } catch(e){}
+  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on');
+  if (!silent && gView && typeof renderGuides === 'function') renderGuides();
+}
+function gmRec(id, fn){ const r = GM.rec[id] || (GM.rec[id] = {plays: 0}); r.plays++; fn(r); gmSave(); }
+document.addEventListener('keydown', e => {
+  if (!GMR) return;
+  if (e.key === 'Escape'){ e.preventDefault(); gmEnd(); return; }
+  // 1–4 or A–D answer, Enter goes on
+  const st = $('#gmStage'), k = e.key.toLowerCase(), i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
+  if (i >= 0 && !e.target.closest('input, textarea')){ const b = st.querySelectorAll('[data-gans]:not([disabled])')[i]; if (b){ e.preventDefault(); b.click(); } }
+  else if (e.key === 'Enter'){ const n = st.querySelector('[data-gnext]'); if (n){ e.preventDefault(); n.click(); } }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#gmStage')) return;
+  const b = e.target.closest('[data-gx]'); if (!b) return;
+  const a = b.dataset.gx;
+  if (a === 'leave' || a === 'done') gmEnd();
+  else if (a === 'again'){ const g = guideById(GMR.gid), id = GMR.id; gmStart(g, id); }
+});
+
+// what you missed, for the results (with what to review)
+function gmMissedHtml(log, cls){
+  const miss = [], seen = new Set();
+  log.filter(l => !l.ok).forEach(l => { const k = normAns(l.q.q); if (!seen.has(k)){ seen.add(k); miss.push(l); } });
+  if (!miss.length) return `<p class="gm-allright ${cls || ''}">No misses. Every answer was right.</p>`;
+  return `<div class="gm-miss ${cls || ''}"><b>To go over (${miss.length})</b>${miss.slice(0, 12).map(l => `<div class="gm-miss-i"><span class="gm-miss-q">${qInline(l.q.q)}</span>
+    <span>${l.pick == null || l.pick < 0 ? 'Ran out of time' : `You said: ${qInline(l.q.ch[l.pick])}`} · Right: <b>${qInline(l.q.ch[l.q.ok])}</b></span>
+    ${l.q.why ? `<small>${qInline(l.q.why)}</small>` : ''}${l.q.review ? `<small class="gm-rev">Review: ${qInline(l.q.review)}</small>` : ''}</div>`).join('')}${miss.length > 12 ? `<small class="hint">and ${miss.length - 12} more</small>` : ''}</div>`;
+}
+// feedback after an answer: why it's right, why your pick was wrong, and what to review
+function gmFeedHtml(q, pick){
+  const ok = pick === q.ok;
+  if (ok) return `<b class="gm-ok">Right!</b> ${q.why ? qInline(q.why) : `It’s <b>${qInline(q.ch[q.ok])}</b>.`}`;
+  const wn = pick != null && pick >= 0 && q.wn && q.wn[pick];
+  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>.${wn ? ` ${qInline(wn)}` : ''}${q.why ? ` ${qInline(q.why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}</span>` : ''}`;
+}
+
+/* =========================================================================================
+   Boat race: the harbor. Four boats, four lanes. Each right answer paddles you forward; three in a row and a wave
+   carries you one extra. The first boat across the line wins. Every question has a wind timer.
+   ========================================================================================= */
+const gmBoat = (() => {
+  const COLS = ['#ffd34d', '#ff7a45', '#7dc36b', '#c4b8ff'], TAGC = ['#ffe48a', '#2a1206', '#c8f2c0', '#e4ddff'], LANE_Y = [180, 240, 300, 358];
+  const X0 = 190, X1 = 1236, WIND = 20;
+  const boat = (c, i) => `<g class="gm-bt" data-lane="${i}" style="transform: translate(${X0}px, ${LANE_Y[i]}px)"><path d="M-50 40 q10 -6 20 0 q10 6 20 0" class="gm-wake" stroke="#fff" stroke-width="3" fill="none" opacity="0"/><path d="M0 30 H86 L72 50 H12Z" fill="${c}"/><rect x="40" y="-6" width="4" height="38" fill="#fff"/><path d="M44 -4 L72 24 H44Z" fill="#fff"/></g>`;
+  const scene = () => `<svg class="gm-sea" viewBox="0 0 1440 420" aria-hidden="true">
+      <rect width="1440" height="420" fill="#8fd3ff"/><circle cx="1210" cy="86" r="46" fill="#ffe27a"/>
+      <g fill="#fff"><ellipse cx="260" cy="70" rx="80" ry="20"/><ellipse cx="320" cy="58" rx="50" ry="18"/><ellipse cx="900" cy="96" rx="70" ry="16"/><ellipse cx="950" cy="84" rx="44" ry="15"/></g>
+      <path d="M0 168 Q120 130 240 160 T520 156 L520 172 H0Z" fill="#5fae7a"/><path d="M1020 172 Q1120 120 1240 150 T1440 140 V172Z" fill="#4f9c6a"/>
+      <g transform="translate(1300 52)"><rect x="-10" y="20" width="20" height="100" fill="#fff"/><rect x="-10" y="40" width="20" height="14" fill="#e5383b"/><rect x="-10" y="76" width="20" height="14" fill="#e5383b"/><rect x="-14" y="6" width="28" height="16" rx="2" fill="#2a2f3b"/><path d="M14 12 L120 -6 L120 30 Z" fill="#ffe27a" opacity=".45"/></g>
+      <rect y="172" width="1440" height="248" fill="#1e6fd9"/>
+      <g stroke="#fff" stroke-width="3"><path d="M0 228 H1440" stroke-dasharray="2 34"/><path d="M0 288 H1440" stroke-dasharray="2 34"/><path d="M0 347 H1440" stroke-dasharray="2 34"/></g>
+      <path d="M172 172 V420" stroke="#fff" stroke-width="4" stroke-dasharray="10 8" opacity=".8"/><g transform="translate(1330 172)"><rect width="20" height="248" fill="#fff"/>${Array.from({length: 13}, (_, k) => `<rect x="${k % 2 ? 0 : 10}" y="${k * 20}" width="10" height="20" fill="#15171c"/>`).join('')}</g>
+      <g stroke="#bfe0ff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"><path d="M200 200 q12 -7 24 0"/><path d="M560 262 q12 -7 24 0"/><path d="M380 330 q12 -7 24 0"/><path d="M980 210 q12 -7 24 0"/><path d="M1120 390 q12 -7 24 0"/></g>
+      ${COLS.map(boat).join('')}</svg>`;
+  let R0, ST;
+  function start(r, st){
+    R0 = r; ST = st;
+    const bots = gmBots(3);
+    // lanes: a player, you, then two more
+    r.ps = [bots[0], {me: true, name: 'You'}, bots[1], bots[2]].map((p, i) => ({...p, lane: i, pos: 0, streak: 0, fin: 0, right: 0}));
+    r.right = 0; r.asked = 0;
+    st.innerHTML = `<div class="gm-bt-top">${scene()}
+        <div class="gm-bt-hud"><button class="gm-bt-back" data-gx="leave">← Back to shore</button><span class="g-bar-sp"></span>
+          <div class="gm-bt-score"><span class="gm-ring"></span><b id="gbRight">0/0</b><small>right</small></div><div class="gm-bt-place" id="gbPlace">1st place</div></div>
+        <div class="gm-bt-tags">${r.ps.map((p, i) => `<span class="gm-bt-tag${p.me ? ' me' : ''}" style="top:${(LANE_Y[i] + 4) / 4.2}%;--c:${p.me ? COLS[1] : 'rgba(10,40,90,.75)'};--t:${TAGC[i]}">${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</span>`).join('')}</div>
+      </div>
+      <div class="gm-bt-main"><div class="gm-bt-sign"><div class="gm-bt-posts"><i></i><i></i></div>
+          <div class="gm-bt-board"><div class="gm-bt-bh"><span id="gbTag"></span><span class="gm-wind">WIND <span id="gbWind"></span> <b id="gbSec"></b></span></div><p id="gbQ"></p></div></div>
+        <div class="gm-bt-ans" id="gbAns"></div>
+        <div class="gm-bt-foot"><div class="gm-bt-wave" id="gbWave"></div><div class="gm-bt-msg" id="gbMsg"><svg viewBox="0 0 24 40" width="16" height="28" aria-hidden="true"><rect x="8" y="0" width="8" height="6" rx="1" fill="#a8723f"/><path d="M8 6 h8 v6 q6 4 6 12 v12 q0 4 -4 4 h-12 q-4 0 -4 -4 v-12 q0 -8 6 -12z" fill="#7dd3c7" opacity=".9"/><rect x="6" y="20" width="12" height="10" rx="1" fill="#fbf4e4"/></svg><span id="gbFeed">First to ${r.len} wins. Three right in a row and a wave carries you further.</span></div></div>
+      </div>`;
+    r.ps.forEach(p => { if (!p.me) gmLater(() => botTurn(p), gmBotDelay(p) + 600); });
+    ask(); draw();
+    gmEvery(tick, 250);
+  }
+  function ask(){
+    const r = R0; if (r.done) return;
+    r.q = gmNextQ(); r.qAt = Date.now(); r.locked = false; r.asked++;
+    ST.querySelector('#gbTag').textContent = r.q.tag.toUpperCase();
+    ST.querySelector('#gbQ').innerHTML = qInline(r.q.q);
+    ST.querySelector('#gbAns').innerHTML = r.q.ch.map((c, i) => `<button class="gm-bt-a" data-gans="${i}"><span class="gm-ring sm">${'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('');
+    tick();
+  }
+  function tick(){
+    const r = R0; if (!r || r.done || r.locked) return;
+    const left = Math.max(0, WIND - (Date.now() - r.qAt) / 1000);
+    ST.querySelector('#gbSec').textContent = Math.ceil(left) + 's';
+    ST.querySelector('#gbWind').innerHTML = Array.from({length: 5}, (_, k) => `<i class="${left > k * WIND / 5 ? 'on' : ''}"></i>`).join('');
+    if (left <= 0) answer(-1);
+  }
+  function move(p, ok){
+    if (p.fin) return;
+    if (ok){ p.right++; p.streak++; p.pos++; if (p.streak === 3){ p.pos++; p.streak = 0; p.wave = Date.now(); } }
+    else p.streak = 0;
+    if (p.pos >= R0.len){ p.pos = R0.len; p.fin = Date.now() + Math.random(); }
+  }
+  function botTurn(p){
+    const r = R0; if (r.done || p.fin) return;
+    move(p, Math.random() < p.acc); draw();
+    if (!p.fin) gmLater(() => botTurn(p), gmBotDelay(p));
+    else if (r.ps.filter(x => !x.me).every(x => x.fin)) feed(`<b class="gm-no">Everyone else is in.</b> Keep going to finish your race.`);
+  }
+  const me = () => R0.ps[1];
+  function answer(i){
+    const r = R0; if (r.locked || r.done) return; r.locked = true;
+    const ok = gmRecord(r.q, i); if (ok) r.right++;
+    ST.querySelectorAll('[data-gans]').forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+    const before = place(); move(me(), ok); draw();
+    const ahead = r.ps.filter(p => !p.me && p.pos === me().pos + 1)[0];
+    feed(gmFeedHtml(r.q, i) + (ok && me().streak === 2 && ahead ? ` One more right answer and a wave carries you past ${esc(ahead.name)}.` : '') + (ok && place() < before ? ` You moved up to ${gmOrd(place())}!` : ''));
+    if (me().fin){ gmLater(finish, 900); return; }
+    if (ok) gmLater(ask, 1100);
+    else ST.querySelector('#gbAns').insertAdjacentHTML('beforeend', '<button class="gm-bt-next" data-gnext>Next question →</button>');
+  }
+  function feed(h){ ST.querySelector('#gbFeed').innerHTML = h; }
+  // places: who finished first, then who's furthest along
+  const order = () => R0.ps.slice().sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.pos - a.pos || (a.me ? -1 : b.me ? 1 : 0)));
+  const place = () => order().indexOf(me()) + 1;
+  function draw(){
+    const r = R0;
+    r.ps.forEach(p => { const g = ST.querySelector(`.gm-bt[data-lane="${p.lane}"]`); if (!g) return;
+      g.style.transform = `translate(${X0 + (X1 - X0) * p.pos / r.len}px, ${LANE_Y[p.lane]}px)`;
+      g.querySelector('.gm-wake').setAttribute('opacity', p.wave && Date.now() - p.wave < 1500 ? 1 : .6 * Math.min(1, p.pos)); });
+    ST.querySelector('#gbRight').textContent = `${r.right}/${r.log.length}`;
+    ST.querySelector('#gbPlace').textContent = `${gmOrd(place())} place`;
+    ST.querySelector('#gbWave').innerHTML = [0, 1, 2].map(k => `<svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="M2 20 q8 -14 18 -6 q8 6 18 -10" stroke="${k < me().streak ? '#ffd34d' : 'rgba(255,255,255,.3)'}" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`).join('') + `<span>${me().streak ? `${3 - me().streak} more for a wave` : 'Three right in a row for a wave'}</span>`;
+  }
+  function finish(){
+    const r = R0; r.done = true;
+    const ord = order(), pl = place(), secs = Math.round((Date.now() - r.t0) / 1000);
+    gmRec('boat-race', x => { x.best = x.best ? Math.min(x.best, pl) : pl; if (pl === 1) x.wins = (x.wins || 0) + 1; });
+    const flag = ['#ffd34d', '#dfe6ee', '#e0a368', '#9fb3c8'][pl - 1];
+    ST.querySelector('.gm-bt-main').innerHTML = `<div class="gm-bt-res"><div class="gm-bt-pennant" style="--c:${flag}">${gmOrd(pl)}</div>
+      <h2>${pl === 1 ? 'You won the race!' : pl === 2 ? 'So close! Second place.' : `You came ${gmOrd(pl)}.`}</h2>
+      <p>${r.right} right out of ${r.log.length} · ${gmClock(secs)} on the water</p>
+      <ol class="gm-bt-podium">${ord.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="gm-pl">${gmOrd(k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${p.fin ? 'finished' : `${p.pos} of ${r.len}`}</small></li>`).join('')}</ol>
+      ${gmMissedHtml(r.log, 'gm-bt-paper')}
+      <div class="gm-bt-btns"><button class="gm-bt-back" data-gx="done">Back to shore</button><button class="gm-bt-go" data-gx="again">Race again</button></div></div>`;
+  }
+  ST = null;
+  document.addEventListener('click', e => {
+    if (!GMR || GMR.id !== 'boat-race' || !e.target.closest('#gmStage')) return;
+    const a = e.target.closest('[data-gans]'); if (a){ answer(+a.dataset.gans); return; }
+    if (e.target.closest('[data-gnext]')) ask();
+  });
+  return {start};
+})();
+
+/* =========================================================================================
+   Match: a cork board of index cards. Pair each term with its meaning (or each question with its answer) as fast
+   as you can. A wrong pair adds 2 seconds. Solo, against your best time.
+   ========================================================================================= */
+const gmMatch = (() => {
+  const PINS = ['#e5383b', '#2f7de1', '#f2b705', '#3aa655', '#a05cd6'];
+  let R0, ST;
+  function start(r, st){
+    R0 = r; ST = st;
+    // pairs: a term and its meaning, or a question and its right answer, kept short enough for a card
+    const fits = q => gmPlain(q.pairL || q.q).length <= 150 && gmPlain(q.pairR || q.ch[q.ok]).length <= 150;
+    const picked = gmShuffle(r.pool.filter(fits).length >= r.len ? r.pool.filter(fits) : r.pool).slice(0, r.len);
+    r.pairs = picked.map((q, k) => ({k, q, l: q.pairL || q.q, rt: q.pairR || q.ch[q.ok], miss: 0, done: false}));
+    r.cards = gmShuffle(r.pairs.flatMap(p => [{p: p.k, side: 'l'}, {p: p.k, side: 'r'}])).map((c, i) => ({...c, i, tilt: (Math.random() * 5 - 2.5).toFixed(1), pin: PINS[i % PINS.length]}));
+    r.pen = 0; r.sel = null; r.wrong = 0;
+    st.innerHTML = `<div class="gm-mt-wrap"><div class="gm-mt-head">
+        <button class="gm-mt-tag" data-gx="leave">← Pack up</button>
+        <div class="gm-mt-title"><b>Match</b><small>Pair each card with its partner</small></div>
+        <div class="gm-mt-clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="#fff" stroke="#3b2a1a" stroke-width="2"/><path d="M12 13V9M12 13l3 2" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round"/><rect x="10" y="2" width="4" height="3" rx="1" fill="#3b2a1a"/></svg><b id="gmtT">0:00</b><small id="gmtPen"></small></div>
+        <div class="gm-mt-left"><b id="gmtLeft">${r.len}</b><small>pairs left</small></div></div>
+      <div class="gm-mt-board" id="gmtBoard">${r.cards.map(c => {
+        const p = r.pairs[c.p], txt = c.side === 'l' ? p.l : p.rt;
+        return `<button class="gm-mt-card ${c.side === 'l' ? 'term' : 'mean'}" data-gcard="${c.i}" style="--tilt:${c.tilt}deg;--pin:${c.pin}"><i class="gm-pin"></i><span>${qInline(txt)}</span></button>`; }).join('')}</div>
+      <p class="gm-mt-note" id="gmtNote">Tap a card, then the card that goes with it. A wrong pair adds 2 seconds.</p></div>`;
+    gmEvery(clock, 200);
+  }
+  const secs = () => (Date.now() - R0.t0) / 1000 + R0.pen;
+  function clock(){ if (!R0.done) ST.querySelector('#gmtT').textContent = gmClock(secs()); }
+  function pickCard(i){
+    const r = R0; if (r.done) return;
+    const c = r.cards[i], p = r.pairs[c.p]; if (p.done) return;
+    const el = ST.querySelector(`[data-gcard="${i}"]`);
+    if (r.sel == null){ r.sel = i; el.classList.add('sel'); return; }
+    if (r.sel === i){ r.sel = null; el.classList.remove('sel'); return; }
+    const a = r.cards[r.sel], ael = ST.querySelector(`[data-gcard="${r.sel}"]`); r.sel = null; ael.classList.remove('sel');
+    if (a.p === c.p && a.side !== c.side){
+      p.done = true; [el, ael].forEach(x => { x.classList.add('got'); x.disabled = true; });
+      if (p.q.src) gmRecord(p.q, p.miss ? -1 : p.q.ok); else r.log.push({q: p.q, pick: p.miss ? -1 : p.q.ok, ok: !p.miss});
+      const left = r.pairs.filter(x => !x.done).length; ST.querySelector('#gmtLeft').textContent = left;
+      if (!left) gmLater(finish, 600);
+    } else {
+      r.pen += 2; r.wrong++; r.pairs[a.p].miss++; p.miss++;
+      [el, ael].forEach(x => { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); });
+      ST.querySelector('#gmtPen').textContent = `+${r.pen}s`;
+    }
+  }
+  function finish(){
+    const r = R0; r.done = true;
+    const t = Math.round(secs()), prev = (GM.rec.match || {}).best;
+    gmRec('match', x => { x.best = x.best ? Math.min(x.best, t) : t; });
+    // a pair you got wrong first counts as a miss (pick -1 shows as "ran out"); show the right pairing instead
+    const miss = r.pairs.filter(p => p.miss);
+    ST.querySelector('#gmtBoard').outerHTML = `<div class="gm-mt-res"><i class="gm-pin" style="--pin:#e5383b"></i>
+      <h2>${prev && t < prev ? 'New best time!' : 'All matched!'}</h2>
+      <div class="gm-mt-big">${gmClock(t)}</div>
+      <p>${r.len} pairs · ${r.wrong ? `${r.wrong} wrong pair${r.wrong === 1 ? '' : 's'} (+${r.pen}s)` : 'no wrong pairs'}${prev ? ` · your best: ${gmClock(Math.min(prev, t))}` : ''}</p>
+      ${miss.length ? `<div class="gm-miss gm-mt-paper"><b>Pairs you mixed up (${miss.length})</b>${miss.map(p => `<div class="gm-miss-i"><span class="gm-miss-q">${qInline(p.l)}</span><span>goes with <b>${qInline(p.rt)}</b></span>${p.q.review ? `<small class="gm-rev">Review: ${qInline(p.q.review)}</small>` : ''}</div>`).join('')}</div>` : '<p class="gm-allright gm-mt-paper">Every pair right the first time.</p>'}
+      <div class="gm-mt-btns"><button class="gm-mt-tag" data-gx="done">Back to games</button><button class="gm-mt-go" data-gx="again">Play again</button></div></div>`;
+    ST.querySelector('#gmtNote').remove();
+  }
+  document.addEventListener('click', e => {
+    if (!GMR || GMR.id !== 'match' || !e.target.closest('#gmStage')) return;
+    const c = e.target.closest('[data-gcard]'); if (c) pickCard(+c.dataset.gcard);
+  });
+  return {start};
+})();
+
+/* =========================================================================================
+   Tug of war: sports day. You and another player pull a rope across a field. Each right answer pulls the flag a
+   step your way; theirs pull it back. Drag the flag over your line to win. If time runs out, whoever has the flag
+   on their side wins.
+   ========================================================================================= */
+const gmTug = (() => {
+  const LIMIT = 150;
+  let R0, ST;
+  // a puller: round head, team shirt, leaning back on the rope
+  const puller = (x, c, flip) => `<g transform="translate(${x} 0)${flip ? ' scale(-1 1)' : ''}"><circle cx="0" cy="168" r="15" fill="#f1c7a0"/><path d="M-6 160 q6 -10 14 -4" stroke="#3b2a1a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-14 186 q14 -8 26 2 l-6 40 h-18z" fill="${c}"/><path d="M-10 226 l-12 30 M4 226 l10 30" stroke="#2b2f3a" stroke-width="8" stroke-linecap="round"/><path d="M8 196 l22 8" stroke="#f1c7a0" stroke-width="7" stroke-linecap="round"/></g>`;
+  const scene = len => `<svg class="gm-tw-field" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect x="-400" width="2000" height="300" fill="#ffd79a"/><rect x="-400" width="2000" height="150" fill="url(#gmtwSky)"/><defs><linearGradient id="gmtwSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#ffd79a"/></linearGradient></defs>
+      <circle cx="980" cy="120" r="54" fill="#fff1b8" opacity=".9"/>
+      <path d="M-400 150 Q-200 120 0 150 Q200 120 420 146 T860 140 T1200 136 T1600 140 V300 H-400Z" fill="#6cbf4b"/><path d="M-400 200 H1600 V300 H-400Z" fill="#5aad3c"/>
+      <g fill="none" stroke="#fff" stroke-width="5" opacity=".85"><path d="M600 160 V300"/><path d="M${600 - len * 40} 170 V300" stroke-dasharray="14 10"/><path d="M${600 + len * 40} 170 V300" stroke-dasharray="14 10"/></g>
+      <ellipse cx="600" cy="262" rx="70" ry="16" fill="#7a5530" opacity=".55"/>
+      <g class="gm-tw-team" id="gtwTeam" style="transform: translateX(0px)">
+        <path d="M-600 200 H1800" stroke="#c8a165" stroke-width="7"/><path d="M-600 200 H1800" stroke="#8b6b3a" stroke-width="7" stroke-dasharray="4 10" stroke-linecap="round"/>
+        <g transform="translate(600 0)"><path d="M0 200 V238" stroke="#2b2f3a" stroke-width="3"/><path d="M0 204 L-26 214 L0 224 Z" fill="#e5383b"/><circle cx="0" cy="200" r="7" fill="#e5383b"/></g>
+        ${puller(300, '#e5383b')}${puller(380, '#e5383b')}${puller(820, '#2f7de1', true)}${puller(900, '#2f7de1', true)}
+      </g></svg>`;
+  function start(r, st){
+    R0 = r; ST = st;
+    r.op = gmBots(1)[0]; r.pos = 0; r.right = 0; r.opRight = 0;
+    st.innerHTML = `<div class="gm-tw-wrap">
+      <div class="gm-tw-top">${scene(r.len)}
+        <div class="gm-tw-hud"><button class="gm-tw-btn" data-gx="leave">← Leave the field</button><span class="g-bar-sp"></span><div class="gm-tw-time"><small>TIME</small><b id="gtwT">${gmClock(LIMIT)}</b></div></div>
+        <div class="gm-tw-names"><span class="you">${myAvatar('gm-av')}<b>You</b><small id="gtwMe">0 pulls</small></span><span class="them"><small id="gtwOp">0 pulls</small><b><button data-bot="${r.op.w}">${esc(r.op.name)}</button></b><button data-bot="${r.op.w}" class="gm-avb">${gmAv(r.op)}</button></span></div>
+        <div class="gm-tw-meter" aria-hidden="true">${Array.from({length: r.len * 2 + 1}, (_, k) => `<i data-k="${k - r.len}"></i>`).join('')}</div>
+      </div>
+      <div class="gm-tw-main"><div class="gm-tw-board"><div class="gm-tw-bh"><span id="gtwTag"></span><span id="gtwStatus"></span></div><p id="gtwQ"></p></div>
+        <div class="gm-tw-ans" id="gtwAns"></div>
+        <p class="gm-tw-feed" id="gtwFeed">Drag the flag ${r.len} steps to your side to win. ${esc(r.op.name)} is answering too.</p></div></div>`;
+    ask(); draw();
+    gmLater(opTurn, gmBotDelay(r.op) + 800);
+    gmEvery(clock, 250);
+  }
+  const left = () => Math.max(0, LIMIT - (Date.now() - R0.t0) / 1000);
+  function clock(){
+    const r = R0; if (r.done) return;
+    const s = left(); ST.querySelector('#gtwT').textContent = gmClock(Math.ceil(s));
+    if (s <= 0){ if (r.pos !== 0) finish(r.pos < 0); else if (!r.sudden){ r.sudden = true; ST.querySelector('#gtwStatus').textContent = 'NEXT PULL WINS'; } }
+  }
+  function ask(){
+    const r = R0; if (r.done) return;
+    r.q = gmNextQ(); r.locked = false;
+    ST.querySelector('#gtwTag').textContent = r.q.tag.toUpperCase();
+    ST.querySelector('#gtwQ').innerHTML = qInline(r.q.q);
+    ST.querySelector('#gtwAns').innerHTML = r.q.ch.map((c, i) => `<button class="gm-tw-a" data-gans="${i}"><span class="gm-tw-num">${i + 1}</span><span>${qInline(c)}</span></button>`).join('');
+  }
+  function pull(d){
+    const r = R0; if (r.done) return;
+    r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw();
+    if (Math.abs(r.pos) >= r.len || (r.sudden && r.pos !== 0)) gmLater(() => finish(r.pos < 0), 700);
+  }
+  function opTurn(){
+    const r = R0; if (r.done) return;
+    if (Math.random() < r.op.acc){ r.opRight++; pull(1); ST.querySelector('#gtwOp').textContent = `${r.opRight} pull${r.opRight === 1 ? '' : 's'}`; }
+    gmLater(opTurn, gmBotDelay(r.op));
+  }
+  function answer(i){
+    const r = R0; if (r.locked || r.done) return; r.locked = true;
+    const ok = gmRecord(r.q, i);
+    ST.querySelectorAll('[data-gans]').forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+    if (ok){ r.right++; pull(-1); ST.querySelector('#gtwMe').textContent = `${r.right} pull${r.right === 1 ? '' : 's'}`; }
+    ST.querySelector('#gtwFeed').innerHTML = gmFeedHtml(r.q, i);
+    if (r.done) return;
+    if (ok) gmLater(ask, 1000);
+    else ST.querySelector('#gtwAns').insertAdjacentHTML('beforeend', '<button class="gm-tw-next" data-gnext>Next question →</button>');
+  }
+  function draw(){
+    const r = R0;
+    ST.querySelector('#gtwTeam').style.transform = `translateX(${r.pos * 40}px)`;
+    ST.querySelectorAll('.gm-tw-meter i').forEach(x => { const k = +x.dataset.k; x.className = k === r.pos ? 'flag' : (k < 0 && k >= r.pos) ? 'you' : (k > 0 && k <= r.pos) ? 'them' : ''; });
+  }
+  function finish(won){
+    const r = R0; if (r.done) return; r.done = true;
+    gmRec('tug-of-war', x => { if (won) x.wins = (x.wins || 0) + 1; });
+    const rec = GM.rec['tug-of-war'];
+    ST.querySelector('.gm-tw-main').innerHTML = `<div class="gm-tw-res"><div class="gm-tw-ribbon ${won ? 'win' : 'lose'}"><b>${won ? '1st' : '2nd'}</b></div>
+      <h2>${won ? 'You pulled them over!' : `${esc(r.op.name)} pulled you over.`}</h2>
+      <p>You: ${r.right} pull${r.right === 1 ? '' : 's'} · ${esc(r.op.name)}: ${r.opRight} · ${r.right} right out of ${r.log.length}</p>
+      <p class="gm-tw-rec">Your tug of war record: ${rec.wins || 0} won, ${rec.plays - (rec.wins || 0)} lost</p>
+      ${gmMissedHtml(r.log, 'gm-tw-paper')}
+      <div class="gm-tw-btns"><button class="gm-tw-btn" data-gx="done">Back to games</button><button class="gm-tw-go" data-gx="again">Rematch</button></div></div>`;
+  }
+  document.addEventListener('click', e => {
+    if (!GMR || GMR.id !== 'tug-of-war' || !e.target.closest('#gmStage')) return;
+    const a = e.target.closest('[data-gans]'); if (a){ answer(+a.dataset.gans); return; }
+    if (e.target.closest('[data-gnext]')) ask();
+  });
+  return {start};
+})();
+
+// player names and avatars in a game open their profile (the game is left first)
+document.addEventListener('click', e => {
+  const b = e.target.closest('#gmStage [data-bot]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); const w = +b.dataset.bot; gmEnd(true); openProfile(w);
+}, true);

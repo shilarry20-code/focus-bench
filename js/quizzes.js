@@ -283,10 +283,10 @@ function quizSummary(g){
   return {n: qs.length, best: tried.length ? Math.round(tried.reduce((s, q) => s + q.best, 0) / tried.length) : null};
 }
 // which tab a guide is showing: 'guide' or 'quizzes', remembered per guide
-const guideTab = g => { const t = P.gTabs && P.gTabs[g.id]; return t === 'quizzes' || t === 'cheat' || t === 'teach' ? t : 'guide'; };
+const guideTab = g => { const t = P.gTabs && P.gTabs[g.id]; return t === 'quizzes' || t === 'cheat' || t === 'teach' || t === 'games' ? t : 'guide'; };
 function setGuideTab(id, t){
   const m = P.gTabs || (P.gTabs = {});
-  if (t === 'quizzes' || t === 'cheat' || t === 'teach') m[id] = t; else delete m[id];
+  if (t === 'quizzes' || t === 'cheat' || t === 'teach' || t === 'games') m[id] = t; else delete m[id];
   Object.keys(m).forEach(k => { if (!guideById(k)) delete m[k]; });
   saveP();
 }
