@@ -265,7 +265,7 @@ function gmStart(g, id, replay){
 }
 function gmPlay(g, id, st, replay){
   const pool = gmPool(g, gmSel(g));
-  if (pool.length < 4 && id !== 'chess'){ gmSetup(g, id, st); return; }
+  if (pool.length < 4 && id !== 'chess' && id !== 'fill-the-timeline'){ gmSetup(g, id, st); return; }
   Object.assign(GMR, {pool, next: 0, log: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)});
   GMR.replay = !!replay;
   GM_PLAYS[id]().start(GMR, st);

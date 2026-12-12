@@ -11,6 +11,7 @@ function gzWords(r){
     if (q.card && q.card.kind === 'term'){ word = gmPlain(q.card.q); clue = gmPlain(q.card.a); }
     else { word = gmPlain(q.ch[q.ok]); clue = gmPlain(q.q); }
     word = word.trim().replace(/\s+/g, ' ');
+    if (/^(true|false|yes|no)$/i.test(word)) return;
     if (!/^[A-Za-z][A-Za-z '\-]{1,17}$/.test(word) || word.replace(/[^A-Za-z]/g, '').length < 3) return;
     const k = word.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({clue, word, q});
   });
