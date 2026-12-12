@@ -3802,3 +3802,48 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
   .calc-screen{max-height:24vh}
 }
 @media print{.calc{display:none!important}}
+
+/* calculator: resizable, scrollable history, buttons can hide */
+.calc{--cz:1}
+.calc-screen{justify-content:flex-start;flex:1 1 auto;max-height:none;min-height:110px}
+.calc-hist{margin-top:auto}
+.calc.nokeys .calc-tabs,.calc.nokeys .calc-keys,.calc.nokeys .calc-enter{display:none}
+.calc-k{height:calc(44px * var(--cz));font-size:calc(16px * var(--cz))}
+.calc-k.n{font-size:calc(18px * var(--cz))}
+.pad-fn .calc-k{font-size:calc(14px * var(--cz))}
+.calc-enter{height:calc(46px * var(--cz));font-size:calc(16px * var(--cz));flex:none}
+#calcIn{font-size:calc(21px * var(--cz))}
+.calc-hv{font-size:calc(16px * var(--cz))}
+.calc-he{font-size:calc(13.5px * var(--cz))}
+.calc-tabs,.calc-keys,.calc-head{flex:none}
+.calc-kb{border:1px solid var(--line);background:none;color:var(--muted);width:28px;height:24px;border-radius:7px;cursor:pointer;display:grid;place-items:center;padding:0}
+.calc-kb svg{width:16px;height:16px}
+.calc-kb[aria-pressed="false"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.calc-size{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,var(--muted) 52%,var(--muted) 60%,transparent 60%,transparent 70%,var(--muted) 70%,var(--muted) 78%,transparent 78%);opacity:.6}
+.calc-size:hover{opacity:1}
+.calc.nokeys .calc-line{padding-bottom:10px}
+@media (max-width:640px){.calc-size{display:none}.calc-k{height:50px;font-size:18px}}
+.calc-screen{max-height:calc(190px * var(--cz))}
+.calc.nokeys .calc-screen{max-height:min(320px,60vh)}
+
+/* calculator: formatted expression (powers, roots) */
+.calc-line{position:relative}
+#calcIn{position:absolute;left:0;top:6px;width:100%;height:calc(34px * var(--cz));opacity:0;pointer-events:none}
+.calc-disp{min-height:calc(36px * var(--cz));font-size:calc(21px * var(--cz));font-weight:500;padding:4px 4px 2px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:text;font-variant-numeric:tabular-nums;line-height:1.5}
+.calc-disp::-webkit-scrollbar{display:none}
+.calc-disp .c{display:inline-block;position:relative;min-height:1em}
+.calc-disp .c.op{padding:0 .12em}
+.calc-disp .c.hide,.calc-disp .c.end{width:0}
+.calc-disp .c.ph{width:.55em;height:.8em;border:1px dashed var(--muted);border-radius:2px;vertical-align:middle;opacity:.7;margin:0 1px}
+.calc-disp sup .c.ph{height:.7em}
+.calc-disp.focus .c.cur::before{content:'';position:absolute;left:-1px;top:.12em;bottom:.08em;width:2px;background:var(--accent);animation:calcBlink 1.05s steps(1) infinite}
+.calc-disp.focus .c.ph.cur::before{left:50%}
+@keyframes calcBlink{50%{opacity:0}}
+.calc-disp .c.sel{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.calc-ph{color:var(--muted);opacity:.7}
+.calc-disp sup,.calc-he sup{font-size:.68em;vertical-align:.62em;line-height:0}
+.calc-disp sup sup,.calc-he sup sup{font-size:.85em}
+.rad{display:inline-flex;align-items:flex-end;white-space:nowrap}
+.rad .rs{font-size:1.05em;padding-right:1px}
+.rad-b{border-top:1.5px solid currentColor;padding:0 2px 0 1px;margin-top:.18em;display:inline-block;line-height:1.35}
+.calc-he .c{display:inline}
