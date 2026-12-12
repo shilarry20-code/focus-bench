@@ -16,7 +16,7 @@
 
 const SYNC_FILE = 'focus-bench-sync.json', SYNC_DESC = 'Focus Desk sync', SYNC_API = 'https://api.github.com';
 const SYNC_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=' + encodeURIComponent('Focus Desk sync');
-const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Dec 12 · 325';
+const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Dec 12 · 326';
 let syncRemoteSum = null;
 const RANKED_LOCAL = new Set(['cur', 'lastSim', 'lastSlice', 'simV', 'rar', 'rv', 'para', 'v', 'bots', 'prev', 'last']);
 let SYNC = store.get('fb.sync', {});                     // {token, gist, login, last, err}
@@ -152,7 +152,8 @@ function mergeGuide(a, b){                     // a is the newer version; keep q
   const bt = new Map((b.teach || []).map(t => [t.id, t]));
   (out.teach || []).forEach(t => { const o = bt.get(t.id); if (!o) return;
     const seen = new Map(); [...(o.hist || []), ...(t.hist || [])].forEach(h => { if (h && h.id){ const p = seen.get(h.id); seen.set(h.id, p && p.score != null && h.score == null ? p : h); } });
-    t.hist = [...seen.values()].sort((x, y) => x.at - y.at).slice(-100); });
+    t.hist = [...seen.values()].sort((x, y) => x.at - y.at).slice(-100);
+    if (o.st){ t.st = t.st || {}; Object.entries(o.st).forEach(([k, v]) => { if (!t.st[k] || (v.last || 0) > (t.st[k].last || 0)) t.st[k] = v; }); } });
   return out;
 }
 function mergeAch(a, b){
