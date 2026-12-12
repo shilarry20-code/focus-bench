@@ -619,7 +619,6 @@ Review: Glossary
 
 ---
 teach: How study guides work
-student: A classmate who has never used a study guide in this app
 ---
 1. Hey, how do I split my guide into units so each one gets its own tab?
 Points: start each unit with a line beginning with two hash marks (##); each ## heading becomes its own tab; topics inside a unit use ###
