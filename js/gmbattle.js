@@ -143,7 +143,7 @@ GB['monster-battle'] = (() => {
   function answer(i){
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i);
-    if (ok){ r.streak++; const sp = r.streak >= 3, d = gbRand(14, 22) * (sp ? 2 : 1); if (sp) r.streak = 0; hit(1, d, sp); gbFeed(S, `${sp ? '<b class="rc-good">Special attack!</b> ' : ''}${gmFeedHtml(r.q, i)} Your ${GB_MONN[r.mon[0]]} hits for ${d}.`); if (!r.done && r.hp[1] > 0) gmLater(() => gbAsk(R, S), 1100); }
+    if (ok){ r.streak++; const sp = r.streak >= 3, d = gbRand(14, 22) * (sp ? 2 : 1); if (sp){ r.streak = 0; gmEvent(S, {icon: 'burst', kicker: 'Three in a row', title: 'Special attack!', tone: 'gold', text: `Double damage: <b>${d}</b>`, ms: 1200}); } hit(1, d, sp); gbFeed(S, `${sp ? '<b class="rc-good">Special attack!</b> ' : ''}${gmFeedHtml(r.q, i)} Your ${GB_MONN[r.mon[0]]} hits for ${d}.`); if (!r.done && r.hp[1] > 0) gmLater(() => gbAsk(R, S), 1100); }
     else { r.streak = 0; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your attack missed.'); gbNext(S); }
   }
   function opTurn(){
@@ -267,7 +267,7 @@ GB['sumo-push'] = (() => {
   function answer(i){
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i);
-    if (ok){ r.streak++; const big = r.streak >= 3; if (big) r.streak = 0; push(big ? 2 : 1); gbFeed(S, (big ? '<b class="rc-good">Giant shove!</b> ' : '') + gmFeedHtml(r.q, i)); if (!r.done) gmLater(() => { if (!R.done) gbAsk(R, S); }, 1000); }
+    if (ok){ r.streak++; const big = r.streak >= 3; if (big){ r.streak = 0; gmEvent(S, {icon: 'boot', kicker: 'Three in a row', title: 'Giant shove!', tone: 'gold', text: 'Two steps toward the edge.', ms: 1200}); } push(big ? 2 : 1); gbFeed(S, (big ? '<b class="rc-good">Giant shove!</b> ' : '') + gmFeedHtml(r.q, i)); if (!r.done) gmLater(() => { if (!R.done) gbAsk(R, S); }, 1000); }
     else { r.streak = 0; gbFeed(S, gmFeedHtml(r.q, i)); gbNext(S); }
   }
   function opTurn(){ const r = R; if (r.done) return; if (Math.random() < r.op.acc){ push(-1); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} pushes you back!</b>`); } gmLater(opTurn, gmBotDelay(r.op) * 1.1); }
@@ -311,7 +311,7 @@ GB['pirate-battle'] = (() => {
   function answer(i){
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i);
-    if (ok){ r.streak++; const b = r.streak >= 3, d = gbRand(14, 22) * (b ? 2 : 1); if (b) r.streak = 0; fire(1, d); gbFeed(S, (b ? '<b class="rc-good">Full broadside!</b> ' : '') + gmFeedHtml(r.q, i)); gmLater(() => { if (!R.done && R.hull[1] > 0) gbAsk(R, S); }, 1300); }
+    if (ok){ r.streak++; const b = r.streak >= 3, d = gbRand(14, 22) * (b ? 2 : 1); if (b){ r.streak = 0; gmEvent(S, {icon: 'cannon', kicker: 'Three in a row', title: 'Full broadside!', tone: 'gold', text: `Every cannon fires: <b>${d} damage</b>`, ms: 1200}); } fire(1, d); gbFeed(S, (b ? '<b class="rc-good">Full broadside!</b> ' : '') + gmFeedHtml(r.q, i)); gmLater(() => { if (!R.done && R.hull[1] > 0) gbAsk(R, S); }, 1300); }
     else { r.streak = 0; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your cannons misfire.'); gbNext(S); }
   }
   function opTurn(){ const r = R; if (r.done) return; if (Math.random() < r.op.acc){ const d = gbRand(12, 20); fire(0, d); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} fires! -${d}</b>`); } if (!r.done) gmLater(opTurn, gmBotDelay(r.op) * 1.2); }

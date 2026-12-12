@@ -1,0 +1,72 @@
+/* ---------- Puzzle & strategy (part 1): each game's world ---------- */
+/* Word scramble: a felt word-game table with wooden letter tiles */
+.gm-word-scramble{--bg:#2f6b45;--board:#f3ead2;--board-bd:#b8925e;--board-tx:#2b2015;--board-h:#2f6b45;--board-font:Lexend,sans-serif;--board-size:22px;--btn:#f3ead2;--btn-tx:#2f6b45;--btn-bd:#b8925e;--pill:#244f34;--pill-tx:#e6f2e9;--on:#ffd34d;--card:#f3ead2;--card-tx:#2b2015;--card-bd:#b8925e;--go:#c98a4b;--go-tx:#fff;--tile-bd:#b8925e;--head:'Archivo Black',sans-serif;
+  background:#2f6b45 radial-gradient(circle,#2a6040 1px,transparent 1.5px) 0 0/8px 8px}
+.ws-slots,.ws-rack,.fh-word{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ws-slots.shake{animation:gmWrong .4s}.ws-slots.win .ws-slot{background:#d8f5cf;border-color:#2f8a3a}
+.ws-slot{width:52px;height:56px;border:3px dashed #a8d4b4;border-radius:8px;background:rgba(255,255,255,.08);font-family:'Archivo Black',sans-serif;font-size:26px;color:#2b2015;cursor:pointer}
+.ws-slot.on{border-style:solid;border-color:#b8925e;background:linear-gradient(#f6e2b4,#e8cc8e);box-shadow:0 4px 0 #a07a42}
+.ws-fixed{width:24px;display:grid;place-items:center;color:#e6f2e9;font-size:26px;font-weight:800}.ws-gap{width:24px}
+.ws-rack{background:linear-gradient(#a8723f,#7a4a24);border-radius:8px;padding:12px 14px 18px;box-shadow:inset 0 -6px 0 #5a3a1a,0 8px 14px rgba(0,0,0,.3);width:fit-content;margin:0 auto}
+.ws-tile{position:relative;width:52px;height:56px;border:0;border-radius:6px;background:linear-gradient(#f6e2b4,#e8cc8e);box-shadow:0 4px 0 #a07a42;font-family:'Archivo Black',sans-serif;font-size:26px;color:#2b2015;cursor:pointer;transition:transform .1s}
+.ws-tile small{position:absolute;right:5px;bottom:3px;font-size:10px;font-family:Lexend,sans-serif}
+.ws-tile:hover:not(:disabled){transform:translateY(-3px)}.ws-tile:disabled{opacity:.25;cursor:default}
+.ws-btns{display:flex;justify-content:center;gap:10px}
+/* Flower hangman: a sunny windowsill */
+.gm-flower-hangman{--bg:#fbe7d6;--tx:#4a2a1a;--board:#fff;--board-bd:#f0c4a8;--board-tx:#4a2a1a;--board-h:#c4583a;--board-font:'Patrick Hand',cursive;--board-size:27px;--btn:#fff;--btn-tx:#c4583a;--btn-bd:#f0c4a8;--pill:#c4583a;--pill-tx:#fff;--on:#ffd34d;--card:#fff;--card-tx:#4a2a1a;--card-bd:#c4583a;--go:#62b84a;--go-tx:#fff;--tile-bd:#f0c4a8;--head:'Baloo 2',sans-serif;
+  background:linear-gradient(#d9a466 0 14px,#fbe7d6 14px)}
+.fh-word{margin:4px 0}.fh-l{width:42px;height:52px;border-bottom:5px solid #c4583a;display:grid;place-items:center;font-family:'Archivo Black',sans-serif;font-size:28px;color:#4a2a1a}.fh-l.miss{color:#c0392b}
+.fh-keys{display:flex;flex-direction:column;align-items:center;gap:6px}.fh-keys>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.fh-k{width:44px;height:46px;border:0;border-radius:10px;background:#fff;box-shadow:0 4px 0 #f0c4a8;font-weight:800;font-size:18px;color:#4a2a1a;cursor:pointer}
+.fh-k.hit{background:#d8f5cf;box-shadow:0 4px 0 #3fae5c}.fh-k.miss{background:#ffd9d2;box-shadow:0 4px 0 #e5383b;color:#a3262a}.fh-k:disabled{cursor:default}
+.fh-pet{transition:opacity .5s,transform .5s}.fh-pet.gone{opacity:0}
+/* Memory flip: cards on a checked tablecloth */
+.gm-memory-flip{--bg:#f4f0e8;--tx:#3b2a1a;--btn:#fff;--btn-tx:#b3362f;--btn-bd:#b3362f;--pill:#b3362f;--pill-tx:#fff;--on:#ffd34d;--card:#fff;--card-tx:#3b2a1a;--card-bd:#b3362f;--go:#b3362f;--go-tx:#fff;--tile-bd:#e9c2bc;
+  background:repeating-linear-gradient(90deg,rgba(179,54,47,.16) 0 30px,transparent 30px 60px),repeating-linear-gradient(0deg,rgba(179,54,47,.16) 0 30px,transparent 30px 60px),#f8f4ec}
+.mf-top{min-height:70px}.mf-top .rc-hud{position:static;padding:14px 20px 0}
+.mf-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;perspective:900px}
+.mf-card{border:0;background:none;padding:0;height:130px;cursor:pointer}
+.mf-in{position:relative;display:block;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.mf-card.up .mf-in{transform:rotateY(180deg)}
+.mf-back,.mf-face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;display:grid;place-items:center;box-shadow:0 5px 10px rgba(0,0,0,.18)}
+.mf-back{background:#2f54d6 repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 8px,transparent 8px 16px);border:6px solid #fff}
+.mf-face{transform:rotateY(180deg);background:#fff;border:3px solid #e9c2bc;padding:10px;font-size:14px;line-height:1.35;color:#3b2a1a;text-align:center;overflow:hidden}
+.mf-card.l .mf-face{font-weight:800;font-size:16px}
+.mf-card.got .mf-face{border-color:#3fae5c;background:#effbea}
+/* Tic-tac-toe: notebook paper on a desk */
+.gm-tic-tac-toe{--bg:#c9a27a;--board:#fffdf6;--board-bd:#d6cbe8;--board-tx:#24303f;--board-h:#2f54d6;--board-font:Caveat,cursive;--board-size:30px;--tile:#fffdf6;--tile-bd:#d6cbe8;--tile-tx:#24303f;--key:#2f54d6;--key-tx:#fff;--btn:#fffdf6;--btn-tx:#2f54d6;--btn-bd:#2f54d6;--pill:#24303f;--pill-tx:#fff;--on:#ffd34d;--card:#fffdf6;--card-tx:#24303f;--card-bd:#2f54d6;--go:#2f54d6;--go-tx:#fff;
+  background:#c9a27a repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 3px,transparent 3px 40px)}
+.tt-top{padding:80px 0 10px;background:none!important}.tt-top .rc-hud{top:12px}
+.tt-wrap{display:flex;justify-content:center}
+.tt-board{width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);background:#fffdf6 repeating-linear-gradient(180deg,transparent 0 27px,#c9dcf0 27px 28px);padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.25);transform:rotate(-1deg);border-left:6px double #f0a3a3}
+.tt-sq{border:0;background:none;cursor:pointer;padding:12%;border-right:5px solid #24303f;border-bottom:5px solid #24303f;border-radius:4px}
+.tt-sq:nth-child(3n){border-right:0}.tt-sq:nth-child(n+7){border-bottom:0}
+.tt-sq.sel{background:rgba(255,211,77,.4)}.tt-sq.win{background:rgba(63,174,92,.3)}.tt-sq svg{width:100%;height:100%;animation:gmPop .25s}
+/* Connect four: the blue board on a game-night table */
+.gm-connect-four{--bg:#5a3a24;--board:#fff;--board-bd:#1f5fd0;--board-tx:#1b1d24;--board-h:#1f5fd0;--board-font:Fredoka,sans-serif;--board-size:22px;--tile:#fff;--tile-bd:#bcd0f0;--tile-tx:#1b1d24;--key:#1f5fd0;--key-tx:#fff;--btn:#ffd34d;--btn-tx:#1b1d24;--btn-bd:#b38f1a;--pill:#3a2416;--pill-tx:#f4e6d8;--on:#ffd34d;--card:#fff;--card-tx:#1b1d24;--card-bd:#1f5fd0;--go:#e5383b;--go-tx:#fff;
+  background:#6b4528 repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 70px)}
+.c4-top{padding:84px 0 16px;background:none!important}
+.c4-wrap{display:flex;justify-content:center}
+.c4-board{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;background:#1f5fd0;padding:14px;border-radius:16px;box-shadow:inset 0 -6px 0 #164aa8,0 14px 24px rgba(0,0,0,.35);width:min(520px,92vw)}
+.c4-c{aspect-ratio:1;border:0;border-radius:50%;background:#14306b;box-shadow:inset 0 4px 0 rgba(0,0,0,.35);padding:0;display:grid;place-items:center;cursor:default}
+.c4-c.pick{cursor:pointer;background:#2a4a8a}.c4-c.pick:hover{box-shadow:inset 0 4px 0 rgba(0,0,0,.35),0 0 0 3px #ffd34d}
+.c4-dot{display:block;width:88%;height:88%;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),inset 0 3px 0 rgba(255,255,255,.3)}
+.c4-dot.red{background:#e5383b}.c4-dot.yel{background:#ffd34d}
+.c4-c.drop .c4-dot{animation:c4Drop .35s ease-in}@keyframes c4Drop{from{transform:translateY(-300%)}}
+.c4-dot.win{box-shadow:0 0 0 4px #fff,0 0 16px #fff}
+.gm-vs-s .c4-dot{width:24px;height:24px;display:inline-block}
+/* Jeopardy board: a TV studio */
+.gm-jeopardy-board{--bg:#06103a;--board:#0a1a6b;--board-bd:#000;--board-tx:#fff;--board-h:#ffd34d;--board-font:'Archivo Black',sans-serif;--board-size:22px;--tile:#0a1a6b;--tile-bd:#2a3c9a;--tile-tx:#fff;--key:#ffd34d;--key-tx:#0a1a6b;--key-r:4px;--tile-r:4px;--btn:#0a1a6b;--btn-tx:#ffd34d;--btn-bd:#ffd34d;--pill:#0a1a6b;--pill-tx:#fff;--on:#ffd34d;--card:#0a1a6b;--card-tx:#fff;--card-bd:#ffd34d;--go:#ffd34d;--go-tx:#0a1a6b;--head:'Archivo Black',sans-serif;
+  background:radial-gradient(ellipse at 50% 0,#1a2a8a,transparent 60%),#06103a}
+.jb-top{padding:76px 16px 12px;background:none!important}
+.jb-studio{display:flex;justify-content:center}
+.jb-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;background:#000;padding:8px;border-radius:6px;width:min(980px,100%);box-shadow:0 0 40px rgba(26,42,138,.6)}
+.jb-h{background:#0a1a6b;color:#fff;font-family:'Archivo Black',sans-serif;font-size:13px;text-transform:uppercase;text-align:center;padding:10px 6px;display:grid;place-items:center;min-height:52px;line-height:1.15}
+.jb-sq{background:#0a1a6b;border:0;color:#ffd34d;font-family:'Archivo Black',sans-serif;font-size:26px;padding:12px 0;text-shadow:2px 2px 0 #000;cursor:default}
+.jb-sq.pick{cursor:pointer}.jb-sq.pick:hover{background:#1a2a8a}.jb-sq.gone{background:#071245}
+.jb-pods{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.jb-pod{display:flex;align-items:center;gap:8px;background:linear-gradient(#5a3a1a,#3a2410);color:#fff;border-radius:10px 10px 4px 4px;padding:8px 14px;border-top:4px solid transparent;min-width:180px}
+.jb-pod.ctl{border-top-color:#ffd34d;box-shadow:0 -6px 16px rgba(255,211,77,.35)}
+.jb-pod b{flex:1}.jb-score{font-family:'Archivo Black',sans-serif;background:#0a1a6b;color:#fff;padding:2px 10px;border-radius:4px}.jb-score.neg{color:#ff8a8a}
+.gm-jeopardy-board .rc-podium li,.gm-jeopardy-board .rc-paper{background:#0a1a6b}.gm-jeopardy-board .rc-paper .gm-rev{color:#ffd34d}
+.gm-stage .rc-meter:empty{display:none}
