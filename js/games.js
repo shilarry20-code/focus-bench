@@ -92,11 +92,26 @@ function gmBots(n){
     seen.add(i); const b = BOTS[i]; if (!b) continue;
     // stronger players are right more often and answer faster
     const k = Math.max(0, Math.min(1, (r - 500) / 3500));
-    out.push({w: i, b, name: b.name, r, acc: .62 + k * .3, spd: 5.3 - k * 2.5});
+    // spd: their usual seconds per answer (stronger = quicker); pace: some people are just quicker or slower than others
+    out.push({w: i, b, name: b.name, r, acc: .62 + k * .3, spd: 8.2 - k * 3, pace: .8 + Math.random() * .45});
   }
   return out;
 }
-const gmBotDelay = p => Math.max(1.4, p.spd * (.55 + Math.random() * .9)) * 1000;
+// how long a player takes on one question: usually around their own speed, sometimes quick, sometimes stuck thinking
+function gmBotDelay(p){
+  const x = Math.random(), f = x < .2 ? .45 + Math.random() * .3 : x < .82 ? .8 + Math.random() * .5 : 1.4 + Math.random() * 1.1;
+  return Math.max(2.2, (p.spd || 7) * (p.pace || 1) * f) * 1000;
+}
+// the bar across the top of a 1-on-1 game: you and them, clearly, with a live score for each (gmVsSet)
+function gmVs(op, labels){
+  const meR = typeof rkOf === 'function' ? rkOf(ME) : null, opR = typeof rkOf === 'function' ? rkOf(op.w) : null;
+  return `<div class="gm-vs"><div class="gm-vs-p me">${myAvatar('gm-av gm-vs-av')}<div class="gm-vs-n"><b>You</b><small>${meR ? esc(meR.full) : ''}${typeof R !== 'undefined' && R && R.mmr ? ` · ${R.mmr.toLocaleString()}` : ''}</small></div><span class="gm-vs-s" id="vsA">${labels ? labels[0] : ''}</span></div>
+    <b class="gm-vs-x">VS</b>
+    <div class="gm-vs-p them"><span class="gm-vs-s" id="vsB">${labels ? labels[1] : ''}</span><div class="gm-vs-n"><b><button data-bot="${op.w}">${esc(op.name)}</button></b><small>${opR ? esc(opR.full) : ''}${op.r ? ` · ${Math.round(op.r).toLocaleString()}` : ''}</small></div><button data-bot="${op.w}" class="gm-avb">${avatar(op.b, 'gm-av gm-vs-av')}</button><i class="gm-vs-think" id="vsT" hidden>answering…</i></div></div>`;
+}
+function gmVsSet(side, h){ const e = document.getElementById(side === 0 ? 'vsA' : 'vsB'); if (e) e.innerHTML = h; }
+// show that they're working on a question (the dots pulse) until they answer
+function gmVsThink(on){ const e = document.getElementById('vsT'); if (e) e.hidden = !on; }
 const gmAv = p => p.me ? myAvatar('gm-av') : avatar(p.b, 'gm-av');
 
 /* ---- the Games tab ---- */
@@ -576,7 +591,7 @@ const gmTug = (() => {
     st.innerHTML = `<div class="gm-tw-wrap">
       <div class="gm-tw-top">${scene(r.len)}
         <div class="gm-tw-hud"><button class="gm-tw-btn" data-gx="leave">← Leave the field</button><span class="g-bar-sp"></span><div class="gm-tw-time"><small>TIME</small><b id="gtwT">${gmClock(LIMIT)}</b></div></div>
-        <div class="gm-tw-names"><span class="you">${myAvatar('gm-av')}<b>You</b><small id="gtwMe">0 pulls</small></span><span class="them"><small id="gtwOp">0 pulls</small><b><button data-bot="${r.op.w}">${esc(r.op.name)}</button></b><button data-bot="${r.op.w}" class="gm-avb">${gmAv(r.op)}</button></span></div>
+        ${gmVs(r.op, ['<b id="gtwMe">0</b> pulls', '<b id="gtwOp">0</b> pulls'])}
         <div class="gm-tw-meter" aria-hidden="true">${Array.from({length: r.len * 2 + 1}, (_, k) => `<i data-k="${k - r.len}"></i>`).join('')}</div>
       </div>
       <div class="gm-tw-main"><div class="gm-tw-board"><div class="gm-tw-bh"><span id="gtwTag"></span><span id="gtwStatus"></span></div><p id="gtwQ"></p></div>
@@ -606,14 +621,14 @@ const gmTug = (() => {
   }
   function opTurn(){
     const r = R0; if (r.done) return;
-    if (Math.random() < r.op.acc){ r.opRight++; pull(1); ST.querySelector('#gtwOp').textContent = `${r.opRight} pull${r.opRight === 1 ? '' : 's'}`; }
+    if (Math.random() < r.op.acc){ r.opRight++; pull(1); ST.querySelector('#gtwOp').textContent = r.opRight; }
     gmLater(opTurn, gmBotDelay(r.op));
   }
   function answer(i){
     const r = R0; if (r.locked || r.done) return; r.locked = true;
     const ok = gmRecord(r.q, i);
     ST.querySelectorAll('[data-gans]').forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
-    if (ok){ r.right++; pull(-1); ST.querySelector('#gtwMe').textContent = `${r.right} pull${r.right === 1 ? '' : 's'}`; }
+    if (ok){ r.right++; pull(-1); ST.querySelector('#gtwMe').textContent = r.right; }
     ST.querySelector('#gtwFeed').innerHTML = gmFeedHtml(r.q, i);
     if (r.done) return;
     if (ok) gmLater(ask, 1000);
