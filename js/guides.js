@@ -344,7 +344,7 @@ function renderGuideView(){
       <button role="tab" data-gtab="guide" aria-selected="${tab === 'guide'}">Guide</button>
       <button role="tab" data-gtab="cheat" aria-selected="${tab === 'cheat'}">Cheat sheet</button>
       <button role="tab" data-gtab="quizzes" aria-selected="${tab === 'quizzes'}">Practice quizzes${qs.n ? `<span class="g-tab-n">${qs.n}</span>` : ''}</button>
-      <button role="tab" data-gtab="teach" aria-selected="${tab === 'teach'}">Teach it${(g.teach || []).length ? `<span class="g-tab-n">${g.teach.length}</span>` : ''}</button></div>`;
+      <button role="tab" data-gtab="teach" aria-selected="${tab === 'teach'}">Teacher mode${(g.teach || []).length ? `<span class="g-tab-n">${g.teach.length}</span>` : ''}</button></div>`;
   if (tab === 'quizzes'){ $('#guidesBody').innerHTML = top + quizPage(g); return; }
   if (tab === 'teach'){ $('#guidesBody').innerHTML = top + teachPage(g); return; }
   if (tab === 'cheat'){ $('#guidesBody').innerHTML = top + cheatPage(g); return; }

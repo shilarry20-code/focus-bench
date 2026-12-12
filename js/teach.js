@@ -1,4 +1,4 @@
-/* ---- Teach it: learn by teaching. Your AI writes a "teaching set" (a student's questions, some built on a wrong idea,
+/* ---- Teacher mode: learn by teaching. Your AI writes a "teaching set" (a student's questions, some built on a wrong idea,
    with a hidden answer key), you answer them in the app like you're explaining to a person, then copy the results to
    your AI to be graded, and import its results block back. Nothing here calls an AI itself. ---- */
 
@@ -249,7 +249,7 @@ function parseTeachResults(text){
 function renderTeachView(){
   const g = guideById(TV.gid), t = g && guideTeach(g).find(x => x.id === TV.tid); if (!t){ TV = null; return renderGuides(); }
   const el = $('#guidesBody'); el.classList.add('narrow');
-  const back = `<div class="g-bar"><button class="small-btn" data-tc="${TV.hid && !TV.fresh && (t.hist || []).length > 1 ? 'hist' : 'close'}" data-t="${t.id}">← ${TV.hid && !TV.fresh && (t.hist || []).length > 1 ? 'History' : 'Back to Teach'}</button><span class="g-bar-sp"></span></div>`;
+  const back = `<div class="g-bar"><button class="small-btn" data-tc="${TV.hid && !TV.fresh && (t.hist || []).length > 1 ? 'hist' : 'close'}" data-t="${t.id}">← ${TV.hid && !TV.fresh && (t.hist || []).length > 1 ? 'History' : 'Back to Teacher mode'}</button><span class="g-bar-sp"></span></div>`;
   if (!TV.hid){   // the set's history
     const h = (t.hist || []).slice().reverse();
     el.innerHTML = back + `<h2 class="tc-title">${esc(t.title)} <small class="hint">history</small></h2><div class="card tc-hist">${h.map(x => `<button class="tc-hrow" data-tc="view" data-h="${x.id}"><span>${new Date(x.at).toLocaleDateString([], {month: 'short', day: 'numeric'})} · ${new Date(x.at).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</span>
