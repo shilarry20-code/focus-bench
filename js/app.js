@@ -50,12 +50,12 @@ function pageRestore(name){
   const go = () => { window.scrollTo(0, pos.y); if (pos.anchor){ const el = document.querySelector(`#fdBody .fd-post[data-pid="${pos.anchor.pid}"]`); if (el) window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - pos.anchor.top); } };
   go(); requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 120);
 }
-// while you're studying, only the Focus page is open (and the Elimination page when you're in a group match)
-const navLocked = name => typeof focusing === 'function' && focusing() && name !== 'focus' && !(name === 'elim' && typeof elBusy === 'function' && elBusy());
+// while you're studying, only the Focus page and your study guides are open (and the Elimination page when you're in a group match)
+const navLocked = name => typeof focusing === 'function' && focusing() && name !== 'focus' && name !== 'guides' && !(name === 'elim' && typeof elBusy === 'function' && elBusy());
 function navLockRender(){
   const on = n => !navLocked(n);
   document.querySelectorAll('.nav-btn[data-page], .nav-btn[data-act]').forEach(b => { const lock = b.dataset.page ? !on(b.dataset.page) : !!(typeof focusing === 'function' && focusing()); if (b.classList.contains('locked') !== lock){ b.classList.toggle('locked', lock); lock ? b.setAttribute('aria-disabled', 'true') : b.removeAttribute('aria-disabled'); } });
-  const mb = $('#moreBtn'); if (mb){ const lock = !!(typeof focusing === 'function' && focusing()); if (mb.classList.contains('locked') !== lock){ mb.classList.toggle('locked', lock); lock ? mb.setAttribute('aria-disabled', 'true') : mb.removeAttribute('aria-disabled'); if (lock) $('#nav').classList.remove('more-open'); } }
+  const mb = $('#moreBtn'); if (mb){ const lock = false; if (mb.classList.contains('locked') !== lock){ mb.classList.toggle('locked', lock); lock ? mb.setAttribute('aria-disabled', 'true') : mb.removeAttribute('aria-disabled'); if (lock) $('#nav').classList.remove('more-open'); } }
 }
 setInterval(navLockRender, 400);
 function showPage(name, sec){
@@ -99,7 +99,7 @@ $('#nav').addEventListener('click', e => {
     return;
   }
   if (b){ if (b.dataset.page === 'feed' && !$('#page-feed').hidden && window.scrollY > 0){ feedToTop(); return; } showPage(b.dataset.page); return; }
-  if (e.target.closest('#moreBtn')){ if (typeof focusing === 'function' && focusing()) toast('You’re studying. Take a break first.'); else $('#nav').classList.toggle('more-open'); }
+  if (e.target.closest('#moreBtn')) $('#nav').classList.toggle('more-open');
 });
 document.addEventListener('click', e => {
   if (!e.target.closest('#nav')) $('#nav').classList.remove('more-open');
