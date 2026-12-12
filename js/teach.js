@@ -22,6 +22,7 @@ ${TEACH_FORMAT}
 
 Rules:
 - Make one teaching set for each unit or chapter of the topic (or just one set if the topic is small), one after another, each starting with its own --- / teach: Title / --- block. Name each set after its unit or chapter.
+- Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$ or $$x^2$$) so it shows as a real formula. Write money as plain text ($500), never inside $$.
 - The student is someone learning this from me for the first time. Write every question in their voice, like a real person talking.
 - Each set is a question bank: write as many numbered questions (1. 2. 3.) as it takes to cover everything in that unit, so a bigger unit gets more questions and a small one fewer. Every idea, term and connection in the unit should be asked about somewhere. Each session in the app draws a few questions from the bank, so the bank can be much bigger than one session.
 - Give every question a "Level:" line: easy ("what is…?", "can you explain…?"), medium ("how does this connect to…?", "what's the difference between…?") or hard ("why…?", "why not just…?", "what would happen if…?"). Use all three levels in every set, roughly a third each.

@@ -30,8 +30,16 @@ const guideById = id => GUIDES.find(g => g.id === id);
 const MATH_SYM = {alpha: 'α', beta: 'β', gamma: 'γ', Gamma: 'Γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', Pi: 'Π', sigma: 'σ', Sigma: 'Σ', phi: 'φ', Phi: 'Φ', omega: 'ω', Omega: 'Ω', rho: 'ρ', tau: 'τ', eta: 'η', chi: 'χ', psi: 'ψ',
   times: '×', div: '÷', pm: '±', mp: '∓', cdot: '·', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', equiv: '≡', infty: '∞', sum: '∑', prod: '∏', int: '∫', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', Leftrightarrow: '⇔', partial: '∂', nabla: '∇',
   deg: '°', circ: '°', ldots: '…', cdots: '⋯', propto: '∝', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨', angle: '∠', perp: '⊥', parallel: '∥', sim: '∼', '%': '%', '$': '$', '{': '{', '}': '}', '\\': ' ', ',': ' ', ';': ' ', ' ': ' ', quad: ' '};
+// formulas are typeset with KaTeX (loaded from a CDN in index.html); until it has loaded, or if it can't, the small
+// renderer below draws them. display = a formula on its own line (bigger, centered)
+function mdMath(src, display){
+  if (window.katex) try { return katex.renderToString(String(src), {throwOnError: false, displayMode: !!display, output: 'html', strict: 'ignore'}); } catch(e){}
+  return mdMathPlain(src);
+}
+// once KaTeX arrives, redraw what's on screen so its formulas get typeset
+function mathReady(){ try { if (document.body.dataset.page === 'guides' && typeof renderGuides === 'function' && !(typeof gEdit !== 'undefined' && gEdit)) renderGuides(); } catch(e){} }
 // a small TeX-like formula renderer: fractions, roots, powers, subscripts, Greek letters and symbols
-function mdMath(src){
+function mdMathPlain(src){
   const s = String(src); let i = 0;
   const arg = () => { while (s[i] === ' ') i++; if (s[i] === '{'){ i++; const h = seq('}'); i++; return h; } if (s[i] === '\\') return cmd(); const c = s[i++] || ''; return /[a-zA-Z]/.test(c) ? `<i>${c}</i>` : esc(c); };
   const raw = () => { while (s[i] === ' ') i++; if (s[i] !== '{') return esc(s[i++] || ''); let d = 0, t = ''; i++; while (i < s.length && !(s[i] === '}' && d === 0)){ if (s[i] === '{') d++; if (s[i] === '}') d--; t += s[i++]; } i++; return esc(t); };
@@ -68,6 +76,10 @@ function mdInline(t){
   let s = String(t), src = s;
   s = s.replace(/`([^`]+)`/g, (_, c) => put(`<code>${esc(c)}</code>`))
        .replace(/\$\$(.+?)\$\$/g, (_, m) => put(mdMath(m)))
+       .replace(/\\\[(.+?)\\\]/g, (_, m) => put(mdMath(m, true)))
+       .replace(/\\\((.+?)\\\)/g, (_, m) => put(mdMath(m)))
+       // $x^2$ style, only when it really looks like math (a \command, ^ or _), so prices like $100 stay prices
+       .replace(/(^|[^\w$\\])\$(?=\S)([^$\n]*?[\\^_][^$\n]*?)(?<=\S)\$(?![\d\w])/g, (_, pre, m) => pre + put(mdMath(m)))
        .replace(/!\[([^\]]*)\]\(((?:https?:\/\/|assets\/)[^)\s]+)\)/g, (_, a, u) => put(`<img class="g-img-in" src="${esc(u)}" alt="${esc(a)}" loading="lazy">`))
        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`));
   s = esc(s);
@@ -148,7 +160,7 @@ function mdRender(src, opts){
         i = Math.min(end, j + 1); continue;
       }
       if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)){ out.push('<hr>'); i++; continue; }
-      if ((m = line.match(/^\s*\$\$(.+)\$\$\s*$/))){ out.push(`<div class="g-math">${mdMath(m[1])}</div>`); i++; continue; }   // a formula on its own line
+      if ((m = line.match(/^\s*\$\$(.+)\$\$\s*$/) || line.match(/^\s*\\\[(.+)\\\]\s*$/))){ out.push(`<div class="g-math">${mdMath(m[1], true)}</div>`); i++; continue; }   // a formula on its own line
       if ((m = line.match(imgRe))){ out.push(`<figure class="g-fig"><img src="${esc(m[2])}" alt="${esc(m[1])}" loading="lazy" onerror="this.parentNode.classList.add('g-broken')">${m[1] ? `<figcaption>${mdInline(m[1])}</figcaption>` : ''}</figure>`); i++; continue; }
       if (glossRe.test(line)){                                                       // glossary: Term :: definition
         let h = '';
