@@ -260,7 +260,7 @@ function gmRaceGame(id){
       <p>${r.right} right out of ${r.log.length} · ${gmClock(secs)}${flight ? ` · you flew ${Math.round(me().dist)} m` : ''}</p>
       <ol class="rc-podium">${ord.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="rc-pl">${gmOrd(k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : two ? `${esc(p.name)} <small>(the hare)</small>` : esc(p.name)}</b><small>${flight ? `${Math.round(p.dist)} m` : p.fin ? 'finished' : `${p.pos} of ${r.len}`}</small></li>`).join('')}</ol>
       ${gmMissedHtml(r.log, 'rc-paper')}
-      <div class="rc-btns"><button class="rc-back" data-gx="done">Back to games</button><button class="rc-go" data-gx="again">Race again</button></div></div>`;
+      <div class="rc-btns"><button class="rc-back" data-gx="done">Back to games</button><button class="rc-back" data-gx="copy">Copy results</button><button class="rc-go" data-gx="again">Race again</button></div></div>`;
   }
   document.addEventListener('click', e => {
     if (!GMR || GMR.id !== id || !e.target.closest('#gmStage')) return;

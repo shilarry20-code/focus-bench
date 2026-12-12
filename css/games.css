@@ -371,3 +371,5 @@ body.gm-on{overflow:hidden}
 .gm-secm-h h3{margin:0;font-family:'Baloo 2',var(--f-round);font-size:28px}
 .gm-secm-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .gm-card[hidden],.gm-sec-h [hidden]{display:none}
+
+.gm-copybox{margin-top:12px;text-align:left}.gm-copybox textarea{width:100%;min-height:180px;font:12px/1.4 'JetBrains Mono',monospace;border-radius:10px;padding:8px}

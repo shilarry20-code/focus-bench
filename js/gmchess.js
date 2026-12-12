@@ -492,7 +492,7 @@ const gmChess = (() => {
       <p>${right} right out of ${r.log.length} · ${gmClock(secs)}${mode === 'turn' ? ((n => ` · ${n} move${n === 1 ? '' : 's'}`)(Math.ceil(r.moves.filter(m => !m.skip).length / 2))) : ''}</p>
       <p class="cz-rec">Chess record: ${rec.wins || 0} won of ${rec.plays}</p>
       ${gmMissedHtml(r.log, 'cz-paper')}
-      <div class="cz-btns"><button class="cz-leave" data-gx="done">Back to games</button><button class="cz-go" data-gx="again">Play again</button></div></div>`;
+      <div class="cz-btns"><button class="cz-leave" data-gx="done">Back to games</button><button class="cz-leave" data-gx="copy">Copy results</button><button class="cz-go" data-gx="again">Play again</button></div></div>`;
     $('#chQ').scrollIntoView({block: 'nearest', behavior: 'smooth'});
   }
 
