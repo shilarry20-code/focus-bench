@@ -351,3 +351,6 @@ body.gm-on{overflow:hidden}
 .cz-tcb.on{background:#ffd34d;border-color:#ffd34d;box-shadow:0 0 0 3px rgba(255,211,77,.35)}
 .cz-clock{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:20px;background:#2e1f12;color:#d9c7a5;border-radius:6px;padding:4px 10px;min-width:72px;text-align:center}
 .cz-clock.run{background:#f4ecd8;color:#2b2420}.cz-clock.run.low{background:#e5383b;color:#fff}
+.cz-cap{display:flex;align-items:center;gap:6px;min-height:18px;margin-top:2px}
+.cz-capg{display:flex}.cz-capg .cz-pc{width:18px;height:18px;margin-right:-7px}.cz-capg .cz-pc:last-child{margin-right:0}
+.cz-adv{font-size:12px;color:#d9c7a5}
