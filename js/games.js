@@ -277,7 +277,9 @@ const GM_HOW = {
   'tug-of-war': 'You and another player answer at the same time. Each right answer pulls the flag a step your way; theirs pull it back. Drag it over your line to win, or have it on your side when the 2:30 runs out.',
 };
 const GM_FOES = {'tug-of-war': 1, 'turtle-vs-hare': 1, 'showdown': 1, 'monster-battle': 1, 'penalty-shootout': 1, 'sumo-push': 1, 'pirate-battle': 1};
-const gmFoes = id => GM_FOES[id] != null ? GM_FOES[id] : gmGame(id).solo ? 0 : 3;
+const GM_XOPT = {};       // extra start-screen options per game
+const gmXopt = (id, k) => { const o = (GM_XOPT[id] || []).find(x => x[0] === k); return GM.opt[id + ':' + k] || (o && o[3]); };
+const gmFoes = id => gmXopt(id, 'n') ? gmXopt(id, 'n') - 1 : GM_FOES[id] != null ? GM_FOES[id] : gmGame(id).solo ? 0 : 3;
 const gmHow = id => GM_HOW[id] || (typeof RC !== 'undefined' && RC[id] && RC[id].tip) || gmGame(id).blurb;
 const gmLenLabel = id => id === 'match' ? 'Size' : id === 'tug-of-war' ? 'Rope length' : id === 'paper-planes' ? 'Flight time (seconds)' : id === 'swim-relay' ? 'Relay length' : id === 'showdown' ? 'Rounds' : id === 'sumo-push' ? 'Ring size' : gmGame(id).sec === 'races' ? 'Race length' : 'Length';
 const gmNeed = id => id === 'match' ? 6 : 4;
@@ -294,6 +296,7 @@ function gmSetup(g, id, st){
     <div class="gs-card"><div class="gs-art">${x.art}</div>
       <div class="gs-body"><h2>${esc(x.name)}</h2><p class="gs-blurb">${esc(x.blurb)}</p>
         <div class="gs-how"><b>How to play</b><span>${gmHow(id)}</span></div>
+        ${(GM_XOPT[id] || []).map(([k, lab, opts, def]) => { const cur = GM.opt[id + ':' + k] || def; return `<div class="gs-opt"><b>${lab}</b><div class="gs-lens">${opts.map(([l, v]) => `<button class="gs-len${v === cur ? ' on' : ''}" data-gsx="${k}" data-v="${v}" aria-pressed="${v === cur}"><b>${esc(l)}</b><small>${v}</small></button>`).join('')}</div></div>`; }).join('')}
         ${lens ? `<div class="gs-opt"><b>${gmLenLabel(id)}</b><div class="gs-lens">${lens.map(([l, v]) => `<button class="gs-len${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><b>${esc(l.replace(/ · .*/, ''))}</b><small>${v}</small></button>`).join('')}</div></div>` : ''}
         <div class="gs-opt" id="gsSrc">${gmSrcHtml(g)}</div>
         <div class="gs-foot"><span class="gs-who">${foes ? `You’ll play ${foes === 1 ? 'another player' : `${foes} other players`} near your rating.` : 'Solo: just you against the clock and your best.'}${rec && rec.plays ? ` · Played ${rec.plays} time${rec.plays === 1 ? '' : 's'}` : ''}</span><span class="g-bar-sp"></span><small class="gs-n" id="gsN"></small><button class="rc-go gs-go" data-gsgo>${x.sec === 'races' ? 'Start race' : 'Start'}</button></div>
@@ -314,6 +317,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   if (!GMR || !e.target.closest('#gmStage')) return;
   const g = guideById(GMR.gid), st = $('#gmStage');
+  const xo = e.target.closest('[data-gsx]'); if (xo){ GM.opt[GMR.id + ':' + xo.dataset.gsx] = +xo.dataset.v; gmSave(); st.querySelectorAll(`[data-gsx="${xo.dataset.gsx}"]`).forEach(b => { const on = b === xo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gmSetup(g, GMR.id, st); return; }
   const l = e.target.closest('[data-gslen]'); if (l){ GM.opt[GMR.id] = +l.dataset.gslen; gmSave(); st.querySelectorAll('[data-gslen]').forEach(b => { const on = b === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
   if (e.target.closest('[data-gsall]')){ const src = gmSources(g), qs = src.filter(s => s.kind === 'quiz').map(s => s.key), sel = gmSel(g), all = qs.every(k => sel.includes(k));
     GM.sel[g.id] = all ? sel.filter(k => !qs.includes(k) && k !== 'miss') : [...new Set(sel.concat(qs))]; gmSave(); $('#gsSrc').innerHTML = gmSrcHtml(g); gmSetupCount(); return; }

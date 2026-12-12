@@ -33,7 +33,7 @@ function gbTimer(r, st, wind){
 function gbResult(st, r, o){
   const m = st.querySelector('#gbMain'); if (!m) return;
   m.innerHTML = `<div class="rc-res"><div class="rc-medal ${o.cls || ''}">${o.medal}</div><h2>${o.title}</h2><p>${o.sub}</p>
-    ${o.list ? `<ol class="rc-podium">${o.list.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="rc-pl">${gmOrd(k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${p.note || ''}</small></li>`).join('')}</ol>` : ''}
+    ${o.list ? `<ol class="rc-podium">${o.list.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="rc-pl">${gmOrd(p.rank || k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${p.note || ''}</small></li>`).join('')}</ol>` : ''}
     ${o.extra || ''}${gmMissedHtml(r.log, 'rc-paper')}
     <div class="rc-btns"><button class="rc-back" data-gx="done">Back to games</button><button class="rc-go" data-gx="again">${o.again || 'Play again'}</button></div></div>`;
   m.scrollIntoView({block: 'nearest'});
