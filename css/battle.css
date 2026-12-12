@@ -1,0 +1,49 @@
+/* ---------- Battle & adventure: scene pieces and each game's look (the panel comes from races.css) ---------- */
+.gb-chips{display:flex;gap:8px}
+.gb-hp{display:inline-block;width:160px;height:12px;border-radius:9px;background:rgba(0,0,0,.2);overflow:hidden;vertical-align:middle;margin-right:8px}
+.gb-hp i{display:block;height:100%;transition:width .5s}
+.gb-mb-box{position:absolute;background:#fff;color:#1b1d24;border:4px solid #2b2f3a;border-radius:10px;padding:7px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.gb-mb-box small{font-weight:700}
+.gb-mb-box.them{left:4%;top:28%}.gb-mb-box.you{right:4%;bottom:14%}
+.gb-mon{transition:transform .2s}.gb-mon.hit,.gb-ship.hit{animation:gbHit .5s}
+@keyframes gbHit{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.gb-pop{animation:gmPop .3s ease-out}
+.gb-ball{animation:gbFly .55s ease-in forwards}@keyframes gbFly{to{transform:translate(var(--dx),-40px)}}
+.gb-ship.sink{transition:transform 1.2s ease-in,opacity 1.2s;transform:translateY(120px) rotate(10deg);opacity:.3}
+.ps-sb{display:flex;flex-direction:column;gap:3px}.ps-dots{display:flex;gap:4px}.ps-dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4)}.ps-dots i.g{background:#3fbf6a;border-color:#3fbf6a}.ps-dots i.x{background:#e5383b;border-color:#e5383b}
+.gm-penalty-shootout .rc-meter{gap:28px}
+.ps-pick .rc-k{font-size:20px}
+.sb-tags{position:absolute;inset:0;pointer-events:none}
+.sb-tag{position:absolute;transform:translate(-50%,0);pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(29,53,87,.85);color:#fff;border:3px solid transparent;border-radius:10px;padding:3px 10px;font-size:12px}
+.sb-tag:disabled{cursor:default;background:rgba(47,125,225,.9)}
+.sb-tag.aim{border-color:#ffd34d;cursor:crosshair;animation:sbAim 1s infinite}@keyframes sbAim{50%{box-shadow:0 0 0 6px rgba(255,211,77,.4)}}
+.sb-tag.out{opacity:.45}
+.sb-hp{color:#ff8fa3;letter-spacing:2px}
+.sb-balls{letter-spacing:3px;color:#fff}
+.sb-ball{animation:sbThrow .5s ease-out forwards}@keyframes sbThrow{to{transform:translate(var(--dx),var(--dy))}}
+@media (max-width:640px){.gb-mb-box{position:static;margin:6px 10px 0;font-size:12px}.gb-hp{width:110px}.sb-tag{font-size:9px;padding:1px 5px}}
+
+/* Showdown: a game-show stage */
+.gm-showdown{--bg:#1a1030;--board:#2a1450;--board-bd:#ffd34d;--board-tx:#fff;--board-h:#ffd34d;--board-font:Fredoka,sans-serif;--board-size:25px;
+  --tile:#3a2266;--tile-bd:#6b4aa8;--tile-tx:#fff;--key:#ffd34d;--key-tx:#2a1450;--key-r:8px;--tile-r:12px;--btn:#ffd34d;--btn-tx:#2a1450;--btn-bd:#b38f1a;--pill:#2a1450;--pill-tx:#eae0ff;--on:#ffd34d;--card:#2a1450;--card-tx:#fff;--card-bd:#ffd34d;--go:#e5383b;--go-tx:#fff;--head:'Archivo Black',sans-serif}
+.gm-showdown .rc-a.right{background:#1f5a3a;color:#d8ffe8}.gm-showdown .rc-a.wrong{background:#5a1f2f;color:#ffe0e8}
+.gm-showdown .rc-podium li,.gm-showdown .rc-paper{background:#3a2266}.gm-showdown .rc-paper .gm-rev{color:#ffb38a}
+/* Monster battle: a battle-box look */
+.gm-monster-battle{--bg:#e8f7ff;--tx:#1b1d24;--board:#fff;--board-bd:#2b2f3a;--board-tx:#1b1d24;--board-h:#e5383b;--board-font:Fredoka,sans-serif;--board-size:24px;
+  --tile:#fff;--tile-bd:#2b2f3a;--tile-tx:#1b1d24;--key:#e5383b;--key-tx:#fff;--key-r:50%;--tile-r:10px;--btn:#fff;--btn-tx:#1b1d24;--btn-bd:#2b2f3a;--pill:#2b2f3a;--pill-tx:#fff;--on:#ffd34d;--card:#fff;--card-tx:#1b1d24;--card-bd:#2b2f3a;--go:#e5383b;--go-tx:#fff;--head:Fredoka,sans-serif}
+.gm-monster-battle .rc-a{box-shadow:0 4px 0 #2b2f3a}
+/* Penalty shootout: a stadium at night */
+.gm-penalty-shootout{--bg:#0b1630;--board:#0f1f3d;--board-bd:#2f8a3a;--board-tx:#fff;--board-h:#7dff9a;--board-font:Lexend,sans-serif;--board-size:23px;
+  --tile:#fff;--tile-bd:#2f8a3a;--tile-tx:#0b1630;--key:#2f8a3a;--key-tx:#fff;--key-r:50%;--tile-r:8px;--btn:#2f8a3a;--btn-tx:#fff;--btn-bd:#1f5f28;--pill:#0f1f3d;--pill-tx:#e6f0ff;--on:#7dff9a;--card:#fff;--card-tx:#0b1630;--card-bd:#2f8a3a;--go:#2f8a3a;--go-tx:#fff;--head:Lexend,sans-serif}
+/* Sumo push: a ring under paper lanterns */
+.gm-sumo-push{--bg:#2b1a12;--board:#f4ead2;--board-bd:#b3362f;--board-tx:#2b1a12;--board-h:#b3362f;--board-font:'Playfair Display',serif;--board-size:25px;
+  --tile:#fbf5e6;--tile-bd:#d9c7a5;--tile-tx:#2b1a12;--key:#b3362f;--key-tx:#fff;--key-r:2px;--tile-r:2px;--btn:#b3362f;--btn-tx:#fff;--btn-bd:#6b1a14;--pill:#4a2a1a;--pill-tx:#f4ead2;--on:#ffb35a;--card:#f4ead2;--card-tx:#2b1a12;--card-bd:#b3362f;--go:#b3362f;--go-tx:#fff;--head:'Playfair Display',serif}
+.gm-sumo-push .rc-board{border-width:2px;border-top:10px solid #b3362f}
+/* Pirate battle: a treasure map */
+.gm-pirate-battle{--bg:#123c5a;--board:#f1dfb4;--board-bd:#8a5a2a;--board-tx:#3a2410;--board-h:#8a2a1a;--board-font:Fraunces,serif;--board-size:25px;
+  --tile:#f6e8c4;--tile-bd:#b8925e;--tile-tx:#3a2410;--key:#3a2410;--key-tx:#f6e8c4;--key-r:50%;--tile-r:6px;--btn:#8a5a2a;--btn-tx:#f6e8c4;--btn-bd:#4a2a10;--pill:rgba(10,30,50,.7);--pill-tx:#f1dfb4;--on:#ffd34d;--card:#f1dfb4;--card-tx:#3a2410;--card-bd:#8a5a2a;--go:#8a2a1a;--go-tx:#fff;--head:Fraunces,serif}
+.gm-pirate-battle .rc-board{border-style:dashed;box-shadow:inset 0 0 40px rgba(138,90,42,.35),0 8px 0 rgba(0,0,0,.2)}
+.gb-mb-box.pb{bottom:auto;top:28%;right:4%}
+/* Snowball fight: an icy park */
+.gm-snowball-fight{--bg:#cfe6f7;--tx:#1d3557;--board:#fff;--board-bd:#9fc4e4;--board-tx:#1d3557;--board-h:#2f7de1;--board-font:Fredoka,sans-serif;--board-size:24px;
+  --tile:#f4faff;--tile-bd:#9fc4e4;--tile-tx:#1d3557;--key:#2f7de1;--key-tx:#fff;--key-r:50%;--tile-r:20px;--btn:#fff;--btn-tx:#1d3557;--btn-bd:#9fc4e4;--pill:#1d3557;--pill-tx:#eaf3fb;--on:#ffd34d;--card:#fff;--card-tx:#1d3557;--card-bd:#9fc4e4;--go:#2f7de1;--go-tx:#fff;--head:Fredoka,sans-serif}
