@@ -283,10 +283,10 @@ function quizSummary(g){
   return {n: qs.length, best: tried.length ? Math.round(tried.reduce((s, q) => s + q.best, 0) / tried.length) : null};
 }
 // which tab a guide is showing: 'guide' or 'quizzes', remembered per guide
-const guideTab = g => { const t = P.gTabs && P.gTabs[g.id]; return t === 'quizzes' || t === 'cheat' ? t : 'guide'; };
+const guideTab = g => { const t = P.gTabs && P.gTabs[g.id]; return t === 'quizzes' || t === 'cheat' || t === 'teach' ? t : 'guide'; };
 function setGuideTab(id, t){
   const m = P.gTabs || (P.gTabs = {});
-  if (t === 'quizzes' || t === 'cheat') m[id] = t; else delete m[id];
+  if (t === 'quizzes' || t === 'cheat' || t === 'teach') m[id] = t; else delete m[id];
   Object.keys(m).forEach(k => { if (!guideById(k)) delete m[k]; });
   saveP();
 }
@@ -963,7 +963,7 @@ $('#page-guides').addEventListener('click', e => {
 });
 $('#page-guides').addEventListener('keydown', e => {
   const t = e.target.closest('[data-gtab]'); if (!t || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-  e.preventDefault(); const next = t.dataset.gtab === 'guide' ? 'quizzes' : 'guide';
+  e.preventDefault(); const order = [...document.querySelectorAll('#page-guides [data-gtab]')].map(x => x.dataset.gtab), k = order.indexOf(t.dataset.gtab), next = order[(k + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
   setGuideTab(gView, next); renderGuides(); const b = document.querySelector(`#page-guides [data-gtab="${next}"]`); b && b.focus();
 });
 // taking a quiz
