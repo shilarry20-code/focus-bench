@@ -3668,3 +3668,9 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .g-cs-one .g-cs{padding:14px 16px}
 .g-cs-one .g-cs-facts{columns:2 320px;column-gap:28px;display:block}.g-cs-one .g-cs-facts li{break-inside:avoid;margin-bottom:3px}
 .g-cs-one .g-cs-terms{columns:2 320px;column-gap:28px;display:block}.g-cs-one .g-cs-terms div{break-inside:avoid}
+
+/* glossary popup (one floating box, see guidefx.js) */
+.g-term::after{content:none!important;display:none!important}
+#gTip{position:fixed;z-index:3000;max-width:min(300px,calc(100vw - 16px));background:var(--ink);color:var(--surface);font-size:13px;font-weight:500;line-height:1.45;padding:8px 11px;border-radius:var(--r-ctl);box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;font-family:inherit}
+#gTip[hidden]{display:none}
+@media print{#gTip{display:none!important}}

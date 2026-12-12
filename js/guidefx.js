@@ -267,3 +267,23 @@ function gKeepLoad(){
   if (blanks.length === k.blanks.length) blanks.forEach((c, i) => { if (k.blanks[i]) c.classList.add('on'); });
 }
 { const _v = renderGuideView; renderGuideView = function(){ try { gKeepSave(); } catch(err){} const x = _v.apply(this, arguments); try { gKeepLoad(); } catch(err){ console.error(err); } return x; }; }
+
+/* ---- glossary popup: one floating box over everything (tables, the section bar), above the word or below it if there's no room ---- */
+const gTip = (() => { const d = document.createElement('div'); d.id = 'gTip'; d.setAttribute('role', 'tooltip'); d.hidden = true; document.body.appendChild(d); return d; })();
+let gTipFor = null;
+function gTipShow(t){
+  if (!t || !t.isConnected){ gTipHide(); return; }
+  gTipFor = t; gTip.textContent = t.dataset.def; gTip.hidden = false; gTip.classList.remove('below');
+  const r = t.getBoundingClientRect(), w = gTip.offsetWidth, h = gTip.offsetHeight;
+  const bar = document.querySelector('#guidesBody .g-units'), barB = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+  let top = r.top - h - 8; if (top < Math.max(8, barB + 6)){ top = r.bottom + 8; gTip.classList.add('below'); }
+  const left = Math.max(8, Math.min(innerWidth - w - 8, r.left));
+  gTip.style.top = top + 'px'; gTip.style.left = left + 'px';
+}
+function gTipHide(){ gTipFor = null; gTip.hidden = true; }
+document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('.g-term'); if (t) gTipShow(t); else if (gTipFor && !gTipFor.classList.contains('on')) gTipHide(); });
+document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('.g-term'); if (t) gTipShow(t); });
+document.addEventListener('focusout', e => { if (e.target === gTipFor && !gTipFor.classList.contains('on')) gTipHide(); });
+document.addEventListener('click', () => { const on = document.querySelector('.g-term.on'); on ? gTipShow(on) : (gTipFor && !gTipFor.matches(':hover') && gTipHide()); });
+addEventListener('scroll', () => { if (gTipFor) gTipFor.classList.contains('on') ? gTipShow(gTipFor) : gTipHide(); }, true);
+addEventListener('resize', () => gTipFor && gTipShow(gTipFor));
