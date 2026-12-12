@@ -199,10 +199,13 @@ GB['penalty-shootout'] = (() => {
   function answer(i){
     const r = R; if (r.locked || r.done || r.stage !== 'q') return;
     const ok = gbMark(r, S, i);
-    if (!ok){ gbFeed(S, gmFeedHtml(r.q, i) + (r.mine ? ' Your kick goes wide.' : ' You don’t get a dive.')); kick(r.mine ? null : 'M', null); return; }
-    r.stage = 'pick';
+    // the marked answers stay up for a moment before the kick
+    if (!ok){ r.stage = 'go'; gbFeed(S, gmFeedHtml(r.q, i) + (r.mine ? ' Your kick goes wide.' : ' You don’t get a dive.')); gmLater(() => kick(r.mine ? null : 'M', null), 1400); return; }
+    r.stage = 'wait'; gbFeed(S, gmFeedHtml(r.q, i));
+    gmLater(() => { if (R.done) return; r.stage = 'pick';
     S.querySelector('#gbAns').innerHTML = ['L', 'M', 'R'].map(k => `<button class="rc-a ps-pick" data-gb="${k}"><span class="rc-k">${k === 'L' ? '↖' : k === 'M' ? '↑' : '↗'}</span><span>${r.mine ? 'Shoot' : 'Dive'} ${k === 'L' ? 'left' : k === 'M' ? 'middle' : 'right'}</span></button>`).join('');
     gbFeed(S, gmFeedHtml(r.q, i) + (r.mine ? ' Now pick your corner.' : ' Now guess where they’ll shoot.'));
+    }, 900);
   }
   function act(k){
     const r = R; if (r.stage !== 'pick') return; r.stage = 'go';

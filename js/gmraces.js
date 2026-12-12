@@ -214,7 +214,7 @@ function gmRaceGame(id){
     const before = place(), res = apply(m, ok, secs); draw();
     feed((res.note ? `<b class="${ok ? 'rc-good' : 'rc-bad'}">${res.note}</b> ` : '') + gmFeedHtml(r.q, i) + (place() < before ? ` You moved up to ${gmOrd(place())}!` : ''));
     if (m.fin){ gmLater(finish, 900); return; }
-    if (flight && m.alt <= 0){ feed('<b class="rc-bad">Your plane has landed.</b> Watching the others…'); ST.querySelector('#rcAns').innerHTML = ''; return; }
+    if (flight && m.alt <= 0){ feed(gmFeedHtml(r.q, i) + ' <b class="rc-bad">Your plane has landed.</b> Watching the others…'); gmLater(() => { const a = ST.querySelector('#rcAns'); if (a) a.innerHTML = ''; }, 2500); return; }
     const wait = res.lock || 0;
     if (ok) gmLater(ask, 1100 + wait);
     else ST.querySelector('#rcAns').insertAdjacentHTML('beforeend', `<button class="rc-next" data-gnext>${wait ? `Next question (in ${wait / 1000}s)` : 'Next question'} →</button>`);
