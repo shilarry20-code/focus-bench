@@ -38,7 +38,7 @@ function gbPointsGame(id, cfg){
   function done(msg){ const r = R; if (r.done) return; gbLbDraw(S, r.ps, cfg.unit); gbFeed(S, msg); if (cfg.meter) gbMeter(S, cfg.meter(r)); r.stage = 'wait'; gmLater(() => { if (!R.done) ask(); }, 1600); }
   function bot(p){
     const r = R; if (r.done) return;
-    if (Math.random() < p.acc){ let msg = cfg.botTurn(r, p); if (msg && r.ps.length > 4 && !/\byou\b/i.test(msg)) msg = ''; gbLbDraw(S, r.ps, cfg.unit); if (cfg.meter && r.stage !== 'pick') gbMeter(S, cfg.meter(r)); if (msg && cfg.fx) cfg.fx(S, msg); if (msg && r.stage !== 'pick') { const f = S.querySelector('#gbLog'); if (f) f.innerHTML = msg; } }
+    if (Math.random() < p.acc){ let msg = cfg.botTurn(r, p, S); if (msg && r.ps.length > 4 && !/\byou\b/i.test(msg)) msg = ''; gbLbDraw(S, r.ps, cfg.unit); if (cfg.meter && r.stage !== 'pick') gbMeter(S, cfg.meter(r)); if (msg && cfg.fx) cfg.fx(S, msg); if (msg && r.stage !== 'pick') { const f = S.querySelector('#gbLog'); if (f) f.innerHTML = msg; } }
     gmLater(() => bot(p), gmBotDelay(p));
   }
   function act(a, el){ if (R.stage === 'pick' && cfg.act) cfg.act(R, S, me(), a, el, done); }
@@ -58,34 +58,74 @@ const gbTargets = r => gbOthers(r).slice().sort((a, b) => b.pts - a.pts).slice(0
 const gbRich = r => gbOthers(r).slice().sort((a, b) => b.pts - a.pts)[0];
 
 /* ---- Treasure hunt: a tropical beach. Right answers let you open one of three chests ---- */
+// each chest: its odds, what it does, and how its card looks when it opens
 const GB_CHESTS = [
-  {w: 30, t: 'gold', f: (r, p) => { const g = gbRand(10, 40) * 5; p.pts += g; return `found <b>${g} gold</b>`; }},
-  {w: 12, t: 'big', f: (r, p) => { const g = gbRand(60, 100) * 5; p.pts += g; return `found a <b>huge pile: ${g} gold</b>!`; }},
-  {w: 12, t: 'x2', f: (r, p) => { const g = p.pts; p.pts *= 2; return g ? `<b>doubled</b> their gold (+${Math.round(g)})` : 'found a doubler… but had nothing to double'; }},
-  {w: 12, t: 'lose', f: (r, p) => { const g = Math.round(p.pts * .25); p.pts -= g; return `was <b>robbed by a crab: −${g} gold</b>`; }},
-  {w: 14, t: 'steal', f: (r, p, v) => { v = v || r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts)[0]; const g = Math.round(v.pts * .2); v.pts -= g; p.pts += g; return `<b>stole ${g} gold</b> from ${v.me ? 'you' : esc(v.name)}`; }, pick: true},
-  {w: 6, t: 'swap', f: (r, p, v) => { v = v || r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts)[0]; const a = p.pts; p.pts = v.pts; v.pts = a; return `<b>swapped gold</b> with ${v.me ? 'you' : esc(v.name)}`; }, pick: true},
-  {w: 8, t: 'none', f: () => 'found <b>an empty chest</b>'}];
+  {w: 30, t: 'gold', ic: 'coins', name: 'Gold!', tone: 'good', f: (r, p) => { const g = gbRand(10, 40) * 5; p.pts += g; return `found <b>${g} gold</b>`; }},
+  {w: 12, t: 'big', ic: 'pile', name: 'Jackpot!', tone: 'gold', big: true, f: (r, p) => { const g = gbRand(60, 100) * 5; p.pts += g; return `found a <b>huge pile: ${g} gold</b>!`; }},
+  {w: 12, t: 'x2', ic: 'x2', name: 'Double gold!', tone: 'good', big: true, f: (r, p) => { const g = p.pts; p.pts *= 2; return g ? `<b>doubled</b> their gold (+${Math.round(g)})` : 'found a doubler… but had nothing to double'; }},
+  {w: 12, t: 'lose', ic: 'crab', name: 'Crab attack!', tone: 'bad', f: (r, p) => { const g = Math.round(p.pts * .25); p.pts -= g; return `was <b>robbed by a crab: −${g} gold</b>`; }},
+  {w: 14, t: 'steal', ic: 'hand', name: 'Steal!', tone: 'gold', big: true, f: (r, p, v) => { v = v || r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts)[0]; const g = Math.round(v.pts * .2); v.pts -= g; p.pts += g; return `<b>stole ${g} gold</b> from ${v.me ? 'you' : esc(v.name)}`; }, pick: true},
+  {w: 6, t: 'swap', ic: 'swap', name: 'Swap!', tone: 'info', big: true, f: (r, p, v) => { v = v || r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts)[0]; const a = p.pts; p.pts = v.pts; v.pts = a; return `<b>swapped gold</b> with ${v.me ? 'you' : esc(v.name)}`; }, pick: true},
+  {w: 8, t: 'none', ic: 'empty', name: 'Empty chest', tone: 'info', f: () => 'found <b>an empty chest</b>'}];
 const gbChest = () => { const tot = GB_CHESTS.reduce((n, c) => n + c.w, 0); let x = Math.random() * tot; return GB_CHESTS.find(c => (x -= c.w) < 0) || GB_CHESTS[0]; };
+// a wooden treasure chest: planks, iron bands and corners, a padlock, and a curved lid that swings open on its hinge
+const gbChestSvg = (x, k) => `<g transform="translate(${x} 336)" class="th-chest" data-c="${k}">
+  <ellipse cy="40" rx="78" ry="11" fill="#000" opacity=".16"/>
+  <g class="th-in"><path d="M-56 -26 Q0 -40 56 -26 V-20 H-56Z" fill="#3b200c"/><ellipse class="th-shine" cy="-30" rx="54" ry="18" fill="#ffd34d" opacity="0"/></g>
+  <rect x="-62" y="-26" width="124" height="64" rx="5" fill="#9a5b2a" stroke="#3b200c" stroke-width="4"/>
+  <path d="M-60 -4 H60 M-60 18 H60" stroke="#6e3d18" stroke-width="3"/><path d="M-30 -24 V-4 M14 -4 V18 M-12 18 V36 M36 18 V36" stroke="#6e3d18" stroke-width="2.5"/>
+  ${[-46, 46].map(bx => `<rect x="${bx - 7}" y="-26" width="14" height="64" fill="#c9a24a" stroke="#6b4d12" stroke-width="3"/><circle cx="${bx}" cy="-14" r="2.5" fill="#6b4d12"/><circle cx="${bx}" cy="26" r="2.5" fill="#6b4d12"/>`).join('')}
+  <path d="M-62 26 V38 H-50 M62 26 V38 H50" stroke="#6b4d12" stroke-width="5" fill="none"/>
+  <g class="th-lid">
+    <path d="M-64 -24 V-40 Q-64 -76 0 -76 Q64 -76 64 -40 V-24Z" fill="#b06a32" stroke="#3b200c" stroke-width="4"/>
+    <path d="M-62 -50 Q0 -66 62 -50" stroke="#6e3d18" stroke-width="3" fill="none"/>
+    ${[-46, 46].map(bx => `<path d="M${bx - 7} -24 V-62 Q${bx} -70 ${bx + 7} -63 V-24Z" fill="#c9a24a" stroke="#6b4d12" stroke-width="3"/>`).join('')}
+    <rect x="-66" y="-30" width="132" height="8" rx="3" fill="#c9a24a" stroke="#6b4d12" stroke-width="3"/>
+  </g>
+  <g class="th-padlock"><path d="M-8 -26 V-34 Q-8 -42 0 -42 Q8 -42 8 -34 V-26" stroke="#6b4d12" stroke-width="4" fill="none"/><rect x="-13" y="-28" width="26" height="24" rx="4" fill="#ffd34d" stroke="#6b4d12" stroke-width="3"/><circle cy="-19" r="3.5" fill="#3b200c"/><rect x="-1.5" y="-18" width="3" height="8" fill="#3b200c"/></g>
+  <text class="th-num" y="62" text-anchor="middle" font-family="Fraunces, serif" font-weight="800" font-size="22" fill="#7a4a24">${k + 1}</text>
+  <g transform="translate(-34 -152) scale(.57)"><g class="th-res"></g></g></g>`;
 GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
   back: '← Back to the boat', unit: 'gold', winTitle: 'Richest pirate on the island!',
   tip: 'Answer right to open a chest. It could be gold, a doubler, a thief, or a swap with another player.',
   scene: () => `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#8fd9ff"/><circle cx="1180" cy="90" r="50" fill="#fff3a8"/>
     <rect y="170" width="1440" height="90" fill="#2fb6d9"/><path d="M0 250 Q360 230 720 252 T1440 246 V420 H0Z" fill="#f3d9a4"/><path d="M0 258 Q360 240 720 262 T1440 256" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/>
     ${[[120, 250], [1320, 260], [260, 272]].map(([x, y], k) => `<g transform="translate(${x} ${y}) scale(${k === 2 ? .7 : 1})"><path d="M0 0 Q10 -80 -6 -160" stroke="#8a5a2a" stroke-width="12" fill="none"/>${[-60, -20, 20, 60, 100].map(a => `<path d="M-6 -160 q${a} -30 ${a * 1.6} 20" stroke="#3d9a3a" stroke-width="14" fill="none" stroke-linecap="round"/>`).join('')}</g>`).join('')}
-    <g id="thChests">${[480, 720, 960].map((x, k) => `<g transform="translate(${x} 330)" class="th-chest" data-c="${k}"><rect x="-54" y="-30" width="108" height="56" rx="6" fill="#a8723f" stroke="#5a3a1a" stroke-width="5"/><path d="M-54 -30 Q0 -76 54 -30Z" fill="#c98a4b" stroke="#5a3a1a" stroke-width="5"/><rect x="-10" y="-18" width="20" height="24" rx="3" fill="#ffd34d" stroke="#5a3a1a" stroke-width="3"/></g>`).join('')}</g></svg>`,
+    <g id="thChests">${[480, 720, 960].map(gbChestSvg).join('')}</g></svg>`,
   pick: (r, S, me, done) => {
     gbPick(S, [0, 1, 2].map(k => `<button class="rc-a gb-pick" data-gb="c${k}"><span class="rc-k">${k + 1}</span><span>Open chest ${k + 1}</span></button>`).join(''));
-    gbFeed(S, '<b>Pick a chest!</b>'); S.querySelectorAll('.th-chest').forEach(c => { c.classList.remove('open'); c.classList.add('glow'); });
+    gbFeed(S, '<b>Pick a chest!</b>'); S.querySelectorAll('.th-chest').forEach(c => { c.classList.remove('open', 'bad'); c.querySelector('.th-res').innerHTML = ''; c.classList.add('glow'); });
   },
   act: (r, S, me, a, el, done) => {
     if (a[0] === 'c'){
-      const c = gbChest(); S.querySelectorAll('.th-chest').forEach(x => x.classList.remove('glow')); S.querySelector(`.th-chest[data-c="${a[1]}"]`).classList.add('open');
-      if (c.pick && gbOthers(r).some(p => p.pts > 0)){ r.chest = c; gbPick(S, gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="v${p.k}"><span class="rc-k">${c.t === 'swap' ? '⇄' : '✋'}</span><span>${esc(p.name)} · ${Math.round(p.pts)} gold</span></button>`).join('')); gbFeed(S, `<b>${c.t === 'swap' ? 'Swap gold with' : 'Steal 20% from'} who?</b>`); return; }
-      done(`You ${c.f(r, me)}.`);
-    } else if (a[0] === 'v' && r.chest){ const v = r.ps[+a.slice(1)], c = r.chest; r.chest = null; done(`You ${c.f(r, me, v)}.`); }
+      if (r.opening) return; r.opening = true;
+      const c = gbChest(), ch = S.querySelector(`.th-chest[data-c="${a[1]}"]`);
+      S.querySelectorAll('.th-chest').forEach(x => x.classList.remove('glow')); S.querySelector('#gbAns').innerHTML = '';
+      ch.classList.add('open'); if (c.tone === 'bad' || c.t === 'none') ch.classList.add('bad'); ch.querySelector('.th-res').innerHTML = GM_EV_IC[c.ic];
+      gmLater(() => { r.opening = false;
+        if (c.pick && gbOthers(r).some(p => p.pts > 0)){
+          r.chest = c;
+          gmEvent(S, {icon: c.ic, kicker: `Chest ${+a[1] + 1}`, title: c.name, text: c.t === 'swap' ? 'Trade all your gold with another player.' : 'Take 20% of another player’s gold.', tone: c.tone, ms: 1500, after: () => {
+            gbPick(S, gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="v${p.k}"><span class="rc-k">${c.t === 'swap' ? '⇄' : '✋'}</span><span>${esc(p.name)} · ${Math.round(p.pts)} gold</span></button>`).join(''));
+            gbFeed(S, `<b>${c.t === 'swap' ? 'Swap gold with' : 'Steal 20% from'} who?</b>`); }});
+          return; }
+        const b = me.pts, msg = c.f(r, me), d = Math.round(me.pts - b);
+        gmEvent(S, {icon: c.ic, kicker: `Chest ${+a[1] + 1}`, title: c.name, tone: c.tone, text: c.t === 'none' ? 'Nothing inside but cobwebs.' : c.t === 'lose' ? `It scuttled off with <b>${-d} gold</b>.` : c.t === 'x2' && !d ? 'But you had nothing to double yet.' : c.pick && !d ? 'But nobody has any gold yet.' : `<b>+${d} gold</b>`, ms: 1600});
+        done(`You ${msg}.`);
+      }, 650);
+    } else if (a[0] === 'v' && r.chest){
+      const v = r.ps[+a.slice(1)], c = r.chest, b = me.pts; r.chest = null; const msg = c.f(r, me, v), d = Math.round(me.pts - b);
+      gmEvent(S, {icon: c.ic, title: c.t === 'swap' ? 'Swapped!' : 'Stolen!', tone: d >= 0 ? 'good' : 'bad', text: c.t === 'swap' ? `You traded gold with ${esc(v.name)}: <b>${d >= 0 ? '+' : '−'}${Math.abs(d)} gold</b>.` : `You took <b>${d} gold</b> from ${esc(v.name)}.`, ms: 1600});
+      done(`You ${msg}.`);
+    }
   },
-  botTurn: (r, p) => `${esc(p.name)} ${gbChest().f(r, p)}.`,
+  botTurn: (r, p, S) => {
+    const c = gbChest(), me = r.ps[0], b = me.pts, msg = `${esc(p.name)} ${c.f(r, p)}.`, d = Math.round(me.pts - b);
+    // it happened to you: a big card. Something big among the others: a banner at the side.
+    if (d) gmEvent(S, {icon: c.ic, kicker: esc(p.name), title: c.t === 'swap' ? 'Swapped with you!' : 'Stole from you!', tone: d > 0 ? 'good' : 'bad', text: c.t === 'swap' ? `${esc(p.name)} traded gold with you: <b>${d > 0 ? '+' : '−'}${Math.abs(d)} gold</b>.` : `${esc(p.name)} took <b>${-d} gold</b> from you.`, ms: 1700});
+    else if (c.big && Math.random() < Math.min(1, 6 / r.ps.length)) gmToast(S, {icon: c.ic, html: msg, tone: c.tone});
+    return d ? msg : '';
+  },
   fx: (S, msg) => { const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
   meter: r => `<span>Your gold</span><b class="gb-big">${Math.round(r.ps[0].pts).toLocaleString()}</b>`,
 });
@@ -110,12 +150,12 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
       line.textContent = `$ hack ${v.name}`; out.textContent = 'password? _';
       gbPick(S, opts.map(w => `<button class="rc-a gb-pick" data-gb="g${w}"><span class="rc-k">?</span><span>${esc(w)}</span></button>`).join('')); gbFeed(S, `<b>Guess ${esc(v.name)}’s password.</b> One of these three is right.`); return; }
     if (a[0] === 'g' && r.target){ const v = r.target, ok = a.slice(1) === v.pw; r.target = null;
-      if (ok){ const g = Math.round(v.pts * .25); v.pts -= g; me.pts += g; out.textContent = `ACCESS GRANTED · +${g}`; done(`<b>Hacked!</b> You took ${g} coins from ${esc(v.name)}.`); }
-      else { out.textContent = 'ACCESS DENIED'; done(`<b>Wrong password.</b> ${esc(v.name)}’s defenses held.`); } }
+      if (ok){ const g = Math.round(v.pts * .25); v.pts -= g; me.pts += g; out.textContent = `ACCESS GRANTED · +${g}`; gmEvent(S, {icon: 'unlock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS GRANTED', tone: 'good', text: g ? `You took <b>${g} coins</b> from ${esc(v.name)}.` : `But ${esc(v.name)} has no coins yet.`}); done(`<b>Hacked!</b> You took ${g} coins from ${esc(v.name)}.`); }
+      else { out.textContent = 'ACCESS DENIED'; gmEvent(S, {icon: 'lock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS DENIED', tone: 'bad', text: `Wrong password. It was <b>${esc(v.pw)}</b>.`}); done(`<b>Wrong password.</b> ${esc(v.name)}’s defenses held.`); } }
   },
-  botTurn: (r, p) => {
+  botTurn: (r, p, S) => {
     // mostly they mine; sometimes they try to hack whoever's ahead (a one-in-three guess)
-    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < .34){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
+    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < .34){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; if (v.me) gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} guessed “${esc(v.pw)}”`, title: 'YOU’VE BEEN HACKED', tone: 'bad', text: `They took <b>${g} coins</b>. Change of plan: hack them back?`, ms: 2000}); else if (Math.random() < Math.min(1, 5 / r.ps.length)) gmToast(S, {icon: 'unlock', html: `${esc(p.name)} hacked ${esc(v.name)} for ${g} coins`, tone: 'info'}); return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
     p.pts += gbRand(6, 18) * 5; return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
@@ -134,14 +174,14 @@ GB['fossil-dig'] = gbPointsGame('fossil-dig', {
   pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="dig"><span class="rc-k">⛏</span><span>Dig fairly</span></button><button class="rc-a gb-pick" data-gb="cheat"><span class="rc-k">✦</span><span>Cheat: double points, risky</span></button>${gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="i${p.k}"><span class="rc-k">🔍</span><span>Inspect ${esc(p.name)}</span></button>`).join('')}`),
   act: (r, S, me, a, el, done) => {
     const bone = g => { const b = S.querySelector('#fdBones'); b.insertAdjacentHTML('beforeend', `<g class="gb-pop" transform="translate(${230 + gbRand(0, 6) * 160} ${300 + gbRand(0, 40)})"><path d="M-30 0 H30" stroke="#fffaf0" stroke-width="10" stroke-linecap="round"/><circle cx="-32" cy="-6" r="7" fill="#fffaf0"/><circle cx="-32" cy="6" r="7" fill="#fffaf0"/><circle cx="32" cy="-6" r="7" fill="#fffaf0"/><circle cx="32" cy="6" r="7" fill="#fffaf0"/><text y="-16" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="18" fill="#5a3a1a">+${g}</text></g>`); };
-    if (a === 'dig' || a === 'cheat'){ const g = gbRand(5, 25) * 2 * (a === 'cheat' ? 2 : 1); me.pts += g; me.last = a; bone(g); done(a === 'cheat' ? `You cheated your way to <b>${g} points</b>. Hope nobody checks…` : `You dug up a fossil worth <b>${g} points</b>.`); return; }
+    if (a === 'dig' || a === 'cheat'){ const g = gbRand(5, 25) * 2 * (a === 'cheat' ? 2 : 1); me.pts += g; me.last = a; bone(g); if (a === 'cheat') gmEvent(S, {icon: 'burst', title: 'Cheated!', tone: 'gold', text: `Double points: <b>+${g}</b>. Hope nobody inspects your dig…`, ms: 1500}); done(a === 'cheat' ? `You cheated your way to <b>${g} points</b>. Hope nobody checks…` : `You dug up a fossil worth <b>${g} points</b>.`); return; }
     if (a[0] === 'i'){ const v = r.ps[+a.slice(1)];
-      if (v.last === 'cheat'){ const g = Math.round(v.pts * .4); v.pts -= g; me.pts += Math.round(g / 2); v.last = null; done(`<b>Caught ${esc(v.name)} cheating!</b> They lose ${g} points and you get ${Math.round(g / 2)}.`); }
-      else { const g = Math.round(me.pts * .1); me.pts -= g; done(`${esc(v.name)} was digging fairly. You lose ${g} points for the false accusation.`); } }
+      if (v.last === 'cheat'){ const g = Math.round(v.pts * .4); v.pts -= g; me.pts += Math.round(g / 2); v.last = null; gmEvent(S, {icon: 'look', kicker: `Inspect ${esc(v.name)}`, title: 'Caught a cheater!', tone: 'good', text: `${esc(v.name)} loses <b>${g}</b> and you get <b>${Math.round(g / 2)}</b>.`}); done(`<b>Caught ${esc(v.name)} cheating!</b> They lose ${g} points and you get ${Math.round(g / 2)}.`); }
+      else { const g = Math.round(me.pts * .1); me.pts -= g; gmEvent(S, {icon: 'look', kicker: `Inspect ${esc(v.name)}`, title: 'False alarm', tone: 'bad', text: `${esc(v.name)} was digging fairly. You lose <b>${g}</b>.`}); done(`${esc(v.name)} was digging fairly. You lose ${g} points for the false accusation.`); } }
   },
-  botTurn: (r, p) => {
+  botTurn: (r, p, S) => {
     // they inspect you sometimes, especially if you just cheated
-    if (r.ps[0].last === 'cheat' && Math.random() < .35 * Math.min(1, 4 / r.ps.length)){ const v = r.ps[0], g = Math.round(v.pts * .4); v.pts -= g; p.pts += Math.round(g / 2); v.last = null; return `<b class="rc-bad">${esc(p.name)} inspected your dig and caught you cheating! −${g} points.</b>`; }
+    if (r.ps[0].last === 'cheat' && Math.random() < .35 * Math.min(1, 4 / r.ps.length)){ const v = r.ps[0], g = Math.round(v.pts * .4); v.pts -= g; p.pts += Math.round(g / 2); v.last = null; gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} inspected your dig`, title: 'Caught cheating!', tone: 'bad', text: `You lose <b>${g} points</b>.`, ms: 2000}); return `<b class="rc-bad">${esc(p.name)} inspected your dig and caught you cheating! −${g} points.</b>`; }
     const cheat = Math.random() < .35; p.last = cheat ? 'cheat' : 'dig'; p.pts += gbRand(5, 25) * 2 * (cheat ? 2 : 1); return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
@@ -172,10 +212,12 @@ GB['dungeon-run'] = (() => {
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i), fx = S.querySelector('#drFx');
     if (ok){ r.floor++; let found = '';
-      const x = Math.random(); if (x < .22){ const g = gbRand(5, 20) * 5; r.gold += g; found = ` You found <b>${g} gold</b>!`; } else if (x < .3 && r.hearts < 3){ r.hearts++; found = ' You found a <b>potion: +1 heart</b>!'; }
+      const x = Math.random(); if (x < .22){ const g = gbRand(5, 20) * 5; r.gold += g; found = ` You found <b>${g} gold</b>!`; gmEvent(S, {icon: 'coins', kicker: `Floor ${r.floor}`, title: 'Treasure!', tone: 'good', text: `<b>+${g} gold</b>`, ms: 1300}); } else if (x < .3 && r.hearts < 3){ r.hearts++; found = ' You found a <b>potion: +1 heart</b>!'; gmEvent(S, {icon: 'potion', kicker: `Floor ${r.floor}`, title: 'Potion!', tone: 'good', text: '<b>+1 heart</b>', ms: 1300}); }
+      else if (r.floor % 10 === 0) gmEvent(S, {icon: 'flag', title: `Floor ${r.floor}!`, tone: 'gold', text: 'Deeper than most adventurers go.', ms: 1300});
       fx.innerHTML = '<rect class="dr-wipe" width="1440" height="420" fill="#000"/>'; draw();
       gbFeed(S, gmFeedHtml(r.q, i) + ` The door opens: floor ${r.floor}.${found}`); gmLater(ask, 1300); }
     else { r.hearts--; draw(); fx.innerHTML = '<rect class="dr-hurt" width="1440" height="420" fill="#e5383b"/>';
+      gmEvent(S, r.hearts > 0 ? {icon: 'trap', title: 'A trap!', tone: 'bad', text: `You lose a heart. <b>${r.hearts}</b> left.`, ms: 1300} : {icon: 'broken', title: 'Last heart gone', tone: 'bad', ms: 1300});
       gbFeed(S, gmFeedHtml(r.q, i) + (r.hearts > 0 ? ' A trap! You lose a heart.' : ' A trap! That was your last heart.'));
       if (r.hearts <= 0){ gmLater(finish, 1500); return; } gbNext(S, 'Try the next door →'); }
   }
@@ -228,7 +270,7 @@ GB['tower-defense'] = (() => {
   function tick(){
     const r = R; if (r.done) return; const now = Date.now();
     // waves: more enemies, tougher, a little faster
-    if (!r.en.length && r.spawn <= 0 && now > r.nextWave){ r.wave++; r.spawn = 4 + r.wave * 2; r.gap = now; draw(); }
+    if (!r.en.length && r.spawn <= 0 && now > r.nextWave){ r.wave++; r.spawn = 4 + r.wave * 2; r.gap = now; draw(); gmEvent(S, r.wave % 5 === 0 ? {icon: 'skull', kicker: 'Big wave', title: `Wave ${r.wave}`, tone: 'bad', text: `${r.spawn} tough enemies incoming!`, ms: 1300} : {icon: 'flag', kicker: 'Incoming', title: `Wave ${r.wave}`, tone: 'info', text: `${r.spawn} enemies on the path.`, ms: 1100}); }
     if (r.spawn > 0 && now - r.gap > Math.max(350, 1000 - r.wave * 40)){ r.spawn--; r.gap = now; const hp = 30 + r.wave * 14; r.en.push({d: 0, hp, max: hp, sp: 1.3 + r.wave * .06 + Math.random() * .3, big: r.wave % 5 === 0 && r.spawn === 0}); if (r.en[r.en.length - 1].big){ const e = r.en[r.en.length - 1]; e.hp = e.max = hp * 6; e.sp *= .7; } if (!r.spawn) r.nextWave = now + 6000; }
     r.en.forEach(e => e.d += e.sp * 1.25);
     const gone = r.en.filter(e => e.d >= plen); if (gone.length){ r.lives -= gone.reduce((n, e) => n + (e.big ? 3 : 1), 0); r.en = r.en.filter(e => e.d < plen); draw(); if (r.lives <= 0){ finish(); return; } }
@@ -280,7 +322,7 @@ GB['monster-brawl'] = (() => {
   function act(a){
     const r = R; if (r.stage !== 'pick') return; r.ups++;
     if (a === 'dmg') r.dmg *= 1.4; else if (a === 'spd') r.cd = Math.max(160, r.cd / 1.3); else if (a === 'rng') r.rng = Math.min(420, r.rng * 1.25); else if (a === 'heal') r.hp = Math.min(r.max, r.hp + 40); else if (a === 'orb') r.orbs++; else if (a === 'max'){ r.max += 25; r.hp += 25; }
-    draw(); r.stage = 'wait'; gbFeed(S, `<b>${(POWERS.find(p => p[0] === a) || [])[1] || 'Power-up'}!</b>`); gmLater(ask, 600);
+    draw(); r.stage = 'wait'; const P = POWERS.find(p => p[0] === a) || []; gmEvent(S, {icon: {dmg: 'sword', spd: 'burst', rng: 'sword', heal: 'potion', orb: 'shield', max: 'heart'}[a], kicker: 'Power-up', title: `${P[1] || 'Power-up'}!`, tone: 'good', text: P[2] || '', ms: 1100}); gbFeed(S, `<b>${P[1] || 'Power-up'}!</b>`); gmLater(ask, 600);
   }
   function tick(){
     const r = R; if (r.done) return; const now = Date.now(), t = alive();

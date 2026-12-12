@@ -59,8 +59,13 @@
 .gb-picks{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .gb-pick{animation:gmPop .25s ease-out}
 .gb-big{font-family:'Archivo Black',sans-serif;font-size:20px}
-.th-chest{transition:transform .3s}.th-chest.glow{animation:thGlow 1s infinite}@keyframes thGlow{50%{filter:drop-shadow(0 0 14px #ffd34d)}}
-.th-chest.open path{transform:translateY(-16px) rotate(-14deg);transform-origin:-54px -30px;transform-box:view-box}
+.th-chest.glow{animation:thGlow 1s infinite}@keyframes thGlow{50%{filter:drop-shadow(0 0 12px #ffd34d)}}
+.th-lid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.th-chest.open .th-lid{transform:translate(-2px,-18px) rotate(-10deg)}
+.th-padlock{transition:transform .35s,opacity .35s}.th-chest.open .th-padlock{transform:translate(18px,40px) rotate(70deg);opacity:0}
+.th-chest.open .th-shine{opacity:.95;transition:opacity .3s .2s}.th-chest.open.bad .th-shine{opacity:0}
+.th-res{opacity:0}.th-chest.open .th-res{opacity:1;animation:thRes .6s .25s both cubic-bezier(.2,1.8,.4,1)}
+.th-res{transform-box:fill-box;transform-origin:50% 100%}@keyframes thRes{from{opacity:0;transform:translateY(90px) scale(.1)}}
 .dr-flame{animation:drFl .3s infinite alternate}@keyframes drFl{to{transform:scaleY(.85)}}
 .dr-wipe{animation:drWipe .9s forwards}@keyframes drWipe{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
 .dr-hurt{animation:drHurt .6s forwards}@keyframes drHurt{0%{opacity:.5}100%{opacity:0}}

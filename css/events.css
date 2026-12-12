@@ -1,0 +1,42 @@
+/* ---------- Games: special-event cards and side banners (gmevents.js) ---------- */
+.gm-ev-layer{position:fixed;inset:0;z-index:960;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.gm-ev-layer.on{pointer-events:auto;opacity:1;cursor:pointer}
+.gm-ev{position:relative;display:grid;place-items:center;width:100%;height:100%;background:rgba(8,10,20,.55)}
+.gm-ev-rays{position:absolute;width:min(900px,170vw);aspect-ratio:1;border-radius:50%;opacity:.55;
+  background:repeating-conic-gradient(var(--ev-ray,rgba(255,211,77,.55)) 0 10deg,transparent 10deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:gmEvSpin 9s linear infinite}
+@keyframes gmEvSpin{to{transform:rotate(360deg)}}
+.gm-ev-card{position:relative;min-width:min(340px,86vw);max-width:min(520px,92vw);text-align:center;padding:26px 30px 16px;border-radius:24px;
+  background:var(--ev-bg,var(--card,#fff));color:var(--ev-tx,var(--card-tx,#1b1d24));border:5px solid var(--ev-ac,var(--on,#ffd34d));
+  box-shadow:0 10px 0 rgba(0,0,0,.25),0 24px 60px rgba(0,0,0,.45);animation:gmEvIn .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gmEvIn{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+.gm-ev-ic{width:120px;height:120px;margin:-84px auto 4px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25));animation:gmEvIc .7s .1s both cubic-bezier(.2,1.8,.4,1)}
+@keyframes gmEvIc{from{transform:scale(0) rotate(-40deg)}}
+.gm-ev-ic svg{width:100%;height:100%}
+.gm-ev-k{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.gm-ev-t{margin:2px 0 4px;font-family:var(--ev-font,var(--head,'Archivo Black',sans-serif));font-size:clamp(30px,6vw,46px);line-height:1.05;color:var(--ev-ac,inherit);
+  text-shadow:0 3px 0 rgba(0,0,0,.18);animation:gmEvT .5s .15s both cubic-bezier(.2,1.6,.4,1)}
+@keyframes gmEvT{from{transform:translateY(16px) scale(.8);opacity:0}}
+.gm-ev-x{margin:0 0 6px;font-size:18px;line-height:1.35}
+.gm-ev-skip{display:block;font-size:11px;opacity:.5;margin-top:8px}
+/* tones: good is green, bad is red and shakes, gold is the default, info is blue */
+.gm-ev.good{--ev-ac:#2f9e4a;--ev-ray:rgba(63,191,106,.55)}
+.gm-ev.bad{--ev-ac:#d62f33;--ev-ray:rgba(229,56,59,.5);background:rgba(60,0,0,.5)}.gm-ev.bad .gm-ev-card{animation:gmEvIn .45s cubic-bezier(.2,1.6,.4,1),gmWrong .45s .45s}
+.gm-ev.gold{--ev-ac:#d99a00}
+.gm-ev.info{--ev-ac:#2f6fd6;--ev-ray:rgba(90,150,255,.5)}
+.gm-ev.big .gm-ev-t{font-size:clamp(40px,9vw,64px)}
+/* side banners about other players */
+.gm-toasts{position:fixed;right:14px;top:120px;z-index:950;display:flex;flex-direction:column;gap:8px;width:min(300px,70vw);pointer-events:none}
+.gm-toast{display:flex;align-items:center;gap:10px;background:rgba(12,14,22,.86);color:#fff;border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.3;border-left:5px solid #ffd34d;box-shadow:0 6px 16px rgba(0,0,0,.3);animation:gmToastIn .35s cubic-bezier(.2,1.4,.4,1)}
+.gm-toast.bad{border-left-color:#e5383b}.gm-toast.good{border-left-color:#3fbf6a}.gm-toast.info{border-left-color:#5a96ff}
+.gm-toast.out{opacity:0;transform:translateX(40px);transition:.35s}
+.gm-toast-ic{flex:none;width:34px;height:34px}.gm-toast-ic svg{width:100%;height:100%}
+@keyframes gmToastIn{from{transform:translateX(120%)}}
+@media (max-width:700px){.gm-toasts{top:auto;bottom:12px;right:8px}.gm-ev-ic{width:96px;height:96px;margin-top:-70px}}
+/* each world's card */
+.gm-treasure-hunt{--ev-bg:#fff7e0;--ev-tx:#3b200c;--ev-font:Fraunces,serif}
+.gm-code-breaker{--ev-bg:#06120a;--ev-tx:#bfffd0;--ev-font:'JetBrains Mono',monospace}.gm-code-breaker .gm-ev.gold,.gm-code-breaker .gm-ev.good{--ev-ac:#3fff7a;--ev-ray:rgba(63,255,122,.35)}
+.gm-fossil-dig{--ev-bg:#fff1d6;--ev-tx:#4a2a10}
+.gm-dungeon-run{--ev-bg:#2a2632;--ev-tx:#e8d9b0;--ev-font:Fraunces,serif}
+.gm-tower-defense,.gm-monster-brawl{--ev-bg:#1e2230;--ev-tx:#fff}
+.gm-jeopardy-board{--ev-bg:#0a1a6b;--ev-tx:#fff}.gm-jeopardy-board .gm-ev.gold{--ev-ac:#ffd34d}

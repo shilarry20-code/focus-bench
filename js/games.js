@@ -450,6 +450,7 @@ const gmBoat = (() => {
     const ok = gmRecord(r.q, i); if (ok) r.right++;
     ST.querySelectorAll('[data-gans]').forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
     const before = place(); move(me(), ok); draw();
+    if (ok && me().wave && Date.now() - me().wave < 100) gmEvent(ST, {icon: 'wave', kicker: 'Three in a row', title: 'Wave!', tone: 'info', text: 'It carries you one extra length.', ms: 1200});
     const ahead = r.ps.filter(p => !p.me && p.pos === me().pos + 1)[0];
     feed(gmFeedHtml(r.q, i) + (ok && me().streak === 2 && ahead ? ` One more right answer and a wave carries you past ${esc(ahead.name)}.` : '') + (ok && place() < before ? ` You moved up to ${gmOrd(place())}!` : ''));
     if (me().fin){ gmLater(finish, 900); return; }
