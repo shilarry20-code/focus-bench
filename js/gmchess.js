@@ -150,7 +150,7 @@ const gmChess = (() => {
   /* ---- the shared layout: name plates around the board, question and logs on the right ---- */
   function plate(p, side, note){
     const col = r => r.mode === 'four' ? CC_COL4[side][0] : null;
-    return `<div class="cz-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="cz-plate-n"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</b><small>${note}</small></div><span class="cz-plate-s" data-pstat="${side}"></span>${R0.mode === 'turn' && R0.tc ? `<span class="cz-clock" data-clock="${side}">${clockText(R0.clock[side])}</span>` : ''}${col(R0) ? `<i class="cz-dot" style="background:${col(R0)}"></i>` : ''}</div>`;
+    return `<div class="cz-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="cz-plate-n"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</b><small>${note}</small>${R0.mode !== 'four' ? `<span class="cz-cap" data-cap="${side}"></span>` : ''}</div><span class="cz-plate-s" data-pstat="${side}"></span>${R0.mode === 'turn' && R0.tc ? `<span class="cz-clock" data-clock="${side}">${clockText(R0.clock[side])}</span>` : ''}${col(R0) ? `<i class="cz-dot" style="background:${col(R0)}"></i>` : ''}</div>`;
   }
   function layout(title, sub){
     const r = R0;
@@ -199,6 +199,17 @@ const gmChess = (() => {
   /* =====================================================================
      Turn by turn (chess.js)
      ===================================================================== */
+  // what each side has taken (from the pieces missing off the board) and who's ahead on material, like chess.com
+  const CAP_ORDER = ['p', 'n', 'b', 'r', 'q'], CAP_START = {p: 8, n: 2, b: 2, r: 2, q: 1};
+  function capDraw(pieces){
+    const n = [{}, {}], mat = [0, 0];
+    pieces.forEach(([k, sd]) => { if (k === 'k') return; n[sd][k] = (n[sd][k] || 0) + 1; mat[sd] += CC_VAL[k]; });
+    [0, 1].forEach(sd => {
+      const el = ST.querySelector(`[data-cap="${sd}"]`); if (!el) return;
+      const foe = 1 - sd, d = mat[sd] - mat[foe];
+      el.innerHTML = CAP_ORDER.map(k => { const gone = Math.max(0, CAP_START[k] - (n[foe][k] || 0)); return gone ? `<span class="cz-capg">${chPiece(k, CC_COL2[foe][0], '#141414').repeat(gone)}</span>` : ''; }).join('') + (d > 0 ? `<b class="cz-adv">+${d}</b>` : '');
+    });
+  }
   const clockText = ms => { ms = Math.max(0, ms); const s = ms / 1000; return s < 20 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : gmClock(Math.ceil(s)); };
   // the clocks: the side to move runs; when a turn ends, its time is taken off and the increment added
   function clockGo(side){
@@ -232,6 +243,7 @@ const gmChess = (() => {
       cells.push({name, light, piece: p ? chPiece(p.type, CC_COL2[p.color === 'w' ? 0 : 1][0], '#141414') : '', hl: r.last && (r.last.from === name || r.last.to === name), sel: r.sel === name, dot: !!mv, cap: mv && !!p, click: r.phase === 'move', lab: ranksLab(ri, f, light, 8)});
     }
     drawBoard(cells);
+    capDraw(bd.flat().filter(Boolean).map(p => [p.type, p.color === 'w' ? 0 : 1]));
     const el = $('#chLog');
     if (el){ const rows = []; for (let k = 0; k < r.moves.length; k += 2) rows.push(`<span class="n">${k / 2 + 1}.</span><span class="${r.moves[k].skip ? 'skip' + (r.moves[k].me ? ' me' : '') : ''}">${r.moves[k].t}</span><span class="${r.moves[k + 1] && r.moves[k + 1].skip ? 'skip' : ''}">${r.moves[k + 1] ? r.moves[k + 1].t : ''}</span>`); el.innerHTML = rows.slice(-10).join('') || '<span class="cz-empty">No moves yet.</span>'; }
     turnStats();
@@ -393,6 +405,7 @@ const gmChess = (() => {
         hl: r.last && (r.last.from === i || r.last.to === i), sel: r.sel === i, dot: can.includes(i), cap: can.includes(i) && !!P, click: r.phase === 'move', lab: n === 8 ? ranksLab(ri, f, light, 8) : ''};
     });
     drawBoard(cells);
+    if (n === 8) capDraw(B.cells.filter(Boolean).map(P => [P.k, P.s]));
     const cl = $('#chCool');
     if (cl){
       const list = []; B.cells.forEach((P, i) => { if (P && resting(P)) list.push([P, i]); });
