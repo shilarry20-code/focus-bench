@@ -294,7 +294,7 @@ function quizPage(g){
   const qs = guideQuizzes(g), sm = quizSummary(g), tries = qs.reduce((n, q) => n + (q.tries || 0), 0), qn = qs.reduce((n, q) => n + q.questions.length, 0);
   const card = qz => {
     const n = qz.questions.length, per = perAttempt(qz), seen = qz.questions.filter(x => x.st && x.st.seen).length, missed = qz.questions.filter(inMistakes).length;
-    return `<div class="card g-qz-card"><div class="g-qz-info"><b>${esc(qz.title)}</b>
+    return `<div class="card g-qz-card" data-qcard="${qz.id}"><div class="g-qz-info"><b>${esc(qz.title)}</b><small class="g-qz-match" hidden></small>
       <small>${[per < n ? `Bank of ${n} questions · ${per} per attempt` : `${n} question${n === 1 ? '' : 's'}`, qz.tries ? `${qz.tries} attempt${qz.tries === 1 ? '' : 's'}` : 'not taken yet', qz.lastAt ? `last taken ${agoText(qz.lastAt)}` : ''].filter(Boolean).join(' · ')}</small>
       ${seen ? `<small>${seen} of ${n} seen · ${missed ? `<span class="neg">${missed} in the mistake bank</span>` : 'none missed right now'}</small>` : ''}</div>
     ${qz.tries ? `<div class="g-qz-scores"><span><b class="${qz.best === 100 ? 'pos' : ''}">${pctText(qz.best)}</b><small>best</small></span><span><b>${pctText(qz.last)}</b><small>last</small></span><span><b>${pctText(quizAvg(qz))}</b><small>avg</small></span></div>
@@ -303,10 +303,57 @@ function quizPage(g){
   return `<div class="g-qz-page">
     <div class="g-qz-top">${qs.length ? `<div class="pf-kv g-qz-sum"><span><b>${qs.length}</b><small>quiz${qs.length === 1 ? '' : 'zes'} · ${qn} questions</small></span><span><b>${sm.best != null ? sm.best + '%' : '–'}</b><small>average best score</small></span><span><b>${tries}</b><small>attempt${tries === 1 ? '' : 's'}</small></span></div>` : '<span class="g-bar-sp"></span>'}
       <div class="g-qz-new"><button class="small-btn" data-qz="new">+ New quiz</button><button class="small-btn accent" data-qz="import">Import quiz</button></div></div>
-    ${qs.length ? `<div class="g-qz-cards2">${weakCard(g)}${mistakeCard(g)}${qs.length > 1 ? mixedCard(g) : ''}</div><div class="g-qz-grid">${qs.map(card).join('')}</div>`
+    ${qs.length ? `<div class="g-qz-cards2">${weakCard(g)}${mistakeCard(g)}${qs.length > 1 ? mixedCard(g) : ''}</div>${qs.length > 1 ? qzToolbar(g) : ''}<div class="g-qz-grid">${qs.map(card).join('')}</div><div class="card g-qz-none" hidden><b>No quizzes match</b><p class="hint">Try other words, or <button class="link-btn" data-qzf="clear">clear the search and filter</button>.</p></div>`
       : `<div class="card g-empty"><b>No practice quizzes yet</b><p>Write one yourself, or ask your AI for a question bank on this guide's topic and import the file it gives you. <b>Import quiz</b> has instructions you can copy straight to it.</p><div class="g-empty-btns"><button class="small-btn" data-qz="new">+ New quiz</button><button class="small-btn accent" data-qz="import">Import quiz</button></div></div>`}
   </div>`;
 }
+
+/* ---- finding quizzes: search titles and questions, filter by how you're doing, sort ---- */
+const QF = {};   // per guide: {q, f, s}
+const qfOf = g => QF[g.id] || (QF[g.id] = {q: '', f: 'all', s: 'default'});
+function qzStatus(qz){
+  if (!qz.tries) return 'new';
+  const missed = qz.questions.filter(inMistakes).length;
+  return qz.best != null && qz.best >= 80 && !missed ? 'good' : 'work';
+}
+function qzToolbar(g){
+  const f = qfOf(g), qs = guideQuizzes(g), n = k => qs.filter(q => k === 'all' || qzStatus(q) === k).length;
+  const chip = (k, l) => `<button class="g-qzf-chip" data-qzf="f" data-v="${k}" aria-pressed="${f.f === k}">${l}<small>${n(k)}</small></button>`;
+  return `<div class="g-qzf"><input type="search" id="qzSearch" placeholder="Search quizzes and questions" value="${esc(f.q)}" aria-label="Search quizzes and questions" autocomplete="off">
+    <div class="g-qzf-chips" role="group" aria-label="Show">${chip('all', 'All')}${chip('new', 'Not taken')}${chip('work', 'Needs work')}${chip('good', 'Done well')}</div>
+    <label class="g-qzf-sort">Sort <select id="qzSort">${[['default', 'Default'], ['name', 'Name'], ['recent', 'Recently taken'], ['low', 'Lowest score'], ['high', 'Highest score']].map(([v, l]) => `<option value="${v}"${f.s === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <small class="hint g-qzf-n" aria-live="polite"></small></div>`;
+}
+// filters the cards already on the page, so typing never redraws (or loses) the search box
+function qzFilter(){
+  const g = guideById(gView), grid = document.querySelector('#guidesBody .g-qz-grid'); if (!g || !grid || !$('#qzSearch')) return;
+  const f = qfOf(g), qs = guideQuizzes(g), words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const has = (t, w) => w.every(x => t.includes(x));
+  const rows = qs.map((qz, i) => {
+    const title = qz.title.toLowerCase();
+    const hits = words.length && !has(title, words) ? qz.questions.filter(x => has([x.q, ...(x.choices || []), x.answer || '', x.why || ''].join(' ').toLowerCase(), words)).length : 0;
+    const ok = (!words.length || has(title, words) || hits) && (f.f === 'all' || qzStatus(qz) === f.f);
+    return {qz, i, ok, hits};
+  });
+  const nat = (a, b) => a.qz.title.localeCompare(b.qz.title, undefined, {numeric: true, sensitivity: 'base'});
+  const sc = (r, d) => r.qz.tries ? r.qz.best : d;
+  const order = rows.slice().sort(f.s === 'name' ? nat : f.s === 'recent' ? (a, b) => (b.qz.lastAt || 0) - (a.qz.lastAt || 0) || a.i - b.i
+    : f.s === 'low' ? (a, b) => sc(a, 101) - sc(b, 101) || a.i - b.i : f.s === 'high' ? (a, b) => sc(b, -1) - sc(a, -1) || a.i - b.i : (a, b) => a.i - b.i);
+  order.forEach(r => { const c = grid.querySelector(`[data-qcard="${r.qz.id}"]`); if (!c) return; grid.appendChild(c); c.hidden = !r.ok;
+    const m = c.querySelector('.g-qz-match'); m.hidden = !r.hits; m.textContent = r.hits ? `${r.hits} matching question${r.hits === 1 ? '' : 's'}` : ''; });
+  const shown = rows.filter(r => r.ok).length, none = document.querySelector('#guidesBody .g-qz-none');
+  if (none) none.hidden = !!shown;
+  const nEl = document.querySelector('#guidesBody .g-qzf-n'); if (nEl) nEl.textContent = shown === qs.length ? '' : `${shown} of ${qs.length}`;
+}
+$('#page-guides').addEventListener('input', e => { if (e.target.id !== 'qzSearch') return; const g = guideById(gView); if (!g) return; qfOf(g).q = e.target.value; qzFilter(); });
+$('#page-guides').addEventListener('change', e => { if (e.target.id !== 'qzSort') return; const g = guideById(gView); if (!g) return; qfOf(g).s = e.target.value; qzFilter(); });
+$('#page-guides').addEventListener('click', e => {
+  const b = e.target.closest('[data-qzf]'); if (!b) return; const g = guideById(gView); if (!g) return; const f = qfOf(g);
+  if (b.dataset.qzf === 'f'){ f.f = b.dataset.v; document.querySelectorAll('#guidesBody [data-qzf="f"]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
+  else if (b.dataset.qzf === 'clear'){ f.q = ''; f.f = 'all'; const i = $('#qzSearch'); if (i) i.value = ''; document.querySelectorAll('#guidesBody [data-qzf="f"]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === 'all'))); }
+  qzFilter();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.id === 'qzSearch' && e.target.value){ e.target.value = ''; const g = guideById(gView); if (g){ qfOf(g).q = ''; qzFilter(); } } });
 
 /* ---- importing into a guide ---- */
 function openQuizImport(g){

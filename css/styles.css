@@ -3734,3 +3734,17 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .tc-hrow small{color:var(--muted)}
 #tcCopyBox{width:100%;min-height:240px;font-size:12.5px}
 .tc-rs > b + small{margin-left:8px}
+
+/* quiz search and filters */
+.g-qzf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.g-qzf input[type=search]{flex:1 1 240px;min-width:200px;max-width:420px}
+.g-qzf-chips{display:flex;gap:4px;flex-wrap:wrap}
+.g-qzf-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:99px;cursor:pointer}
+.g-qzf-chip small{font-size:11px;opacity:.8}
+.g-qzf-chip:hover{color:var(--ink);background:var(--soft)}
+.g-qzf-chip[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.g-qzf-sort{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.g-qzf-n{margin-left:auto}
+.g-qz-match{color:var(--accent);font-weight:600}
+.g-qz-grid > [hidden]{display:none!important}
+.g-qzf input[type=search],.g-qzf select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--r-ctl) * .75);padding:7px 11px}
