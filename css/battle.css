@@ -48,3 +48,54 @@
 /* Snowball fight: an icy park */
 .gm-snowball-fight{--bg:#cfe6f7;--tx:#1d3557;--board:#fff;--board-bd:#9fc4e4;--board-tx:#1d3557;--board-h:#2f7de1;--board-font:Fredoka,sans-serif;--board-size:24px;
   --tile:#f4faff;--tile-bd:#9fc4e4;--tile-tx:#1d3557;--key:#2f7de1;--key-tx:#fff;--key-r:50%;--tile-r:20px;--btn:#fff;--btn-tx:#1d3557;--btn-bd:#9fc4e4;--pill:#1d3557;--pill-tx:#eaf3fb;--on:#ffd34d;--card:#fff;--card-tx:#1d3557;--card-bd:#9fc4e4;--go:#2f7de1;--go-tx:#fff;--head:Fredoka,sans-serif}
+
+/* ---------- Battle part 2: points games and solo games ---------- */
+.gm-lb{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:6px;width:min(860px,calc(100% - 380px))}
+.gm-lb-p{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(12,14,22,.78);color:#fff;border-radius:12px;padding:5px 9px;border:2px solid transparent;font-size:13px;transition:order .3s}
+.gm-lb-p.me{border-color:#ffd34d}
+.gm-lb-p b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-lb-k{font-family:'Archivo Black',sans-serif;color:#ffd34d}.gm-lb-v{font-family:'Archivo Black',sans-serif;white-space:nowrap}.gm-lb-v small{font-family:inherit;font-size:10px;opacity:.7}
+@media (max-width:1000px){.gm-lb{position:static;transform:none;width:auto;flex-wrap:wrap;padding:6px 8px;background:var(--bg)}.gm-lb-p{flex:1 1 45%}.rc-top.has-lb{display:flex;flex-direction:column}}
+.gb-picks{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.gb-pick{animation:gmPop .25s ease-out}
+.gb-big{font-family:'Archivo Black',sans-serif;font-size:20px}
+.th-chest{transition:transform .3s}.th-chest.glow{animation:thGlow 1s infinite}@keyframes thGlow{50%{filter:drop-shadow(0 0 14px #ffd34d)}}
+.th-chest.open path{transform:translateY(-16px) rotate(-14deg);transform-origin:-54px -30px;transform-box:view-box}
+.dr-flame{animation:drFl .3s infinite alternate}@keyframes drFl{to{transform:scaleY(.85)}}
+.dr-wipe{animation:drWipe .9s forwards}@keyframes drWipe{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.dr-hurt{animation:drHurt .6s forwards}@keyframes drHurt{0%{opacity:.5}100%{opacity:0}}
+.td-map .td-spot{cursor:pointer}.td-spot.can>circle:first-child{animation:thGlow 1.2s infinite}
+#mbHero.hit{animation:mbHit .3s}@keyframes mbHit{50%{filter:brightness(2) saturate(0)}}
+.gm-tower-defense .rc-meter{flex:1 1 100%}
+
+/* Treasure hunt: a tropical beach */
+.gm-treasure-hunt{--bg:#f3d9a4;--tx:#3a2410;--board:#a8723f;--board-bd:#6b4220;--board-tx:#fff7e8;--board-h:#ffe6c2;--board-font:'Patrick Hand',cursive;--board-size:26px;
+  --tile:#fff3d6;--tile-bd:#d9a466;--tile-tx:#3a2410;--key:#2fb6d9;--key-tx:#fff;--key-r:50%;--tile-r:22px;--btn:#a8723f;--btn-tx:#fff7e8;--btn-bd:#6b4220;--pill:rgba(90,58,26,.85);--pill-tx:#fff7e8;--on:#ffd34d;--card:#fff7e8;--card-tx:#3a2410;--card-bd:#a8723f;--go:#2fb6d9;--go-tx:#fff;--head:'Baloo 2',sans-serif;
+  background:#f3d9a4 radial-gradient(circle,#e8c78a 2px,transparent 3px) 0 0/26px 22px}
+.gm-treasure-hunt .rc-a{border-style:dashed}
+/* Code breaker: a hacker's terminal */
+.gm-code-breaker{--bg:#050b07;--board:#0b1a10;--board-bd:#3fff7a;--board-tx:#bfffd0;--board-h:#3fff7a;--board-font:'JetBrains Mono',monospace;--board-size:21px;
+  --tile:#0b1a10;--tile-bd:#1f6a3a;--tile-tx:#bfffd0;--key:#3fff7a;--key-tx:#050b07;--key-r:3px;--tile-r:4px;--btn:#0b1a10;--btn-tx:#3fff7a;--btn-bd:#3fff7a;--pill:#0b1a10;--pill-tx:#bfffd0;--on:#3fff7a;--card:#0b1a10;--card-tx:#bfffd0;--card-bd:#3fff7a;--go:#3fff7a;--go-tx:#050b07;--head:'JetBrains Mono',monospace;
+  background:#050b07 repeating-linear-gradient(0deg,rgba(63,255,122,.04) 0 2px,transparent 2px 4px)}
+.gm-code-breaker .rc-a,.gm-code-breaker .rc-board{font-family:'JetBrains Mono',monospace;box-shadow:0 0 12px rgba(63,255,122,.15)}
+.gm-code-breaker .rc-podium li,.gm-code-breaker .rc-paper{background:#0b1a10}.gm-code-breaker .rc-paper .gm-rev{color:#ffd34d}
+/* Fossil dig: a desert dig site */
+.gm-fossil-dig{--bg:#d9a466;--tx:#3a2410;--board:#f6e8c4;--board-bd:#8a5a2a;--board-tx:#3a2410;--board-h:#8a5a2a;--board-font:Fraunces,serif;--board-size:24px;
+  --tile:#f1dcb0;--tile-bd:#b8925e;--tile-tx:#3a2410;--key:#8a5a2a;--key-tx:#fff;--key-r:4px;--tile-r:6px;--btn:#8a5a2a;--btn-tx:#f6e8c4;--btn-bd:#5a3a1a;--pill:rgba(90,58,26,.88);--pill-tx:#f6e8c4;--on:#ffd34d;--card:#f6e8c4;--card-tx:#3a2410;--card-bd:#8a5a2a;--go:#e5383b;--go-tx:#fff;--head:Fraunces,serif;
+  background:#d9a466 radial-gradient(circle,#c48a50 2px,transparent 3px) 0 0/30px 26px}
+.gm-fossil-dig .rc-board{border-style:dashed}
+/* Dungeon run: stone and torchlight */
+.gm-dungeon-run{--bg:#1b1a22;--board:#3a3846;--board-bd:#15141b;--board-tx:#e8d9b0;--board-h:#c9a46a;--board-font:Fraunces,serif;--board-size:25px;
+  --tile:#5a3a1a;--tile-bd:#2a1a0a;--tile-tx:#f4e6c4;--key:#c9a46a;--key-tx:#2a1a0a;--key-r:50% 50% 4px 4px;--tile-r:40px 40px 6px 6px;--btn:#3a3846;--btn-tx:#e8d9b0;--btn-bd:#15141b;--pill:#2b2a35;--pill-tx:#e8d9b0;--on:#ff9a3d;--card:#2b2a35;--card-tx:#e8d9b0;--card-bd:#c9a46a;--go:#ff9a3d;--go-tx:#1b1a22;--head:Fraunces,serif;
+  background:#1b1a22 linear-gradient(90deg,#15141b 3px,transparent 3px) 0 0/120px 70px,linear-gradient(#15141b 3px,transparent 3px) 0 0/120px 70px}
+.gm-dungeon-run .rc-board{background-image:radial-gradient(circle at 30% 20%,rgba(255,255,255,.06),transparent 60%);border-width:6px}
+.gm-dungeon-run .rc-podium li,.gm-dungeon-run .rc-paper{background:#3a3846}.gm-dungeon-run .rc-paper .gm-rev{color:#ffb38a}
+/* Tower defense: green hills */
+.gm-tower-defense{--bg:#8fd36a;--tx:#1d2b1a;--board:#fff;--board-bd:#3a6b2a;--board-tx:#1d2b1a;--board-h:#3a6b2a;--board-font:Fredoka,sans-serif;--board-size:23px;
+  --tile:#f2f7ef;--tile-bd:#9cc08a;--tile-tx:#1d2b1a;--key:#5b616b;--key-tx:#fff;--key-r:4px;--tile-r:8px;--btn:#fff;--btn-tx:#3a6b2a;--btn-bd:#3a6b2a;--pill:#3a6b2a;--pill-tx:#f2f7ef;--on:#ffd34d;--card:#fff;--card-tx:#1d2b1a;--card-bd:#3a6b2a;--go:#e5383b;--go-tx:#fff;--head:Fredoka,sans-serif;
+  background:#8fd36a radial-gradient(circle,#7cc35a 10px,transparent 11px) 0 0/90px 70px}
+/* Monster brawl: the arena at night */
+.gm-monster-brawl{--bg:#2a2440;--board:#3a3358;--board-bd:#ffd34d;--board-tx:#fff;--board-h:#ffd34d;--board-font:Fredoka,sans-serif;--board-size:23px;
+  --tile:#463e6b;--tile-bd:#6b5fa0;--tile-tx:#fff;--key:#ffd34d;--key-tx:#2a2440;--key-r:50%;--tile-r:12px;--btn:#463e6b;--btn-tx:#fff;--btn-bd:#ffd34d;--pill:#3a3358;--pill-tx:#fff;--on:#ffd34d;--card:#3a3358;--card-tx:#fff;--card-bd:#ffd34d;--go:#ffd34d;--go-tx:#2a2440;--head:Fredoka,sans-serif;
+  background:#2a2440 radial-gradient(ellipse at 50% 0,#463e6b,transparent 70%)}
+.gm-monster-brawl .rc-podium li,.gm-monster-brawl .rc-paper{background:#463e6b}.gm-monster-brawl .rc-paper .gm-rev{color:#ffd34d}
