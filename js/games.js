@@ -122,6 +122,8 @@ function gmBadge(x){
   if (r && x.id === 'boat-race' && r.best) return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
   if (r && x.id === 'match' && r.best) return `<span class="gm-badge">Best ${gmClock(r.best)}</span>`;
   if (r && x.id === 'tug-of-war' && r.plays) return `<span class="gm-badge">Won ${r.wins || 0} of ${r.plays}</span>`;
+  if (r && x.id === 'paper-planes' && r.far) return `<span class="gm-badge">Best ${r.far} m</span>`;
+  if (r && r.best && x.sec === 'races') return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
@@ -157,7 +159,7 @@ function gmOpenPick(gameId){
     ${quizzes.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>Practice quizzes</b><button class="link-btn" data-gm="selall" id="gmSelAll">Select all</button></div>${quizzes.map(row).join('')}</div>` : ''}
     ${terms.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>From the guide</b></div>${terms.map(row).join('')}</div>` : ''}
     ${!src.length ? '<p class="hint">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>' : ''}
-    ${lens ? `<div class="gm-pick-sec"><b class="gm-pick-lab">${gameId === 'match' ? 'Size' : gameId === 'tug-of-war' ? 'Rope length' : 'Race length'}</b><div class="gm-lens">${lens.map(([l, v]) => `<button class="small-btn" data-glen="${v}" aria-pressed="${v === len}">${l} · ${v}</button>`).join('')}</div></div>` : ''}
+    ${lens ? `<div class="gm-pick-sec"><b class="gm-pick-lab">${gameId === 'match' ? 'Size' : gameId === 'tug-of-war' ? 'Rope length' : gameId === 'paper-planes' ? 'Flight time (seconds)' : gameId === 'swim-relay' ? 'Relay length' : 'Race length'}</b><div class="gm-lens">${lens.map(([l, v]) => `<button class="small-btn" data-glen="${v}" aria-pressed="${v === len}">${l} · ${v}</button>`).join('')}</div></div>` : ''}
     <div class="gm-pick-f"><small class="hint" id="gmPickN"></small><span class="g-bar-sp"></span><button class="small-btn" data-gm="pickx">Cancel</button>${x ? `<button class="small-btn accent" data-gm="go">${gameId === 'boat-race' ? 'Start race' : gameId === 'chess' ? 'Next: pick a mode' : 'Start'}</button>` : '<button class="small-btn accent" data-gm="pickx">Done</button>'}</div></div>`;
   m.hidden = false; gmPickCount();
 }
@@ -260,9 +262,9 @@ function gmMissedHtml(log, cls){
 // feedback after an answer: why it's right, why your pick was wrong, and what to review
 function gmFeedHtml(q, pick){
   const ok = pick === q.ok;
-  if (ok) return `<b class="gm-ok">Right!</b> ${q.why ? qInline(q.why) : `It’s <b>${qInline(q.ch[q.ok])}</b>.`}`;
+  if (ok) return `<b class="gm-ok">Right!</b> ${q.why ? qInline(q.why) : `It’s <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}`}`;
   const wn = pick != null && pick >= 0 && q.wn && q.wn[pick];
-  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>.${wn ? ` ${qInline(wn)}` : ''}${q.why ? ` ${qInline(q.why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}</span>` : ''}`;
+  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}${wn ? ` ${qInline(wn)}` : ''}${q.why ? ` ${qInline(q.why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}</span>` : ''}`;
 }
 
 /* =========================================================================================
