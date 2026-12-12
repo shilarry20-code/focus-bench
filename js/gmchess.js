@@ -117,10 +117,17 @@ const gmChess = (() => {
     ['live', 'Real time', '2 players', 'No turns. Answer right, then move right away. Each piece rests 8 seconds after it moves. Take the king to win.'],
     ['four', '4 players', 'always real time', 'Four armies on a cross-shaped board, all in real time. Take a king to knock that player out. Last king standing wins.']];
   const REST = 8000, MOVE_WIN = 10000, LIMIT = 15 * 60 * 1000;
+  // turn by turn time controls, like chess.com: minutes | seconds added after each turn
+  const TCS = [['Bullet', [['1 min', '1+0'], ['1 | 1', '1+1'], ['2 | 1', '2+1']]], ['Blitz', [['3 min', '3+0'], ['3 | 2', '3+2'], ['5 min', '5+0']]], ['Rapid', [['10 min', '10+0'], ['15 | 10', '15+10'], ['30 min', '30+0']]]];
+  const tcNow = () => GM.opt.chessTC || '10+0';
+  const tcName = t => t === 'none' ? 'No timer' : (TCS.flatMap(([, l]) => l).find(([, v]) => v === t) || [t])[0];
 
   function start(r, st){
     R0 = r; ST = st; r.mode = GM.opt.chessMode || 'turn';
-    st.classList.add('gm-chess'); setup();
+    st.classList.add('gm-chess');
+    // Play again goes straight back into the same mode
+    if (r.replay){ begin(); return; }
+    setup();
   }
   /* ---- setup: pick a mode ---- */
   function modeArt(m){
@@ -133,7 +140,8 @@ const gmChess = (() => {
     ST.innerHTML = `${CC_DEFS}<div class="cz-wrap"><div class="cz-head"><button class="cz-leave" data-gx="leave">← Leave the table</button></div>
       <div class="cz-setup"><h2>Chess</h2><p class="cz-sub">Answer questions to earn your moves. Pick how you want to play.</p>
         <div class="cz-modes">${MODES.map(([k, t, n, d]) => `<button class="cz-mode${r.mode === k ? ' on' : ''}" data-cmode="${k}" aria-pressed="${r.mode === k}"><span class="cz-mode-art">${modeArt(k)}</span><b>${t}</b><small>${n}</small><span>${d}</span></button>`).join('')}</div>
-        <div class="cz-src"><span>Questions from <b>${src.map(s => esc(s.title)).join(' · ') || 'nothing yet'}</b></span><button class="link-btn" data-cx="change">Change</button></div>
+        ${r.mode === 'turn' ? `<div class="cz-tc"><b>Time control</b><div class="cz-tc-rows">${TCS.map(([n, l]) => `<div class="cz-tc-row"><span>${n}</span>${l.map(([lab, v]) => `<button class="cz-tcb${tcNow() === v ? ' on' : ''}" data-ctc="${v}" aria-pressed="${tcNow() === v}">${lab}</button>`).join('')}</div>`).join('')}<div class="cz-tc-row"><span></span><button class="cz-tcb wide${tcNow() === 'none' ? ' on' : ''}" data-ctc="none" aria-pressed="${tcNow() === 'none'}">No timer</button></div></div><small>Your clock runs while you answer and move. Run out and you lose.</small></div>` : ''}
+        <div class="cz-src gs-opt" id="gsSrc">${gmSrcHtml(g)}</div>
         <p class="cz-note">You’ll play ${r.mode === 'four' ? '3 other players' : 'another player'} near your rating.</p>
         <button class="cz-go" data-cx="go">${r.mode === 'turn' ? 'Start turn by turn' : r.mode === 'live' ? 'Start real time' : 'Start 4-player game'}</button>
         <p class="cz-credit">The other players think with <a href="https://stockfishchess.org/" target="_blank" rel="noopener">Stockfish</a>, a free chess engine (GPL-3.0, <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">source</a>).</p></div></div>`;
@@ -142,7 +150,7 @@ const gmChess = (() => {
   /* ---- the shared layout: name plates around the board, question and logs on the right ---- */
   function plate(p, side, note){
     const col = r => r.mode === 'four' ? CC_COL4[side][0] : null;
-    return `<div class="cz-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="cz-plate-n"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</b><small>${note}</small></div><span class="cz-plate-s" data-pstat="${side}"></span>${col(R0) ? `<i class="cz-dot" style="background:${col(R0)}"></i>` : ''}</div>`;
+    return `<div class="cz-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="cz-plate-n"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</b><small>${note}</small></div><span class="cz-plate-s" data-pstat="${side}"></span>${R0.mode === 'turn' && R0.tc ? `<span class="cz-clock" data-clock="${side}">${clockText(R0.clock[side])}</span>` : ''}${col(R0) ? `<i class="cz-dot" style="background:${col(R0)}"></i>` : ''}</div>`;
   }
   function layout(title, sub){
     const r = R0;
@@ -191,10 +199,26 @@ const gmChess = (() => {
   /* =====================================================================
      Turn by turn (chess.js)
      ===================================================================== */
+  const clockText = ms => { ms = Math.max(0, ms); const s = ms / 1000; return s < 20 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : gmClock(Math.ceil(s)); };
+  // the clocks: the side to move runs; when a turn ends, its time is taken off and the increment added
+  function clockGo(side){
+    const r = R0; if (!r.tc) return; const now = Date.now();
+    if (r.run != null){ r.clock[r.run] -= now - r.at; r.clock[r.run] += r.tc.inc * 1000; }
+    r.run = side; r.at = now;
+  }
+  const clockLeft = side => R0.clock[side] - (R0.run === side ? Date.now() - R0.at : 0);
+  function clockTick(){
+    const r = R0; if (r.done || !r.tc) return;
+    [0, 1].forEach(sd => { const e = ST.querySelector(`[data-clock="${sd}"]`); if (e){ const ms = clockLeft(sd); e.textContent = clockText(ms); e.classList.toggle('run', r.run === sd); e.classList.toggle('low', ms < 20000); } });
+    if (r.run != null && clockLeft(r.run) <= 0){ r.clock[r.run] = 0; finish(r.run === 1, r.run === 1 ? `${esc(r.ps[1].name)} ran out of time.` : 'You ran out of time.'); }
+  }
   function turnStart(){
     const r = R0; r.c = new Chess(); r.moves = []; r.skips = [0, 0]; r.phase = 'q'; r.sel = null; r.last = null;
+    const tc = tcNow(); r.tc = tc === 'none' ? null : {base: +tc.split('+')[0], inc: +tc.split('+')[1]}; r.run = null;
+    if (r.tc) r.clock = [r.tc.base * 60000, r.tc.base * 60000];
     sfNewGame();
-    layout('Chess · turn by turn', esc(r.srcTitle));
+    layout('Chess · turn by turn', `${r.tc ? tcName(tc) + ' · ' : ''}${esc(r.srcTitle)}`);
+    if (r.tc) gmEvery(clockTick, 100);
     turnMine();
   }
   const myTurn = () => R0.c.turn() === 'w';
@@ -214,7 +238,7 @@ const gmChess = (() => {
   }
   function turnMine(){
     const r = R0; if (r.done) return;
-    r.phase = 'q'; r.q = gmNextQ(); showQ(); pstat(0, 'Answering', 'go'); pstat(1, 'Waiting'); turnDraw();
+    r.phase = 'q'; r.q = gmNextQ(); clockGo(0); showQ(); pstat(0, 'Answering', 'go'); pstat(1, 'Waiting'); turnDraw();
     if (r.c.in_check()) msg('<b>You’re in check.</b> Answer right to get out of it; miss and your king is taken.', 'warn');
   }
   function turnAnswer(i){
@@ -247,6 +271,9 @@ const gmChess = (() => {
   }
   function turnTheirs(){
     const r = R0, p = r.ps[1]; if (r.done) return;
+    clockGo(1);
+    // on a clock, they answer and think faster when they're short of time
+    const left = r.tc ? clockLeft(1) : Infinity, hurry = ms => r.tc ? Math.min(ms, Math.max(300, left / 30)) : ms;
     pstat(1, 'Answering…', 'go'); pstat(0, 'Waiting'); $('#chQ').innerHTML = `<div class="cz-wait">${gmAv(p)}<b>${esc(p.name)}</b> is answering a question…</div>`; turnStats();
     gmLater(() => {
       if (Math.random() >= p.acc){
@@ -258,14 +285,14 @@ const gmChess = (() => {
       }
       pstat(1, 'Thinking…', 'go'); $('#chQ').innerHTML = `<div class="cz-wait">${gmAv(p)}<span><b>${esc(p.name)}</b> answered right and is thinking…</span></div>`;
       const sk = chSkill(p);
-      sfMove(r.c.fen(), sk, 300 + sk * 60, null, uci => {
+      sfMove(r.c.fen(), sk, Math.round(r.tc ? Math.min(300 + sk * 60, Math.max(80, left / 60)) : 300 + sk * 60), null, uci => {
         if (R0 !== r || r.done) return;
         const legal = r.c.moves({verbose: true});
         let m = uci && legal.find(x => x.from === uci.slice(0, 2) && x.to === uci.slice(2, 4));
         if (!m) m = legal.slice().sort((a, b) => (b.captured ? CC_VAL[b.captured] : 0) - (a.captured ? CC_VAL[a.captured] : 0) || Math.random() - .5)[0];
         if (m) turnMove({from: m.from, to: m.to, promotion: 'q'}, false);
       });
-    }, gmBotDelay(p));
+    }, hurry(gmBotDelay(p)));
   }
 
   /* =====================================================================
@@ -441,11 +468,12 @@ const gmChess = (() => {
     if (!GMR || GMR.id !== 'chess' || !e.target.closest('#gmStage')) return;
     const r = R0;
     const md = e.target.closest('[data-cmode]'); if (md){ r.mode = GM.opt.chessMode = md.dataset.cmode; gmSave(); setup(); return; }
+    const tc = e.target.closest('[data-ctc]'); if (tc){ GM.opt.chessTC = tc.dataset.ctc; gmSave(); setup(); return; }
     const cx = e.target.closest('[data-cx]');
     if (cx){
       const a = cx.dataset.cx;
       if (a === 'change'){ gmEnd(true); renderGuides(); gmOpenPick('chess'); }
-      else if (a === 'go') begin();
+      else if (a === 'go'){ const g = guideById(r.gid); if (gmPool(g, gmSel(g)).length < 4){ toast('Pick at least 4 questions or terms to play.'); return; } r.pool = gmPool(g, gmSel(g)); r.next = 0; begin(); }
       else if (a === 'next'){ if (r.mode === 'turn') turnTheirs(); else liveAsk(); }
       return;
     }

@@ -195,29 +195,85 @@ document.addEventListener('click', e => {
 // the tab's own controls
 $('#page-guides').addEventListener('click', e => {
   const p = e.target.closest('[data-gplay]');
-  // chess has its own setup screen (pick a mode there); the others start from the picker
-  if (p){ const g = guideById(gView); if (p.dataset.gplay === 'chess' && g && gmPool(g, gmSel(g)).length >= 4) gmStart(g, 'chess'); else gmOpenPick(p.dataset.gplay); return; }
+  // every game opens on its own start screen
+  if (p){ const g = guideById(gView); if (g) gmStart(g, p.dataset.gplay); return; }
   const b = e.target.closest('#guidesBody [data-gm]'); if (!b) return;
   const a = b.dataset.gm;
   if (a === 'pick') gmOpenPick(null);
   else if (a === 'more'){ GMF.open[b.dataset.s] = !GMF.open[b.dataset.s]; $('#gmSecs').innerHTML = gmSecsHtml(); }
-  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS); gmOpenPick(ids[Math.floor(Math.random() * ids.length)]); }
+  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
 $('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
 $('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
 
 /* ---- the stage every game plays on ---- */
 let GMR = null;      // the game being played
-function gmStart(g, id){
-  const pool = gmPool(g, gmSel(g)); if (pool.length < 4){ toast('Pick at least 4 questions or terms to play.'); return; }
+function gmStart(g, id, replay){
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
   // the calculator works in every game: a button in the corner (or Alt+C)
   if (typeof calcToggle === 'function' && !$('#gmCalc')) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn" id="gmCalc" title="Calculator (Alt+C)" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M8.5 18h1M12 18h1M15.5 14.5V18"/></svg></button>');
-  GMR = {id, gid: g.id, pool, next: 0, log: [], timers: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)};
+  GMR = {id, gid: g.id, pool: [], next: 0, log: [], timers: [], t0: Date.now(), done: false, len: 0};
+  // every game opens on its own start screen (chess has its own); Play again goes straight in
+  if (!replay && id !== 'chess') gmSetup(g, id, st); else gmPlay(g, id, st, replay);
+}
+function gmPlay(g, id, st, replay){
+  const pool = gmPool(g, gmSel(g));
+  if (pool.length < 4 && id !== 'chess'){ gmSetup(g, id, st); return; }
+  Object.assign(GMR, {pool, next: 0, log: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)});
+  GMR.replay = !!replay;
   GM_PLAYS[id]().start(GMR, st);
 }
+/* ---- a game's start screen, in the game's own look: what it is, how to play, its options, and what to play with ---- */
+const GM_HOW = {
+  'boat-race': 'Each right answer paddles you forward. Three right in a row and a wave carries you one extra. Every question has a 20-second wind timer. First across the line wins.',
+  'match': 'Tap a card, then the card that goes with it: a term and its meaning, or a question and its answer. A wrong pair adds 2 seconds. Try to beat your best time.',
+  'tug-of-war': 'You and another player answer at the same time. Each right answer pulls the flag a step your way; theirs pull it back. Drag it over your line to win, or have it on your side when the 2:30 runs out.',
+};
+const GM_FOES = {'tug-of-war': 1, 'turtle-vs-hare': 1, 'showdown': 1, 'monster-battle': 1, 'penalty-shootout': 1, 'sumo-push': 1, 'pirate-battle': 1};
+const gmFoes = id => GM_FOES[id] != null ? GM_FOES[id] : gmGame(id).solo ? 0 : 3;
+const gmHow = id => GM_HOW[id] || (typeof RC !== 'undefined' && RC[id] && RC[id].tip) || gmGame(id).blurb;
+const gmLenLabel = id => id === 'match' ? 'Size' : id === 'tug-of-war' ? 'Rope length' : id === 'paper-planes' ? 'Flight time (seconds)' : id === 'swim-relay' ? 'Relay length' : id === 'showdown' ? 'Rounds' : id === 'sumo-push' ? 'Ring size' : gmGame(id).sec === 'races' ? 'Race length' : 'Length';
+const gmNeed = id => id === 'match' ? 6 : 4;
+// the quizzes and terms to play with, as ticks on the start screen (the same choice as the Games page)
+function gmSrcHtml(g){
+  const src = gmSources(g), sel = gmSel(g), qs = src.filter(s => s.kind === 'quiz'), all = qs.length && qs.every(s => sel.includes(s.key));
+  if (!src.length) return '<p class="gs-none">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>';
+  return `<div class="gs-srch"><b>Play with</b>${qs.length > 1 ? `<button class="gs-link" data-gsall>${all ? 'Unselect all' : 'Select all'}</button>` : ''}</div>
+    <div class="gs-srcs">${src.map(s => `<label class="gs-src${sel.includes(s.key) ? ' on' : ''}"><input type="checkbox" data-gssrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span>${esc(s.title)}</span><small>${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'} · ${esc(s.note)}</small></label>`).join('')}</div>`;
+}
+function gmSetup(g, id, st){
+  const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
+  st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
+    <div class="gs-card"><div class="gs-art">${x.art}</div>
+      <div class="gs-body"><h2>${esc(x.name)}</h2><p class="gs-blurb">${esc(x.blurb)}</p>
+        <div class="gs-how"><b>How to play</b><span>${gmHow(id)}</span></div>
+        ${lens ? `<div class="gs-opt"><b>${gmLenLabel(id)}</b><div class="gs-lens">${lens.map(([l, v]) => `<button class="gs-len${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><b>${esc(l.replace(/ · .*/, ''))}</b><small>${v}</small></button>`).join('')}</div></div>` : ''}
+        <div class="gs-opt" id="gsSrc">${gmSrcHtml(g)}</div>
+        <div class="gs-foot"><span class="gs-who">${foes ? `You’ll play ${foes === 1 ? 'another player' : `${foes} other players`} near your rating.` : 'Solo: just you against the clock and your best.'}${rec && rec.plays ? ` · Played ${rec.plays} time${rec.plays === 1 ? '' : 's'}` : ''}</span><span class="g-bar-sp"></span><small class="gs-n" id="gsN"></small><button class="rc-go gs-go" data-gsgo>${x.sec === 'races' ? 'Start race' : 'Start'}</button></div>
+      </div></div></div>`;
+  gmSetupCount();
+}
+function gmSetupCount(){
+  const r = GMR, st = $('#gmStage'); if (!r || !st || !st.querySelector('[data-gsgo]')) return;
+  const g = guideById(r.gid), n = gmPool(g, gmSel(g)).length, need = gmNeed(r.id);
+  st.querySelector('#gsN').textContent = n < need ? `Pick at least ${need} questions` : `${n} questions ready`;
+  st.querySelector('[data-gsgo]').disabled = n < need;
+}
+document.addEventListener('change', e => {
+  const c = e.target.closest('#gmStage [data-gssrc]'); if (!c || !GMR) return;
+  const g = guideById(GMR.gid); GM.sel[g.id] = [...$('#gmStage').querySelectorAll('[data-gssrc]:checked')].map(i => i.dataset.gssrc); gmSave();
+  $('#gsSrc').innerHTML = gmSrcHtml(g); gmSetupCount();
+});
+document.addEventListener('click', e => {
+  if (!GMR || !e.target.closest('#gmStage')) return;
+  const g = guideById(GMR.gid), st = $('#gmStage');
+  const l = e.target.closest('[data-gslen]'); if (l){ GM.opt[GMR.id] = +l.dataset.gslen; gmSave(); st.querySelectorAll('[data-gslen]').forEach(b => { const on = b === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
+  if (e.target.closest('[data-gsall]')){ const src = gmSources(g), qs = src.filter(s => s.kind === 'quiz').map(s => s.key), sel = gmSel(g), all = qs.every(k => sel.includes(k));
+    GM.sel[g.id] = all ? sel.filter(k => !qs.includes(k) && k !== 'miss') : [...new Set(sel.concat(qs))]; gmSave(); $('#gsSrc').innerHTML = gmSrcHtml(g); gmSetupCount(); return; }
+  if (e.target.closest('[data-gsgo]')) gmPlay(g, GMR.id, st);
+});
 // the next question from the pool (it goes round again when it runs out)
 function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } return r.pool[r.next++]; }
 function gmEvery(fn, ms){ const t = setInterval(fn, ms); GMR.timers.push(() => clearInterval(t)); }
@@ -251,7 +307,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-gx]'); if (!b) return;
   const a = b.dataset.gx;
   if (a === 'leave' || a === 'done') gmEnd();
-  else if (a === 'again'){ const g = guideById(GMR.gid), id = GMR.id; gmStart(g, id); }
+  else if (a === 'again'){ const g = guideById(GMR.gid), id = GMR.id; gmStart(g, id, true); }
 });
 
 // what you missed, for the results (with what to review)
