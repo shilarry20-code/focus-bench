@@ -17,7 +17,7 @@ document.addEventListener('click', e => {
 });
 function gSteps(box, act){
   const steps = [...box.querySelectorAll('.g-step')], n = steps.length;
-  let shown = act === 'all' ? n : act === 'reset' ? 0 : Math.min(n, +box.dataset.shown + 1);
+  let shown = act === 'all' ? n : act === 'reset' ? 0 : act === 'set' ? Math.min(n, +box.dataset.shown || 0) : Math.min(n, +box.dataset.shown + 1);
   box.dataset.shown = shown;
   steps.forEach((s, k) => { s.hidden = k >= shown; s.classList.toggle('new', k === shown - 1 && act === 'next'); });
   const next = box.querySelector('[data-gstep="next"]'), all = box.querySelector('[data-gstep="all"]'), rs = box.querySelector('[data-gstep="reset"]');
@@ -242,3 +242,28 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const b = d
 // the cheat sheet's section picker shares its choice with the guide's section tabs
 $('#page-guides').addEventListener('change', e => { const sl = e.target.closest('[data-gcsel]'); if (!sl) return;
   G_UNIT[sl.dataset.gcsel] = sl.value === 'all' ? 'all' : +sl.value; gUnitSave(); renderGuideView(); });
+
+/* ---- the guide redraws itself now and then (study time, sync, checklists), so what you were doing in it is kept:
+   match answers, order puzzles, revealed steps and blanks, and open folds ---- */
+const G_KEEP = {};
+function gKeepSave(){
+  const md = document.querySelector('#guidesBody .g-md[data-gid]'); if (!md) return;
+  G_KEEP[md.dataset.gid] = {
+    checks: [...md.querySelectorAll('.g-check')].map(b => ({sel: [...b.querySelectorAll('select')].map(s => s.value),
+      order: [...b.querySelectorAll('.g-olist > li')].map(li => li.dataset.t), checked: !!b.querySelector('.g-check-r')?.textContent})),
+    steps: [...md.querySelectorAll('.g-steps')].map(b => +b.dataset.shown || 0),
+    folds: [...md.querySelectorAll('details')].map(d => d.open),
+    blanks: [...md.querySelectorAll('.g-cloze')].map(c => c.classList.contains('on'))};
+}
+function gKeepLoad(){
+  const md = document.querySelector('#guidesBody .g-md[data-gid]'), k = md && G_KEEP[md.dataset.gid]; if (!k) return;
+  const checks = [...md.querySelectorAll('.g-check')], steps = [...md.querySelectorAll('.g-steps')], folds = [...md.querySelectorAll('details')], blanks = [...md.querySelectorAll('.g-cloze')];
+  if (checks.length === k.checks.length) checks.forEach((b, i) => { const c = k.checks[i], sels = [...b.querySelectorAll('select')];
+    if (sels.length === c.sel.length) sels.forEach((s, j) => { if ([...s.options].some(o => o.value === c.sel[j])) s.value = c.sel[j]; });
+    const ol = b.querySelector('.g-olist'); if (ol){ const lis = [...ol.children]; if (lis.length === c.order.length) c.order.forEach(t => { const li = lis.find(x => x.dataset.t === t); li && ol.appendChild(li); }); }
+    if (c.checked) gCheck(b, 'check'); });
+  if (steps.length === k.steps.length) steps.forEach((b, i) => { if (k.steps[i]){ b.dataset.shown = k.steps[i]; gSteps(b, 'set'); } });
+  if (folds.length === k.folds.length) folds.forEach((d, i) => { if (k.folds[i]) d.open = true; });
+  if (blanks.length === k.blanks.length) blanks.forEach((c, i) => { if (k.blanks[i]) c.classList.add('on'); });
+}
+{ const _v = renderGuideView; renderGuideView = function(){ try { gKeepSave(); } catch(err){} const x = _v.apply(this, arguments); try { gKeepLoad(); } catch(err){ console.error(err); } return x; }; }
