@@ -127,6 +127,25 @@ function gmBadge(x){
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
+const gmCardHtml = x => `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}" ${gmCan(x.id) ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}">
+        <span class="gm-art">${x.art}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`;
+// See all: a box with just that section's games
+function gmSecOpen(id){
+  const sec = GM_SECS.find(x => x.id === id); if (!sec) return;
+  const list = GM_LIST.filter(x => x.sec === id).sort((a, b) => gmCan(b.id) - gmCan(a.id));
+  let m = $('#gmSecModal'); if (!m){ m = document.createElement('div'); m.className = 'modal'; m.id = 'gmSecModal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="modal-card gm-secm" role="dialog" aria-modal="true" aria-label="${esc(sec.name)}"><button class="x" data-gsecx aria-label="Close">×</button>
+    <div class="gm-secm-h"><h3>${esc(sec.name)}</h3><span class="hint">${esc(sec.sub)} · ${list.length} games${list.some(x => !gmCan(x.id)) ? `, ${list.filter(x => gmCan(x.id)).length} ready to play` : ''}</span></div>
+    <div class="gm-grid gm-secm-grid">${list.map(gmCardHtml).join('')}</div></div>`;
+  m.hidden = false; m.querySelector('[data-gsecx]').focus();
+}
+const gmSecClose = () => { const m = $('#gmSecModal'); if (m) m.hidden = true; };
+document.addEventListener('click', e => {
+  const m = e.target.closest('#gmSecModal'); if (!m) return;
+  if (e.target === m || e.target.closest('[data-gsecx]')){ gmSecClose(); return; }
+  const p = e.target.closest('[data-gplay]'); if (p){ gmSecClose(); const g = guideById(gView); if (g) gmStart(g, p.dataset.gplay); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#gmSecModal') && !$('#gmSecModal').hidden){ e.preventDefault(); gmSecClose(); } });
 function gmSecsHtml(){
   const words = GMF.q.trim().toLowerCase().split(/\s+/).filter(Boolean), f = GMF.f;
   const ok = x => (f === 'all' || f === x.sec || (f === 'vs' && !x.solo) || (f === 'solo' && x.solo) || (f === 'ready' && gmCan(x.id)))
@@ -136,10 +155,9 @@ function gmSecsHtml(){
     // ready games first, then the rest in catalog order
     const list = GM_LIST.filter(x => x.sec === s.id && ok(x)).sort((a, b) => gmCan(b.id) - gmCan(a.id));
     if (!list.length) return '';
-    const open = narrowed || GMF.open[s.id], shown = open ? list : list.slice(0, 4);
-    return `<section class="gm-sec"><div class="gm-sec-h"><h4>${esc(s.name)}</h4><span class="hint">${esc(s.sub)}</span>${!narrowed && list.length > 4 ? `<button class="link-btn" data-gm="more" data-s="${s.id}">${open ? 'Show less' : `See all ${list.length}`}</button>` : ''}</div>
-      <div class="gm-grid">${shown.map(x => `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}" ${gmCan(x.id) ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}">
-        <span class="gm-art">${x.art}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`).join('')}</div></section>`;
+    const shown = narrowed ? list : list.slice(0, 4);
+    return `<section class="gm-sec"><div class="gm-sec-h"><h4>${esc(s.name)}</h4><span class="hint">${esc(s.sub)}</span>${!narrowed && list.length > 4 ? `<button class="link-btn" data-gm="more" data-s="${s.id}">See all ${list.length}</button>` : ''}</div>
+      <div class="gm-grid">${shown.map(gmCardHtml).join('')}</div></section>`;
   }).join('');
   return html || '<p class="hint">No games match.</p>';
 }
@@ -200,7 +218,7 @@ $('#page-guides').addEventListener('click', e => {
   const b = e.target.closest('#guidesBody [data-gm]'); if (!b) return;
   const a = b.dataset.gm;
   if (a === 'pick') gmOpenPick(null);
-  else if (a === 'more'){ GMF.open[b.dataset.s] = !GMF.open[b.dataset.s]; $('#gmSecs').innerHTML = gmSecsHtml(); }
+  else if (a === 'more') gmSecOpen(b.dataset.s);
   else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
 $('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); } });
