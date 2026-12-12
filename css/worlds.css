@@ -1,0 +1,107 @@
+/* ---------- Games as one world ----------
+   The scene on top runs straight into the ground below it (the pitch, the sea, the snow…), and the question, the
+   answers and the info strips are drawn as things in that world (a stadium screen, ad boards, planks, ice blocks…)
+   instead of panels laid over it. Each game sets its ground on the stage and restyles the shared pieces. */
+.rc-main{position:relative}
+.rc-top{background:var(--bg)}
+
+/* ===== Penalty shootout: the stadium. Question on the big screen, answers on pitch-side ad boards ===== */
+.gm-penalty-shootout{background:repeating-linear-gradient(180deg,#2f8a3a 0 40px,#34953f 40px 80px)}
+.gm-penalty-shootout .rc-board{background:#0b0f18;border:10px solid #1c2232;border-radius:6px;box-shadow:0 0 0 3px #3a4256,0 14px 0 #11151f,0 18px 30px rgba(0,0,0,.4);
+  background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.5px);background-size:5px 5px;position:relative}
+.gm-penalty-shootout .rc-board::before,.gm-penalty-shootout .rc-board::after{content:'';position:absolute;bottom:-34px;width:14px;height:24px;background:#3a4256}
+.gm-penalty-shootout .rc-board::before{left:22%}.gm-penalty-shootout .rc-board::after{right:22%}
+.gm-penalty-shootout .rc-board p{color:#fff;text-shadow:0 0 12px rgba(125,255,154,.35)}
+.gm-penalty-shootout .rc-ans{margin-top:24px}
+.gm-penalty-shootout .rc-a{background:linear-gradient(#18306b,#102252);color:#fff;border:0;border-bottom:8px solid #0a1638;border-radius:3px;box-shadow:0 6px 0 rgba(0,0,0,.25);font-family:Lexend,sans-serif;letter-spacing:.01em}
+.gm-penalty-shootout .rc-a .rc-k{background:#ffd34d;color:#10204a;border-radius:4px;transform:skew(-8deg)}
+.gm-penalty-shootout .rc-a:hover:not(:disabled){background:linear-gradient(#20408a,#152b66)}
+.gm-penalty-shootout .rc-a.right{background:linear-gradient(#1f7a3a,#155a2a);color:#fff}.gm-penalty-shootout .rc-a.wrong{background:linear-gradient(#a3262a,#7a1a1e);color:#fff}
+.gm-penalty-shootout .rc-meter,.gm-penalty-shootout .rc-feed{background:#0b0f18;border:4px solid #1c2232;border-radius:4px;font-family:Lexend,sans-serif}
+.gm-penalty-shootout .rc-back{background:#ffd34d;color:#10204a;border-color:#a37a00}
+
+/* ===== Showdown: the game-show stage. Question on the big screen, answers as buzzer panels on the stage floor ===== */
+.gm-showdown{background:radial-gradient(ellipse at 50% 0,rgba(255,240,180,.14),transparent 60%),repeating-linear-gradient(90deg,#1a1030 0 120px,#21143c 120px 240px)}
+.gm-showdown .rc-board{background:#120a24;border:0;border-radius:18px;padding:18px 26px;box-shadow:0 0 0 6px #ffd34d,0 0 0 12px #2a1450,0 0 36px rgba(255,211,77,.4);
+  background-image:radial-gradient(circle,rgba(255,211,77,.9) 2px,transparent 3px);background-size:22px 22px;background-position:-11px -11px;background-repeat:repeat-x}
+.gm-showdown .rc-board p{font-size:28px}
+.gm-showdown .rc-a{background:linear-gradient(#4a2a86,#2a1450);border:0;border-radius:40px 40px 14px 14px;box-shadow:inset 0 3px 0 rgba(255,255,255,.18),0 8px 0 #14092a;color:#fff;padding:14px 18px}
+.gm-showdown .rc-a .rc-k{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a8a,#e5383b 60%,#8e1c1f);color:#fff;box-shadow:0 3px 0 #5a1010}
+.gm-showdown .rc-a.right .rc-k{background:radial-gradient(circle at 35% 30%,#b6ffb0,#3fbf6a 60%,#1f6a3a)}
+.gm-showdown .rc-meter,.gm-showdown .rc-feed{background:rgba(18,10,36,.85);border:2px solid #6b4aa8}
+
+/* ===== Monster battle: the arena field, with classic battle boxes ===== */
+.gm-monster-battle{background:linear-gradient(#9bd86f 0,#8acb5e 100%)}
+.gm-monster-battle .rc-board,.gm-monster-battle .rc-a,.gm-monster-battle .rc-meter,.gm-monster-battle .rc-feed{border:4px solid #2b2f3a;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #c9d3e0,0 5px 0 #2b2f3a;border-radius:10px}
+.gm-monster-battle .rc-meter,.gm-monster-battle .rc-feed{background:#fff;color:#1b1d24}
+.gm-monster-battle .rc-feed .gm-ok{color:#1f7a3a}.gm-monster-battle .rc-feed .gm-no,.gm-monster-battle .rc-bad{color:#b3362f}.gm-monster-battle .rc-good{color:#1f7a3a}
+.gm-monster-battle .rc-feed .gm-rev{color:#a8442a}
+.gm-monster-battle .rc-bars i{background:#d9dee8}.gm-monster-battle .rc-bars i.on{background:#ffb400}
+
+/* ===== Sumo push: the wooden hall. A hanging banner for the question, wooden name plaques for the answers ===== */
+.gm-sumo-push{background:repeating-linear-gradient(90deg,#3a2216 0 6px,#33201a 6px 90px)}
+.gm-sumo-push .rc-board{background:#f4ead2;border:0;border-radius:0;padding:22px 30px 20px;box-shadow:0 0 0 2px #d9c7a5,0 10px 18px rgba(0,0,0,.35);position:relative;
+  clip-path:polygon(0 0,100% 0,100% 88%,96% 100%,92% 88%,88% 100%,84% 88%,80% 100%,20% 100%,16% 88%,12% 100%,8% 88%,4% 100%,0 88%)}
+.gm-sumo-push .rc-board::before{content:'';position:absolute;left:-10px;right:-10px;top:0;height:10px;background:#b3362f}
+.gm-sumo-push .rc-a{background:linear-gradient(#c9945a,#a8723f);color:#2b1a12;border:0;border-radius:3px;box-shadow:inset 0 0 0 3px #7a4a24,0 6px 0 #4a2a12;font-family:'Playfair Display',serif;font-weight:700}
+.gm-sumo-push .rc-a .rc-k{background:#2b1a12;color:#f4ead2;border-radius:2px}
+.gm-sumo-push .rc-a.right{background:linear-gradient(#e9e2c9,#d6cba8)}.gm-sumo-push .rc-a.wrong{background:linear-gradient(#e7b7a8,#c98a7a)}
+.gm-sumo-push .rc-meter,.gm-sumo-push .rc-feed{background:#2b1a12;border:2px solid #7a4a24}
+
+/* ===== Pirate battle: open sea. A treasure map for the question, wooden planks for the answers ===== */
+.gm-pirate-battle{background:linear-gradient(#1e5f8a,#123c5a 60%,#0b2a40)}
+.gm-pirate-battle .rc-main::before{content:'';position:absolute;inset:-16px 0 auto;height:40px;background:repeating-radial-gradient(circle at 20px -6px,transparent 0 16px,rgba(79,154,200,.5) 16px 19px,transparent 19px 40px);background-size:40px 40px;pointer-events:none}
+.gm-pirate-battle .rc-board{transform:rotate(-.6deg);border-radius:4px 14px 6px 12px}
+.gm-pirate-battle .rc-a{background:repeating-linear-gradient(180deg,#9a6a3a 0 14px,#8a5a2a 14px 16px);color:#fff7e8;border:0;border-radius:4px;box-shadow:inset 0 0 0 3px #5a3a1a,0 6px 0 #3a2410;text-shadow:0 1px 0 #3a2410;font-family:Fraunces,serif}
+.gm-pirate-battle .rc-a .rc-k{background:#1b1b1f;color:#ffd34d;box-shadow:0 0 0 3px #5a3a1a}
+.gm-pirate-battle .rc-a.right{background:repeating-linear-gradient(180deg,#4f8a3a 0 14px,#3f7a2a 14px 16px)}.gm-pirate-battle .rc-a.wrong{background:repeating-linear-gradient(180deg,#a3362f 0 14px,#8a2a22 14px 16px)}
+.gm-pirate-battle .rc-meter,.gm-pirate-battle .rc-feed{background:rgba(241,223,180,.95);color:#3a2410;border:2px dashed #8a5a2a}
+.gm-pirate-battle .rc-feed .gm-ok,.gm-pirate-battle .rc-good{color:#2f6a2a}.gm-pirate-battle .rc-feed .gm-no,.gm-pirate-battle .rc-bad{color:#8a2a1a}.gm-pirate-battle .rc-feed .gm-rev{color:#8a2a1a}
+.gm-pirate-battle .rc-bars i{background:#d9c49a}.gm-pirate-battle .rc-bars i.on{background:#1b1b1f}
+
+/* ===== Snowball fight: the snowy park. A snow-capped sign for the question, ice blocks for the answers ===== */
+.gm-snowball-fight{background:#eaf4fb radial-gradient(circle,#fff 2px,transparent 2.5px) 0 0/34px 34px}
+.gm-snowball-fight .rc-board{border:0;border-radius:14px;box-shadow:0 8px 0 #9fc4e4;position:relative;margin-top:14px}
+.gm-snowball-fight .rc-board::before{content:'';position:absolute;left:-8px;right:-8px;top:-16px;height:26px;background:#fff;border-radius:20px 26px 14px 18px;box-shadow:0 4px 0 #dbe9f5}
+.gm-snowball-fight .rc-a{background:linear-gradient(135deg,#e8f6ff,#bfe2f7);border:2px solid #9fd0ee;border-radius:10px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.6),0 6px 0 #8fbede}
+.gm-snowball-fight .rc-meter,.gm-snowball-fight .rc-feed{background:#1d3557;border-radius:14px}
+
+/* ===== Races ===== */
+/* Kart: the track carries on below, with a kerb along the edge */
+.gm-kart-race{background:#3b3f4a radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/7px 7px}
+.gm-kart-race .rc-main{padding-top:28px}
+.gm-kart-race .rc-top::after{content:'';position:absolute;left:0;right:0;bottom:-14px;height:14px;background:repeating-linear-gradient(90deg,#e5383b 0 24px,#fff 24px 48px);z-index:1}
+.gm-kart-race .rc-board{box-shadow:0 0 0 4px #ffe15a,0 10px 0 #0a0b0e}
+.gm-kart-race .rc-meter,.gm-kart-race .rc-feed{border:3px solid #ffe15a33}
+/* Rocket: deep space all the way down */
+.gm-rocket-race{background:#0d1236 radial-gradient(circle,rgba(255,255,255,.7) 1px,transparent 1.6px) 0 0/63px 71px}
+/* Snail: the garden soil continues, answers are stepping stones */
+.gm-snail-race{background:#a5774a radial-gradient(circle,#8a5f38 2px,transparent 3px) 0 0/38px 31px}
+.gm-snail-race .rc-a{background:linear-gradient(#e9e4da,#cfc6b6);border:0;border-radius:44% 56% 52% 48%/60% 55% 45% 40%;box-shadow:0 6px 0 #8a7a62}
+.gm-snail-race .rc-meter,.gm-snail-race .rc-feed{background:rgba(61,138,42,.92);border-radius:20px 6px 20px 6px}
+/* Horse derby: turf, with the white rail along the edge */
+.gm-horse-derby{background:repeating-linear-gradient(90deg,#5fae47 0 60px,#58a541 60px 120px)}
+.gm-horse-derby .rc-main{padding-top:30px}
+.gm-horse-derby .rc-top::after{content:'';position:absolute;left:0;right:0;bottom:-24px;height:8px;background:#fff;box-shadow:0 12px 0 -1px #fff;z-index:1}
+.gm-horse-derby .rc-a{border-left:12px solid #b3362f}
+.gm-horse-derby .rc-a:nth-child(2){border-left-color:#2f54d6}.gm-horse-derby .rc-a:nth-child(3){border-left-color:#e0a300}.gm-horse-derby .rc-a:nth-child(4){border-left-color:#1f7a3a}
+/* Train: the grass by the tracks; answers are tickets */
+.gm-train-race{background:#9ccf6e}
+.gm-train-race .rc-top::after{content:'';position:absolute;left:0;right:0;bottom:-20px;z-index:1;height:12px;background:repeating-linear-gradient(90deg,#7a5a3a 0 14px,transparent 14px 30px),linear-gradient(#5b616b,#5b616b) 0 3px/100% 3px no-repeat,linear-gradient(#5b616b,#5b616b) 0 9px/100% 3px no-repeat}
+.gm-train-race .rc-main{padding-top:32px}
+.gm-train-race .rc-a{border-radius:6px;-webkit-mask:radial-gradient(circle 8px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+/* Balloon: the sky continues, answers are clouds */
+.gm-balloon-race{background:linear-gradient(#cdeeff,#7dc36b 70%,#5aad3c)}
+.gm-balloon-race .rc-a{border:0;border-radius:40px;box-shadow:0 6px 0 #cfe6fa,0 0 0 3px #fff inset}
+/* Swim relay: the pool deck tiles continue, answers are lane floats */
+.gm-swim-relay{background:linear-gradient(90deg,#d6dee8 2px,transparent 2px) 0 0/30px 30px,linear-gradient(#d6dee8 2px,transparent 2px) 0 0/30px 30px,#f1f5f9;--tx:#123a5c}
+.gm-swim-relay .rc-a{border:0;box-shadow:inset 0 0 0 4px #2f7de1,0 5px 0 #b5c7da;background:repeating-linear-gradient(90deg,#fff 0 40px,#e8f1fb 40px 80px)}
+/* Ski slalom: snow with ski tracks; answers are ski-pass tags */
+.gm-ski-slalom{background:#f3f8fc repeating-linear-gradient(100deg,transparent 0 60px,#e3edf5 60px 62px,transparent 62px 70px,#e3edf5 70px 72px,transparent 72px 160px)}
+.gm-ski-slalom .rc-a{border-radius:8px 8px 8px 22px;border:2px solid #bcd0e0;box-shadow:0 5px 0 #bcd0e0}
+/* Paper planes: the city at dusk fades into the paper */
+.gm-paper-planes{background:linear-gradient(#a993c0 0,#d8c6dc 80px,#f6e3c7 260px)}
+/* Turtle vs hare: the storybook meadow */
+.gm-turtle-vs-hare{background:linear-gradient(#bfe8a0,#a7d887 120px,#e9dcc0 340px)}
+/* Boat race: the harbor water continues */
+.gm-boat-race{background:#1e6fd9 repeating-radial-gradient(circle at 30px -8px,transparent 0 22px,rgba(191,224,255,.18) 22px 25px,transparent 25px 60px) 0 0/60px 60px}
