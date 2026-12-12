@@ -115,3 +115,26 @@
 .gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a).right::after{content:'✓';background:#2f8a3a}
 .gm-stage :is(.rc-a,.gm-bt-a,.gm-tw-a,.cz-a).wrong::after{content:'✗';background:#c0392b}
 @keyframes gmWrong{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* ===== You vs them, across the top of every 1-on-1 game ===== */
+.gm-vs{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;width:min(760px,calc(100% - 420px));pointer-events:none}
+.gm-vs-p{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:rgba(12,14,22,.78);color:#fff;border-radius:16px;padding:7px 12px;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:auto;backdrop-filter:blur(4px);position:relative}
+.gm-vs-p.me{border:3px solid #3b9be8}.gm-vs-p.them{border:3px solid #e5383b;justify-content:flex-end;text-align:right}
+.gm-vs-av{width:40px;height:40px;font-size:15px}
+.gm-vs-n{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.gm-vs-n b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gm-vs-n b button{background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer}
+.gm-vs-n small{font-size:12px;opacity:.75;white-space:nowrap}
+.gm-vs-s{margin-left:auto;font-size:13px;white-space:nowrap;opacity:.95}.gm-vs-s b{font-size:20px;font-family:'Archivo Black',sans-serif}
+.gm-vs-p.them .gm-vs-s{margin-left:0;margin-right:auto}
+.gm-vs-x{flex:none;font-family:'Archivo Black',sans-serif;font-size:20px;color:#fff;background:#e5383b;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;box-shadow:0 0 0 4px rgba(255,255,255,.85),0 6px 14px rgba(0,0,0,.3)}
+.gm-vs-think{position:absolute;right:12px;bottom:-18px;font-size:11px;font-style:normal;color:#fff;background:#e5383b;border-radius:99px;padding:1px 8px}
+/* tug of war: the field's own name tags are replaced by the bar */
+.gm-tw-top .gm-vs{top:14px}
+@media (max-width:1000px){
+  .gm-vs{position:static;transform:none;width:auto;margin:0;padding:8px 10px;background:var(--bg,#1b1d24);gap:6px}
+  .gm-vs-p{padding:5px 8px;border-radius:12px;gap:6px}.gm-vs-av{width:30px;height:30px;font-size:12px}.gm-vs-n b{font-size:13px}.gm-vs-n small{display:none}.gm-vs-s b{font-size:15px}.gm-vs-x{width:32px;height:32px;font-size:13px}
+  .rc-top.has-vs,.gm-tw-top{display:flex;flex-direction:column}
+}
+
+/* results: the list of things to go over sits in the middle */
+.rc-res>.rc-paper,.rc-res>.gm-miss{margin-left:auto;margin-right:auto}

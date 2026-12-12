@@ -40,8 +40,8 @@ function gbResult(st, r, o){
 }
 const gbName = p => p.me ? 'You' : esc(p.name);
 // the frame every battle game uses: its scene on top (with a back button and score chips), the panel below
-function gbFrame(st, scene, back, chips){
-  st.innerHTML = `<div class="rc-top gb-top">${scene}<div class="rc-hud"><button class="rc-back" data-gx="leave">${back}</button><span class="g-bar-sp"></span><div id="gbChips" class="gb-chips">${chips || ''}</div></div></div><div class="rc-main" id="gbMain">${gbPanel()}</div>`;
+function gbFrame(st, scene, back, chips, vs){
+  st.innerHTML = `<div class="rc-top gb-top${vs ? ' has-vs' : ''}">${scene}${vs || ''}<div class="rc-hud"><button class="rc-back" data-gx="leave">${back}</button><span class="g-bar-sp"></span><div id="gbChips" class="gb-chips">${chips || ''}</div></div></div><div class="rc-main" id="gbMain">${gbPanel()}</div>`;
 }
 const gbChip = (v, l) => `<div class="rc-score"><b>${v}</b><small>${l}</small></div>`;
 const gbBar = (v, max, c) => `<span class="gb-hp"><i style="width:${Math.max(0, v) / max * 100}%;background:${c || ''}"></i></span>`;
@@ -60,7 +60,7 @@ GB.showdown = (() => {
     ${pod(300, '#2f7de1', 'YOU', 'sdA')}${pod(1140, '#e5383b', esc(op.name).slice(0, 16), 'sdB')}<rect y="392" width="1440" height="28" fill="#1a1030"/></svg>`;
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.me = 0; r.them = 0; r.round = 0; r.n = r.len;
-    gbFrame(st, scene(null, r.op), '← Leave the stage');
+    gbFrame(st, scene(null, r.op), '← Leave the stage', '', gmVs(r.op, ['<b>0</b> rounds', '<b>0</b> rounds']));
     round();
   }
   function round(){
@@ -79,7 +79,8 @@ GB.showdown = (() => {
     meter(); gbFeed(S, 'Same question for both of you. Faster right answer takes the round.');
   }
   function meter(){ const r = R; gbMeter(S, `<span>You ${r.me}</span><span class="rc-bars">${Array.from({length: r.n}, (_, k) => `<i class="${k < r.me ? 'on' : ''}"></i>`).join('')}</span><span>${esc(r.op.name)} ${r.them}</span>`);
-    S.querySelector('#sdAS text').textContent = r.me; S.querySelector('#sdBS text').textContent = r.them; }
+    S.querySelector('#sdAS text').textContent = r.me; S.querySelector('#sdBS text').textContent = r.them;
+    gmVsSet(0, `<b>${r.me}</b> of ${r.n}`); gmVsSet(1, `<b>${r.them}</b> of ${r.n}`); }
   function answer(i){
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i);
@@ -121,7 +122,7 @@ GB['monster-battle'] = (() => {
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e8f7ff"/></linearGradient></defs><rect width="1440" height="420" fill="url(#mbSky)"/><path d="M0 200 Q360 160 720 196 T1440 190 V420 H0Z" fill="#9bd86f"/>
       <ellipse cx="1040" cy="210" rx="200" ry="44" fill="#7cc35a" stroke="#5aa03c" stroke-width="5"/><ellipse cx="400" cy="360" rx="230" ry="50" fill="#7cc35a" stroke="#5aa03c" stroke-width="5"/>
       <g id="mbB" transform="translate(1040 160) scale(1.1)"><g class="gb-mon">${GB_MON[b](GB_MONC[b])}</g></g><g id="mbA" transform="translate(400 300) scale(1.4) scale(-1 1)"><g class="gb-mon">${GB_MON[a](GB_MONC[a])}</g></g><g id="mbFx"></g></svg>
-      <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ${GB_MONN[b]}</b><span id="mbHpB"></span></div><div class="gb-mb-box you"><b>Your ${GB_MONN[a]}</b><span id="mbHpA"></span></div>`, '← Run away');
+      <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ${GB_MONN[b]}</b><span id="mbHpB"></span></div><div class="gb-mb-box you"><b>Your ${GB_MONN[a]}</b><span id="mbHpA"></span></div>`, '← Run away', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, `Right answers attack. Three in a row is a special attack for double damage.`);
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
     gmEvery(() => { if (gbTimer(R, S, 20)) answer(-1); }, 250);
@@ -129,6 +130,7 @@ GB['monster-battle'] = (() => {
   function draw(){ const r = R;
     S.querySelector('#mbHpA').innerHTML = `${gbBar(r.hp[0], HP, r.hp[0] > 30 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, r.hp[0])} / ${HP}</small>`;
     S.querySelector('#mbHpB').innerHTML = `${gbBar(r.hp[1], HP, r.hp[1] > 30 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, r.hp[1])} / ${HP}</small>`;
+    gmVsSet(0, `<b>${Math.max(0, r.hp[0])}</b> HP`); gmVsSet(1, `<b>${Math.max(0, r.hp[1])}</b> HP`);
     gbMeter(S, `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < r.streak ? 'on' : ''}"></i>`).join('')}</span><span>${r.streak >= 2 ? 'Next right answer is a special!' : `${3 - r.streak} more for a special`}</span>`); }
   function hit(who, dmg, special){
     const r = R, el = S.querySelector(who ? '#mbB .gb-mon' : '#mbA .gb-mon'), fx = S.querySelector('#mbFx');
@@ -175,12 +177,13 @@ GB['penalty-shootout'] = (() => {
     <g id="psScore" font-family="Orbitron, monospace" font-weight="800"></g></svg>`;
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.kicks = []; r.n = 0; r.mine = true; r.stage = 'q';
-    gbFrame(st, scene(), '← Leave the stadium');
+    gbFrame(st, scene(), '← Leave the stadium', '', gmVs(r.op, ['<b>0</b> goals', '<b>0</b> goals']));
     turn();
   }
   const goals = who => R.kicks.filter(k => k.who === who && k.goal).length, taken = who => R.kicks.filter(k => k.who === who).length;
   function board(){
     const r = R, row = who => Array.from({length: Math.max(5, taken(0), taken(1))}, (_, k) => { const kk = r.kicks.filter(x => x.who === who)[k]; return `<i class="${kk ? (kk.goal ? 'g' : 'x') : ''}"></i>`; }).join('');
+    gmVsSet(0, `<b>${goals(0)}</b> goal${goals(0) === 1 ? '' : 's'}`); gmVsSet(1, `<b>${goals(1)}</b> goal${goals(1) === 1 ? '' : 's'}`);
     gbMeter(S, `<span class="ps-sb"><b>You ${goals(0)}</b><span class="ps-dots">${row(0)}</span></span><span class="ps-sb"><b>${esc(r.op.name)} ${goals(1)}</b><span class="ps-dots">${row(1)}</span></span>`);
   }
   function reset(){ S.querySelector('#psBall').setAttribute('transform', 'translate(720 360)'); S.querySelector('#psK').setAttribute('transform', 'translate(720 0)'); }
@@ -247,12 +250,12 @@ GB['sumo-push'] = (() => {
   let R, S;
   const wrestler = (c, flip) => `<g transform="${flip ? 'scale(-1 1)' : ''}"><ellipse cx="0" cy="60" rx="46" ry="10" fill="rgba(0,0,0,.25)"/><path d="M-30 50 V20 M18 50 V22" stroke="#f1c7a0" stroke-width="20" stroke-linecap="round"/><ellipse cx="-4" cy="-6" rx="48" ry="44" fill="#f1c7a0" stroke="#7a4a2a" stroke-width="3"/><path d="M-50 10 Q-4 30 42 10 L40 26 Q-4 44 -48 26Z" fill="${c}"/><circle cx="30" cy="-50" r="20" fill="#f1c7a0" stroke="#7a4a2a" stroke-width="3"/><path d="M14 -64 Q30 -80 44 -64" fill="#1b1b1f"/><circle cx="30" cy="-76" r="8" fill="#1b1b1f"/><circle cx="38" cy="-50" r="3" fill="#1b1b1f"/><path d="M40 -8 L70 -20" stroke="#f1c7a0" stroke-width="16" stroke-linecap="round"/></g>`;
   function start(r, st){
-    R = r; S = st; r.op = gmBots(1)[0]; r.pos = 0; r.streak = 0;
+    R = r; S = st; r.op = gmBots(1)[0]; r.pos = 0; r.streak = 0; r.pushes = [0, 0];
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#2b1a12"/><path d="M0 0 H1440 V70 H0Z" fill="#5a2a1a"/><path d="M120 70 H1320 L1260 120 H180Z" fill="#7a3a22"/>
       ${Array.from({length: 7}, (_, k) => `<g transform="translate(${190 + k * 180} 140)"><path d="M0 -40 V-20" stroke="#2b1a12" stroke-width="3"/><ellipse cx="0" cy="0" rx="26" ry="32" fill="#ff8a3d" stroke="#b3362f" stroke-width="3"/><path d="M-26 -6 H26 M-24 8 H24" stroke="#b3362f" stroke-width="2"/><ellipse cx="0" cy="0" rx="40" ry="44" fill="#ffb35a" opacity=".15"/></g>`).join('')}
       <path d="M160 330 L260 250 H1180 L1280 330Z" fill="#d9b98a"/><path d="M160 330 H1280 V360 H160Z" fill="#b8925e"/><ellipse cx="720" cy="290" rx="360" ry="34" fill="none" stroke="#e9dcb8" stroke-width="10"/><ellipse cx="720" cy="290" rx="360" ry="34" fill="none" stroke="#8a6a3a" stroke-width="3" stroke-dasharray="4 8"/>
       <path d="M700 270 V310 M740 270 V310" stroke="#fff" stroke-width="5"/>
-      <g id="smPair" style="transition:transform .5s cubic-bezier(.3,1.4,.5,1)"><g transform="translate(640 230)">${wrestler('#2f54d6')}</g><g transform="translate(800 230)">${wrestler('#b3362f', true)}</g></g></svg>`, '← Leave the ring');
+      <g id="smPair" style="transition:transform .5s cubic-bezier(.3,1.4,.5,1)"><g transform="translate(640 230)">${wrestler('#2f54d6')}</g><g transform="translate(800 230)">${wrestler('#b3362f', true)}</g></g></svg>`, '← Leave the ring', '', gmVs(r.op, ['<b>0</b> pushes', '<b>0</b> pushes']));
     draw(); gbAsk(r, st); gbFeed(st, `Push ${esc(r.op.name)} out of the ring (${r.len} steps). Three right in a row is a giant shove.`);
     gmLater(opTurn, gmBotDelay(r.op) + 900);
     r.end = Date.now() + 150000;
@@ -260,7 +263,7 @@ GB['sumo-push'] = (() => {
   }
   function draw(){ const r = R; S.querySelector('#smPair').style.transform = `translateX(${r.pos * 300 / r.len}px)`;
     gbMeter(S, `<span>You</span><span class="rc-bars">${Array.from({length: r.len * 2 + 1}, (_, k) => `<i class="${k - r.len === r.pos ? 'on' : ''}"></i>`).join('')}</span><span>${esc(r.op.name)}</span>`); }
-  function push(d){ const r = R; r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw(); if (Math.abs(r.pos) >= r.len) gmLater(() => finish(r.pos > 0), 700); }
+  function push(d){ const r = R; r.pushes[d > 0 ? 0 : 1]++; gmVsSet(0, `<b>${r.pushes[0]}</b> push${r.pushes[0] === 1 ? '' : 'es'}`); gmVsSet(1, `<b>${r.pushes[1]}</b> push${r.pushes[1] === 1 ? '' : 'es'}`); r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw(); if (Math.abs(r.pos) >= r.len) gmLater(() => finish(r.pos > 0), 700); }
   function answer(i){
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i);
@@ -289,12 +292,13 @@ GB['pirate-battle'] = (() => {
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b26b"/><stop offset="1" stop-color="#ffe2b8"/></linearGradient></defs><rect width="1440" height="420" fill="url(#pbSky)"/><circle cx="720" cy="210" r="70" fill="#ffd38a"/>
       <rect y="250" width="1440" height="170" fill="#1e5f8a"/><g stroke="#4f9ac8" stroke-width="4" fill="none" opacity=".7">${Array.from({length: 14}, (_, k) => `<path d="M${(k * 211) % 1400} ${270 + (k * 37) % 140} q20 -10 40 0 q20 10 40 0"/>`).join('')}</g>
       <g transform="translate(330 250)"><g id="pbA" class="gb-ship">${ship('#7a4a2a', '#fbf4e4')}</g></g><g transform="translate(1110 250)"><g id="pbB" class="gb-ship">${ship('#3a2a1a', '#2b2b30', true)}</g></g><g id="pbFx"></g></svg>
-      <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ship</b><span id="pbHB"></span></div><div class="gb-mb-box you pb"><b>Your ship</b><span id="pbHA"></span></div>`, '← Abandon ship');
+      <div class="gb-mb-box them pbt"><b>${esc(r.op.name)}’s ship</b><span id="pbHB"></span></div><div class="gb-mb-box you pb"><b>Your ship</b><span id="pbHA"></span></div>`, '← Abandon ship', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, 'Right answers fire your cannons. Three in a row is a full broadside.');
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
     gmEvery(() => { if (gbTimer(R, S, 20)) answer(-1); }, 250);
   }
   function draw(){ const r = R;
+    gmVsSet(0, `<b>${Math.max(0, r.hull[0])}%</b> hull`); gmVsSet(1, `<b>${Math.max(0, r.hull[1])}%</b> hull`);
     S.querySelector('#pbHA').innerHTML = `${gbBar(r.hull[0], HULL, '#c98a4b')}<small>${Math.max(0, r.hull[0])}%</small>`; S.querySelector('#pbHB').innerHTML = `${gbBar(r.hull[1], HULL, '#c98a4b')}<small>${Math.max(0, r.hull[1])}%</small>`;
     gbMeter(S, `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < r.streak ? 'on' : ''}"></i>`).join('')}</span><span>${r.streak >= 2 ? 'Broadside ready!' : `${3 - r.streak} more for a broadside`}</span>`); }
   function fire(who, dmg){
