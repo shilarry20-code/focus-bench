@@ -3,8 +3,7 @@
    your AI to be graded, and import its results block back. Nothing here calls an AI itself. ---- */
 
 const TEACH_FORMAT = `---
-teach: Operating systems basics
-student: A classmate who missed the lecture
+teach: Operating systems
 ---
 1. I missed class. What does the kernel actually do?
 Points: manages the hardware for every program; stays in memory the whole time the computer is on; decides which program runs next
@@ -20,12 +19,10 @@ const TEACH_CLAUDE = `Make "teaching sets" I can import into my Focus Desk study
 ${TEACH_FORMAT}
 
 Rules:
-- Make three teaching sets on the topic, one after another, each starting with its own --- / teach: Title / student: … / --- block:
-  1. student: A classmate who missed the lecture (knows the basics, wants the main ideas and how they connect)
-  2. student: A freshman who knows nothing about this (asks what words mean, needs simple explanations and examples)
-  3. student: A skeptic (pushes back, asks "why?" and "why not just…?", wants the reasons behind things)
-- Give each set 6 to 10 numbered questions (1. 2. 3.) written in that student's voice, like a real person talking. Together they should cover the whole topic. Mix "explain…" questions with "what's the difference between…", "why does…" and "what would happen if…" questions.
-- Make 2 or 3 questions in each set a trap: the student states a common misconception as if it's true ("So X is just Y, right?"). Add a "Trap:" line saying what's wrong with it and what's actually true. A good answer corrects the student.
+- Make one teaching set for each unit or chapter of the topic (or just one set if the topic is small), one after another, each starting with its own --- / teach: Title / --- block. Name each set after its unit or chapter.
+- The student is someone learning this from me for the first time. Write every question in their voice, like a real person talking.
+- Give each set 8 to 12 numbered questions (1. 2. 3.) that get harder as the session goes, like a real conversation: start with "what is…?" and "can you explain…?", move on to "how does this connect to…?" and "what's the difference between…?", and end with "why…?", "why not just…?" and "what would happen if…?". Together they should cover the whole unit.
+- Make 2 or 3 questions in each set a trap, spread through the session: the student states a common misconception as if it's true ("So X is just Y, right?"). Add a "Trap:" line saying what's wrong with it and what's actually true. A good answer corrects the student.
 - Give every question a "Points:" line with the key points a good answer must include, separated by semicolons. This is the hidden answer key that I'm graded against, so make the points specific and complete.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
 - No other text inside the code block.
@@ -57,13 +54,13 @@ function parseTeach(text){
       if (field === 'points' && (m = line.match(/^\s*[-*•]\s+(.*)$/))){ cur.points.push(m[1].trim()); continue; }
       if (field === 'q') cur.q += '\n' + line.trim(); else if (field === 'trap' || field === 'review') cur[field] += ' ' + line.trim();
     }
-    const set = {id: tid(), title: String(b.meta.teach || 'Teaching set').trim().slice(0, 120), student: String(b.meta.student || 'A classmate who missed the lecture').trim().slice(0, 120),
+    const set = {id: tid(), title: String(b.meta.teach || 'Teaching set').trim().slice(0, 120), student: String(b.meta.student || '').trim().slice(0, 120),
       qs: qs.filter(x => x.q.trim()), hist: [], created: Date.now()};
     return set.qs.length ? set : null;
   }).filter(Boolean);
 }
 function teachToText(t){
-  const out = ['---', `teach: ${t.title}`, `student: ${t.student}`, '---'];
+  const out = ['---', `teach: ${t.title}`, ...(t.student ? [`student: ${t.student}`] : []), '---'];
   t.qs.forEach((x, k) => { out.push('', `${k + 1}. ${x.q}`); if (x.trap) out.push(`Trap: ${x.trap}`); if (x.points.length) out.push(`Points: ${x.points.join('; ')}`); if (x.review) out.push(`Review: ${x.review}`); });
   return out.join('\n') + '\n';
 }
@@ -72,7 +69,7 @@ function teachStart(text){ const {lines, blocks} = frontBlocks(text, /^teach$/);
 const guideTeach = g => Array.isArray(g.teach) ? g.teach : (g.teach = []);
 function addTeach(g, sets, replace){
   const have = guideTeach(g); let added = 0, updated = 0;
-  sets.forEach(s => { const same = replace && have.find(x => x.title.toLowerCase() === s.title.toLowerCase() && x.student.toLowerCase() === s.student.toLowerCase());
+  sets.forEach(s => { const same = replace && have.find(x => x.title.toLowerCase() === s.title.toLowerCase());
     if (same){ same.qs = s.qs; updated++; } else { have.push(s); added++; } });
   g.updated = Date.now(); saveGuides(); return {added, updated};
 }
@@ -118,9 +115,8 @@ function teachBest(t){ const s = (t.hist || []).map(h => h.score).filter(v => v 
 function teachPage(g){
   const sets = guideTeach(g), runs = sets.reduce((n, t) => n + (t.hist || []).length, 0);
   const card = t => {
-    const h = t.hist || [], best = teachBest(t), last = h.length ? h[h.length - 1] : null, k = teachKind(t.student), traps = t.qs.filter(x => x.trap).length;
+    const h = t.hist || [], best = teachBest(t), last = h.length ? h[h.length - 1] : null, traps = t.qs.filter(x => x.trap).length;
     return `<div class="card g-qz-card tc-card"><div class="g-qz-info"><b>${esc(t.title)}${best != null && best >= 80 ? ' <span class="tc-taught">Taught ✓</span>' : ''}</b>
-      <small class="tc-who"><span aria-hidden="true">${TEACH_FACE[k]}</span> ${esc(t.student)}</small>
       <small>${[`${t.qs.length} question${t.qs.length === 1 ? '' : 's'}`, traps ? `${traps} with a wrong idea to correct` : '', h.length ? `taught ${h.length} time${h.length === 1 ? '' : 's'}` : 'not taught yet', last ? agoText(last.at) : ''].filter(Boolean).join(' · ')}</small>
       ${last && last.score == null ? `<small class="tc-pend">Last session isn’t graded yet. Open History to copy the results to your AI.</small>` : ''}</div>
     ${best != null ? `<div class="g-qz-scores"><span><b class="${best >= 80 ? 'pos' : ''}">${pctText(best)}</b><small>best</small></span><span><b>${pctText(h.filter(x => x.score != null).slice(-1)[0]?.score)}</b><small>last graded</small></span></div><span class="bar2 g-qz-bar"><i style="width:${best}%"></i></span>` : ''}
@@ -147,10 +143,10 @@ let tcFound = [], tcGuide = null;
 function openTeachImport(g){
   tcFound = []; tcGuide = g.id;
   $('#gImpBody').innerHTML = `<h3 id="gImpTitle">Import teaching sets</h3>
-    <p class="hint">Into <b>${esc(g.title)}</b>. One file can hold several sets: start each with its own <code>---</code> / <code>teach: Title</code> / <code>student: …</code> / <code>---</code> block.</p>
+    <p class="hint">Into <b>${esc(g.title)}</b>. One file can hold several sets, like one per unit or chapter: start each with its own <code>---</code> / <code>teach: Title</code> / <code>---</code> block.</p>
     <div class="g-imp-row"><label class="small-btn accent g-file">Choose files<input type="file" id="tcImpFile" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden></label><span class="hint">or paste below</span></div>
     <textarea id="tcImpText" placeholder="${esc(TEACH_FORMAT.split('\n').slice(0, 7).join('\n'))}\n…"></textarea>
-    <label class="g-imp-chk"><input type="checkbox" id="tcImpReplace" checked> Update sets with the same title and student instead of adding copies (keeps your history)</label>
+    <label class="g-imp-chk"><input type="checkbox" id="tcImpReplace" checked> Update sets with the same title instead of adding copies (keeps your history)</label>
     <div id="tcImpFound" class="g-imp-found"></div>
     <div class="g-imp-btns"><button class="small-btn" data-gi="cancel">Cancel</button><button class="small-btn accent" data-ti="go" disabled>Import</button></div>
     <details class="g-help" open><summary>Instructions for AI</summary><p>Copy this, add your topic at the end (or attach your notes), and send it to your AI. Then import what it gives you.</p>
@@ -160,7 +156,7 @@ function openTeachImport(g){
   $('#gImpModal').hidden = false;
   const show = () => {
     const btn = $('#gImpModal [data-ti="go"]'), n = tcFound.length;
-    $('#tcImpFound').innerHTML = n ? `<b>${n} teaching set${n === 1 ? '' : 's'} found</b><ul>${tcFound.map(t => `<li><b>${esc(t.title)}</b><small>${esc(t.student)} · ${t.qs.length} questions${t.qs.some(x => x.trap) ? ` · ${t.qs.filter(x => x.trap).length} traps` : ''}</small></li>`).join('')}</ul>` : '';
+    $('#tcImpFound').innerHTML = n ? `<b>${n} teaching set${n === 1 ? '' : 's'} found</b><ul>${tcFound.map(t => `<li><b>${esc(t.title)}</b><small>${t.qs.length} questions${t.qs.some(x => x.trap) ? ` · ${t.qs.filter(x => x.trap).length} trap${t.qs.filter(x => x.trap).length === 1 ? '' : 's'}` : ''}</small></li>`).join('')}</ul>` : '';
     btn.disabled = !n; btn.textContent = n ? `Import ${n} set${n === 1 ? '' : 's'}` : 'Import';
   };
   $('#tcImpText').oninput = () => { tcFound = parseTeach($('#tcImpText').value); show(); };
@@ -175,7 +171,7 @@ function startTeach(g, t){ TS = {gid: g.id, tid: t.id, step: 0, ans: t.qs.map(()
 function tsSet(){ const g = TS && guideById(TS.gid), t = g && guideTeach(g).find(x => x.id === TS.tid); return t ? {g, t} : null; }
 function renderTeachRun(){
   const cur = tsSet(); if (!cur){ TS = null; return renderGuides(); }
-  const {t} = cur, n = t.qs.length, k = teachKind(t.student), key = `${t.id}:${TS.step}`;
+  const {t} = cur, n = t.qs.length, k = 'other', key = `${t.id}:${TS.step}`;
   const el = $('#guidesBody');
   if (el.querySelector(`.tc-run[data-k="${key}"]`)) return;   // already showing: a background refresh mustn't wipe what you're typing
   el.classList.add('narrow');
@@ -184,7 +180,7 @@ function renderTeachRun(){
     ${i < TS.step ? `<div class="tc-msg tc-me"><div class="tc-bub">${TS.ans[i].trim() ? esc(TS.ans[i]).replace(/\n/g, '<br>') : '<em>skipped</em>'}</div></div>` : ''}`).join('');
   el.innerHTML = `<div class="tc-run" data-k="${key}">
     <div class="g-bar"><button class="small-btn" data-tc="quit">← Stop</button><span class="g-bar-sp"></span><span class="hint">${TS.step + 1} of ${n}</span></div>
-    <div class="card tc-chat"><div class="tc-head"><span class="tc-face big" aria-hidden="true">${TEACH_FACE[k]}</span><div><b>${esc(t.student)}</b><small>${esc(t.title)} · explain it like you would in person. No notes.</small></div></div>
+    <div class="card tc-chat"><div class="tc-head"><span class="tc-face big" aria-hidden="true">${TEACH_FACE[k]}</span><div><b>${esc(t.title)}</b><small>A student is learning this from you. Explain it like you would in person, with no notes.</small></div></div>
       <span class="bar2 tc-prog"><i style="width:${Math.round(TS.step / n * 100)}%"></i></span>
       <div class="tc-thread">${bubbles}</div>
       <div class="tc-reply"><textarea id="tcAns" rows="5" placeholder="Explain it to them… (Ctrl+Enter to send)">${esc(TS.ans[TS.step])}</textarea>
@@ -215,8 +211,8 @@ function tcCovered(point, ans){
 function sessionQs(t, h){ return (h.qids || t.qs.map(x => x.id)).map((id, i) => ({x: t.qs.find(q => q.id === id) || t.qs[i], a: h.ans[i] || ''})).filter(o => o.x); }
 function teachResultsText(g, t, h){
   const qs = sessionQs(t, h), L = [];
-  L.push(`I'm studying by teaching. I played the teacher and you are the student: "${t.student}". Below is every question the student asked me, my explanation, and the answer key (the points a good answer must include, and for "trap" questions, the wrong idea the student had that I should have corrected).`);
-  L.push('', 'Please do this:', `1. Reply first as the student (${t.student}), in their voice: react to what I taught you, say what still confuses you, and ask me 2 or 3 follow-up questions about the parts I explained badly or left out, so I can keep teaching you here.`,
+  L.push(`I'm studying by teaching. I played the teacher and you are the student, someone learning this from me for the first time. Below is every question the student asked me, my explanation, and the answer key (the points a good answer must include, and for "trap" questions, the wrong idea the student had that I should have corrected).`);
+  L.push('', 'Please do this:', `1. Reply first as the student, in their voice: react to what I taught you, say what still confuses you, and ask me 2 or 3 follow-up questions about the parts I explained badly or left out, so I can keep teaching you here.`,
     '2. Then switch to being my teacher and grade me, question by question: what I got right, what I left out, anything I said that is wrong (quote it and give the correct version), and whether I caught and corrected each trap. Judge my understanding, not my wording, and be honest: don’t give credit for things I didn’t actually say.',
     '3. End with a results block in exactly this format, inside one code block, so I can import it into my study app:', '',
     '```', '---', `teach results: ${t.title}`, `session: ${h.id}`, 'score: 0-100', '---', 'Missed:', '- a key point I left out', 'Wrong:', '- what I said → what is actually true', 'Next:', '- what I should study next', 'Cards:', '- Q: a flashcard question about something I missed | A: its answer', '```', '',
@@ -260,7 +256,7 @@ function renderTeachView(){
   const qs = sessionQs(t, h), pts = qs.reduce((n, o) => n + o.x.points.length, 0), got = qs.reduce((n, o) => n + o.x.points.filter(p => tcCovered(p, o.a)).length, 0);
   const r = h.res, cardsLeft = r && r.cards.length && !h.cardsAdded;
   el.innerHTML = back + `<div class="tc-done">
-    <div class="card tc-sum"><div><h2>${TV.fresh ? 'Done teaching' : 'Teaching session'}</h2><small class="hint">${esc(t.title)} · ${esc(t.student)} · ${new Date(h.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}</small></div>
+    <div class="card tc-sum"><div><h2>${TV.fresh ? 'Done teaching' : 'Teaching session'}</h2><small class="hint">${esc(t.title)} · ${new Date(h.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}</small></div>
       <div class="pf-kv"><span><b>${h.score != null ? h.score + '%' : '–'}</b><small>${h.score != null ? 'graded by your AI' : 'not graded yet'}</small></span>${pts ? `<span><b>${got}/${pts}</b><small>key points mentioned (rough check)</small></span>` : ''}</div>
       <div class="tc-steps"><div class="tc-step${h.score != null ? ' done' : ''}"><b>1</b><div><b>Copy results</b><small>Paste them into your AI. It answers as your student with follow-up questions, then grades you and ends with a results block.</small></div><button class="small-btn${h.score != null ? '' : ' accent'}" data-tc="copyres">Copy results</button></div>
         <div class="tc-step${h.score != null ? ' done' : ''}"><b>2</b><div><b>Import results</b><small>Paste the results block your AI gives back to save your grade.</small></div><button class="small-btn${h.score != null ? '' : ' accent'}" data-tc="impres" data-h="${h.id}">${h.score != null ? 'Import again' : 'Import results'}</button></div></div></div>
@@ -269,7 +265,7 @@ function renderTeachView(){
       ${r.missed.length ? `<div class="tc-rs miss"><b>Left out</b><ul>${r.missed.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul></div>` : ''}
       ${r.next.length ? `<div class="tc-rs next"><b>Study next</b><ul>${r.next.map(x => `<li>${mdInline(x)}</li>`).join('')}</ul></div>` : ''}
       ${r.cards.length ? `<div class="tc-rs"><b>${r.cards.length} flashcard${r.cards.length === 1 ? '' : 's'} on what you missed</b>${cardsLeft ? `<button class="small-btn accent" data-tc="cards" data-h="${h.id}">Add to this guide’s flashcards</button>` : '<small class="hint">Added to this guide’s flashcards.</small>'}</div>` : ''}</div>` : ''}
-    <div class="tc-qs">${qs.map(({x, a}, i) => `<div class="card tc-q"><div class="tc-msg tc-them"><span class="tc-face" aria-hidden="true">${TEACH_FACE[teachKind(t.student)]}</span><div class="tc-bub">${qInline(x.q)}</div></div>
+    <div class="tc-qs">${qs.map(({x, a}, i) => `<div class="card tc-q"><div class="tc-msg tc-them"><span class="tc-face" aria-hidden="true">${TEACH_FACE.other}</span><div class="tc-bub">${qInline(x.q)}</div></div>
         <div class="tc-msg tc-me"><div class="tc-bub">${a.trim() ? esc(a).replace(/\n/g, '<br>') : '<em>You said you didn’t know.</em>'}</div></div>
         ${x.trap ? `<p class="tc-trap"><b>The wrong idea:</b> ${mdInline(x.trap)}</p>` : ''}
         ${x.points.length ? `<ul class="tc-pts">${x.points.map(p => { const c = tcCovered(p, a); return `<li class="${c ? 'on' : ''}"><span aria-hidden="true">${c ? '✓' : '○'}</span>${mdInline(p)}${c ? '' : ' <small class="hint">(not mentioned)</small>'}</li>`; }).join('')}</ul>` : ''}
