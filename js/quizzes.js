@@ -32,26 +32,29 @@ pick: 10
 ---
 1. A multiple-choice question?
 a) A wrong choice
+   Why not: Why this choice is wrong.
 *b) The right choice (the * in front of the letter marks it)
 c) Another wrong choice
+   Why not: Why this choice is wrong.
 Why: Why the right choice is right.
 Review: The section or topic to go back to
 
 2. True or false: a statement to judge.
 Answer: True
-Why: Why it's true or false.
+Why: Why it's true, and why "false" is wrong.
 Review: The section or topic to go back to
 
 3. A question with more than one right answer (select all)
 *a) A right choice
 *b) Another right choice
 c) A wrong choice
+   Why not: Why this choice is wrong.
 Why: Why those are the right ones.
 Review: The section or topic to go back to
 
 4. A short-answer question?
 Answer: The answer
-Why: A line explaining it.
+Why: Why that's the answer.
 Review: The section or topic to go back to`;
 
 const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study app. Use exactly this plain-text format, inside one code block (or as a .md file):
@@ -64,7 +67,9 @@ Rules:
 - Number every question (1. 2. 3.).
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - True/false or short answer: no choices, just an "Answer:" line.
-- Give every question a "Why:" line explaining the answer, and a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
+- Under every wrong choice of a multiple-choice or select-all question, put a "Why not:" line explaining why that choice is wrong (what mistake or misunderstanding would lead someone to pick it). Every wrong choice needs one, with no exceptions.
+- Give every question a "Why:" line explaining why the correct answer is right. For true/false, also say why the other answer is wrong; for short answer, mention the most common wrong answer and why it's wrong.
+- Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
 - No other text inside the code block.
 
 The quiz should be on: `;
@@ -114,11 +119,18 @@ function parseQuestions(L){
   const choiceRe = /^\s*(?:[-+]\s+|\*\s+)?(\*|✅|✓)?\s*\(?([a-hA-H])[).]\s+(.*?)\s*(\(correct\)|✅|✓|\*)?\s*$/;
   const tfRe = /^\s*(?:[-+]\s+|\*\s+)?(\*|✅|✓)?\s*(True|False)\s*(\(correct\)|✅|✓|\*)?\s*$/i;
   const metaRe = /^\s*(Correct answer|Answer|Ans|Correct|A|Why|Explanation|Because|Reason|Review|Study|See)\s*:\s*(.*)$/i;
+  const wnRe = /^\s*(?:[-+]\s+)?(?:Why not|Why it'?s wrong|Wrong because|Incorrect because|Wrong|Incorrect)\s*:\s*(.*)$/i;
   const flush = () => { if (cur) qs.push(cur); cur = null; field = null; };
   for (const raw of L){
     const line = raw.replace(/\*\*/g, '');
     if (!line.trim() || /^\s*(---|\*\*\*|___)\s*$/.test(line) || /^\s*(```|~~~)/.test(line) || /^\s*#{1,6}\s/.test(line)){ field = null; continue; }
-    let m = line.match(metaRe);
+    let m;
+    // "Why not:" right under a choice: why that choice is wrong
+    if (cur && (cur.choices.length || cur.tf.length) && (m = line.match(wnRe))){
+      const i = cur.choices.length ? cur.choices.length - 1 : (/^t/i.test(cur.tf[cur.tf.length - 1].t) ? 0 : 1);
+      cur.wn[i] = m[1].trim(); cur.wnAt = i; field = 'wn'; continue;
+    }
+    m = line.match(metaRe);
     if (m && cur){
       const k = m[1].toLowerCase(), v = m[2].trim();
       if (/^(why|explanation|because|reason)$/.test(k)){ cur.why = v; field = 'why'; }
@@ -130,8 +142,9 @@ function parseQuestions(L){
       cur.choices.push(m[3].trim()); if (m[1] || m[4]) cur.marked.push(cur.choices.length - 1); field = null; continue;
     }
     if (cur && !cur.choices.length && (m = line.match(tfRe))){ cur.tf.push({t: m[2], on: !!(m[1] || m[3])}); field = null; continue; }
-    if ((m = line.match(startRe))){ flush(); cur = {q: [(m[2] != null ? m[2] : m[3]).trim()], choices: [], marked: [], tf: [], ans: '', why: '', review: ''}; continue; }
+    if ((m = line.match(startRe))){ flush(); cur = {q: [(m[2] != null ? m[2] : m[3]).trim()], choices: [], marked: [], tf: [], wn: [], ans: '', why: '', review: ''}; continue; }
     if (!cur) continue;
+    if (field === 'wn'){ cur.wn[cur.wnAt] += ' ' + line.trim(); continue; }
     if (field){ cur[field] += ' ' + line.trim(); continue; }
     if (!cur.choices.length) cur.q.push(line.trim());
   }
@@ -146,13 +159,16 @@ function parseQuestions(L){
       correct = [...new Set(correct)].sort((a, b) => a - b);
       if (!correct.length) return null;
       const tf = x.choices.length === 2 && /^true$/i.test(x.choices[0]) && /^false$/i.test(x.choices[1]);
-      return {...out, type: correct.length > 1 ? 'multi' : tf ? 'tf' : 'mc', choices: x.choices, correct};
+      const wn = wnList(x.wn, x.choices.length);
+      return {...out, type: correct.length > 1 ? 'multi' : tf ? 'tf' : 'mc', choices: x.choices, correct, ...(wn ? {wn} : {})};
     }
     if (!x.ans) return null;
     if (/^(true|false|t|f)\.?$/i.test(x.ans.trim())) return {...out, type: 'tf', choices: ['True', 'False'], correct: [/^t/i.test(x.ans.trim()) ? 0 : 1]};
     return {...out, type: 'short', answer: x.ans};
   }).filter(Boolean);
 }
+// why each choice is wrong, lined up with the choices; null when there are none
+function wnList(a, n){ if (!Array.isArray(a)) return null; const w = Array.from({length: n}, (_, i) => String(a[i] || '').trim()); return w.some(Boolean) ? w : null; }
 // "b", "b)", "B and D", "a, c", or the text of the choice itself
 function ansToIdx(a, choices){
   const s = String(a).trim();
@@ -167,6 +183,8 @@ function normQuestion(x){
   let ch = x.choices || x.options || x.answers;
   if (ch && !Array.isArray(ch) && typeof ch === 'object') ch = Object.values(ch);
   if (Array.isArray(ch) && ch.length >= 2){
+    const wn = wnList(Array.isArray(x.whyNot || x.why_not || x.wn) ? (x.whyNot || x.why_not || x.wn) : ch.map(c => c && typeof c === 'object' ? (c.whyNot || c.why_not || c.why || c.explanation || '') : ''), Math.min(8, ch.length));
+    if (wn) out.wn = wn;
     ch = ch.map(c => String(c && typeof c === 'object' ? (c.text || c.label || '') : c).replace(/^\(?[a-h][).]\s+/i, '').trim()).slice(0, 8);
     let a = x.correct != null ? x.correct : x.answer != null ? x.answer : x.correctAnswer;
     if (typeof a === 'boolean') a = a ? 'True' : 'False';
@@ -189,6 +207,7 @@ function normQuiz(o, base){
   const ready = x => x && ((x.type === 'short' && typeof x.answer === 'string' && x.answer.trim()) || (['mc', 'tf', 'multi'].includes(x.type) && Array.isArray(x.choices) && Array.isArray(x.correct) && x.correct.length && x.correct.every(i => Number.isInteger(i) && i >= 0 && i < x.choices.length))) && typeof x.q === 'string';
   const questions = raw.map(x => {
     const q = ready(x) ? {type: x.type, q: x.q, choices: x.choices, correct: x.correct, answer: x.answer, why: x.why || '', review: x.review || ''} : normQuestion(x);
+    if (q && ready(x) && x.choices){ const wn = wnList(x.wn, x.choices.length); if (wn) q.wn = wn; }
     if (!q) return null;
     q.id = x && typeof x.id === 'string' ? x.id : qqid();
     if (x && x.st && typeof x.st === 'object') q.st = {seen: +x.st.seen || 0, right: +x.st.right || 0, lastOk: typeof x.st.lastOk === 'boolean' ? x.st.lastOk : null, last: +x.st.last || 0,
@@ -230,8 +249,9 @@ function quizToText(qz){
   qz.questions.forEach((x, k) => {
     out.push('', `${k + 1}. ${x.q}`);
     if (x.type === 'short') out.push(`Answer: ${x.answer}`);
+    else if (x.type === 'tf' && x.wn) ['True', 'False'].forEach((c, i) => { out.push(`${x.correct.includes(i) ? '*' : ''}${c}`); if (x.wn[i]) out.push(`   Why not: ${x.wn[i]}`); });
     else if (x.type === 'tf') out.push(`Answer: ${x.choices[x.correct[0]]}`);
-    else x.choices.forEach((c, i) => out.push(`${x.correct.includes(i) ? '*' : ''}${'abcdefgh'[i]}) ${c}`));
+    else x.choices.forEach((c, i) => { out.push(`${x.correct.includes(i) ? '*' : ''}${'abcdefgh'[i]}) ${c}`); if (x.wn && x.wn[i]) out.push(`   Why not: ${x.wn[i]}`); });
     if (x.why) out.push(`Why: ${x.why}`);
     if (x.review) out.push(`Review: ${x.review}`);
   });
@@ -301,7 +321,7 @@ function openQuizImport(g){
     <details class="g-help" open><summary>Instructions for AI</summary><p>Copy this, add your topic at the end, and send it to your AI. Then import what it gives you.</p>
       <button class="small-btn" data-qi="copy">Copy instructions</button></details>
     <details class="g-help"><summary>The format</summary><pre>${esc(QZ_FORMAT)}</pre>
-      <p><code>pick:</code> is how many questions each attempt draws from the bank (or <code>all</code>). Leave it out for 10. Put <code>*</code> in front of the right choice's letter. Mark several for a “select all” question. True/false and short-answer questions use an <code>Answer:</code> line instead of choices. <code>Why:</code> and <code>Review:</code> are optional but shown after you answer.</p></details>`;
+      <p><code>pick:</code> is how many questions each attempt draws from the bank (or <code>all</code>). Leave it out for 10. Put <code>*</code> in front of the right choice's letter. Mark several for a “select all” question. True/false and short-answer questions use an <code>Answer:</code> line instead of choices. A <code>Why not:</code> line under a wrong choice says why that choice is wrong. <code>Why not:</code>, <code>Why:</code> and <code>Review:</code> are optional; they're shown after you answer.</p></details>`;
   $('#gImpModal').hidden = false;
   const show = () => {
     const n = qImportFound.length, qn = qImportFound.reduce((s, q) => s + q.questions.length, 0), btn = $('#gImpModal [data-qi="go"]');
@@ -513,8 +533,16 @@ function qxCard(i){
   if (sub){
     const ans = x.type === 'short' ? qInline(x.answer) : inShownOrder(it, x.correct).map(c => esc(shownLabel(it, x, c))).join(', ');
     if (gr === null) fb = `<div class="qz-fb"><b>The answer:</b> ${ans}<div class="qz-self"><span>Did you get it?</span><button class="small-btn qz-yes" data-qx="self" data-i="${i}" data-ok="1">I got it right</button><button class="small-btn qz-no" data-qx="self" data-i="${i}" data-ok="0">I got it wrong</button></div></div>`;
-    else fb = `<div class="qz-fb ${gr ? 'ok' : 'bad'}"><b>${gr ? 'Correct.' : answered ? 'Not quite.' : 'Not answered.'}</b>${gr && x.type !== 'short' ? '' : ` The answer is <b>${ans}</b>.`}
-      ${x.why ? `<p>${qInline(x.why)}</p>` : ''}${!gr && x.review ? `<p class="qz-rev"><b>Review:</b> ${qInline(x.review)}</p>` : ''}</div>`;
+    else {
+      // why the choice you picked is wrong, then why the right answer is right, then the other wrong choices
+      const wn = x.type !== 'short' && x.wn ? x.wn : null, picked = x.type !== 'short' ? (a || []) : [];
+      const mine = wn ? inShownOrder(it, picked.filter(c => !x.correct.includes(c) && wn[c])) : [];
+      const rest = wn ? inShownOrder(it, x.choices.map((_, c) => c).filter(c => !x.correct.includes(c) && wn[c] && !mine.includes(c))) : [];
+      const wl = c => `<p class="qz-wn"><b>Why ${esc(shownLabel(it, x, c))} is wrong:</b> ${qInline(wn[c])}</p>`;
+      fb = `<div class="qz-fb ${gr ? 'ok' : 'bad'}"><b>${gr ? 'Correct.' : answered ? 'Not quite.' : 'Not answered.'}</b>${gr && x.type !== 'short' ? '' : ` The answer is <b>${ans}</b>.`}
+      ${mine.map(wl).join('')}${x.why ? `<p>${!gr && mine.length ? '<b>Why the answer is right:</b> ' : ''}${qInline(x.why)}</p>` : ''}${rest.length ? `<details class="qz-wnall"><summary>Why the other choices are wrong</summary>${rest.map(wl).join('')}</details>` : ''}`;
+      fb += `${!gr && x.review ? `<p class="qz-rev"><b>Review:</b> ${qInline(x.review)}</p>` : ''}</div>`;
+    }
   }
   return `<div class="card qx-q${state}${flag ? ' flagged' : ''}" id="qx-${i}" data-i="${i}">
     <div class="qx-qhead"><span class="qz-l">${i + 1}</span>${TYPE_TAG[x.type] ? `<small class="qx-tag">${TYPE_TAG[x.type]}</small>` : ''}${QR.mode !== 'quiz' ? `<small class="hint qx-from">${esc(qz.title)}</small>` : ''}<span class="g-bar-sp"></span>
@@ -733,12 +761,14 @@ function cleanQuestions(list){
     if (x.st) y.st = x.st;
     let err = !q ? 'Write the question.' : '';
     if (x.type === 'short'){ y.answer = String(x.answer || '').trim(); if (!err && !y.answer) err = 'Write the correct answer.'; }
-    else if (x.type === 'tf'){ y.choices = ['True', 'False']; y.correct = x.correct.filter(i => i === 0 || i === 1).slice(0, 1); if (!err && !y.correct.length) err = 'Pick True or False.'; }
+    else if (x.type === 'tf'){ y.choices = ['True', 'False']; y.correct = x.correct.filter(i => i === 0 || i === 1).slice(0, 1); if (!err && !y.correct.length) err = 'Pick True or False.';
+      const wn = wnList(x.wn, 2); if (wn) y.wn = wn.map((w, i) => y.correct.includes(i) ? '' : w); if (y.wn && !y.wn.some(Boolean)) delete y.wn; }
     else {
       const keep = x.choices.map((c, i) => ({c: String(c).trim(), i})).filter(o => o.c);
       y.choices = keep.map(o => o.c).slice(0, 8);
       y.correct = keep.map((o, j) => x.correct.includes(o.i) ? j : -1).filter(j => j >= 0 && j < 8);
       if (x.type === 'mc') y.correct = y.correct.slice(0, 1);
+      const wn = wnList(keep.map(o => (x.wn || [])[o.i] || ''), keep.length); if (wn){ y.wn = wn.slice(0, 8).map((w, j) => y.correct.includes(j) ? '' : w); if (!y.wn.some(Boolean)) delete y.wn; }
       if (!err && y.choices.length < 2) err = 'Add at least two choices.';
       else if (!err && !y.correct.length) err = x.type === 'multi' ? 'Tick at least one correct answer.' : 'Tick the correct answer.';
     }
@@ -759,7 +789,7 @@ function qeToText(){
     L.push('', `${++num}. ${q}`);
     if (x.type === 'short') L.push(`Answer: ${String(x.answer || '').trim()}`);
     else if (x.type === 'tf') L.push(`Answer: ${x.correct.length ? x.choices[x.correct[0]] : ''}`);
-    else choices.forEach((o, j) => L.push(`${x.correct.includes(o.i) ? '*' : ''}${'abcdefgh'[j]}) ${o.c}`));
+    else choices.forEach((o, j) => { const c = x.correct.includes(o.i), w = String((x.wn || [])[o.i] || '').trim(); L.push(`${c ? '*' : ''}${'abcdefgh'[j]}) ${o.c}`); if (w && !c) L.push(`   Why not: ${w}`); });
     if (String(x.why || '').trim()) L.push(`Why: ${x.why.trim()}`);
     if (String(x.review || '').trim()) L.push(`Review: ${x.review.trim()}`);
   });
@@ -791,7 +821,7 @@ function renderQuizEditor(){
   }
   const qcard = (x, k) => {
     const err = QE.errs[k], choiceRows = x.type === 'mc' || x.type === 'multi' ? `<div class="qe-chs">${x.choices.map((c, i) => `<div class="qe-ch"><input type="${x.type === 'multi' ? 'checkbox' : 'radio'}" name="qc${k}" data-qf="correct" data-c="${i}" ${x.correct.includes(i) ? 'checked' : ''} aria-label="Correct answer ${LETTERS[i]}">
-        <span class="qz-l">${LETTERS[i]}</span><input type="text" data-qf="choice" data-c="${i}" value="${esc(c)}" placeholder="Choice ${LETTERS[i]}">${x.choices.length > 2 ? `<button class="qe-x" data-qe="rmch" data-c="${i}" aria-label="Remove choice ${LETTERS[i]}">×</button>` : ''}</div>`).join('')}
+        <span class="qz-l">${LETTERS[i]}</span><input type="text" data-qf="choice" data-c="${i}" value="${esc(c)}" placeholder="Choice ${LETTERS[i]}">${x.choices.length > 2 ? `<button class="qe-x" data-qe="rmch" data-c="${i}" aria-label="Remove choice ${LETTERS[i]}">×</button>` : ''}</div>${x.correct.includes(i) ? '' : `<input type="text" class="qe-wn" data-qf="wn" data-c="${i}" value="${esc((x.wn || [])[i] || '')}" placeholder="Why ${LETTERS[i]} is wrong (optional)" aria-label="Why choice ${LETTERS[i]} is wrong">`}`).join('')}
         <div class="qe-row">${x.choices.length < 8 ? `<button class="link-btn" data-qe="addch">+ Add choice</button>` : ''}<small class="hint">${x.type === 'multi' ? 'Tick every correct answer.' : 'Pick the correct answer.'}</small></div></div>`
       : x.type === 'tf' ? `<div class="qe-tf">${['True', 'False'].map((t, i) => `<label class="qe-tfopt"><input type="radio" name="qc${k}" data-qf="correct" data-c="${i}" ${x.correct.includes(i) ? 'checked' : ''}> ${t}</label>`).join('')}<small class="hint">Pick the correct answer.</small></div>`
       : `<div class="qe-short"><input type="text" data-qf="answer" value="${esc(x.answer)}" placeholder="Correct answer"><small class="hint">An exact match is marked right automatically; otherwise you see the answer and mark yourself.</small></div>`;
@@ -864,8 +894,8 @@ $('#page-guides').addEventListener('click', e => {
   QE.dirty = true;
   if (a === 'add'){ QE.qs.push(blankQ()); renderQuizEditor(); qeFocus(QE.qs.length - 1); return; }
   if (!x) return;
-  if (a === 'addch'){ x.choices.push(''); renderQuizEditor(); qeFocus(k, `[data-qf="choice"][data-c="${x.choices.length - 1}"]`); }
-  else if (a === 'rmch'){ const c = +b.dataset.c; x.choices.splice(c, 1); x.correct = x.correct.filter(i => i !== c).map(i => i > c ? i - 1 : i); renderQuizEditor(); }
+  if (a === 'addch'){ x.choices.push(''); if (x.wn) x.wn.push(''); renderQuizEditor(); qeFocus(k, `[data-qf="choice"][data-c="${x.choices.length - 1}"]`); }
+  else if (a === 'rmch'){ const c = +b.dataset.c; x.choices.splice(c, 1); if (x.wn) x.wn.splice(c, 1); x.correct = x.correct.filter(i => i !== c).map(i => i > c ? i - 1 : i); renderQuizEditor(); }
   else if (a === 'up' || a === 'down'){ const j = a === 'up' ? k - 1 : k + 1; if (j < 0 || j >= QE.qs.length) return; [QE.qs[k], QE.qs[j]] = [QE.qs[j], QE.qs[k]]; QE.errs = {}; renderQuizEditor(); qeFocus(j, `[data-qe="${a}"]`); }
   else if (a === 'dup'){ const y = workCopy(x); y.id = qqid(); delete y.st; QE.qs.splice(k + 1, 0, y); QE.errs = {}; renderQuizEditor(); qeFocus(k + 1); }
   else if (a === 'delq'){
@@ -883,6 +913,7 @@ $('#page-guides').addEventListener('input', e => {
   const x = QE.qs[+card.dataset.qi]; QE.dirty = true;
   if (f === 'q' || f === 'why' || f === 'review' || f === 'answer') x[f] = t.value;
   else if (f === 'choice') x.choices[+t.dataset.c] = t.value;
+  else if (f === 'wn'){ x.wn = x.wn || []; x.wn[+t.dataset.c] = t.value; }
 });
 $('#page-guides').addEventListener('change', e => {
   if (!QE) return;
@@ -896,6 +927,10 @@ $('#page-guides').addEventListener('change', e => {
     const c = +t.dataset.c;
     if (x.type === 'multi') x.correct = t.checked ? [...new Set([...x.correct, c])].sort((p, q) => p - q) : x.correct.filter(i => i !== c);
     else x.correct = [c];
+    // only wrong choices have a "why it's wrong" box
+    card.querySelectorAll('.qe-wn').forEach(w => w.remove());
+    card.querySelectorAll('.qe-ch').forEach((row, i) => { if (!x.correct.includes(i)){ const w = document.createElement('input'); w.type = 'text'; w.className = 'qe-wn'; w.dataset.qf = 'wn'; w.dataset.c = i;
+      w.value = (x.wn || [])[i] || ''; w.placeholder = `Why ${LETTERS[i]} is wrong (optional)`; w.setAttribute('aria-label', `Why choice ${LETTERS[i]} is wrong`); row.after(w); } });
     if (QE.errs[k]){ delete QE.errs[k]; card.classList.remove('err'); const m = card.querySelector('.qe-err'); m && m.remove(); }
   }
 });
