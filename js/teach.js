@@ -6,10 +6,12 @@ const TEACH_FORMAT = `---
 teach: Operating systems
 ---
 1. I missed class. What does the kernel actually do?
+Level: easy
 Points: manages the hardware for every program; stays in memory the whole time the computer is on; decides which program runs next
 Review: Operating systems, the kernel
 
 2. Wait, so the kernel and the BIOS are the same thing, right?
+Level: medium
 Trap: The student is wrong. The BIOS is firmware that starts the computer; the kernel is the core of the operating system, loaded afterwards.
 Points: the BIOS (or UEFI) runs first when the computer turns on; it hands off to the boot loader; the boot loader loads the kernel
 Review: Booting`;
@@ -21,8 +23,9 @@ ${TEACH_FORMAT}
 Rules:
 - Make one teaching set for each unit or chapter of the topic (or just one set if the topic is small), one after another, each starting with its own --- / teach: Title / --- block. Name each set after its unit or chapter.
 - The student is someone learning this from me for the first time. Write every question in their voice, like a real person talking.
-- Give each set 8 to 12 numbered questions (1. 2. 3.) that get harder as the session goes, like a real conversation: start with "what is…?" and "can you explain…?", move on to "how does this connect to…?" and "what's the difference between…?", and end with "why…?", "why not just…?" and "what would happen if…?". Together they should cover the whole unit.
-- Make 2 or 3 questions in each set a trap, spread through the session: the student states a common misconception as if it's true ("So X is just Y, right?"). Add a "Trap:" line saying what's wrong with it and what's actually true. A good answer corrects the student.
+- Each set is a question bank: write as many numbered questions (1. 2. 3.) as it takes to cover everything in that unit, so a bigger unit gets more questions and a small one fewer. Every idea, term and connection in the unit should be asked about somewhere. Each session in the app draws a few questions from the bank, so the bank can be much bigger than one session.
+- Give every question a "Level:" line: easy ("what is…?", "can you explain…?"), medium ("how does this connect to…?", "what's the difference between…?") or hard ("why…?", "why not just…?", "what would happen if…?"). Use all three levels in every set, roughly a third each.
+- Make about one question in four a trap, at every level: the student states a common misconception as if it's true ("So X is just Y, right?"). Add a "Trap:" line saying what's wrong with it and what's actually true. A good answer corrects the student.
 - Give every question a "Points:" line with the key points a good answer must include, separated by semicolons. This is the hidden answer key that I'm graded against, so make the points specific and complete.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
 - No other text inside the code block.
@@ -49,6 +52,7 @@ function parseTeach(text){
       if ((m = line.match(/^\s*(?:Q(?:uestion)?\s*)?(\d+)\s*[.):]\s+(.*)$/i))){ cur = {id: qqid(), q: m[2].trim(), points: [], trap: '', review: ''}; qs.push(cur); field = 'q'; continue; }
       if (!cur) continue;
       if ((m = line.match(/^\s*(Points?|Key points?|Answer key|Must (?:say|include))\s*:\s*(.*)$/i))){ cur.points.push(...m[2].split(/\s*;\s*/).map(x => x.trim()).filter(Boolean)); field = 'points'; continue; }
+      if ((m = line.match(/^\s*(Level|Difficulty)\s*:\s*(.*)$/i))){ const v = m[2].toLowerCase(); cur.lv = /hard|advanced|difficult|3/.test(v) ? 3 : /med|intermediate|2/.test(v) ? 2 : /easy|basic|beginner|1/.test(v) ? 1 : 0; field = null; continue; }
       if ((m = line.match(/^\s*(Trap|Misconception|Wrong idea)\s*:\s*(.*)$/i))){ cur.trap = m[2].trim(); field = 'trap'; continue; }
       if ((m = line.match(/^\s*(Review|Study|See)\s*:\s*(.*)$/i))){ cur.review = m[2].trim(); field = 'review'; continue; }
       if (field === 'points' && (m = line.match(/^\s*[-*•]\s+(.*)$/))){ cur.points.push(m[1].trim()); continue; }
@@ -56,12 +60,13 @@ function parseTeach(text){
     }
     const set = {id: tid(), title: String(b.meta.teach || 'Teaching set').trim().slice(0, 120), student: String(b.meta.student || '').trim().slice(0, 120),
       qs: qs.filter(x => x.q.trim()), hist: [], created: Date.now()};
+    const pk = String(b.meta.pick || '').trim().toLowerCase(); if (pk === 'all') set.pick = 0; else if (+pk > 0) set.pick = Math.min(50, Math.round(+pk));
     return set.qs.length ? set : null;
   }).filter(Boolean);
 }
 function teachToText(t){
-  const out = ['---', `teach: ${t.title}`, ...(t.student ? [`student: ${t.student}`] : []), '---'];
-  t.qs.forEach((x, k) => { out.push('', `${k + 1}. ${x.q}`); if (x.trap) out.push(`Trap: ${x.trap}`); if (x.points.length) out.push(`Points: ${x.points.join('; ')}`); if (x.review) out.push(`Review: ${x.review}`); });
+  const out = ['---', `teach: ${t.title}`, ...(t.student ? [`student: ${t.student}`] : []), ...(t.pick != null ? [`pick: ${t.pick === 0 ? 'all' : t.pick}`] : []), '---'];
+  t.qs.forEach((x, k) => { out.push('', `${k + 1}. ${x.q}`); if (x.lv) out.push(`Level: ${['', 'easy', 'medium', 'hard'][x.lv]}`); if (x.trap) out.push(`Trap: ${x.trap}`); if (x.points.length) out.push(`Points: ${x.points.join('; ')}`); if (x.review) out.push(`Review: ${x.review}`); });
   return out.join('\n') + '\n';
 }
 // where the first teaching set starts in a guide file, or -1
@@ -70,7 +75,7 @@ const guideTeach = g => Array.isArray(g.teach) ? g.teach : (g.teach = []);
 function addTeach(g, sets, replace){
   const have = guideTeach(g); let added = 0, updated = 0;
   sets.forEach(s => { const same = replace && have.find(x => x.title.toLowerCase() === s.title.toLowerCase());
-    if (same){ same.qs = s.qs; updated++; } else { have.push(s); added++; } });
+    if (same){ const old = new Map(same.qs.map(x => [x.q.trim().toLowerCase(), x.id])); s.qs.forEach(x => { const id = old.get(x.q.trim().toLowerCase()); if (id) x.id = id; }); same.qs = s.qs; if (s.pick != null) same.pick = s.pick; updated++; } else { have.push(s); added++; } });
   g.updated = Date.now(); saveGuides(); return {added, updated};
 }
 
@@ -117,7 +122,8 @@ function teachPage(g){
   const card = t => {
     const h = t.hist || [], best = teachBest(t), last = h.length ? h[h.length - 1] : null, traps = t.qs.filter(x => x.trap).length;
     return `<div class="card g-qz-card tc-card"><div class="g-qz-info"><b>${esc(t.title)}${best != null && best >= 80 ? ' <span class="tc-taught">Taught ✓</span>' : ''}</b>
-      <small>${[`${t.qs.length} question${t.qs.length === 1 ? '' : 's'}`, traps ? `${traps} with a wrong idea to correct` : '', h.length ? `taught ${h.length} time${h.length === 1 ? '' : 's'}` : 'not taught yet', last ? agoText(last.at) : ''].filter(Boolean).join(' · ')}</small>
+      <small>${[t.qs.length > teachPer(t) ? `Bank of ${t.qs.length} questions · ${teachPer(t)} per session` : `${t.qs.length} question${t.qs.length === 1 ? '' : 's'}`, traps ? `${traps} with a wrong idea to correct` : '', h.length ? `taught ${h.length} time${h.length === 1 ? '' : 's'}` : 'not taught yet', last ? agoText(last.at) : ''].filter(Boolean).join(' · ')}</small>
+      ${t.qs.length > teachPer(t) && h.length ? `<small>${t.qs.filter(x => t.st && t.st[x.id]).length} of ${t.qs.length} asked so far${t.st && t.qs.some(x => t.st[x.id] && t.st[x.id].weak) ? ` · ${t.qs.filter(x => t.st[x.id] && t.st[x.id].weak).length} to come back to` : ''}</small>` : ''}
       ${last && last.score == null ? `<small class="tc-pend">Last session isn’t graded yet. Open History to copy the results to your AI.</small>` : ''}</div>
     ${best != null ? `<div class="g-qz-scores"><span><b class="${best >= 80 ? 'pos' : ''}">${pctText(best)}</b><small>best</small></span><span><b>${pctText(h.filter(x => x.score != null).slice(-1)[0]?.score)}</b><small>last graded</small></span></div><span class="bar2 g-qz-bar"><i style="width:${best}%"></i></span>` : ''}
     <div class="g-qz-btns"><button class="small-btn accent" data-tc="start" data-t="${t.id}">${h.length ? 'Teach again' : 'Start teaching'}</button>${h.length ? `<button class="small-btn" data-tc="hist" data-t="${t.id}">History</button>` : ''}<button class="small-btn" data-tc="export" data-t="${t.id}">Export</button><button class="small-btn" data-tc="del" data-t="${t.id}">Delete</button></div></div>`;
@@ -152,11 +158,11 @@ function openTeachImport(g){
     <details class="g-help" open><summary>Instructions for AI</summary><p>Copy this, add your topic at the end (or attach your notes), and send it to your AI. Then import what it gives you.</p>
       <button class="small-btn" data-ti="copy">Copy instructions</button></details>
     <details class="g-help"><summary>The format</summary><pre>${esc(TEACH_FORMAT)}</pre>
-      <p>Each numbered line is something the student asks or says. <code>Points:</code> is the hidden answer key (separate points with semicolons). <code>Trap:</code> marks a question where the student believes something wrong and says what’s actually true. <code>Review:</code> says what to go back to.</p></details>`;
+      <p>Each numbered line is something the student asks or says. <code>Level:</code> is easy, medium or hard; each session draws ${TEACH_PICK} questions from the bank, easy ones first (add <code>pick: 8</code> or <code>pick: all</code> under <code>teach:</code> to change that). <code>Points:</code> is the hidden answer key (separate points with semicolons). <code>Trap:</code> marks a question where the student believes something wrong and says what’s actually true. <code>Review:</code> says what to go back to.</p></details>`;
   $('#gImpModal').hidden = false;
   const show = () => {
     const btn = $('#gImpModal [data-ti="go"]'), n = tcFound.length;
-    $('#tcImpFound').innerHTML = n ? `<b>${n} teaching set${n === 1 ? '' : 's'} found</b><ul>${tcFound.map(t => `<li><b>${esc(t.title)}</b><small>${t.qs.length} questions${t.qs.some(x => x.trap) ? ` · ${t.qs.filter(x => x.trap).length} trap${t.qs.filter(x => x.trap).length === 1 ? '' : 's'}` : ''}</small></li>`).join('')}</ul>` : '';
+    $('#tcImpFound').innerHTML = n ? `<b>${n} teaching set${n === 1 ? '' : 's'} found</b><ul>${tcFound.map(t => `<li><b>${esc(t.title)}</b><small>${t.qs.length} questions${t.qs.length > teachPer(t) ? ` · ${teachPer(t)} per session` : ''}${t.qs.some(x => x.trap) ? ` · ${t.qs.filter(x => x.trap).length} trap${t.qs.filter(x => x.trap).length === 1 ? '' : 's'}` : ''}</small></li>`).join('')}</ul>` : '';
     btn.disabled = !n; btn.textContent = n ? `Import ${n} set${n === 1 ? '' : 's'}` : 'Import';
   };
   $('#tcImpText').oninput = () => { tcFound = parseTeach($('#tcImpText').value); show(); };
@@ -165,17 +171,51 @@ function openTeachImport(g){
   setTimeout(() => $('#tcImpText').focus(), 30);
 }
 
+/* ---- drawing a session from the bank: easy first, hard last, at least one trap, and it goes after
+   questions you haven't been asked yet or answered poorly last time ---- */
+const TEACH_PICK = 5;
+const teachPer = t => { const p = t.pick == null ? TEACH_PICK : t.pick; return p === 0 ? t.qs.length : Math.min(p, t.qs.length); };
+// a question's level, or a guess from where it sits in the bank when the AI didn't give one
+const qLevel = (t, x) => x.lv || (t.qs.indexOf(x) < t.qs.length / 3 ? 1 : t.qs.indexOf(x) < t.qs.length * 2 / 3 ? 2 : 3);
+function teachDraw(t){
+  const n = teachPer(t), st = t.st || {};
+  if (n >= t.qs.length) return t.qs.map(x => x.id);
+  const pri = x => { const s = st[x.id]; return (!s ? 3 : s.weak ? 4 : 1 - Math.min(1, (Date.now() - (s.last || 0)) / 6048e5) * .5) + Math.random() * .9; };
+  const lv = [1, 2, 3].map(l => t.qs.filter(x => qLevel(t, x) === l).map(x => ({x, p: pri(x)})).sort((a, b) => b.p - a.p));
+  const want = [Math.ceil(n / 3), 0, Math.floor(n / 3)]; want[1] = n - want[0] - want[2];
+  const pick = [[], [], []];
+  [0, 1, 2].forEach(i => { pick[i] = lv[i].splice(0, want[i]); });
+  // a level that ran short borrows from its neighbours
+  let short = n - pick.flat().length;
+  for (const i of [1, 0, 2, 1]) { while (short > 0 && lv[i].length){ pick[i].push(lv[i].shift()); short--; } }
+  // at least one trap (two in longer sessions), swapped in for the least needed question of the same level
+  const traps = Math.max(1, Math.round(n / 4));
+  let have = pick.flat().filter(o => o.x.trap).length;
+  for (const i of [1, 2, 0]){
+    while (have < traps){ const tr = lv[i].findIndex(o => o.x.trap); const out = pick[i].map((o, k) => [o, k]).filter(([o]) => !o.x.trap).sort((a, b) => a[0].p - b[0].p)[0];
+      if (tr < 0 || !out) break; pick[i][out[1]] = lv[i].splice(tr, 1)[0]; have++; }
+  }
+  return pick.flatMap(l => l.sort(() => Math.random() - .5)).map(o => o.x.id);
+}
+// after a session: each question's record, so the next draw knows what to bring back
+function teachMark(t, h){
+  const st = t.st || (t.st = {});
+  sessionQs(t, h).forEach(({x, a}) => { const pts = x.points.length ? x.points.filter(p => tcCovered(p, a)).length / x.points.length : (a.trim() ? 1 : 0);
+    const s = st[x.id] || (st[x.id] = {n: 0}); s.n++; s.last = h.at; s.weak = !a.trim() || pts < .5; });
+}
+
 /* ---- a teaching session: the student's questions one at a time, the guide out of sight ---- */
 let TS = null;   // {gid, tid, step, ans: [], at}
-function startTeach(g, t){ TS = {gid: g.id, tid: t.id, step: 0, ans: t.qs.map(() => ''), at: Date.now()}; TV = null; renderGuides(); window.scrollTo(0, 0); }
-function tsSet(){ const g = TS && guideById(TS.gid), t = g && guideTeach(g).find(x => x.id === TS.tid); return t ? {g, t} : null; }
+function startTeach(g, t){ const qids = teachDraw(t); TS = {gid: g.id, tid: t.id, qids, step: 0, ans: qids.map(() => ''), at: Date.now()}; TV = null; renderGuides(); window.scrollTo(0, 0); }
+function tsSet(){ const g = TS && guideById(TS.gid), t = g && guideTeach(g).find(x => x.id === TS.tid); if (!t) return null;
+  const qs = TS.qids.map(id => t.qs.find(x => x.id === id)).filter(Boolean); return qs.length === TS.qids.length ? {g, t, qs} : null; }
 function renderTeachRun(){
   const cur = tsSet(); if (!cur){ TS = null; return renderGuides(); }
-  const {t} = cur, n = t.qs.length, k = 'other', key = `${t.id}:${TS.step}`;
+  const {t, qs} = cur, n = qs.length, k = 'other', key = `${t.id}:${TS.at}:${TS.step}`;
   const el = $('#guidesBody');
   if (el.querySelector(`.tc-run[data-k="${key}"]`)) return;   // already showing: a background refresh mustn't wipe what you're typing
   el.classList.add('narrow');
-  const bubbles = t.qs.slice(0, TS.step + 1).map((x, i) => `
+  const bubbles = qs.slice(0, TS.step + 1).map((x, i) => `
     <div class="tc-msg tc-them"><span class="tc-face" aria-hidden="true">${TEACH_FACE[k]}</span><div class="tc-bub">${qInline(x.q)}</div></div>
     ${i < TS.step ? `<div class="tc-msg tc-me"><div class="tc-bub">${TS.ans[i].trim() ? esc(TS.ans[i]).replace(/\n/g, '<br>') : '<em>skipped</em>'}</div></div>` : ''}`).join('');
   el.innerHTML = `<div class="tc-run" data-k="${key}">
@@ -192,10 +232,10 @@ function renderTeachRun(){
 function tsNext(skip){
   const cur = tsSet(); if (!cur) return;
   if (skip) TS.ans[TS.step] = ''; else if (!TS.ans[TS.step].trim()){ toast('Write your explanation first, or press “I don’t know this one”.'); return; }
-  if (TS.step < cur.t.qs.length - 1){ TS.step++; renderGuides(); return; }
+  if (TS.step < cur.qs.length - 1){ TS.step++; renderGuides(); return; }
   // finished: save the session and show the wrap-up
-  const h = {id: tid(), at: TS.at, end: Date.now(), ans: TS.ans.slice(), qids: cur.t.qs.map(x => x.id), score: null};
-  (cur.t.hist = cur.t.hist || []).push(h); cur.t.hist = cur.t.hist.slice(-100); cur.g.updated = Date.now(); saveGuides();
+  const h = {id: tid(), at: TS.at, end: Date.now(), ans: TS.ans.slice(), qids: TS.qids.slice(), score: null};
+  (cur.t.hist = cur.t.hist || []).push(h); teachMark(cur.t, h); cur.t.hist = cur.t.hist.slice(-100); cur.g.updated = Date.now(); saveGuides();
   TS = null; TV = {gid: cur.g.id, tid: cur.t.id, hid: h.id, fresh: true}; renderGuides(); window.scrollTo(0, 0);
 }
 
