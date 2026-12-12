@@ -357,7 +357,39 @@ document.addEventListener('click', e => {
   const a = b.dataset.gx;
   if (a === 'leave' || a === 'done') gmEnd();
   else if (a === 'again'){ const g = guideById(GMR.gid), id = GMR.id; gmStart(g, id, true); }
+  else if (a === 'copy') gmCopyResults(b);
 });
+
+/* ---- copying a game's results as plain text, like a quiz's: to paste into Claude or anywhere else ---- */
+function gmResultsText(box){
+  const r = GMR; if (!r) return '';
+  const g = guideById(r.gid), meta = (typeof GM_LIST !== 'undefined' && GM_LIST.find(x => x.id === r.id)) || {}, P = s => gmPlain(String(s == null ? '' : s)).replace(/\s*\n\s*/g, ' / ').trim();
+  const flat = el => el ? el.innerText.replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').trim() : '';
+  const log = r.log || [], right = log.filter(l => l.ok).length;
+  const head = box && box.querySelector('h2, h3'), sub = head && head.nextElementSibling && head.nextElementSibling.tagName === 'P' ? head.nextElementSibling : null;
+  const L = [`Game results: ${meta.name || r.id}`, g ? `Study guide: ${g.title}${g.cls ? ` (${g.cls})` : ''}` : '', head ? `Result: ${flat(head)}${sub ? ` (${flat(sub)})` : ''}` : '',
+    log.length ? `Questions: ${right}/${log.length} right (${Math.round(right / log.length * 100)}%)` : 'Questions: none answered',
+    `Played: ${new Date().toLocaleString(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'})}`].filter(Boolean);
+  const rows = box ? [...box.querySelectorAll('ol li')] : [];
+  if (rows.length) L.push('', 'Standings:', ...rows.map(li => `- ${[...li.children].filter(e => !e.matches('.gm-av, .gm-avb, svg, img') && !e.querySelector('.gm-av')).map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ')}`));
+  const reviews = [...new Set(log.filter(l => !l.ok && l.q.review).map(l => P(l.q.review)))];
+  if (reviews.length) L.push('', 'What to review:', ...reviews.map(t => `- ${t}`));
+  if (log.length){
+    L.push('', 'Questions:');
+    log.forEach((l, i) => { const q = l.q, ch = q.ch || [];
+      L.push('', `${i + 1}. [${l.ok ? 'RIGHT' : 'WRONG'}] ${P(q.q)}${q.tag ? `  (from: ${P(q.tag)})` : ''}`);
+      if (ch.length > 1) L.push(`   Choices: ${ch.map((c, k) => `${'ABCDEFGH'[k]}) ${P(c)}`).join('  ')}`);
+      L.push(`   My answer: ${l.pick == null || l.pick < 0 ? (l.ok ? P(ch[q.ok]) : '(no answer, or ran out of time)') : P(ch[l.pick])}`);
+      if (!l.ok){ L.push(`   Correct answer: ${P(ch[q.ok])}`); if (q.review) L.push(`   Review: ${P(q.review)}`); }
+    });
+  }
+  return L.join('\n') + '\n';
+}
+function gmCopyResults(b){
+  const box = b.parentElement && b.parentElement.parentElement, t = gmResultsText(box); if (!t) return;
+  const fallback = () => { let ta = box.querySelector('.gm-copybox textarea'); if (!ta){ box.insertAdjacentHTML('beforeend', '<div class="gm-copybox"><p class="hint">Copying isn’t allowed here. Select the text below and copy it yourself.</p><textarea readonly></textarea></div>'); ta = box.querySelector('.gm-copybox textarea'); } ta.value = t; ta.focus(); ta.select(); toast('Select the text and copy it.'); };
+  try { navigator.clipboard.writeText(t).then(() => { toast('Results copied. Paste them anywhere.'); b.textContent = 'Copied ✓'; setTimeout(() => { b.textContent = 'Copy results'; }, 1800); }, fallback); } catch(e){ fallback(); }
+}
 
 // what you missed, for the results (with what to review)
 function gmMissedHtml(log, cls){
@@ -480,7 +512,7 @@ const gmBoat = (() => {
       <p>${r.right} right out of ${r.log.length} · ${gmClock(secs)} on the water</p>
       <ol class="gm-bt-podium">${ord.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="gm-pl">${gmOrd(k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${p.fin ? 'finished' : `${p.pos} of ${r.len}`}</small></li>`).join('')}</ol>
       ${gmMissedHtml(r.log, 'gm-bt-paper')}
-      <div class="gm-bt-btns"><button class="gm-bt-back" data-gx="done">Back to shore</button><button class="gm-bt-go" data-gx="again">Race again</button></div></div>`;
+      <div class="gm-bt-btns"><button class="gm-bt-back" data-gx="done">Back to shore</button><button class="gm-bt-back" data-gx="copy">Copy results</button><button class="gm-bt-go" data-gx="again">Race again</button></div></div>`;
   }
   ST = null;
   document.addEventListener('click', e => {
@@ -559,7 +591,7 @@ const gmMatch = (() => {
       <div class="gm-mt-big">${gmClock(t)}</div>
       <p>${r.len} pairs · ${r.wrong ? `${r.wrong} wrong pair${r.wrong === 1 ? '' : 's'} (+${r.pen}s)` : 'no wrong pairs'}${prev ? ` · your best: ${gmClock(Math.min(prev, t))}` : ''}</p>
       ${miss.length ? `<div class="gm-miss gm-mt-paper"><b>Pairs you mixed up (${miss.length})</b>${miss.map(p => `<div class="gm-miss-i"><span class="gm-miss-q">${qInline(p.l)}</span><span>goes with <b>${qInline(p.rt)}</b></span>${p.q.review ? `<small class="gm-rev">Review: ${qInline(p.q.review)}</small>` : ''}</div>`).join('')}</div>` : '<p class="gm-allright gm-mt-paper">Every pair right the first time.</p>'}
-      <div class="gm-mt-btns"><button class="gm-mt-tag" data-gx="done">Back to games</button><button class="gm-mt-go" data-gx="again">Play again</button></div></div>`;
+      <div class="gm-mt-btns"><button class="gm-mt-tag" data-gx="done">Back to games</button><button class="gm-mt-tag" data-gx="copy">Copy results</button><button class="gm-mt-go" data-gx="again">Play again</button></div></div>`;
     ST.querySelector('#gmtNote').remove();
   }
   document.addEventListener('click', e => {
@@ -653,7 +685,7 @@ const gmTug = (() => {
       <p>You: ${r.right} pull${r.right === 1 ? '' : 's'} · ${esc(r.op.name)}: ${r.opRight} · ${r.right} right out of ${r.log.length}</p>
       <p class="gm-tw-rec">Your tug of war record: ${rec.wins || 0} won, ${rec.plays - (rec.wins || 0)} lost</p>
       ${gmMissedHtml(r.log, 'gm-tw-paper')}
-      <div class="gm-tw-btns"><button class="gm-tw-btn" data-gx="done">Back to games</button><button class="gm-tw-go" data-gx="again">Rematch</button></div></div>`;
+      <div class="gm-tw-btns"><button class="gm-tw-btn" data-gx="done">Back to games</button><button class="gm-tw-btn" data-gx="copy">Copy results</button><button class="gm-tw-go" data-gx="again">Rematch</button></div></div>`;
   }
   document.addEventListener('click', e => {
     if (!GMR || GMR.id !== 'tug-of-war' || !e.target.closest('#gmStage')) return;
