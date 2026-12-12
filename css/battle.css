@@ -99,3 +99,5 @@
   --tile:#463e6b;--tile-bd:#6b5fa0;--tile-tx:#fff;--key:#ffd34d;--key-tx:#2a2440;--key-r:50%;--tile-r:12px;--btn:#463e6b;--btn-tx:#fff;--btn-bd:#ffd34d;--pill:#3a3358;--pill-tx:#fff;--on:#ffd34d;--card:#3a3358;--card-tx:#fff;--card-bd:#ffd34d;--go:#ffd34d;--go-tx:#2a2440;--head:Fredoka,sans-serif;
   background:#2a2440 radial-gradient(ellipse at 50% 0,#463e6b,transparent 70%)}
 .gm-monster-brawl .rc-podium li,.gm-monster-brawl .rc-paper{background:#463e6b}.gm-monster-brawl .rc-paper .gm-rev{color:#ffd34d}
+.gm-lb.big .gm-lb-p{flex:1 1 0}
+.gm-lb-n{flex:none;align-self:center;background:#ffd34d;color:#1a0d05;font-family:'Archivo Black',sans-serif;font-size:13px;border-radius:99px;padding:5px 10px;white-space:nowrap}

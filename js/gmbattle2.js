@@ -5,8 +5,10 @@
 
 // the live leaderboard across the top of a points game
 function gbLb(ps, unit){
-  const ord = ps.slice().sort((a, b) => b.pts - a.pts);
-  return `<div class="gm-lb">${ord.map((p, k) => `<div class="gm-lb-p${p.me ? ' me' : ''}"><span class="gm-lb-k">${k + 1}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${avatar(p.b, 'gm-av')}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><span class="gm-lb-v">${Math.round(p.pts).toLocaleString()}${unit ? ` <small>${unit}</small>` : ''}</span></div>`).join('')}</div>`;
+  // with a big group: the top few, then you (with your place)
+  const all = ps.slice().sort((a, b) => b.pts - a.pts), mi = all.findIndex(p => p.me), top = ps.length > 5 ? 3 : 4;
+  const ord = all.slice(0, top).map((p, k) => ({p, k})); if (mi >= top) ord.push({p: all[mi], k: mi});
+  return `<div class="gm-lb${ps.length > 5 ? ' big' : ''}">${ord.map(({p, k}) => `<div class="gm-lb-p${p.me ? ' me' : ''}"><span class="gm-lb-k">${k + 1}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${avatar(p.b, 'gm-av')}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><span class="gm-lb-v">${Math.round(p.pts).toLocaleString()}${unit ? ` <small>${unit}</small>` : ''}</span></div>`).join('')}${ps.length > 5 ? `<div class="gm-lb-n">${gmOrd(mi + 1)} of ${ps.length}</div>` : ''}</div>`;
 }
 const gbLbDraw = (S, ps, unit) => { const e = S.querySelector('#gbLb'); if (e) e.innerHTML = gbLb(ps, unit); };
 // a points game: four players, a clock, and a finish that ranks everyone by points
@@ -14,7 +16,7 @@ function gbPointsGame(id, cfg){
   let R, S;
   const me = () => R.ps[0];
   function start(r, st){
-    R = r; S = st; r.ps = [{me: true, name: 'You'}, ...gmBots(3)].map((p, k) => ({...p, k, pts: 0, last: null}));
+    R = r; S = st; r.ps = [{me: true, name: 'You'}, ...gmBots((gmXopt(id, 'n') || 4) - 1)].map((p, k) => ({...p, k, pts: 0, last: null}));
     r.end = Date.now() + (r.len || 3) * 60000; r.stage = 'q';
     if (cfg.init) cfg.init(r, S);
     gbFrame(st, cfg.scene(r) + '<div id="gbLb"></div>', cfg.back, gbChip(gmClock((r.len || 3) * 60), 'left'));
@@ -36,7 +38,7 @@ function gbPointsGame(id, cfg){
   function done(msg){ const r = R; if (r.done) return; gbLbDraw(S, r.ps, cfg.unit); gbFeed(S, msg); if (cfg.meter) gbMeter(S, cfg.meter(r)); r.stage = 'wait'; gmLater(() => { if (!R.done) ask(); }, 1600); }
   function bot(p){
     const r = R; if (r.done) return;
-    if (Math.random() < p.acc){ const msg = cfg.botTurn(r, p); gbLbDraw(S, r.ps, cfg.unit); if (cfg.meter && r.stage !== 'pick') gbMeter(S, cfg.meter(r)); if (msg && cfg.fx) cfg.fx(S, msg); if (msg && r.stage !== 'pick') { const f = S.querySelector('#gbLog'); if (f) f.innerHTML = msg; } }
+    if (Math.random() < p.acc){ let msg = cfg.botTurn(r, p); if (msg && r.ps.length > 4 && !/\byou\b/i.test(msg)) msg = ''; gbLbDraw(S, r.ps, cfg.unit); if (cfg.meter && r.stage !== 'pick') gbMeter(S, cfg.meter(r)); if (msg && cfg.fx) cfg.fx(S, msg); if (msg && r.stage !== 'pick') { const f = S.querySelector('#gbLog'); if (f) f.innerHTML = msg; } }
     gmLater(() => bot(p), gmBotDelay(p));
   }
   function act(a, el){ if (R.stage === 'pick' && cfg.act) cfg.act(R, S, me(), a, el, done); }
@@ -44,13 +46,15 @@ function gbPointsGame(id, cfg){
     const r = R; if (r.done) return; r.done = true;
     const ord = r.ps.slice().sort((a, b) => b.pts - a.pts), pl = ord.indexOf(me()) + 1;
     gmRec(id, x => { if (pl === 1) x.wins = (x.wins || 0) + 1; x.best = x.best ? Math.min(x.best, pl) : pl; x.top = Math.max(x.top || 0, Math.round(me().pts)); });
-    gbResult(S, r, {medal: gmOrd(pl), cls: 'p' + pl, title: pl === 1 ? cfg.winTitle : `You came ${gmOrd(pl)}.`, sub: `${Math.round(me().pts).toLocaleString()} ${cfg.unit} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`,
-      list: ord.map(p => ({...p, note: `${Math.round(p.pts).toLocaleString()} ${cfg.unit}`})), again: 'Play again'});
+    gbResult(S, r, {medal: gmOrd(pl), cls: 'p' + pl, title: pl === 1 ? cfg.winTitle : `You came ${gmOrd(pl)}${r.ps.length > 4 ? ` of ${r.ps.length}` : ''}.`, sub: `${Math.round(me().pts).toLocaleString()} ${cfg.unit} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`,
+      list: ord.map((p, k) => ({...p, rank: k + 1, note: `${Math.round(p.pts).toLocaleString()} ${cfg.unit}`})).filter((p, k) => k < 10 || p.me), again: 'Play again'});
   }
   return {start, answer, act, next: ask};
 }
 const gbPick = (S, html) => { S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${html}</div>`; };
 const gbOthers = r => r.ps.filter(p => !p.me);
+// who you can steal from, hack or inspect: everyone in a small game, the top 6 in a big one
+const gbTargets = r => gbOthers(r).slice().sort((a, b) => b.pts - a.pts).slice(0, 6);
 const gbRich = r => gbOthers(r).slice().sort((a, b) => b.pts - a.pts)[0];
 
 /* ---- Treasure hunt: a tropical beach. Right answers let you open one of three chests ---- */
@@ -72,12 +76,12 @@ GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
     <g id="thChests">${[480, 720, 960].map((x, k) => `<g transform="translate(${x} 330)" class="th-chest" data-c="${k}"><rect x="-54" y="-30" width="108" height="56" rx="6" fill="#a8723f" stroke="#5a3a1a" stroke-width="5"/><path d="M-54 -30 Q0 -76 54 -30Z" fill="#c98a4b" stroke="#5a3a1a" stroke-width="5"/><rect x="-10" y="-18" width="20" height="24" rx="3" fill="#ffd34d" stroke="#5a3a1a" stroke-width="3"/></g>`).join('')}</g></svg>`,
   pick: (r, S, me, done) => {
     gbPick(S, [0, 1, 2].map(k => `<button class="rc-a gb-pick" data-gb="c${k}"><span class="rc-k">${k + 1}</span><span>Open chest ${k + 1}</span></button>`).join(''));
-    gbFeed(S, '<b>Pick a chest!</b>'); S.querySelectorAll('.th-chest').forEach(c => c.classList.add('glow'));
+    gbFeed(S, '<b>Pick a chest!</b>'); S.querySelectorAll('.th-chest').forEach(c => { c.classList.remove('open'); c.classList.add('glow'); });
   },
   act: (r, S, me, a, el, done) => {
     if (a[0] === 'c'){
       const c = gbChest(); S.querySelectorAll('.th-chest').forEach(x => x.classList.remove('glow')); S.querySelector(`.th-chest[data-c="${a[1]}"]`).classList.add('open');
-      if (c.pick && gbOthers(r).some(p => p.pts > 0)){ r.chest = c; gbPick(S, gbOthers(r).map(p => `<button class="rc-a gb-pick" data-gb="v${p.k}"><span class="rc-k">${c.t === 'swap' ? '⇄' : '✋'}</span><span>${esc(p.name)} · ${Math.round(p.pts)} gold</span></button>`).join('')); gbFeed(S, `<b>${c.t === 'swap' ? 'Swap gold with' : 'Steal 20% from'} who?</b>`); return; }
+      if (c.pick && gbOthers(r).some(p => p.pts > 0)){ r.chest = c; gbPick(S, gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="v${p.k}"><span class="rc-k">${c.t === 'swap' ? '⇄' : '✋'}</span><span>${esc(p.name)} · ${Math.round(p.pts)} gold</span></button>`).join('')); gbFeed(S, `<b>${c.t === 'swap' ? 'Swap gold with' : 'Steal 20% from'} who?</b>`); return; }
       done(`You ${c.f(r, me)}.`);
     } else if (a[0] === 'v' && r.chest){ const v = r.ps[+a.slice(1)], c = r.chest; r.chest = null; done(`You ${c.f(r, me, v)}.`); }
   },
@@ -87,7 +91,7 @@ GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
 });
 
 /* ---- Code breaker: a hacker's den. Right answers mine coins, or hack another player by guessing their password ---- */
-const GB_PW = ['bluefish', 'nebula42', 'ember', 'quasar', 'mango', 'pixel', 'lantern', 'zebra7', 'orbit', 'cobalt', 'meadow', 'tundra', 'falcon', 'velvet', 'circuit', 'maple'];
+const GB_PW = ['sunset', 'harbor', 'glacier', 'ripple', 'thunder', 'pebble', 'comet', 'willow', 'saffron', 'atlas', 'kiwi', 'drift', 'canyon', 'ember9', 'nimbus', 'oasis', 'piano', 'rocket', 'sparrow', 'tango', 'bluefish', 'nebula42', 'ember', 'quasar', 'mango', 'pixel', 'lantern', 'zebra7', 'orbit', 'cobalt', 'meadow', 'tundra', 'falcon', 'velvet', 'circuit', 'maple'];
 GB['code-breaker'] = gbPointsGame('code-breaker', {
   back: '> logout', unit: 'coins', winTitle: 'Top hacker!',
   tip: 'Answer right, then mine coins or try to hack another player by guessing their password (it steals 25% of their coins).',
@@ -98,7 +102,7 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
     <text x="400" y="140" font-family="JetBrains Mono, monospace" font-size="22" fill="#3fff7a">$ whoami</text><text x="400" y="176" font-family="JetBrains Mono, monospace" font-size="22" fill="#bfffd0">you · password: <tspan fill="#ffd34d">${esc(r.ps[0].pw)}</tspan></text>
     <text x="400" y="230" font-family="JetBrains Mono, monospace" font-size="22" fill="#3fff7a" id="cbLine">$ mine --coins</text><text x="400" y="266" font-family="JetBrains Mono, monospace" font-size="22" fill="#bfffd0" id="cbOut">waiting for a right answer_</text>
     <rect x="590" y="350" width="260" height="40" fill="#1a2a20"/><rect x="520" y="388" width="400" height="16" rx="6" fill="#1a2a20"/></svg>`,
-  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="mine"><span class="rc-k">$</span><span>Mine coins</span></button>${gbOthers(r).map(p => `<button class="rc-a gb-pick" data-gb="h${p.k}"><span class="rc-k">⌁</span><span>Hack ${esc(p.name)} · ${Math.round(p.pts)}</span></button>`).join('')}`),
+  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="mine"><span class="rc-k">$</span><span>Mine coins</span></button>${gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="h${p.k}"><span class="rc-k">⌁</span><span>Hack ${esc(p.name)} · ${Math.round(p.pts)}</span></button>`).join('')}`),
   act: (r, S, me, a, el, done) => {
     const line = S.querySelector('#cbLine'), out = S.querySelector('#cbOut');
     if (a === 'mine'){ const g = gbRand(6, 18) * 5; me.pts += g; line.textContent = '$ mine --coins'; out.textContent = `+${g} coins mined`; done(`You mined <b>${g} coins</b>.`); return; }
@@ -111,7 +115,7 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
   },
   botTurn: (r, p) => {
     // mostly they mine; sometimes they try to hack whoever's ahead (a one-in-three guess)
-    if (Math.random() < .3){ const v = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts)[0]; if (v.pts > 0){ if (Math.random() < .34){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
+    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < .34){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
     p.pts += gbRand(6, 18) * 5; return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
@@ -127,7 +131,7 @@ GB['fossil-dig'] = gbPointsGame('fossil-dig', {
     ${Array.from({length: 7}, (_, k) => `<rect x="${160 + k * 160}" y="260" width="140" height="120" fill="${k % 2 ? '#c98f55' : '#c48a50'}" stroke="#8a5a2a" stroke-width="3" stroke-dasharray="8 6"/>`).join('')}
     <g id="fdBones"></g><g transform="translate(1290 250)"><rect x="-4" y="-70" width="8" height="80" fill="#7a5a3a"/><path d="M4 -70 L50 -60 L4 -48Z" fill="#e5383b"/></g>
     <g transform="translate(110 300)"><path d="M0 0 L40 -80" stroke="#7a5a3a" stroke-width="8"/><path d="M30 -90 L60 -72 L46 -64Z" fill="#9aa3ad"/></g></svg>`,
-  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="dig"><span class="rc-k">⛏</span><span>Dig fairly</span></button><button class="rc-a gb-pick" data-gb="cheat"><span class="rc-k">✦</span><span>Cheat: double points, risky</span></button>${gbOthers(r).map(p => `<button class="rc-a gb-pick" data-gb="i${p.k}"><span class="rc-k">🔍</span><span>Inspect ${esc(p.name)}</span></button>`).join('')}`),
+  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="dig"><span class="rc-k">⛏</span><span>Dig fairly</span></button><button class="rc-a gb-pick" data-gb="cheat"><span class="rc-k">✦</span><span>Cheat: double points, risky</span></button>${gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="i${p.k}"><span class="rc-k">🔍</span><span>Inspect ${esc(p.name)}</span></button>`).join('')}`),
   act: (r, S, me, a, el, done) => {
     const bone = g => { const b = S.querySelector('#fdBones'); b.insertAdjacentHTML('beforeend', `<g class="gb-pop" transform="translate(${230 + gbRand(0, 6) * 160} ${300 + gbRand(0, 40)})"><path d="M-30 0 H30" stroke="#fffaf0" stroke-width="10" stroke-linecap="round"/><circle cx="-32" cy="-6" r="7" fill="#fffaf0"/><circle cx="-32" cy="6" r="7" fill="#fffaf0"/><circle cx="32" cy="-6" r="7" fill="#fffaf0"/><circle cx="32" cy="6" r="7" fill="#fffaf0"/><text y="-16" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="18" fill="#5a3a1a">+${g}</text></g>`); };
     if (a === 'dig' || a === 'cheat'){ const g = gbRand(5, 25) * 2 * (a === 'cheat' ? 2 : 1); me.pts += g; me.last = a; bone(g); done(a === 'cheat' ? `You cheated your way to <b>${g} points</b>. Hope nobody checks…` : `You dug up a fossil worth <b>${g} points</b>.`); return; }
@@ -137,13 +141,13 @@ GB['fossil-dig'] = gbPointsGame('fossil-dig', {
   },
   botTurn: (r, p) => {
     // they inspect you sometimes, especially if you just cheated
-    if (r.ps[0].last === 'cheat' && Math.random() < .35){ const v = r.ps[0], g = Math.round(v.pts * .4); v.pts -= g; p.pts += Math.round(g / 2); v.last = null; return `<b class="rc-bad">${esc(p.name)} inspected your dig and caught you cheating! −${g} points.</b>`; }
+    if (r.ps[0].last === 'cheat' && Math.random() < .35 * Math.min(1, 4 / r.ps.length)){ const v = r.ps[0], g = Math.round(v.pts * .4); v.pts -= g; p.pts += Math.round(g / 2); v.last = null; return `<b class="rc-bad">${esc(p.name)} inspected your dig and caught you cheating! −${g} points.</b>`; }
     const cheat = Math.random() < .35; p.last = cheat ? 'cheat' : 'dig'; p.pts += gbRand(5, 25) * 2 * (cheat ? 2 : 1); return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
   meter: r => `<span>Your points</span><b class="gb-big">${Math.round(r.ps[0].pts).toLocaleString()}</b>${r.ps[0].last === 'cheat' ? '<span class="rc-bad">you cheated last dig</span>' : ''}`,
 });
-['treasure-hunt', 'code-breaker', 'fossil-dig'].forEach(id => { GM_LEN[id] = [['2 min', 2], ['3 min', 3], ['5 min', 5]]; GM_FOES[id] = 3; });
+['treasure-hunt', 'code-breaker', 'fossil-dig'].forEach(id => { GM_LEN[id] = [['2 min', 2], ['3 min', 3], ['5 min', 5]]; GM_XOPT[id] = [['n', 'Players', [['Small group', 4], ['Group', 10], ['Class', 20], ['Big class', 30]], 4]]; });
 
 /* =========================================================================================
    Dungeon run: a torch-lit dungeon. Every door is a question. Right: go deeper (sometimes finding gold or a potion).
