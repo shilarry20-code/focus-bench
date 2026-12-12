@@ -40,7 +40,8 @@ function gmSources(g){
 function gmSel(g){
   const all = gmSources(g), saved = GM.sel[g.id];
   const keys = Array.isArray(saved) ? saved.filter(k => all.some(s => s.key === k)) : [];
-  return keys.length ? keys : all.filter(s => s.kind !== 'miss').map(s => s.key);
+  // an empty choice stays empty (you unselected everything); only a guide you've never picked for gets the default
+  return Array.isArray(saved) ? keys : all.filter(s => s.kind !== 'miss').map(s => s.key);
 }
 // turn a quiz question into a game question (four choices or true/false)
 function gmFromQuiz(x, qz, shortPool){
@@ -107,7 +108,7 @@ function gamesPage(g){
   return `<div class="gm-page">
     <div class="gm-top"><div><h3 class="gm-h">Games</h3><p class="hint">Play with this guide’s quizzes and terms. Answer right to pull ahead. Questions you miss go to the quiz’s mistake bank.</p></div>
       <button class="small-btn accent" data-gm="pick">Choose quizzes &amp; terms</button></div>
-    ${src.length ? `<div class="gm-with"><span class="gm-with-h">Playing with</span>${src.filter(s => sel.includes(s.key)).map(s => `<span class="gm-chip ${s.kind}">${esc(s.title)} · ${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'}</span>`).join('')}<span class="gm-with-n">${pool} question${pool === 1 ? '' : 's'} and terms ready</span></div>`
+    ${src.length ? `<div class="gm-with"><span class="gm-with-h">Playing with</span>${!sel.length ? '<span class="gm-with-none">Nothing picked yet. Press <b>Choose quizzes &amp; terms</b>.</span>' : ''}${src.filter(s => sel.includes(s.key)).map(s => `<span class="gm-chip ${s.kind}">${esc(s.title)} · ${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'}</span>`).join('')}<span class="gm-with-n">${pool} question${pool === 1 ? '' : 's'} and terms ready</span></div>`
       : `<div class="card g-empty"><b>Nothing to play with yet</b><p>Games use this guide’s practice quizzes, and its glossary terms and flashcards (lines like <code>Term :: meaning</code>, or <code>Q:</code> and <code>A:</code>). Import a quiz in Practice quizzes, or add at least 4 terms to the guide.</p></div>`}
     <div class="gm-tools"><label class="gm-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gmSearch" type="search" placeholder="Search games" aria-label="Search games" value="${esc(GMF.q)}"></label>
       <label class="gm-show">Show <select id="gmShow" aria-label="Filter games">${opt('all', 'All games')}<option value="ready" ${GMF.f === 'ready' ? 'selected' : ''}>Ready to play (${counts.ready})</option><optgroup label="Type">${GM_SECS.map(s => opt(s.id, s.name)).join('')}</optgroup><optgroup label="Players">${opt('vs', 'Against other players')}${opt('solo', 'Solo')}</optgroup></select></label>
@@ -153,7 +154,7 @@ function gmOpenPick(gameId){
   const quizzes = src.filter(s => s.kind !== 'terms'), terms = src.filter(s => s.kind === 'terms');
   m.innerHTML = `<div class="modal-card gm-pick" role="dialog" aria-modal="true" aria-label="Choose what to play with"><button class="x" data-gm="pickx" aria-label="Close">×</button>
     <div class="gm-pick-h">${x ? `<span class="gm-pick-art">${x.art}</span>` : ''}<div><b>${x ? esc(x.name) : 'Choose quizzes & terms'}</b><small class="hint">Pick what the questions come from. Mix as many as you like.</small></div></div>
-    ${quizzes.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>Practice quizzes</b><button class="link-btn" data-gm="selall">Select all</button></div>${quizzes.map(row).join('')}</div>` : ''}
+    ${quizzes.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>Practice quizzes</b><button class="link-btn" data-gm="selall" id="gmSelAll">Select all</button></div>${quizzes.map(row).join('')}</div>` : ''}
     ${terms.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>From the guide</b></div>${terms.map(row).join('')}</div>` : ''}
     ${!src.length ? '<p class="hint">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>' : ''}
     ${lens ? `<div class="gm-pick-sec"><b class="gm-pick-lab">${gameId === 'match' ? 'Size' : gameId === 'tug-of-war' ? 'Rope length' : 'Race length'}</b><div class="gm-lens">${lens.map(([l, v]) => `<button class="small-btn" data-glen="${v}" aria-pressed="${v === len}">${l} · ${v}</button>`).join('')}</div></div>` : ''}
@@ -166,6 +167,8 @@ function gmPickCount(){
   const need = gmPickFor === 'match' ? 6 : 4;
   m.querySelector('#gmPickN').textContent = `${n} question${n === 1 ? '' : 's'} and terms${x && !x.solo ? ` · you play ${gmPickFor === 'tug-of-war' ? '1 other player' : '3 other players'}` : ''}${n < need && x ? ` · pick at least ${need}` : ''}`;
   const go = m.querySelector('[data-gm="go"]'); if (go) go.disabled = n < need;
+  const sa = m.querySelector('#gmSelAll'), qs = [...m.querySelectorAll('[data-gsrc^="q:"]')];
+  if (sa) sa.textContent = qs.length && qs.every(i => i.checked) ? 'Unselect all' : 'Select all';
 }
 function gmClosePick(){ const m = $('#gmPick'); if (m) m.hidden = true; }
 document.addEventListener('change', e => {
@@ -180,7 +183,11 @@ document.addEventListener('click', e => {
   if (b.dataset.glen){ GM.opt[gmPickFor] = +b.dataset.glen; gmSave(); m.querySelectorAll('[data-glen]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   const a = b.dataset.gm, g = guideById(gView);
   if (a === 'pickx'){ gmClosePick(); renderGuides(); }
-  else if (a === 'selall'){ m.querySelectorAll('[data-gsrc]').forEach(i => { if (i.dataset.gsrc !== 'miss') i.checked = true; }); GM.sel[g.id] = [...m.querySelectorAll('[data-gsrc]:checked')].map(i => i.dataset.gsrc); gmSave(); gmPickCount(); }
+  else if (a === 'selall'){
+    // Select all ticks every quiz; once they're all ticked it becomes Unselect all and clears them (and the mistake bank)
+    const qs = [...m.querySelectorAll('[data-gsrc^="q:"]')], on = !qs.every(i => i.checked);
+    m.querySelectorAll('[data-gsrc]').forEach(i => { if (i.dataset.gsrc.startsWith('q:')) i.checked = on; else if (i.dataset.gsrc === 'miss' && !on) i.checked = false; });
+    GM.sel[g.id] = [...m.querySelectorAll('[data-gsrc]:checked')].map(i => i.dataset.gsrc); gmSave(); gmPickCount(); }
   else if (a === 'go'){ const id = gmPickFor; gmClosePick(); gmStart(g, id); }
 });
 // the tab's own controls
