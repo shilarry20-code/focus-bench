@@ -213,6 +213,8 @@ function gmStart(g, id){
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
+  // the calculator works in every game: a button in the corner (or Alt+C)
+  if (typeof calcToggle === 'function' && !$('#gmCalc')) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn" id="gmCalc" title="Calculator (Alt+C)" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M8.5 18h1M12 18h1M15.5 14.5V18"/></svg></button>');
   GMR = {id, gid: g.id, pool, next: 0, log: [], timers: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)};
   GM_PLAYS[id]().start(GMR, st);
 }
@@ -230,13 +232,15 @@ function gmEnd(silent){
   const r = GMR; if (!r) return;
   r.timers.forEach(f => f()); GMR = null;
   if (r.log.some(l => l.q.src)) try { saveGuides(); } catch(e){}
-  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on');
+  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on'); const cb = $('#gmCalc'); if (cb) cb.remove();
   if (!silent && gView && typeof renderGuides === 'function') renderGuides();
 }
 function gmRec(id, fn){ const r = GM.rec[id] || (GM.rec[id] = {plays: 0}); r.plays++; fn(r); gmSave(); }
 document.addEventListener('keydown', e => {
   if (!GMR) return;
-  if (e.key === 'Escape'){ e.preventDefault(); gmEnd(); return; }
+  // keys typed into the calculator belong to it
+  if (e.target.closest && e.target.closest('.calc')) return;
+  if (e.key === 'Escape'){ if (document.querySelector('.calc:not([hidden])')) return; e.preventDefault(); gmEnd(); return; }
   // 1–4 or A–D answer, Enter goes on
   const st = $('#gmStage'), k = e.key.toLowerCase(), i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
   if (i >= 0 && !e.target.closest('input, textarea')){ const b = st.querySelectorAll('[data-gans]:not([disabled])')[i]; if (b){ e.preventDefault(); b.click(); } }
@@ -264,7 +268,9 @@ function gmFeedHtml(q, pick){
   const ok = pick === q.ok;
   if (ok) return `<b class="gm-ok">Right!</b> ${q.why ? qInline(q.why) : `It’s <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}`}`;
   const wn = pick != null && pick >= 0 && q.wn && q.wn[pick];
-  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}${wn ? ` ${qInline(wn)}` : ''}${q.why ? ` ${qInline(q.why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}</span>` : ''}`;
+  // don't say the same thing twice when "Why not" and "Why" match
+  const why = q.why && (!wn || normAns(q.why) !== normAns(wn)) ? q.why : '';
+  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}${wn ? ` ${qInline(wn)}` : ''}${why ? ` ${qInline(why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}</span>` : ''}`;
 }
 
 /* =========================================================================================
@@ -556,3 +562,4 @@ document.addEventListener('click', e => {
   const b = e.target.closest('#gmStage [data-bot]'); if (!b) return;
   e.preventDefault(); e.stopPropagation(); const w = +b.dataset.bot; gmEnd(true); openProfile(w);
 }, true);
+document.addEventListener('click', e => { if (e.target.closest('#gmCalc')) calcToggle(); });
