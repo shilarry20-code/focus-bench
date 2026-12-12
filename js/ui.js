@@ -144,7 +144,11 @@ function onModeClick(e){
   const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === P.mode) return;
   if (S.running && S.phase === 'focus'){ const el = focusElapsed(); if (el >= 60000) logFocus(el); }
   const saved = savePartial();                       // save what you'd focused in the old mode first
-  P.mode = b.dataset.mode; saveP(); S.flowBreakMin = 5; resetCycle(true); renderTimerPane();
+  // switching isn't stopping: a ranked match carries on, and a running timer keeps running in the new mode
+  const wasRunning = S.running && S.phase === 'focus';
+  window.MODE_SWITCHING = true;
+  try { P.mode = b.dataset.mode; saveP(); S.flowBreakMin = 5; resetCycle(true); if (wasRunning) start(); } finally { window.MODE_SWITCHING = false; }
+  renderTimerPane();
   if (saved) toast(`Saved ${saved} min to your log.`);
 }
 $('#modes').onclick = $('#modesSet').onclick = onModeClick;

@@ -1204,10 +1204,10 @@ function openClose(){
   if (R.cur && R.cur.state === 'done' && R.cur.t0 === h.c0) renderMatch(true);
   if (!$('#page-ranked').hidden) renderRanked();
 }
-// you pausing, logging, stopping or switching modes is what sets the time
+// you pausing, logging or stopping is what sets the time (switching the focus type isn't stopping)
 ['pause', 'reset', 'finishStopwatch'].forEach(fn => { const orig = window[fn]; if (typeof orig !== 'function') return;
   window[fn] = function(){ try { rankedTick(); } catch(e){} const r = orig.apply(this, arguments); try { openClose(); } catch(e){}
-    try { const c = R && R.cur; if (c && c.state === 'live' && c.plan && c.you > 0 && !c.youDone) endMatch('stop'); } catch(e){} return r; }; });
+    try { const c = R && R.cur; if (!window.MODE_SWITCHING && c && c.state === 'live' && c.plan && c.you > 0 && !c.youDone) endMatch('stop'); } catch(e){} return r; }; });
 function nemesis(){ let best = -1, n = 4; Object.entries(R.rec).forEach(([i, r]) => { if (r[1] > n){ n = r[1]; best = +i; } }); return best; }
 function endMatch(why){
   const c = R.cur; if (!c || c.state !== 'live') return;
