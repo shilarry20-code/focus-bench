@@ -337,7 +337,7 @@ const gmBoat = (() => {
   const COLS = ['#ffd34d', '#ff7a45', '#7dc36b', '#c4b8ff'], TAGC = ['#ffe48a', '#2a1206', '#c8f2c0', '#e4ddff'], LANE_Y = [180, 240, 300, 358];
   const X0 = 190, X1 = 1236, WIND = 20;
   const boat = (c, i) => `<g class="gm-bt" data-lane="${i}" style="transform: translate(${X0}px, ${LANE_Y[i]}px)"><path d="M-50 40 q10 -6 20 0 q10 6 20 0" class="gm-wake" stroke="#fff" stroke-width="3" fill="none" opacity="0"/><path d="M0 30 H86 L72 50 H12Z" fill="${c}"/><rect x="40" y="-6" width="4" height="38" fill="#fff"/><path d="M44 -4 L72 24 H44Z" fill="#fff"/></g>`;
-  const scene = () => `<svg class="gm-sea" viewBox="0 0 1440 420" aria-hidden="true">
+  const scene = () => `<svg class="gm-sea" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="1440" height="420" fill="#8fd3ff"/><circle cx="1210" cy="86" r="46" fill="#ffe27a"/>
       <g fill="#fff"><ellipse cx="260" cy="70" rx="80" ry="20"/><ellipse cx="320" cy="58" rx="50" ry="18"/><ellipse cx="900" cy="96" rx="70" ry="16"/><ellipse cx="950" cy="84" rx="44" ry="15"/></g>
       <path d="M0 168 Q120 130 240 160 T520 156 L520 172 H0Z" fill="#5fae7a"/><path d="M1020 172 Q1120 120 1240 150 T1440 140 V172Z" fill="#4f9c6a"/>

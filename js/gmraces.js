@@ -140,7 +140,7 @@ function gmRaceGame(id){
     r.right = 0; r.qT = 0;
     const meI = r.ps.findIndex(p => p.me);
     st.innerHTML = `<div class="rc-top">
-        <svg class="rc-scene ${C.axis}" viewBox="0 0 ${VB[0]} ${VB[1]}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${RC_SCENE[C.sp](lanes(), r.len)}<g id="rcRacers">${r.ps.map((p, i) => `<g class="rc-r" data-r="${i}"><g class="rc-in">${sprite(p, i)}</g></g>`).join('')}</g><g id="rcFx"></g></svg>
+        <svg class="rc-scene ${C.axis}" viewBox="0 0 ${VB[0]} ${VB[1]}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${RC_SCENE[C.sp](lanes(), r.len)}<g id="rcRacers">${r.ps.map((p, i) => `<g class="rc-r" data-r="${i}"><g class="rc-in">${sprite(p, i)}</g></g>`).join('')}</g><g id="rcFx"></g></svg>
         <div class="rc-hud"><button class="rc-back" data-gx="leave">${C.back}</button><span class="g-bar-sp"></span><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
         <div class="rc-tags ${C.axis}">${r.ps.map((p, i) => `<span class="rc-tag${p.me ? ' me' : ''}" style="--c:${two ? (p.me ? '#3d8a2a' : '#8a8f99') : RC_COLS[i]};${tagPos(i)}">${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</span>`).join('')}</div>
       </div>

@@ -5,8 +5,8 @@
   --btn:#c98a4b;--btn-tx:#3a2414;--btn-bd:#7a4a24;--pill:rgba(8,40,95,.55);--pill-tx:#dbeeff;--on:#ffd34d;--go:#ff7a45;--go-tx:#2a1206;--card:#fbf4e4;--card-tx:#2b2015;--card-bd:#6b4220;--head:'Baloo 2',var(--f-round);
   background:var(--bg);color:var(--tx);font-family:Figtree,Inter,system-ui,sans-serif}
 .rc-top{position:relative}
-.rc-scene{display:block;width:100%;height:auto;max-height:430px}
-.rc-scene.up,.rc-scene.down{max-height:520px}
+.rc-scene{display:block;width:100%;height:auto;aspect-ratio:1440/420;max-height:460px}
+.rc-scene.up,.rc-scene.down{aspect-ratio:1440/560;max-height:560px}
 .rc-r{transition:transform .7s cubic-bezier(.3,1.25,.5,1)}
 .rc-in{transition:transform .3s}
 .rc-r.lock .rc-in{animation:rcSpin .7s linear 3}
