@@ -343,8 +343,10 @@ function renderGuideView(){
     <div class="g-tabs" role="tablist" aria-label="Guide sections">
       <button role="tab" data-gtab="guide" aria-selected="${tab === 'guide'}">Guide</button>
       <button role="tab" data-gtab="cheat" aria-selected="${tab === 'cheat'}">Cheat sheet</button>
-      <button role="tab" data-gtab="quizzes" aria-selected="${tab === 'quizzes'}">Practice quizzes${qs.n ? `<span class="g-tab-n">${qs.n}</span>` : ''}</button></div>`;
+      <button role="tab" data-gtab="quizzes" aria-selected="${tab === 'quizzes'}">Practice quizzes${qs.n ? `<span class="g-tab-n">${qs.n}</span>` : ''}</button>
+      <button role="tab" data-gtab="teach" aria-selected="${tab === 'teach'}">Teach it${(g.teach || []).length ? `<span class="g-tab-n">${g.teach.length}</span>` : ''}</button></div>`;
   if (tab === 'quizzes'){ $('#guidesBody').innerHTML = top + quizPage(g); return; }
+  if (tab === 'teach'){ $('#guidesBody').innerHTML = top + teachPage(g); return; }
   if (tab === 'cheat'){ $('#guidesBody').innerHTML = top + cheatPage(g); return; }
   $('#guidesBody').innerHTML = top + `
     <div class="g-view">
@@ -614,6 +616,23 @@ Review: Cheat sheet and printing
 Answer: Two colons
 Why: A glossary line is the term, two colons, then the meaning.
 Review: Glossary
+
+---
+teach: How study guides work
+student: A classmate who has never used a study guide in this app
+---
+1. Hey, how do I split my guide into units so each one gets its own tab?
+Points: start each unit with a line beginning with two hash marks (##); each ## heading becomes its own tab; topics inside a unit use ###
+Review: Unit 1, Text and lists
+
+2. So a fill-in blank is just bold text, right?
+Trap: The student is wrong. Bold text is just emphasis. A blank is written between double curly braces, is hidden until you click it, and also becomes a flashcard.
+Points: a blank goes between double curly braces; it stays hidden until you click it; every blank is also a flashcard
+Review: Unit 2, Fill in the blank
+
+3. What actually ends up on the cheat sheet?
+Points: highlights and blanks, with a few words around them; formulas; glossary terms with a short definition; Exam tip, Remember and Mnemonic boxes
+Review: Unit 4, Cheat sheet and printing
 `;
 
 /* ---- import dialog ---- */
