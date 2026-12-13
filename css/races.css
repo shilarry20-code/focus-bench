@@ -150,4 +150,5 @@
 .rc-fan{animation:rcIdle 2.6s ease-in-out infinite alternate}@keyframes rcIdle{to{transform:translateY(-1.5px)}}
 /* paper planes: someone out of view shows as an arrow at the edge with how far ahead or behind they are */
 .paper-planes-off{}
+.gm-paper-planes .rc-r{transition:none;will-change:transform}
 .gm-paper-planes .rc-r.off .rc-in{opacity:.55;transform:scale(.6)}
