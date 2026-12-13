@@ -53,11 +53,100 @@ const gbRand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
    ========================================================================================= */
 GB.showdown = (() => {
   let R, S;
-  const pod = (x, c, who, id) => `<g transform="translate(${x} 0)"><ellipse cx="0" cy="390" rx="170" ry="26" fill="rgba(255,240,180,.18)"/><path d="M-110 250 H110 L95 390 H-95Z" fill="${c}"/><rect x="-110" y="236" width="220" height="22" rx="6" fill="#1a1030"/><circle id="${id}" cx="0" cy="222" r="24" fill="#5a2f2f" stroke="#1a1030" stroke-width="6"/><text x="0" y="330" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="26" fill="#fff">${who}</text><g id="${id}S" font-family="'Archivo Black', sans-serif" font-size="40" fill="#ffd34d"><text x="0" y="375" text-anchor="middle">0</text></g></g>`;
-  const scene = (me, op) => `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#2a1450"/><path d="M0 0 H1440 V60 Q720 110 0 60Z" fill="#b3362f"/>${Array.from({length: 18}, (_, k) => `<path d="M${k * 80} 0 q40 70 80 0" fill="#8e1c1f"/>`).join('')}
-    <path d="M300 0 L120 420 H480Z M1140 0 L960 420 H1320Z" fill="rgba(255,240,180,.08)"/><g fill="#ffd34d">${Array.from({length: 30}, (_, k) => `<circle cx="${40 + k * 47}" cy="120" r="6" opacity="${k % 2 ? 1 : .4}"/>`).join('')}</g>
-    <rect x="560" y="150" width="320" height="110" rx="14" fill="#1a1030" stroke="#ffd34d" stroke-width="5"/><text x="720" y="198" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="30" fill="#ffd34d">SHOWDOWN</text><text id="sdRound" x="720" y="240" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="24" fill="#fff">Round 1</text>
-    ${pod(300, '#2f7de1', 'YOU', 'sdA')}${pod(1140, '#e5383b', esc(op.name).slice(0, 16), 'sdB')}<rect y="392" width="1440" height="28" fill="#1a1030"/></svg>`;
+  const SD_O = '#1a0c2e', SD_SK = ['#f1c7a0', '#d9a273', '#a8693f', '#7a4a2a', '#ffd9b8'], SD_HAIR = ['#3a2a1a', '#1b1d24', '#c98b3a', '#7a3b1a', '#e0b050'];
+  const sdMotion = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const sdHash = t => [...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  // a contestant behind the podium: head, shoulders and arms resting on the desk
+  const contestant = (shirt, dark, sk, hr, side, anim) => {
+    const breathe = anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur="${side === 'a' ? 2.6 : 3.1}s" repeatCount="indefinite"/>` : '';
+    const arm = (sx, hx) => `<path d="M${sx} 198 Q${sx * 1.5} 222 ${hx} 238" stroke="${SD_O}" stroke-width="21" fill="none" stroke-linecap="round"/><path d="M${sx} 198 Q${sx * 1.5} 222 ${hx} 238" stroke="${shirt}" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+    return `<g class="sd-c" id="sdC${side.toUpperCase()}"><g>${breathe}
+      <path d="M-64 242 Q-66 198 -36 188 L-15 183 Q0 198 15 183 L36 188 Q66 198 64 242Z" fill="${shirt}" stroke="${SD_O}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-36 188 Q-50 200 -52 242 M36 188 Q50 200 52 242" stroke="${dark}" stroke-width="5" fill="none" opacity=".7"/>
+      <path d="M-15 183 L0 206 L15 183" fill="#fff" stroke="${SD_O}" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="-9" y="166" width="18" height="22" fill="${sk}" stroke="${SD_O}" stroke-width="2.4"/><path d="M-9 178 H9" stroke="#000" stroke-width="8" opacity=".12"/>
+      ${arm(-50, -80)}${arm(50, 80)}
+      <circle cx="-30" cy="148" r="7" fill="${sk}" stroke="${SD_O}" stroke-width="2.4"/><circle cx="30" cy="148" r="7" fill="${sk}" stroke="${SD_O}" stroke-width="2.4"/>
+      <circle cy="146" r="30" fill="${sk}" stroke="${SD_O}" stroke-width="3"/>
+      <path d="M-31 144 Q-36 106 0 108 Q36 106 31 144 Q26 124 6 122 Q-2 130 -12 124 Q-26 126 -31 144Z" fill="${hr}" stroke="${SD_O}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M-18 116 Q-6 110 6 114" stroke="#fff" stroke-width="3" fill="none" opacity=".25" stroke-linecap="round"/>
+      <path d="M-17 138 q6 -4 11 0 M6 138 q6 -4 11 0" stroke="${SD_O}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="-11" cy="148" rx="3.6" ry="4.6" fill="${SD_O}"/><ellipse cx="11" cy="148" rx="3.6" ry="4.6" fill="${SD_O}"/><circle cx="-10" cy="146.5" r="1.3" fill="#fff"/><circle cx="12" cy="146.5" r="1.3" fill="#fff"/>
+      <ellipse cx="-19" cy="158" rx="6" ry="3.5" fill="#ff7a8a" opacity=".35"/><ellipse cx="19" cy="158" rx="6" ry="3.5" fill="#ff7a8a" opacity=".35"/>
+      <path d="M-10 160 Q0 169 10 160" stroke="${SD_O}" stroke-width="2.8" fill="#fff" stroke-linejoin="round"/></g></g>`;
+  };
+  const pod = (x, c, d, who, id, side, look, anim) => `<g transform="translate(${x} 0)">
+    <ellipse class="sd-pool" id="sdP${side.toUpperCase()}" cx="0" cy="378" rx="190" ry="24" fill="url(#sdgPool)"/>
+    ${contestant(c, d, look.sk, look.hr, side, anim)}
+    <path d="M-108 254 H108 L98 376 H-98Z" fill="url(#sdgPod${side})" stroke="${SD_O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-104 262 H104 M-100 368 H100" stroke="#ffd34d" stroke-width="4"/><path d="M-80 254 L-74 376" stroke="#fff" stroke-width="10" opacity=".1"/>
+    <rect x="-82" y="270" width="164" height="32" rx="10" fill="${SD_O}" stroke="#ffd34d" stroke-width="2.5"/>
+    <text x="0" y="294" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="20" fill="#fff">${who}</text>
+    <rect x="-48" y="310" width="96" height="50" rx="8" fill="#0a0614" stroke="${d}" stroke-width="3"/><rect x="-44" y="314" width="88" height="8" rx="4" fill="#fff" opacity=".06"/>
+    <g id="${id}S" font-family="'Archivo Black', sans-serif" font-size="38" fill="#ffd34d"><text x="0" y="350" text-anchor="middle">0</text></g>
+    <path d="M-76 335 l4 -9 l4 9 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6z M76 335 l4 -9 l4 9 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6z" transform="translate(-4 0)" fill="#ffd34d" opacity=".85"/>
+    <rect x="-118" y="236" width="236" height="20" rx="7" fill="#2a1a48" stroke="${SD_O}" stroke-width="3"/><path d="M-112 240 H112" stroke="#ffd34d" stroke-width="2" opacity=".7"/>
+    <ellipse cx="0" cy="236" rx="34" ry="9" fill="#120a24" stroke="${SD_O}" stroke-width="2.5"/>
+    <g fill="${look.sk}" stroke="${SD_O}" stroke-width="2.4"><ellipse cx="-80" cy="238" rx="14" ry="9"/><ellipse cx="80" cy="238" rx="14" ry="9"/></g><path d="M-86 236 h10 M74 236 h10" stroke="${SD_O}" stroke-width="1.6" opacity=".5"/>
+    <circle id="${id}" cx="0" cy="224" r="22" fill="#5a2f2f" stroke="${SD_O}" stroke-width="4"/><ellipse cx="-7" cy="216" rx="9" ry="5" fill="#fff" opacity=".35"/></g>`;
+  // the audience in the front rows: backs of heads, a few hands up, bobbing in three groups
+  const crowd = anim => {
+    const grp = ['', '', ''], tones = ['#140a28', '#1d1038', '#24134a', '#180c30'];
+    for (let k = 0; k < 26; k++){
+      const x = 14 + k * 56 + (k % 3) * 6, y = 398 + (k % 2) * 8, t = tones[k % 4], g = k % 3;
+      const hand = k % 5 === 2 ? `<path d="M${x + 14} ${y - 4} L${x + 26} ${y - 46}" stroke="${t}" stroke-width="11" stroke-linecap="round"/><circle cx="${x + 27}" cy="${y - 50}" r="8" fill="${t}"/>` : '';
+      grp[g] += `${hand}<path d="M${x - 34} 430 Q${x - 32} ${y + 6} ${x} ${y + 4} Q${x + 32} ${y + 6} ${x + 34} 430Z" fill="${t}"/><circle cx="${x}" cy="${y - 10}" r="20" fill="${t}"/><path d="M${x - 14} ${y - 22} Q${x} ${y - 32} ${x + 14} ${y - 22}" stroke="#b28cff" stroke-width="2.5" fill="none" opacity=".35"/>`;
+    }
+    const bob = k => anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur="${[.9, 1.1, 1.3][k]}s" begin="-${[0, .4, .8][k]}s" repeatCount="indefinite"/>` : '';
+    return `<g class="sd-crowd" id="sdCrowd">${grp.map((h, k) => `<g>${bob(k)}${h}</g>`).join('')}</g>`;
+  };
+  const bulbs = (anim) => {
+    const pts = [];
+    for (let k = 0; k <= 12; k++) pts.push([536 + k * 30.7, 118]);
+    for (let k = 1; k <= 4; k++){ pts.push([536, 118 + k * 30]); pts.push([904, 118 + k * 30]); }
+    const two = ['', ''];
+    pts.forEach(([x, y], k) => { two[k % 2] += `<circle cx="${x.toFixed(1)}" cy="${y}" r="6"/>`; });
+    const blink = k => anim ? `<animate attributeName="opacity" values="1;.3;1" dur="1.2s" begin="-${k * .6}s" repeatCount="indefinite"/>` : '';
+    return `<g fill="#ffe9a0" stroke="#b8860b" stroke-width="1.5">${two.map((h, k) => `<g>${blink(k)}${h}</g>`).join('')}</g>`;
+  };
+  const scene = (me, op) => {
+    const anim = sdMotion(), h = sdHash(op.name);
+    const mine = {sk: SD_SK[1], hr: SD_HAIR[1]}, theirs = {sk: SD_SK[h % SD_SK.length], hr: SD_HAIR[(h >> 3) % SD_HAIR.length]};
+    const beam = (x, side) => `<path class="sd-beam" id="sdL${side}" d="M${x - 46} -10 L${x + 46} -10 L${x + 200} 380 L${x - 200} 380Z" fill="url(#sdgBeam)"/>`;
+    return `<svg class="rc-scene sd-stage" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sdgWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a6e"/><stop offset="1" stop-color="#1a0c38"/></linearGradient>
+      <linearGradient id="sdgFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a86"/><stop offset="1" stop-color="#1d0f3a"/></linearGradient>
+      <linearGradient id="sdgCurt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e1c1f"/><stop offset=".5" stop-color="#d0433a"/><stop offset="1" stop-color="#8e1c1f"/></linearGradient>
+      <linearGradient id="sdgBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></linearGradient>
+      <radialGradient id="sdgPool"><stop offset="0" stop-color="#fff2b8" stop-opacity=".55"/><stop offset="1" stop-color="#fff2b8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sdgScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1660"/><stop offset="1" stop-color="#0e0722"/></linearGradient>
+      <linearGradient id="sdgPoda" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b4f9a"/><stop offset=".45" stop-color="#3b8cf0"/><stop offset="1" stop-color="#1b4f9a"/></linearGradient>
+      <linearGradient id="sdgPodb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9b1c1f"/><stop offset=".45" stop-color="#f0514f"/><stop offset="1" stop-color="#9b1c1f"/></linearGradient></defs>
+    <rect width="1440" height="420" fill="url(#sdgWall)"/>
+    ${Array.from({length: 12}, (_, k) => `<rect x="${60 + k * 120}" y="60" width="54" height="250" rx="8" fill="#6b3ad0" opacity="${k % 2 ? .14 : .08}"/>`).join('')}
+    <path d="M0 304 H1440 V392 H0Z" fill="url(#sdgFloor)"/><path d="M0 304 H1440" stroke="#ffd34d" stroke-width="3" opacity=".5"/>
+    ${Array.from({length: 9}, (_, k) => `<path d="M${720 + (k - 4) * 40} 304 L${720 + (k - 4) * 190} 392" stroke="#fff" stroke-width="2" opacity=".06"/>`).join('')}
+    <g transform="translate(720 346) scale(1 .32)"><path d="M0 -70 L20 -22 L70 -20 L30 12 L44 62 L0 34 L-44 62 L-30 12 L-70 -20 L-20 -22Z" fill="#ffd34d" opacity=".55"/></g>
+    ${beam(300, 'a')}${beam(1140, 'b')}
+    <rect x="528" y="110" width="384" height="148" rx="16" fill="#120a24" stroke="#b8860b" stroke-width="3"/>
+    <rect x="560" y="132" width="320" height="108" rx="12" fill="url(#sdgScreen)" stroke="#ffd34d" stroke-width="5"/><rect x="566" y="138" width="308" height="14" rx="6" fill="#fff" opacity=".07"/>
+    <text x="720" y="184" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="36" fill="#ffd34d" stroke="#7a3b00" stroke-width="1.5" paint-order="stroke">SHOWDOWN</text>
+    <text id="sdRound" x="720" y="222" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" fill="#fff">Round 1</text>
+    ${bulbs(anim)}
+    <path d="M620 258 V304 M820 258 V304" stroke="#120a24" stroke-width="10"/>
+    ${pod(300, '#2f7de1', '#1b4f9a', 'YOU', 'sdA', 'a', mine, anim)}${pod(1140, '#e5383b', '#9b1c1f', esc(String(op.name).slice(0, 14)), 'sdB', 'b', theirs, anim)}
+    <rect y="384" width="1440" height="10" fill="#120a24"/>${Array.from({length: 36}, (_, k) => `<circle cx="${20 + k * 40}" cy="389" r="2.5" fill="#ffd34d" opacity=".7"/>`).join('')}
+    <path d="M0 0 H1440 V40 H0Z" fill="url(#sdgCurt)"/>${Array.from({length: 18}, (_, k) => `<path d="M${k * 80} 38 q40 46 80 0" fill="#b3362f" stroke="#7a1416" stroke-width="2"/>`).join('')}
+    <path d="M0 40 H1440" stroke="#ffd34d" stroke-width="5"/>${Array.from({length: 18}, (_, k) => `<path d="M${k * 80 + 4} 42 q36 40 72 0" stroke="#ffd34d" stroke-width="3" fill="none" opacity=".8"/>`).join('')}
+    <path d="M0 0 H120 Q86 140 104 260 Q120 340 70 420 H0Z" fill="url(#sdgCurt)" stroke="#7a1416" stroke-width="2"/><path d="M40 0 Q30 200 34 420 M80 0 Q64 160 62 300" stroke="#7a1416" stroke-width="4" fill="none" opacity=".6"/>
+    <path d="M1440 0 H1320 Q1354 140 1336 260 Q1320 340 1370 420 H1440Z" fill="url(#sdgCurt)" stroke="#7a1416" stroke-width="2"/><path d="M1400 0 Q1410 200 1406 420 M1360 0 Q1376 160 1378 300" stroke="#7a1416" stroke-width="4" fill="none" opacity=".6"/>
+    ${crowd(anim)}</svg>`;
+  };
+  // the winner of a round lights up: their spotlight brightens and they and the crowd cheer
+  function cheer(mine){
+    const side = mine ? 'A' : 'B';
+    ['#sdC' + side, '#sdL' + side.toLowerCase(), '#sdP' + side, '#sdCrowd'].forEach(q => { const el = S.querySelector(q); if (!el) return; el.classList.remove('cheer'); void el.getBoundingClientRect(); el.classList.add('cheer'); });
+  }
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.me = 0; r.them = 0; r.round = 0; r.n = r.len;
     gbFrame(st, scene(null, r.op), '← Leave the stage', '', gmVs(r.op, ['<b>0</b> rounds', '<b>0</b> rounds']));
@@ -68,6 +157,7 @@ GB.showdown = (() => {
     r.round++; r.buzz = null; gbAsk(r, S);
     S.querySelector('#sdRound').textContent = `Round ${r.round} · first to ${r.n}`;
     ['sdA', 'sdB'].forEach(id => S.querySelector('#' + id).setAttribute('fill', '#5a2f2f'));
+    S.querySelectorAll('.sd-stage .cheer').forEach(el => el.classList.remove('cheer'));
     // when (and whether) they buzz in
     const ok = Math.random() < r.op.acc, t = gmBotDelay(r.op) * .8;
     gmLater(() => { if (R !== r || r.done || r.locked) return;
@@ -91,7 +181,7 @@ GB.showdown = (() => {
     else { gbFeed(S, gmFeedHtml(r.q, i) + ' Nobody scores.'); gbNext(S, 'Next round →'); }
   }
   function point(mine, h){
-    const r = R; if (mine) r.me++; else r.them++; meter(); gbFeed(S, h);
+    const r = R; if (mine) r.me++; else r.them++; meter(); gbFeed(S, h); cheer(mine);
     if (r.me >= r.n || r.them >= r.n){ gmLater(finish, 1200); return; }
     gbNext(S, 'Next round →');
   }
