@@ -155,15 +155,24 @@ GB['brick-breaker'] = (() => {
   function serve(){ const r = R; r.stuck = true; r.bx = r.px; r.by = 88; r.vx = 0; r.vy = 0; }
   function launch(){ const r = R; r.stuck = false; const sp = 46 * Math.min(1.6, r.spd); r.vx = (Math.random() - .5) * sp * .9; r.vy = -sp; }
   function bricks(){
-    const r = R; if (r.over){ azEnd(r, S, 'brick-breaker', {}); return; } const q = azQ(r, S);
-    // four answer bricks spread over three rows, the rest plain bricks worth a little
-    const slots = gmShuffle([...Array(12).keys()]), ans = slots.slice(0, q.ch.length);
-    r.bricks = [...Array(12).keys()].map(k => ({k, i: ans.indexOf(k), x: 6 + (k % 4) * 22 + 11, y: 32 + Math.floor(k / 4) * 9, alive: true, crack: 0}));
-    S.querySelector('#bbW').innerHTML = r.bricks.map(b => `<i class="bb-k${b.i >= 0 ? ' ans' : ''}" id="bk${b.k}" style="left:${b.x}%;top:${b.y}%">${b.i >= 0 ? azTxt(q.ch[b.i]) : ''}</i>`).join('');
+    const r = R; if (r.over){ azEnd(r, S, 'brick-breaker', {}); return; }
+    // never drop a new wall onto the ball: wait until it is back down near the paddle
+    if (!r.stuck && r.by < 64){ r.wait = true; return; } r.wait = false;
+    const q = azQ(r, S);
+    // each column hangs 1 to 3 bricks from the top. An answer is always the lowest brick in its column, with
+    // nothing under it, so the ball can reach every answer straight from the paddle.
+    const n = q.ch.length, cols = Math.max(4, n), w = 88 / cols, ansCol = gmShuffle([...Array(cols).keys()]).slice(0, n);
+    r.bw = w / 2 - 1; r.bricks = []; let k = 0;
+    for (let c = 0; c < cols; c++){
+      const h = 1 + Math.floor(Math.random() * 3), a = ansCol.indexOf(c);
+      for (let row = 0; row < h; row++) r.bricks.push({k: k++, i: row === h - 1 ? a : -1, x: 6 + c * w + w / 2, y: 32 + row * 9, alive: true, crack: 0});
+    }
+    S.querySelector('#bbW').innerHTML = r.bricks.map(b => `<i class="bb-k${b.i >= 0 ? ' ans' : ''}" id="bk${b.k}" style="left:${b.x}%;top:${b.y}%;width:${w - 2}%">${b.i >= 0 ? azTxt(q.ch[b.i]) : ''}</i>`).join('');
   }
   function tick(dt){
     const r = R; if (r.done) return; if (r.keys.L) r.px = Math.max(8, r.px - 90 * dt); if (r.keys.R) r.px = Math.min(92, r.px + 90 * dt);
     const F = S.querySelector('#azF'); if (!F) return; const W = F.clientWidth, H = F.clientHeight, ar = W / H;
+    if (r.wait && (r.stuck || r.by >= 64)) bricks();
     if (r.stuck){ r.bx = r.px; r.by = 88; }
     else {
       r.bx += r.vx * dt / ar; r.by += r.vy * dt;
@@ -171,7 +180,7 @@ GB['brick-breaker'] = (() => {
       // the paddle: where it hits decides the angle
       if (r.vy > 0 && r.by > 88 && r.by < 92 && Math.abs(r.bx - r.px) < 9){ r.vy = -Math.abs(r.vy); r.vx = (r.bx - r.px) / 9 * 50 * Math.min(1.6, r.spd); }
       if (r.by > 102){ r.streak = 0; r.lives--; azChips(r, S); gbFeed(S, '<b class="rc-bad">Dropped the ball!</b>'); F.classList.remove('hurt'); void F.offsetWidth; F.classList.add('hurt'); if (r.lives <= 0){ r.over = true; azEnd(r, S, 'brick-breaker', {}); return; } if (r.lives === 1) gmEvent(S, {icon: 'heart', title: 'Last ball!', tone: 'bad', ms: 1000}); serve(); }
-      const bw = 10, bh = 4.2;
+      const bw = r.bw || 10, bh = 4.2;
       for (const b of r.bricks){ if (!b.alive) continue; if (Math.abs(r.bx - b.x) < bw + .8 && Math.abs(r.by - b.y) < bh + .8){
         const dx = (r.bx - b.x) / bw, dy = (r.by - b.y) / bh; if (Math.abs(dx) > Math.abs(dy)) r.vx = Math.sign(dx) * Math.abs(r.vx || 10); else r.vy = Math.sign(dy) * Math.abs(r.vy);
         hit(b); break; } }
