@@ -125,3 +125,12 @@
 .rc-fly{animation:rcFly 3s ease-in-out infinite alternate}@keyframes rcFly{50%{transform:translate(40px,-12px) scaleX(.6)}to{transform:translate(90px,6px)}}
 .rc-puff{animation:rcPuff 1.4s ease-out infinite;transform-box:fill-box;transform-origin:bottom}@keyframes rcPuff{from{transform:translate(4px,8px) scale(.6);opacity:.2}50%{opacity:1}to{transform:translate(-14px,-8px) scale(1.2);opacity:0}}
 .rc-burn{animation:rcBurn .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}@keyframes rcBurn{to{transform:scaleY(1.5)}}
+
+/* the world reacts: fans jump when you're right; birds flap and cross the sky; clouds drift; horses gallop */
+.rc-fan{transform-box:fill-box;transform-origin:bottom}.gm-stage.cheer .rc-fan{animation:rcCheer .32s ease-out 4 alternate}@keyframes rcCheer{to{transform:translateY(-7px)}}
+.rc-birds{animation:rcBirds 34s linear infinite}@keyframes rcBirds{from{transform:translateX(-700px)}to{transform:translateX(1200px)}}
+.rc-wing{transform-box:fill-box;transform-origin:center;animation:rcWing .5s ease-in-out infinite alternate}@keyframes rcWing{to{transform:scaleY(-.6)}}
+.rc-cloud{animation:rcCloud 28s ease-in-out infinite alternate}@keyframes rcCloud{to{transform:translateX(70px)}}
+.rc-leg{transform-box:fill-box;transform-origin:30% 0;animation:rcLeg .42s ease-in-out infinite alternate}.rc-leg.b{animation-delay:-.42s}@keyframes rcLeg{from{transform:rotate(-18deg)}to{transform:rotate(16deg)}}
+.rc-gallop{animation:rcGallop .42s ease-in-out infinite alternate}@keyframes rcGallop{to{transform:translateY(-3px) rotate(-1.5deg)}}
+.rc-r.lock .rc-leg,.rc-r.lock .rc-gallop{animation-play-state:paused}
