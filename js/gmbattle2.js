@@ -167,13 +167,14 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
     <path d="M40 370 Q120 400 260 380 T480 396" stroke="#0e131a" stroke-width="8" fill="none"/><path d="M1000 380 Q1100 410 1200 392" stroke="#0e131a" stroke-width="8" fill="none"/>
     <ellipse cx="720" cy="205" rx="560" ry="230" fill="url(#cbGlow)"/>
     ${side(1110, 210, 200, 120, `<rect x="12" y="12" width="176" height="96" fill="#07131f"/><g transform="translate(12 12)">${bars}</g><path d="M24 40 L60 26 L96 50 L130 20 L176 34" stroke="#ffd34d" stroke-width="3" fill="none"/>`)}
+    <g transform="translate(720 364) scale(.92) translate(-720 -364)">
     <rect x="356" y="46" width="728" height="318" rx="18" fill="#1d242e" stroke="#05070a" stroke-width="5"/><rect x="370" y="60" width="700" height="290" rx="10" fill="#0b1a10" stroke="#3fff7a" stroke-width="3"/>
     <g opacity=".12" fill="#3fff7a">${Array.from({length: 24}, (_, k) => `<rect x="372" y="${96 + k * 10.5}" width="696" height="2"/>`).join('')}</g>
     <rect x="370" y="60" width="700" height="34" rx="10" fill="#123020"/><circle cx="396" cy="77" r="7" fill="#e5383b"/><circle cx="418" cy="77" r="7" fill="#ffd34d"/><circle cx="440" cy="77" r="7" fill="#3fbf6a"/><text x="720" y="83" text-anchor="middle" font-family="${M}" font-size="16" fill="#6fdc94">root@den: ~</text>
     <text x="400" y="140" font-family="${M}" font-size="22" fill="#3fff7a">$ whoami</text><text x="400" y="176" font-family="${M}" font-size="22" fill="#bfffd0">you · password: <tspan fill="#ffd34d">${esc(r.ps[0].pw)}</tspan></text>
     <text x="400" y="230" font-family="${M}" font-size="22" fill="#3fff7a" id="cbLine">$ mine --coins</text><text x="400" y="266" font-family="${M}" font-size="22" fill="#bfffd0" id="cbOut">waiting for a right answer_</text>
     <rect x="400" y="290" width="14" height="24" fill="#3fff7a">${blink(1, 0)}</rect>
-    <g transform="translate(980 290)"><circle r="26" fill="none" stroke="#1f6a3a" stroke-width="4"/><path d="M0 -26 A26 26 0 0 1 26 0" stroke="#3fff7a" stroke-width="4" fill="none">${anim ? '<animateTransform attributeName="transform" type="rotate" values="0;360" dur="2s" repeatCount="indefinite"/>' : ''}</path></g>
+    <g transform="translate(980 290)"><circle r="26" fill="none" stroke="#1f6a3a" stroke-width="4"/><path d="M0 -26 A26 26 0 0 1 26 0" stroke="#3fff7a" stroke-width="4" fill="none">${anim ? '<animateTransform attributeName="transform" type="rotate" values="0;360" dur="2s" repeatCount="indefinite"/>' : ''}</path></g></g>
     <rect x="690" y="364" width="60" height="16" fill="#2a3340"/>
     <path d="M0 384 H1440 V420 H0Z" fill="#1a1410"/><path d="M0 384 H1440" stroke="#3a2a20" stroke-width="5"/>
     <g transform="translate(520 382)"><path d="M0 0 L20 -14 H380 L400 0Z" fill="#2a3340" stroke="#05070a" stroke-width="3"/>${Array.from({length: 3}, (_, row) => Array.from({length: 16}, (_, k) => `<rect x="${30 + k * 21 + row * 5}" y="${-12 + row * 4}" width="16" height="3" fill="#3fff7a" opacity="${.25 + ((k + row) % 3) * .15}"/>`).join('')).join('')}</g>
@@ -261,7 +262,7 @@ GB['dungeon-run'] = (() => {
       ${[-150, -86, -26].map(y => `<rect x="-82" y="${y}" width="164" height="14" fill="#3a3a44" stroke="${O}" stroke-width="2.5"/>${[-66, -22, 22, 66].map(sx => `<circle cx="${sx}" cy="${y + 7}" r="3.5" fill="#8a8a96"/>`).join('')}`).join('')}
       <circle cx="50" cy="-110" r="15" fill="none" stroke="${G}" stroke-width="5"/><circle cx="50" cy="-124" r="5" fill="${G}" stroke="#6b4d12" stroke-width="2"/>
       <path d="M-50 -116 a7 7 0 1 1 6 0 l3 16 h-12Z" fill="#1a1208"/>
-      <g transform="translate(0 -244)"><path d="M-28 -24 H28 L34 0 L28 24 H-28 L-34 0Z" fill="#3a3a44" stroke="${O}" stroke-width="3"/><text y="12" text-anchor="middle" font-family="Fraunces, serif" font-weight="800" font-size="34" fill="${G}">${'ABC'[k]}</text></g></g>`;
+      <g transform="translate(0 -244)"><path d="M-28 -24 H28 L34 0 L28 24 H-28 L-34 0Z" fill="#3a3a44" stroke="${O}" stroke-width="3"/><path d="M0 -14 L12 0 L0 14 L-12 0Z" fill="${['#e2574c', '#5aa9e6', '#6cc46a'][k]}" stroke="${O}" stroke-width="3"/></g></g>`;
     const eyes = (x, y, d) => !anim ? '' : `<g transform="translate(${x} ${y})"><g fill="#ff4a3a">${anim ? `<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.5;.55;.85;.9;1" dur="${d}s" repeatCount="indefinite"/>` : ''}<ellipse cx="-8" cy="0" rx="4" ry="2.5"/><ellipse cx="8" cy="0" rx="4" ry="2.5"/></g></g>`;
     return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="drDark" cx=".5" cy=".45" r=".7"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs><rect width="1440" height="420" fill="#1b1a22"/>
     <g stroke="${O}" stroke-width="3">${Array.from({length: 60}, (_, k) => `<rect x="${(k % 12) * 120 + (Math.floor(k / 12) % 2 ? 60 : 0) - 60}" y="${Math.floor(k / 12) * 66}" width="120" height="66" rx="6" fill="${['#2f2d3a', '#2b2a35', '#34313f', '#292733'][(k * 7) % 4]}"/>`).join('')}</g>
@@ -314,7 +315,7 @@ GB['dungeon-run'] = (() => {
 GB['tower-defense'] = (() => {
   let R, S;
   const PATH = [[-40, 300], [260, 300], [260, 140], [620, 140], [620, 320], [980, 320], [980, 120], [1240, 120], [1240, 260], [1480, 260]];
-  const SPOTS = [[160, 210], [400, 220], [520, 60], [760, 230], [880, 400], [1100, 220], [1120, 40], [1350, 180]];
+  const SPOTS = [[160, 210], [400, 220], [520, 60], [760, 230], [830, 386], [1100, 220], [1080, 330], [1310, 140]];
   const plen = (() => { let n = 0; for (let k = 1; k < PATH.length; k++) n += Math.hypot(PATH[k][0] - PATH[k - 1][0], PATH[k][1] - PATH[k - 1][1]); return n; })();
   const at = d => { for (let k = 1; k < PATH.length; k++){ const [x1, y1] = PATH[k - 1], [x2, y2] = PATH[k], l = Math.hypot(x2 - x1, y2 - y1); if (d <= l) return [x1 + (x2 - x1) * d / l, y1 + (y2 - y1) * d / l]; d -= l; } return PATH[PATH.length - 1]; };
   const COST = [50, 60, 80];
@@ -402,7 +403,7 @@ GB['monster-brawl'] = (() => {
       <path d="M0 40 H1440 V160 H0Z" fill="#8a7458"/><path d="M0 40 H1440 M0 74 H1440 M0 108 H1440" stroke="#5a4a3a" stroke-width="4"/>
       ${fans(66, 48, .9, 0)}${fans(100, 44, 1, 1)}
       <path d="M0 112 H1440 V160 H0Z" fill="#9a8466" stroke="#5a4a3a" stroke-width="4"/>${[120, 360, 600, 840, 1080, 1320].map(arch).join('')}
-      ${[240, 480, 960, 1200].map((x, k) => banner(x, ['#e5383b', '#2f7de1', '#2f7de1', '#e5383b'][k])).join('')}
+      ${[300, 520, 920, 1140].map((x, k) => banner(x, ['#e5383b', '#2f7de1', '#2f7de1', '#e5383b'][k])).join('')}
       <ellipse cx="720" cy="310" rx="800" ry="190" fill="#6a5a44"/><ellipse cx="720" cy="314" rx="770" ry="176" fill="url(#mbSand)"/>
       <ellipse cx="720" cy="280" rx="520" ry="112" fill="none" stroke="#b88a52" stroke-width="3" stroke-dasharray="14 12" opacity=".7"/><ellipse cx="720" cy="240" rx="120" ry="40" fill="none" stroke="#b88a52" stroke-width="3" opacity=".6"/>
       <g fill="#b88a52" opacity=".5">${Array.from({length: 40}, (_, k) => `<ellipse cx="${(k * 157) % 1440}" cy="${170 + (k * 67) % 240}" rx="${3 + k % 3}" ry="2"/>`).join('')}</g>

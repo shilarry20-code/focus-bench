@@ -51,7 +51,7 @@
 .gm-pirate-battle{--bg:#123c5a;--board:#f1dfb4;--board-bd:#8a5a2a;--board-tx:#3a2410;--board-h:#8a2a1a;--board-font:Fraunces,serif;--board-size:25px;
   --tile:#f6e8c4;--tile-bd:#b8925e;--tile-tx:#3a2410;--key:#3a2410;--key-tx:#f6e8c4;--key-r:50%;--tile-r:6px;--btn:#8a5a2a;--btn-tx:#f6e8c4;--btn-bd:#4a2a10;--pill:rgba(10,30,50,.7);--pill-tx:#f1dfb4;--on:#ffd34d;--card:#f1dfb4;--card-tx:#3a2410;--card-bd:#8a5a2a;--go:#8a2a1a;--go-tx:#fff;--head:Fraunces,serif}
 .gm-pirate-battle .rc-board{border-style:dashed;box-shadow:inset 0 0 40px rgba(138,90,42,.35),0 8px 0 rgba(0,0,0,.2)}
-.gb-mb-box.pb{bottom:auto;top:24%;left:4%;right:auto}.gb-mb-box.pbt{right:4%;left:auto;top:24%}
+.gb-mb-box.pb{top:auto;bottom:7%;left:4%;right:auto}.gb-mb-box.pbt{right:4%;left:auto;top:auto;bottom:7%}
 /* Snowball fight: an icy park */
 .gm-snowball-fight{--bg:#cfe6f7;--tx:#1d3557;--board:#fff;--board-bd:#9fc4e4;--board-tx:#1d3557;--board-h:#2f7de1;--board-font:Fredoka,sans-serif;--board-size:24px;
   --tile:#f4faff;--tile-bd:#9fc4e4;--tile-tx:#1d3557;--key:#2f7de1;--key-tx:#fff;--key-r:50%;--tile-r:20px;--btn:#fff;--btn-tx:#1d3557;--btn-bd:#9fc4e4;--pill:#1d3557;--pill-tx:#eaf3fb;--on:#ffd34d;--card:#fff;--card-tx:#1d3557;--card-bd:#9fc4e4;--go:#2f7de1;--go-tx:#fff;--head:Fredoka,sans-serif}
