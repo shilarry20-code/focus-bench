@@ -40,7 +40,17 @@ const GS = {
   choo: () => { gsTone(587, 'sine', 0, .35, .18); gsTone(740, 'sine', 0, .35, .12); gsNoise(0, .3, .1, 1500, .5); },
   burner: () => gsNoise(0, .55, .3, 500, .4, 'lowpass', 1800),
   slurp: () => gsTone(300, 'sine', 0, .2, .22, 520),
-  crowd: () => gsNoise(0, .9, .22, 1200, .4, 'bandpass', 1800),
+  crowd: () => { const A = gsCtx(); if (!A) return;
+    // a dozen voices going "woo!" at different pitches, each through a vowel-ish filter
+    for (let k = 0; k < 12; k++){ const t = A.currentTime + .01 + Math.random() * .25, f0 = 180 + Math.random() * 260, o = A.createOscillator(), v = A.createOscillator(), vg = A.createGain(), fl = A.createBiquadFilter(), g = A.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.7, t + .35); o.frequency.exponentialRampToValueAtTime(f0 * 1.2, t + .9);
+      v.frequency.value = 5 + Math.random() * 3; vg.gain.value = f0 * .03; v.connect(vg); vg.connect(o.frequency);
+      fl.type = 'bandpass'; fl.frequency.value = 700 + Math.random() * 500; fl.Q.value = 3;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05 * GSFX.vol, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .95);
+      o.connect(fl); fl.connect(g); g.connect(master); o.start(t); v.start(t); o.stop(t + 1); v.stop(t + 1); }
+    // and clapping: lots of short bright bursts
+    for (let k = 0; k < 26; k++) gsNoise(Math.random() * 1.1, .03, .16, 1800 + Math.random() * 1500, 1.4);
+    gsNoise(0, 1.1, .08, 1000, .5); },
   pop: () => { gsTone(900, 'sine', 0, .08, .35, 300); gsNoise(0, .05, .2, 3000, 1); },
   bonk: () => { gsTone(160, 'sine', 0, .14, .4, 70); gsNoise(0, .06, .25, 900, 1.5); },
   laser: () => { gsTone(1800, 'square', 0, .18, .12, 200); gsNoise(.1, .3, .2, 400, .6, 'lowpass', 100); },
