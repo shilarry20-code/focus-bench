@@ -124,7 +124,7 @@ const GS_FLAVOR = {'boat-race': 'splash', 'kart-race': 'engine', 'group-race': '
   'jeopardy-board': 'ding', 'tic-tac-toe': 'write', 'connect-four': 'thud', 'board-game': 'card', 'kingdom': 'coin', 'bingo': 'pop', 'factory': 'coin', 'sort-it': 'card', 'fill-the-timeline': 'card', 'word-scramble': 'card', 'flower-hangman': 'pop', 'crossword': 'write',
   'whack-a-mole': 'bonk', 'bubble-pop': 'pop', 'space-shooter': 'laser', 'fruit-slice': 'slice', 'snake': 'chomp', 'falling': 'whoosh', 'tower': 'thud', 'fishing-frenzy': 'reel', 'caf-rush': 'ding', 'brick-breaker': 'pop', 'stacker': 'thud', 'basketball': 'swish', 'speed-round': 'ding'};
 // games where the crowd joins in on a right answer
-const GS_CROWD = new Set(['kart-race', 'horse-derby', 'classic', 'quiz-show', 'penalty-shootout', 'showdown', 'basketball', 'tug-of-war']);
+const GS_CROWD = new Set(['turtle-vs-hare', 'swim-relay', 'ski-slalom', 'group-race', 'kart-race', 'horse-derby', 'classic', 'quiz-show', 'penalty-shootout', 'showdown', 'basketball', 'tug-of-war']);
 function gsPlay(k){ try { if (GS[k]) GS[k](); } catch(e){} }
 function gsAnswer(ok){
   const id = GMR && GMR.id; if (!id) return;
