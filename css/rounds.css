@@ -23,3 +23,7 @@
 .dc-banner{display:flex;align-items:center;gap:14px;margin:10px 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(100deg,#ffb36b,#ffd38a);color:#3b200c;box-shadow:0 4px 0 rgba(0,0,0,.08)}
 .dc-cal{width:54px;flex:none;border-radius:10px;background:#fff;overflow:hidden;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.15)}.dc-cal b{display:block;background:#c0392b;color:#fff;font-size:11px;text-transform:uppercase;padding:2px 0}.dc-cal span{display:block;font-family:'Archivo Black',sans-serif;font-size:22px;line-height:1.3;color:#1b1d24}
 .dc-txt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}.dc-txt>b{font-size:16px}.dc-streak{font-weight:800}
+.br-spot .br-dot{fill:#fff;stroke:#2a3a1a;stroke-width:4;opacity:.92}.br-spot .br-n{fill:#2a3a1a}.br-spot .br-lab{fill:#fff;stroke:#1d3a1a;stroke-width:4;paint-order:stroke}
+.br-spot.warn .br-dot{stroke:#e5383b;stroke-dasharray:8 5}.br-spot.shut .br-dot{fill:#c9b8ff;stroke:#5a2db0}.br-spot.shut .br-lab{fill:#e8dcff}
+.br-spot.go{cursor:pointer}.br-spot.go .br-dot{stroke:#ffd34d;stroke-width:6;animation:brGo 1s infinite alternate}.br-spot.go:hover .br-dot{fill:#fff3c4}@keyframes brGo{to{stroke-width:2}}
+.br-hearts{color:#e5383b;letter-spacing:2px}.br-sh{color:#2f7de1;font-size:13px;letter-spacing:0}

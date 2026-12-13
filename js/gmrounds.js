@@ -1,6 +1,6 @@
 /* ---------- Games: question rounds with a crowd ----------
    Classic (points for right and fast, leaderboard after each question), Quiz show (six players, lifelines, a betting
-   final; its own module below) and Battle royale (a big field, three lives each, last one standing). They share one round engine:
+   final) and Battle royale (an island, a closing storm, three lives each); those two are their own modules below. Classic uses the shared round engine:
    everyone gets the same question, the other players answer in their own time, then the round is scored.
    Also here: Group race (a race against the people in one of your group chats) and the Daily challenge. */
 
@@ -240,11 +240,7 @@ GB['quiz-show'] = (() => {
   return {start, answer, act, next(){ if (R && R.stage === 'reveal' && !R.done && !R.final) next(); }};
 })();
 
-/* ---- Battle royale: an island with a closing storm. Three lives each; wrong answers cost one. From round 8 the
-   storm closes in and the slowest right answer loses a life too. Last one standing wins. ---- */
-GB['battle-royale'] = gzRoundGame('battle-royale', {
-  n: r => gmXopt('battle-royale', 'n') || 20, lives: 3, wind: 15, back: '← Leave the island',
-  scene: r => { const anim = gbMot(), O = '#1d3a1a';
+const BR_SCENE = r => { const anim = gbMot(), O = '#1d3a1a';
     const isle = 'M420 210 Q430 90 620 64 Q860 40 990 126 Q1090 200 1020 300 Q910 384 700 366 Q460 356 420 210Z';
     const tree = (x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})"><circle cx="2" cy="4" r="16" fill="#000" opacity=".15"/><circle r="16" fill="#2f7a2a" stroke="${O}" stroke-width="2"/><circle cx="-4" cy="-4" r="7" fill="#4aa83a"/></g>`;
     const house = (x, y, c, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-17" y="-13" width="38" height="30" fill="#000" opacity=".18"/><rect x="-20" y="-16" width="40" height="30" fill="${c}" stroke="#3a2a1a" stroke-width="2.5"/><path d="M-20 -1 H20" stroke="#3a2a1a" stroke-width="2"/><path d="M-20 -16 L20 14 M20 -16 L-20 14" stroke="#000" stroke-width="1" opacity=".15"/></g>`;
@@ -261,35 +257,129 @@ GB['battle-royale'] = gzRoundGame('battle-royale', {
     <path d="M500 230 Q600 240 660 220 T800 250 Q860 260 940 230" stroke="#c9b48a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M660 220 Q650 160 700 130" stroke="#c9b48a" stroke-width="7" fill="none" stroke-linecap="round"/>
     ${house(620, 206, '#d9573a', -8)}${house(668, 196, '#3a8ad9', 4)}${house(642, 248, '#e9c27a', 2)}${house(900, 218, '#9aa3ad', 10)}<g transform="translate(780 270) rotate(6)"><rect x="-34" y="-20" width="68" height="40" fill="#7a8696" stroke="#3a4256" stroke-width="2.5"/><path d="M-34 0 H34" stroke="#3a4256" stroke-width="2"/></g>
     ${[[560, 140], [590, 120], [520, 180], [540, 280], [580, 300], [760, 120], [790, 140], [700, 100], [960, 180], [990, 250], [880, 310], [840, 320], [500, 240], [740, 330], [940, 290]].map(([x, y], k) => tree(x, y, .8 + (k % 3) * .15)).join('')}
-    ${crate(720, 160)}${crate(860, 200)}${crate(560, 250)}
     <g transform="translate(990 330) rotate(20)"><rect x="0" y="-6" width="70" height="12" fill="#8a5a2a" stroke="#4a2e18" stroke-width="2"/><path d="M10 -6 V6 M24 -6 V6 M38 -6 V6 M52 -6 V6" stroke="#4a2e18" stroke-width="1.5"/></g>
     <g transform="translate(1080 360)"><path d="M-20 0 H20 L14 10 H-14Z" fill="#e5383b" stroke="#7a1f18" stroke-width="2"/><path d="M-26 6 q-12 4 -24 0" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></g>
     ${chute(640, 60, 7, 0, '#ff8f3d')}${chute(780, 40, 8, 3, '#2f7de1')}${chute(900, 70, 6.5, 5, '#e5383b')}${chute(520, 90, 7.5, 2, '#4caf6a')}
     <g><g transform="translate(240 0)">${anim ? '<animateTransform attributeName="transform" type="translate" values="-200 0;1640 0" dur="14s" repeatCount="indefinite"/>' : ''}<g transform="translate(0 46) rotate(-4)"><path d="M-40 0 Q-30 -8 30 -6 Q46 -4 50 0 Q46 4 30 6 Q-30 8 -40 0Z" fill="#c3cad2" stroke="#4a525c" stroke-width="2.5"/><path d="M-2 -6 L-16 -40 H-4 L14 -6Z M-2 6 L-16 40 H-4 L14 6Z" fill="#9aa3ad" stroke="#4a525c" stroke-width="2.5"/><path d="M-38 0 L-50 -14 H-40 L-30 -2Z" fill="#e5383b" stroke="#4a525c" stroke-width="2"/></g></g></g>
     <circle id="brStorm" cx="720" cy="210" r="560" fill="none" stroke="#7a3df0" stroke-width="600" opacity=".42" style="transition:r 1s"/>
-    <circle id="brEdge" cx="720" cy="210" r="260" fill="none" stroke="#c9a8ff" stroke-width="5" stroke-dasharray="18 10" style="transition:r 1s">${anim ? '<animate attributeName="stroke-dashoffset" values="0;56" dur="2s" repeatCount="indefinite"/>' : ''}</circle></svg>`; },
-  tag: r => `Round ${r.round}${r.round >= 8 ? ' · the storm is closing in' : ''}`, tip: 'A wrong answer costs a life. Lose all three and you’re out.',
-  over: r => r.ps.filter(p => !p.out).length <= 1 || (r.ps[0].out && r.watchDone),
-  podList: r => { const a = r.ps.filter(p => !p.out); return a.length > 8 ? [r.ps[0], ...a.filter(p => !p.me).slice(0, 6)] : r.ps.filter(p => !p.out || p.me); },
-  podNote: p => p.out ? 'out' : '♥'.repeat(p.lives), podMore: r => { const a = r.ps.filter(p => !p.out).length; return a > 8 ? `<div class="rd-pod rd-more"><b>+${a - 7}</b><small>more alive</small></div>` : ''; },
-  meter: r => `<span>Alive</span><b class="gb-big">${r.ps.filter(p => !p.out).length}</b><span>of ${r.ps.length}</span>`,
-  init: r => { r.outAt = {}; },
-  before: (r, S) => { const a = r.ps.filter(p => !p.out).length, c = S.querySelector('#brStorm'), ed = S.querySelector('#brEdge'), cr = 300 + 260 * a / r.ps.length + Math.max(0, 8 - r.round) * 10; if (c) c.setAttribute('r', cr); if (ed) ed.setAttribute('r', cr - 300); if (r.round === 8) gmEvent(S, {icon: 'alert', title: 'The storm closes in!', tone: 'bad', text: 'From now on, the slowest right answer loses a life too.', ms: 1500}); },
-  score: (r, S, ps) => {
-    const hit = ps.filter(p => !p.ok); if (r.round >= 8){ const right = ps.filter(p => p.ok); if (right.length > 1) hit.push(right.sort((a, b) => b.t - a.t)[0]); }
-    const me = r.ps[0], wasIn = !me.out;
-    hit.forEach(p => { p.lives--; if (p.lives <= 0 && !p.out){ p.out = true; r.outAt[p.k] = r.round; } });
-    const gone = hit.filter(p => p.out && r.outAt[p.k] === r.round), a = r.ps.filter(p => !p.out).length;
-    if (wasIn && me.out) gmEvent(S, {icon: 'skull', title: 'Eliminated!', tone: 'bad', text: `You finished ${gmOrd(a + 1)} of ${r.ps.length}.`, ms: 1600});
-    else if (wasIn && hit.includes(me) && me.lives === 1) gmEvent(S, {icon: 'heart', title: 'Last life!', tone: 'bad', ms: 1100});
-    else if (gone.length) gmToast(S, {icon: 'skull', html: `${gone.length} eliminated · <b>${a} left</b>`, tone: 'bad'});
-    if (a <= 3 && a > 1 && !r.top3 && !me.out){ r.top3 = true; gmEvent(S, {icon: 'burst', title: `Top ${a}!`, tone: 'gold', ms: 1100}); }
-    if (me.out) r.watchDone = true;
-    return `${hit.includes(me) && !me.out ? `<b class="rc-bad">You lost a life.</b> ` : ''}${gone.length ? `${gone.length} eliminated. ` : ''}${a} left.`;
-  },
-  result: r => { const left = r.ps.filter(p => !p.out), order = [...left.sort((a, b) => b.lives - a.lives), ...r.ps.filter(p => p.out).sort((a, b) => r.outAt[b.k] - r.outAt[a.k])], place = order.indexOf(r.ps[0]) + 1;
-    return {place, title: place === 1 ? 'Last one standing!' : `You came ${gmOrd(place)} of ${r.ps.length}.`, sub: `Survived ${r.ps[0].out ? r.outAt[0] : r.round} rounds · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: order.slice(0, 10).map((p, k) => ({...p, rank: order.indexOf(p) + 1, note: p.out ? `out in round ${r.outAt[p.k]}` : `${p.lives} ♥`}))}; },
-});
+    <circle id="brEdge" cx="720" cy="210" r="260" fill="none" stroke="#c9a8ff" stroke-width="5" stroke-dasharray="18 10" style="transition:r 1s">${anim ? '<animate attributeName="stroke-dashoffset" values="0;56" dur="2s" repeatCount="indefinite"/>' : ''}</circle><g id="brSpots"></g></svg>`; };
+/* ---- Battle royale: an island of eight places and a storm that closes in from the edge. No clock. Pick where to land,
+   then every round everyone answers: a wrong answer costs a life. A right answer lets you act: move to a place next
+   door, or search where you are for supplies (a medkit gives a life back, a shield blocks the next hit). The storm
+   warns a round ahead before it covers a place, and anyone in the storm at the end of a round loses a life. Last one
+   standing wins. ---- */
+GB['battle-royale'] = (() => {
+  let R, S;
+  const SPOT = [['Docks', 1000, 316], ['Peak', 872, 112], ['Village', 642, 222], ['Lake', 734, 216], ['Farm', 548, 290], ['Forest', 556, 150], ['Warehouse', 790, 296], ['Ridge', 960, 206]];
+  const NEAR = [[6, 7], [7, 3, 5], [5, 3, 4], [2, 1, 6, 7], [2, 6], [2, 1], [3, 4, 0], [0, 1, 3]];
+  // when each place falls to the storm (it's announced the round before)
+  const CLOSE = {4: [0, 5], 7: [1, 4], 10: [7, 2], 13: [6], 16: [3]};
+  const alive = () => R.ps.filter(p => !p.out), me = () => R.ps[0];
+  const closedAt = k => +Object.keys(CLOSE).find(n => CLOSE[n].includes(k));
+  const isClosed = (k, n) => closedAt(k) <= (n == null ? R.round : n);
+  function start(r, st){
+    R = r; S = st; const n = gmXopt('battle-royale', 'n') || 20;
+    r.ps = [{me: true, name: 'You'}, ...gmBots(n - 1)].map((p, k) => ({...p, k, lives: 3, shield: 0, out: false, at: Math.floor(Math.random() * 8), right: 0}));
+    r.crate = SPOT.map(() => Math.random() < .6); r.round = 0; r.outAt = {}; r.stage = 'land';
+    gbFrame(st, BR_SCENE(r), '← Leave the island', '');
+    S.querySelector('.rc-top').classList.add('rd-top');
+    S.querySelector('#gbMain').innerHTML = `<div class="rd-pods" id="rdPods"></div>` + gbPanel();
+    draw(); pods();
+    S.querySelector('#gbTag').textContent = 'Drop in';
+    S.querySelector('#gbQt').innerHTML = 'Where do you want to land? Tap a place on the map. The storm closes in from the edge, and the Lake is the last place it covers.';
+    gbPick(S, SPOT.map(([nm], k) => `<button class="rc-a gb-pick" data-gb="m${k}"><span class="rc-k">${k + 1}</span><span><b>${nm}</b><small>${r.crate[k] ? 'supplies here' : 'no supplies'} · storm in round ${closedAt(k)}</small></span></button>`).join(''));
+    gbFeed(S, 'No clock: take your time on every question.');
+  }
+  function draw(){
+    const r = R, m = me(), here = {};
+    alive().forEach(p => { if (!p.me) here[p.at] = (here[p.at] || 0) + 1; });
+    const can = r.stage === 'land' ? SPOT.map((_, k) => k) : r.stage === 'act' ? NEAR[m.at] : [];
+    S.querySelector('#brSpots').innerHTML = SPOT.map(([nm, x, y], k) => { const shut = isClosed(k), warn = !shut && isClosed(k, r.round + 1), go = can.includes(k);
+      return `<g class="br-spot${shut ? ' shut' : warn ? ' warn' : ''}${go ? ' go' : ''}" ${go ? `data-gb="m${k}"` : ''} transform="translate(${x} ${y})">
+        ${shut ? '<circle r="70" fill="#5a2db0" opacity=".55"/>' : ''}<circle r="${go ? 34 : 28}" class="br-dot"/>${r.crate[k] && !shut ? '<g transform="translate(18 -22)"><rect x="-9" y="-9" width="18" height="18" fill="#c98a3a" stroke="#5a3a1a" stroke-width="2.5"/><path d="M-9 -9 L9 9 M9 -9 L-9 9" stroke="#5a3a1a" stroke-width="2"/></g>' : ''}
+        <text y="6" text-anchor="middle" font-size="18" font-weight="800" class="br-n">${here[k] || ''}</text>
+        <text y="50" text-anchor="middle" font-size="17" font-weight="800" class="br-lab">${nm}${warn ? ' · storm next' : ''}</text>
+        ${!m.out && m.at === k && r.stage !== 'land' ? '<g transform="translate(-26 -34)"><path d="M0 0 Q-16 -22 0 -32 Q16 -22 0 0Z" fill="#ffd34d" stroke="#7a4a00" stroke-width="3"/><text y="-17" text-anchor="middle" font-size="12" font-weight="900" fill="#7a4a00">YOU</text></g>' : ''}</g>`; }).join('');
+    // the storm ring shrinks as places fall
+    const shut = SPOT.filter((_, k) => isClosed(k)).length, c = S.querySelector('#brStorm'), ed = S.querySelector('#brEdge'), cr = 300 + 260 * (1 - shut / 8);
+    if (c) c.setAttribute('r', cr); if (ed) ed.setAttribute('r', Math.max(0, cr - 300));
+    const a = alive().length;
+    S.querySelector('#gbChips').innerHTML = gbChip(a, 'alive') + gbChip(r.round || '–', 'round');
+    gbMeter(S, m.out ? '' : `<span>You</span><b class="br-hearts">${'♥'.repeat(m.lives)}${m.shield ? ' <span class="br-sh">🛡 shield</span>' : ''}</b><span>at the ${SPOT[m.at][0]}${isClosed(m.at) ? ' (in the storm!)' : isClosed(m.at, r.round + 1) ? ' (storm next round)' : ''}</span>`);
+  }
+  function pods(){
+    const r = R, a = alive(), show = a.length > 8 ? [me(), ...a.filter(p => !p.me).slice(0, 6)] : r.ps.filter(p => !p.out || p.me);
+    S.querySelector('#rdPods').innerHTML = show.map(p => `<div class="rd-pod${p.me ? ' me' : ''}${p.out ? ' out' : ''}${p.ans ? ' ' + p.ans : ''}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${avatar(p.b, 'gm-av')}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${p.out ? 'out' : '♥'.repeat(p.lives) + (p.shield ? ' 🛡' : '')}</small></div>`).join('') + (a.length > 8 ? `<div class="rd-pod rd-more"><b>+${a.length - 7}</b><small>more alive</small></div>` : '');
+  }
+  // lose a life (a shield takes the hit instead)
+  function hurt(p){ if (p.shield){ p.shield = 0; return 'shield'; } p.lives--; if (p.lives <= 0 && !p.out){ p.out = true; R.outAt[p.k] = R.round; } return 'life'; }
+  function loot(p){ const k = p.at; if (!R.crate[k] || isClosed(k)) return null; R.crate[k] = false; if (Math.random() < .5 && p.lives < 4){ p.lives++; return 'medkit'; } p.shield = 1; return 'shield'; }
+  function next(){
+    const r = R; if (r.done) return;
+    if (alive().length <= 1 || me().out){ if (me().out) playOut(); return finish(); }
+    r.round++; r.stage = 'q'; r.ps.forEach(p => { p.ans = null; p.ok = null; });
+    // a supply drop every third round, somewhere the storm hasn't reached
+    if (r.round % 3 === 0){ const open = SPOT.map((_, k) => k).filter(k => !isClosed(k) && !r.crate[k]); if (open.length){ const k = open[Math.floor(Math.random() * open.length)]; r.crate[k] = true; gmToast(S, {icon: 'potion', tone: 'info', html: `A supply drop landed at the <b>${SPOT[k][0]}</b>`}); } }
+    if (CLOSE[r.round + 1]) gmEvent(S, {icon: 'alert', kicker: `Round ${r.round}`, title: `The storm is coming for the ${CLOSE[r.round + 1].map(k => SPOT[k][0]).join(' and the ')}`, tone: 'bad', text: 'Anyone still there at the end of next round loses a life. Answer right to move.', ms: 2300});
+    gbAsk(r, S); S.querySelector('#gbTag').textContent = `Round ${r.round} · ${alive().length} left`;
+    draw(); pods(); gbFeed(S, 'Answer right to move or search for supplies. A wrong answer costs a life.');
+  }
+  function answer(i){
+    const r = R; if (r.locked || r.stage !== 'q') return;
+    const m = me(), ok = gbMark(r, S, i); m.ok = ok; m.ans = ok ? 'right' : 'wrong'; if (ok) m.right++;
+    if (!ok){ const h = hurt(m); gbFeed(S, gmFeedHtml(r.q, i) + ` <b class="rc-bad">${h === 'shield' ? 'Your shield took the hit.' : 'You lost a life.'}</b>`); r.stage = 'wait'; gmLater(endRound, 900); return; }
+    r.stage = 'act'; draw();
+    const opts = NEAR[m.at].map(k => `<button class="rc-a gb-pick" data-gb="m${k}"><span class="rc-k">➜</span><span><b>Move to the ${SPOT[k][0]}</b><small>${isClosed(k) ? 'in the storm!' : isClosed(k, r.round + 1) ? 'storm next round' : `safe until round ${closedAt(k)}`}${r.crate[k] && !isClosed(k) ? ' · supplies there' : ''}</small></span></button>`);
+    if (r.crate[m.at] && !isClosed(m.at)) opts.unshift(`<button class="rc-a gb-pick" data-gb="loot"><span class="rc-k">⬚</span><span><b>Search for supplies</b><small>a medkit (a life back) or a shield (blocks one hit)</small></span></button>`);
+    opts.push(`<button class="rc-a gb-pick" data-gb="stay"><span class="rc-k">■</span><span><b>Stay at the ${SPOT[m.at][0]}</b><small>${isClosed(m.at) ? 'you’ll lose a life to the storm' : 'nothing happens'}</small></span></button>`);
+    gmLater(() => { if (R.stage === 'act'){ gbPick(S, opts.join('')); gbFeed(S, gmFeedHtml(r.q, i) + ' What do you do?'); } }, 450);
+  }
+  function act(a){
+    const r = R; if (r.done) return; const m = me();
+    if (r.stage === 'land' && /^m\d$/.test(a)){ m.at = +a[1]; r.stage = 'wait'; draw(); gmToast(S, {icon: 'flag', tone: 'info', html: `You dropped onto the <b>${SPOT[m.at][0]}</b>`}); return gmLater(next, 500); }
+    if (r.stage !== 'act') return;
+    let msg = '';
+    if (/^m\d$/.test(a)){ const k = +a[1]; if (!NEAR[m.at].includes(k)) return; m.at = k; msg = `You head to the ${SPOT[k][0]}.`; }
+    else if (a === 'loot'){ const g = loot(m); if (!g) return; msg = g === 'medkit' ? 'You found a <b>medkit</b>: a life back.' : 'You found a <b>shield</b>: it blocks the next hit.'; }
+    else if (a === 'stay') msg = `You stay at the ${SPOT[m.at][0]}.`;
+    else return;
+    r.stage = 'wait'; draw(); gbFeed(S, msg); gmLater(endRound, 600);
+  }
+  // the others answer and act, then the storm hits whoever is in it
+  function endRound(){
+    const r = R; if (r.done) return; const lines = [];
+    alive().filter(p => !p.me).forEach(p => {
+      p.ok = Math.random() < p.acc; p.ans = p.ok ? 'right' : 'wrong';
+      if (!p.ok){ hurt(p); return; } p.right++;
+      const danger = isClosed(p.at, r.round + 1) || isClosed(p.at);
+      if (danger || Math.random() < .25){ const opts = NEAR[p.at].filter(k => !isClosed(k, r.round + 1)); const pick = (opts.length ? opts : NEAR[p.at]).slice(); p.at = (Math.random() < .9 ? pick.sort((a, b) => closedAt(b) - closedAt(a))[0] : pick[Math.floor(Math.random() * pick.length)]); }
+      else if (r.crate[p.at] && Math.random() < .6) loot(p);
+    });
+    let stormMe = false;
+    alive().forEach(p => { if (isClosed(p.at)){ const h = hurt(p); if (p.me) stormMe = h; } });
+    const gone = r.ps.filter(p => p.out && r.outAt[p.k] === r.round && !p.me), a = alive().length;
+    if (stormMe) lines.push(`<b class="rc-bad">${stormMe === 'shield' ? 'The storm broke your shield.' : 'The storm cost you a life.'}</b>`);
+    if (gone.length) lines.push(`${gone.length} eliminated.`); lines.push(`${a} left.`);
+    draw(); pods(); gbFeed(S, (S.querySelector('#gbFeed').innerHTML || '') + ' ' + lines.join(' '));
+    if (me().out && r.outAt[0] === r.round) return gmEvent(S, {icon: 'skull', title: 'Eliminated!', tone: 'bad', text: `You finished ${gmOrd(a + 1)} of ${r.ps.length}.`, ms: 1800, after: () => { playOut(); finish(); }});
+    if (!me().out && me().lives === 1 && !me().shield && !r.lastSaid){ r.lastSaid = true; gmToast(S, {icon: 'heart', tone: 'bad', html: '<b>Last life!</b> Look for a medkit.'}); }
+    if (a <= 1) return gmLater(finish, 1200);
+    if (a <= 3 && !r.top3){ r.top3 = true; gmEvent(S, {icon: 'burst', title: `Top ${a}!`, tone: 'gold', ms: 1200}); }
+    r.stage = 'next'; gbNext(S);
+  }
+  // once you're out, the rest of the match plays out quickly
+  function playOut(){ const r = R; let guard = 0;
+    while (alive().length > 1 && guard++ < 60){ r.round++; alive().forEach(p => { if (Math.random() < p.acc){ const o = NEAR[p.at].filter(k => !isClosed(k, r.round + 1)); if (o.length && (isClosed(p.at, r.round + 1) || isClosed(p.at))) p.at = o[0]; } else hurt(p); });
+      alive().forEach(p => { if (isClosed(p.at)) hurt(p); }); } }
+  function finish(){
+    const r = R; if (r.done) return; r.done = true;
+    const order = [...alive().sort((a, b) => b.lives - a.lives), ...r.ps.filter(p => p.out).sort((a, b) => r.outAt[b.k] - r.outAt[a.k] || b.right - a.right || (b.me ? 1 : 0) - (a.me ? 1 : 0))], place = order.indexOf(me()) + 1;
+    gmRec('battle-royale', x => { if (place === 1) x.wins = (x.wins || 0) + 1; x.best = x.best ? Math.min(x.best, place) : place; });
+    gbResult(S, r, {medal: gmOrd(place), cls: 'p' + Math.min(place, 4), title: place === 1 ? 'Last one standing!' : `You came ${gmOrd(place)} of ${r.ps.length}.`,
+      sub: `Survived ${me().out ? r.outAt[0] : r.round} rounds · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: order.slice(0, 10).map((p, k) => ({...p, rank: k + 1, note: p.out ? `out in round ${r.outAt[p.k]}` : '♥'.repeat(p.lives)})), again: 'Play again'});
+  }
+  return {start, answer, act, next(){ if (R && R.stage === 'next') next(); }};
+})();
 
 /* ---- Group race: a track race at a stadium, against the members of one of your group chats who are online. Each right
    answer is a stride; three right in a row puts on a burst of speed (an extra stride). ---- */
@@ -358,7 +448,7 @@ Object.assign(GM_FOES, {'quiz-show': 5});
 Object.assign(GM_HOW, {
   'classic': 'Everyone gets the same question. Right and fast scores the most, up to 1,000 points, and the leaderboard shows after every question. Most points at the end wins.',
   'quiz-show': 'Six players, eight rounds and no clock. Every right answer banks the round’s points (100, then 200, then 300). After rounds 3 and 6 the lowest score is eliminated. Use each lifeline once: 50:50 removes two wrong answers, Ask the audience shows what the crowd thinks, and Swap question gives you a new one. In the final you bet some or all of your points on one last question, knowing only its topic. Most points wins.',
-  'battle-royale': 'A big field, three lives each. Every wrong answer (or running out of time) costs a life; lose all three and you’re out. From round 8 the storm closes in and the slowest right answer loses a life too. Last one standing wins.',
+  'battle-royale': 'Pick where to land on an island of eight places. There’s no clock. Every round everyone answers, and a wrong answer costs a life. A right answer lets you move to a place next door or search for supplies: a medkit gives a life back and a shield blocks the next hit. The storm closes in from the edge and warns you a round ahead. Anyone in the storm at the end of a round loses a life. Last one standing wins.',
   'group-race': 'A track race at a stadium against the people in one of your group chats who are online right now (topped up with people you follow, if not enough are around). Every right answer is a stride; three in a row puts on a burst of speed.',
   'daily-challenge': 'Ten questions from everything in this guide, the same all day. Your first try each day counts: see how you rank against 39 other players and keep your streak going. Play again any time for practice.'});
 ['classic', 'quiz-show', 'battle-royale', 'daily-challenge'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
