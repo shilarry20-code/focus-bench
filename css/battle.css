@@ -117,3 +117,9 @@
 .gm-monster-brawl .rc-podium li,.gm-monster-brawl .rc-paper{background:#463e6b}.gm-monster-brawl .rc-paper .gm-rev{color:#ffd34d}
 .gm-lb.big .gm-lb-p{flex:1 1 0}
 .gm-lb-n{flex:none;align-self:center;background:#ffd34d;color:#1a0d05;font-family:'Archivo Black',sans-serif;font-size:13px;border-radius:99px;padding:5px 10px;white-space:nowrap}
+.gb-mb-box .mb-say{font-style:normal;font-size:12px;max-width:260px;line-height:1.3;opacity:.85}
+.gb-mb-box .mb-say:empty{display:none}
+.gb-mb-box .mb-say.new{animation:gmPop .3s ease-out}
+.gb-mb-box b small{font-weight:600;opacity:.6;margin-left:4px}
+.gb-pick.mb-sp:not(:disabled){box-shadow:0 0 0 2px #ffd34d inset}
+.gb-pick:disabled{opacity:.45;cursor:not-allowed}
