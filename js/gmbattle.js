@@ -75,13 +75,15 @@ GB.showdown = (() => {
       <ellipse cx="-19" cy="158" rx="6" ry="3.5" fill="#ff7a8a" opacity=".35"/><ellipse cx="19" cy="158" rx="6" ry="3.5" fill="#ff7a8a" opacity=".35"/>
       <path d="M-10 160 Q0 169 10 160" stroke="${SD_O}" stroke-width="2.8" fill="#fff" stroke-linejoin="round"/></g></g>`;
   };
+  // the name on the podium shrinks to fit its plate
+  const sdFs = t => Math.max(12, Math.min(20, Math.floor(148 / (String(t).length * .74))));
   const pod = (x, c, d, who, id, side, look, anim) => `<g transform="translate(${x} 0)">
     <ellipse class="sd-pool" id="sdP${side.toUpperCase()}" cx="0" cy="378" rx="190" ry="24" fill="url(#sdgPool)"/>
     ${contestant(c, d, look.sk, look.hr, side, anim)}
     <path d="M-108 254 H108 L98 376 H-98Z" fill="url(#sdgPod${side})" stroke="${SD_O}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M-104 262 H104 M-100 368 H100" stroke="#ffd34d" stroke-width="4"/><path d="M-80 254 L-74 376" stroke="#fff" stroke-width="10" opacity=".1"/>
     <rect x="-82" y="270" width="164" height="32" rx="10" fill="${SD_O}" stroke="#ffd34d" stroke-width="2.5"/>
-    <text x="0" y="294" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="20" fill="#fff">${who}</text>
+    <text x="0" y="${287 + sdFs(who) * .35}" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="${sdFs(who)}" fill="#fff">${esc(who)}</text>
     <rect x="-48" y="310" width="96" height="50" rx="8" fill="#0a0614" stroke="${d}" stroke-width="3"/><rect x="-44" y="314" width="88" height="8" rx="4" fill="#fff" opacity=".06"/>
     <g id="${id}S" font-family="'Archivo Black', sans-serif" font-size="38" fill="#ffd34d"><text x="0" y="350" text-anchor="middle">0</text></g>
     <path d="M-76 335 l4 -9 l4 9 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6z M76 335 l4 -9 l4 9 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6z" transform="translate(-4 0)" fill="#ffd34d" opacity=".85"/>
@@ -134,7 +136,7 @@ GB.showdown = (() => {
     <text id="sdRound" x="720" y="222" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="22" fill="#fff">Round 1</text>
     ${bulbs(anim)}
     <path d="M620 258 V304 M820 258 V304" stroke="#120a24" stroke-width="10"/>
-    ${pod(300, '#2f7de1', '#1b4f9a', 'YOU', 'sdA', 'a', mine, anim)}${pod(1140, '#e5383b', '#9b1c1f', esc(String(op.name).slice(0, 14)), 'sdB', 'b', theirs, anim)}
+    ${pod(300, '#2f7de1', '#1b4f9a', 'YOU', 'sdA', 'a', mine, anim)}${pod(1140, '#e5383b', '#9b1c1f', String(op.name).slice(0, 16), 'sdB', 'b', theirs, anim)}
     <rect y="384" width="1440" height="10" fill="#120a24"/>${Array.from({length: 36}, (_, k) => `<circle cx="${20 + k * 40}" cy="389" r="2.5" fill="#ffd34d" opacity=".7"/>`).join('')}
     <path d="M0 0 H1440 V40 H0Z" fill="url(#sdgCurt)"/>${Array.from({length: 18}, (_, k) => `<path d="M${k * 80} 38 q40 46 80 0" fill="#b3362f" stroke="#7a1416" stroke-width="2"/>`).join('')}
     <path d="M0 40 H1440" stroke="#ffd34d" stroke-width="5"/>${Array.from({length: 18}, (_, k) => `<path d="M${k * 80 + 4} 42 q36 40 72 0" stroke="#ffd34d" stroke-width="3" fill="none" opacity=".8"/>`).join('')}
