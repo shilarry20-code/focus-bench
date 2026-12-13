@@ -265,11 +265,52 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
   meter: r => `<span>Your coins</span><b class="gb-big">${Math.round(r.ps[0].pts).toLocaleString()}</b><span>password: <b>${esc(r.ps[0].pw)}</b></span>`,
 });
 
-/* ---- Fossil dig: a desert dig site. Dig fairly, or cheat for double, but other players can inspect your dig ---- */
+/* ---- Fossil dig: a desert dig site. Each right answer works on your skeleton, one bone at a time: brush a layer off
+   safely, or swing the pickaxe to clear the bone at once and risk cracking it (deeper bones crack more often). Glue
+   fixes a crack. A finished skeleton goes to the museum for a bonus (twice as big with no cracks), and the first
+   player to bring in each kind of dinosaur gets extra. ---- */
+const GB_DINOS = [['Raptor', 4, 20], ['Triceratops', 5, 25], ['Stegosaurus', 5, 30], ['T. rex', 6, 35], ['Brachiosaurus', 7, 40]];
+const GB_BONES = ['skull', 'neck', 'ribs', 'front leg', 'back leg', 'tail', 'claws'];
+function gbDino(k){ const [name, n, v] = GB_DINOS[k % GB_DINOS.length], lap = Math.floor(k / GB_DINOS.length);
+  return {k, name: lap ? `Rare ${name}` : name, sp: name, v: v + lap * 15, b: Array.from({length: n}, (_, j) => ({nm: GB_BONES[j], d: gbRand(1, 3), crack: false, glued: false, done: false})), flawed: false}; }
+const gbFdCur = dn => dn.b.find(b => !b.done);
+const gbFdCrack = b => [0, .15, .3, .45][b.d] || .45;
+// one action on a player's skeleton; returns what happened (and swaps in the next dinosaur when one is finished)
+function gbFdAct(r, p, tool){
+  const dn = p.dino, b = gbFdCur(dn), out = {bone: b.nm, dino: dn.name};
+  if (tool === 'glue'){ const c = dn.b.find(x => x.crack); if (!c) return out; c.crack = false; c.glued = true; out.glued = c.nm; out.g = dn.v - Math.round(dn.v / 2); p.pts += out.g; return out; }
+  if (tool === 'brush'){ b.d--; if (b.d > 0){ out.left = b.d; return out; } }
+  else { if (!p.steady && Math.random() < gbFdCrack(b)){ b.crack = true; dn.flawed = true; out.cracked = true; } p.steady = false; b.d = 0; }
+  b.done = true; const g = b.crack ? Math.round(dn.v / 2) : dn.v; p.pts += g; out.g = g; out.freed = true;
+  if (!gbFdCur(dn)){
+    const perfect = !dn.flawed, cr = dn.b.filter(x => x.crack).length, bonus = Math.round(dn.v * (perfect ? 4 : 2) * (1 - cr / dn.b.length / 2));
+    const first = !r.firsts[dn.name]; if (first) r.firsts[dn.name] = p.me ? 'You' : p.name;
+    p.pts += bonus + (first ? 50 : 0); p.museum.push(dn.name); p.dino = gbDino(dn.k + 1);
+    Object.assign(out, {museum: true, bonus, perfect, first, next: p.dino.name});
+  }
+  return out;
+}
+// the open bones of your skeleton, drawn in the dig squares: dirt over each bone fades as you brush it off
+function gbFdSvg(r){
+  const dn = r.ps[0].dino, cur = gbFdCur(dn);
+  return dn.b.map((b, k) => { const x = 230 + k * 160, on = b === cur, col = b.crack ? '#e9d3b0' : '#fffaf0';
+    const shape = b.nm === 'skull' ? `<path d="M-34 8 Q-36 -22 0 -26 Q30 -26 38 -4 L46 4 Q44 14 30 12 L20 18 H-10 Q-30 20 -34 8Z" fill="${col}" stroke="#8a6a4a" stroke-width="3"/><circle cx="6" cy="-8" r="6" fill="#5a3418"/>`
+      : b.nm === 'ribs' ? `${[-24, -8, 8, 24].map(dx => `<path d="M${dx} -26 q-10 24 0 46" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}<path d="M-30 -26 H30" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`
+      : b.nm === 'claws' ? [-18, 0, 18].map(dx => `<path d="M${dx - 6} 16 q4 -30 16 -34 q-2 18 -6 34Z" fill="${col}" stroke="#8a6a4a" stroke-width="2.5"/>`).join('')
+      : b.nm === 'tail' ? `<path d="M-40 0 Q0 -20 40 -6" stroke="${col}" stroke-width="10" fill="none" stroke-linecap="round"/>${[-24, -8, 8, 24].map(dx => `<circle cx="${dx}" cy="${-8 - dx / 8}" r="5" fill="${col}" stroke="#8a6a4a" stroke-width="2"/>`).join('')}`
+      : `<path d="M-30 0 H30" stroke="${col}" stroke-width="10" stroke-linecap="round"/><circle cx="-32" cy="-6" r="7" fill="${col}"/><circle cx="-32" cy="6" r="7" fill="${col}"/><circle cx="32" cy="-6" r="7" fill="${col}"/><circle cx="32" cy="6" r="7" fill="${col}"/>`;
+    return `<g transform="translate(${x} 320)" class="fd-b${on ? ' on' : ''}">${shape}${b.crack ? '<path d="M-6 -20 l8 10 -6 6 8 12" stroke="#7a1f18" stroke-width="3" fill="none"/>' : ''}
+      <rect x="-62" y="-52" width="124" height="104" rx="4" fill="#a86a34" opacity="${b.done ? 0 : .3 + b.d * .22}" class="fd-dirt"/>
+      ${on ? '<rect x="-66" y="-56" width="132" height="112" rx="6" fill="none" stroke="#ffd34d" stroke-width="5"/>' : ''}
+      <text y="-34" text-anchor="middle" font-size="15" font-weight="800" fill="${b.done ? '#5a3418' : '#fff'}">${b.done ? (b.crack ? 'cracked' : b.glued ? 'glued' : '✓') : `${b.d} layer${b.d > 1 ? 's' : ''}`}</text></g>`; }).join('')
+    + `<g transform="translate(720 244)"><rect x="-150" y="-20" width="300" height="34" rx="17" fill="#5a3418" opacity=".85"/><text y="4" text-anchor="middle" font-size="18" font-weight="800" fill="#ffe9c2">${esc(dn.name)} · museum ${r.ps[0].museum.length}</text></g>`;
+}
+const gbFdDraw = (r, S) => { const g = S.querySelector('#fdBones'); if (g) g.innerHTML = gbFdSvg(r); };
 GB['fossil-dig'] = gbPointsGame('fossil-dig', {
   back: '← Leave the dig', unit: 'points', winTitle: 'Top paleontologist!',
-  tip: 'Answer right, then dig fairly, cheat for double points (but you can be caught), or inspect another player’s dig to catch them cheating.',
-  scene: () => { const anim = gbMot(), O = '#5a3418', B = '#fbf2dc';
+  tip: 'Answer right to work on your skeleton: brush a layer off safely, or use the pickaxe to clear a bone at once and risk cracking it.',
+  init: (r, S) => { r.firsts = {}; r.ps.forEach(p => { p.dino = gbDino(0); p.museum = []; p.steady = false; }); },
+  scene: r => { const anim = gbMot(), O = '#5a3418', B = '#fbf2dc';
     const cactus = (x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M-10 0 V-80 Q-10 -94 0 -94 Q10 -94 10 -80 V0Z M-10 -40 H-26 Q-34 -40 -34 -50 V-64 Q-34 -70 -28 -70 Q-22 -70 -22 -64 V-52 H-10 M10 -30 H24 Q32 -30 32 -40 V-58 Q32 -64 26 -64 Q20 -64 20 -58 V-42 H10" fill="#4a9a5a" stroke="#22502c" stroke-width="3" stroke-linejoin="round"/><path d="M0 -86 V-6" stroke="#3a7a4a" stroke-width="2.5"/></g>`;
     const stake = (x, y) => `<rect x="${x - 3}" y="${y - 16}" width="6" height="20" fill="#8a5a2a" stroke="${O}" stroke-width="1.5"/>`;
     return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="fdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a65a"/><stop offset=".6" stop-color="#ffd59a"/><stop offset="1" stop-color="#ffe9c2"/></linearGradient><linearGradient id="fdGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2ad6c"/><stop offset="1" stop-color="#cf9452"/></linearGradient></defs>
@@ -289,25 +330,38 @@ GB['fossil-dig'] = gbPointsGame('fossil-dig', {
     ${Array.from({length: 8}, (_, k) => stake(155 + k * 160, 258) + stake(155 + k * 160, 388)).join('')}
     <g transform="translate(372 318) rotate(-12)" opacity=".85"><path d="M-22 0 H22" stroke="${B}" stroke-width="7" stroke-linecap="round"/><circle cx="-24" cy="-4" r="5" fill="${B}"/><circle cx="-24" cy="4" r="5" fill="${B}"/></g>
     <g transform="translate(1050 340)" opacity=".85"><path d="M0 0 q14 -18 30 -10 q-6 14 -30 10Z" fill="${B}" stroke="#8a6a4a" stroke-width="2"/></g>
-    <g id="fdBones"></g>
+    <g id="fdBones">${gbFdSvg(r)}</g>
     <g transform="translate(90 330)"><path d="M0 0 L46 -92" stroke="#7a5a3a" stroke-width="8" stroke-linecap="round"/><path d="M26 -98 Q46 -112 70 -90 Q50 -94 40 -80Z" fill="#9aa3ad" stroke="#4a525c" stroke-width="3"/></g>
     <g transform="translate(1340 372)"><ellipse cx="0" cy="14" rx="44" ry="8" fill="#000" opacity=".12"/><ellipse cx="0" cy="-10" rx="40" ry="12" fill="#c9a96a" stroke="${O}" stroke-width="3"/><ellipse cx="0" cy="-10" rx="32" ry="8" fill="none" stroke="#8a6a4a" stroke-width="2" stroke-dasharray="3 3"/><path d="M-40 -10 V0 Q0 14 40 0 V-10" fill="#c9a96a" stroke="${O}" stroke-width="3"/></g>
     <g transform="translate(1260 388)"><path d="M-16 -26 H16 L12 6 H-12Z" fill="#2f7de1" stroke="#1d3557" stroke-width="3"/><path d="M-14 -26 Q0 -44 14 -26" stroke="#1d3557" stroke-width="3" fill="none"/><path d="M24 -4 l18 -30" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><path d="M38 -40 h10 v-12 h-10Z" fill="#e9c27a" stroke="${O}" stroke-width="2"/></g></svg>`; },
-  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="dig"><span class="rc-k">⛏</span><span>Dig fairly</span></button><button class="rc-a gb-pick" data-gb="cheat"><span class="rc-k">✦</span><span>Cheat: double points, risky</span></button>${gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="i${p.k}"><span class="rc-k">🔍</span><span>Inspect ${esc(p.name)}</span></button>`).join('')}`),
+  pick: (r, S, me) => {
+    let s = 0; for (let k = r.log.length - 1; k >= 0 && r.log[k].ok; k--) s++;
+    if (s && s % 3 === 0 && !me.steady){ me.steady = true; gbFeed(S, 'Three in a row: <b>steady hands</b>. Your next pickaxe swing can’t crack a bone.'); }
+    const dn = me.dino, b = gbFdCur(dn), cr = dn.b.find(x => x.crack), pc = me.steady ? 0 : Math.round(gbFdCrack(b) * 100);
+    gbPick(S, `<button class="rc-a gb-pick" data-gb="brush"><span class="rc-k">🖌</span><span>Brush the ${b.nm} <small>${b.d > 1 ? `safe, ${b.d - 1} layer${b.d > 2 ? 's' : ''} left after` : 'safe, frees it'}</small></span></button>`
+      + `<button class="rc-a gb-pick" data-gb="pick"><span class="rc-k">⛏</span><span>Pickaxe the ${b.nm} <small>frees it now · ${pc ? `${pc}% chance it cracks` : 'can’t crack'}</small></span></button>`
+      + (cr ? `<button class="rc-a gb-pick" data-gb="glue"><span class="rc-k">🩹</span><span>Glue the cracked ${cr.nm} <small>back to full points</small></span></button>` : ''));
+    if (!(s && s % 3 === 0)) gbFeed(S, `<b>${esc(dn.name)}:</b> ${dn.b.filter(x => x.done).length} of ${dn.b.length} bones out. What’s next?`);
+  },
   act: (r, S, me, a, el, done) => {
-    const bone = g => { const b = S.querySelector('#fdBones'); b.insertAdjacentHTML('beforeend', `<g class="gb-pop" transform="translate(${230 + gbRand(0, 6) * 160} ${300 + gbRand(0, 40)})"><path d="M-30 0 H30" stroke="#fffaf0" stroke-width="10" stroke-linecap="round"/><circle cx="-32" cy="-6" r="7" fill="#fffaf0"/><circle cx="-32" cy="6" r="7" fill="#fffaf0"/><circle cx="32" cy="-6" r="7" fill="#fffaf0"/><circle cx="32" cy="6" r="7" fill="#fffaf0"/><text y="-16" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="18" fill="#5a3a1a">+${g}</text></g>`); };
-    if (a === 'dig' || a === 'cheat'){ const g = gbRand(5, 25) * 2 * (a === 'cheat' ? 2 : 1); me.pts += g; me.last = a; bone(g); if (a === 'cheat') gmEvent(S, {icon: 'burst', title: 'Cheated!', tone: 'gold', text: `Double points: <b>+${g}</b>. Hope nobody inspects your dig…`, ms: 1500}); done(a === 'cheat' ? `You cheated your way to <b>${g} points</b>. Hope nobody checks…` : `You dug up a fossil worth <b>${g} points</b>.`); return; }
-    if (a[0] === 'i'){ const v = r.ps[+a.slice(1)];
-      if (v.last === 'cheat'){ const g = Math.round(v.pts * .4); v.pts -= g; me.pts += Math.round(g / 2); v.last = null; gmEvent(S, {icon: 'look', kicker: `Inspect ${esc(v.name)}`, title: 'Caught a cheater!', tone: 'good', text: `${esc(v.name)} loses <b>${g}</b> and you get <b>${Math.round(g / 2)}</b>.`}); done(`<b>Caught ${esc(v.name)} cheating!</b> They lose ${g} points and you get ${Math.round(g / 2)}.`); }
-      else { const g = Math.round(me.pts * .1); me.pts -= g; gmEvent(S, {icon: 'look', kicker: `Inspect ${esc(v.name)}`, title: 'False alarm', tone: 'bad', text: `${esc(v.name)} was digging fairly. You lose <b>${g}</b>.`}); done(`${esc(v.name)} was digging fairly. You lose ${g} points for the false accusation.`); } }
+    if (!['brush', 'pick', 'glue'].includes(a)) return;
+    const o = gbFdAct(r, me, a); gbFdDraw(r, S);
+    if (o.glued) return done(`You glued the ${o.glued} back together: <b>+${o.g}</b>, so it’s worth full points again.`);
+    if (o.left) return done(`You brushed a layer off the ${o.bone}. ${o.left} more to go.`);
+    let m = o.cracked ? `<b class="rc-bad">Crack!</b> The ${o.bone} came out broken: <b>+${o.g}</b> (half).` : `The ${o.bone} ${/s$/.test(o.bone) ? 'are' : 'is'} out: <b>+${o.g}</b>.`;
+    if (o.museum){ m += ` Your ${esc(o.dino)} goes to the museum: <b>+${o.bonus}</b>${o.perfect ? ' (perfect, no cracks)' : ''}${o.first ? ', and you’re the first to bring one in: <b>+50</b>' : ''}. Next up: ${esc(o.next)}.`;
+      gmEvent(S, {icon: 'bone', kicker: 'To the museum', title: `${o.dino} complete!`, tone: 'gold', text: `<b>+${o.bonus + (o.first ? 50 : 0)} points</b>${o.perfect ? ' for a perfect skeleton' : ''}${o.first ? '. First one in the museum!' : ''}`, ms: 1700}); }
+    done(m);
   },
   botTurn: (r, p, S) => {
-    // they inspect you sometimes, especially if you just cheated
-    if (r.ps[0].last === 'cheat' && Math.random() < .35 * Math.min(1, 4 / r.ps.length)){ const v = r.ps[0], g = Math.round(v.pts * .4); v.pts -= g; p.pts += Math.round(g / 2); v.last = null; gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} inspected your dig`, title: 'Caught cheating!', tone: 'bad', text: `You lose <b>${g} points</b>.`, ms: 2000}); return `<b class="rc-bad">${esc(p.name)} inspected your dig and caught you cheating! −${g} points.</b>`; }
-    const cheat = Math.random() < .35; p.last = cheat ? 'cheat' : 'dig'; p.pts += gbRand(5, 25) * 2 * (cheat ? 2 : 1); return '';
+    const dn = p.dino, b = gbFdCur(dn), cr = dn.b.some(x => x.crack);
+    const tool = cr && Math.random() < .3 ? 'glue' : Math.random() < (b.d === 1 ? .2 : .45) ? 'pick' : 'brush';
+    const o = gbFdAct(r, p, tool);
+    if (o.museum && (o.first || Math.random() < Math.min(1, 4 / r.ps.length))){ gmToast(S, {icon: 'bone', html: `<b>${esc(p.name)}</b> put a ${esc(o.dino)} in the museum${o.first ? ' (the first one)' : ''}.`, tone: 'gold'}); return o.first ? `${esc(p.name)} brought the first ${esc(o.dino)} to the museum.` : ''; }
+    return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
-  meter: r => `<span>Your points</span><b class="gb-big">${Math.round(r.ps[0].pts).toLocaleString()}</b>${r.ps[0].last === 'cheat' ? '<span class="rc-bad">you cheated last dig</span>' : ''}`,
+  meter: r => { const me = r.ps[0], dn = me.dino; return `<span>Your points</span><b class="gb-big">${Math.round(me.pts).toLocaleString()}</b><span>${esc(dn.name)}: ${dn.b.filter(x => x.done).length} of ${dn.b.length} bones · ${me.museum.length} in the museum</span>`; },
 });
 ['treasure-hunt', 'code-breaker', 'fossil-dig'].forEach(id => { GM_LEN[id] = [['2 min', 2], ['3 min', 3], ['5 min', 5]]; GM_XOPT[id] = [['n', 'Players', [['Small group', 4], ['Group', 10], ['Class', 20], ['Big class', 30]], 4]]; });
 
@@ -662,7 +716,7 @@ GB['monster-brawl'] = (() => {
 Object.assign(GM_HOW, {
   'treasure-hunt': 'Everyone digs on the same island. Each right answer lets you dig one spot (two after three right in a row). Every hole shows how many steps away the X is, so use the numbers, yours and other players’, to close in. Some holes hide chests: gold, a doubler, a crab that steals from you, or a chance to steal from or swap with another player. Whoever digs up the X takes the big treasure and a new island appears. Every fourth right answer finds a map scrap. Most gold when time runs out wins.',
   'code-breaker': 'First pick your secret password, or type your own. A strong one (8 or more characters with a number) is harder to hack. Each right answer lets you mine coins, or hack another player by guessing their password from a short list (four for a strong one); a good guess steals 25% of their coins. They hack too. Most coins when time runs out wins (you always get to finish the question you’re on).',
-  'fossil-dig': 'Each right answer lets you dig. Dig fairly, or cheat for double points, but other players inspect digs and catching a cheater costs them 40%. You can inspect them too; a false accusation costs you a little. Most points when time runs out wins.',
+  'fossil-dig': 'Dig up dinosaur skeletons one bone at a time. Each right answer lets you brush a layer off a bone (safe but slow), swing the pickaxe to free it at once (deeper bones crack more often, and a cracked bone is worth half), or glue a crack. Three right in a row gives steady hands: your next swing can’t crack. Finished skeletons go to the museum for a bonus, twice as big with no cracks, and the first player to bring in each kind of dinosaur gets 50 more. Most points when time runs out wins.',
   'dungeon-run': 'Each floor, pick one of three doors: a monster, a trap, treasure, a shop, a campfire or a locked vault (one door may be hidden). Right answers hit monsters, disarm traps and open chests; wrong ones let monsters and traps hurt you. Your hearts carry over, so spend gold on potions, shields and keys. Every fifth floor has a boss that gives you an extra heart. How deep can you get?',
   'tower-defense': 'Enemies march along the path in waves. Right answers earn coins (streaks earn more); tap a spot on the map to build a tower, or a tower to upgrade it. Each enemy that gets through costs a life. Survive as many waves as you can.',
   'monster-brawl': 'Monsters swarm from every side and your hero fights back on their own. Each right answer lets you pick a power-up: more damage, faster swings, longer reach, a potion, more health or a spinning shield. Survive as long as you can.'});
