@@ -207,8 +207,13 @@ function mdRender(src, opts){
         continue;
       }
       if (listRe.test(line)){                                                        // lists and checklists
-        let h = '';
+        // a "Words you'll need" list is shown in alphabetical order, so a word is quick to find
+        let p0 = i - 1; while (p0 >= 0 && /^\s*$/.test(L[p0])) p0--;
+        const abc = p0 >= 0 && /^\s*(#{2,5}\s+)?(\*\*|__)?\s*(words you('|’)ll need|words you will need|vocabulary|new words)\s*:?\s*(\*\*|__)?\s*:?\s*$/i.test(L[p0]);
+        const items = []; let h = '';
         while (i < end && (m = L[i].match(listRe))){
+          const st0 = h.length;
+          if (abc && !m[1].replace(/\t/g, '  ').length) items.push({key: m[5].replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').replace(/[*_`=~"“”'‘’(]/g, '').trim().toLowerCase(), h: ''});
           const ind = Math.min(4, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), ord = /\d/.test(m[2]);
           if (m[3] && !(opts && opts.inner)){
             const on = m[4] !== ' ';
@@ -216,7 +221,9 @@ function mdRender(src, opts){
           } else h += `<li class="${ord ? 'g-ol' : 'g-ul'}" style="--ind:${ind}"${ord ? ` data-n="${m[2].replace(/\D/g, '')}"` : ''}><span>${mdInline(m[5])}</span></li>`;
           i++;
           while (i < end && /^\s{2,}\S/.test(L[i]) && !listRe.test(L[i])){ h = h.replace(/<\/span><\/(label><\/)?li>$/, ` ${mdInline(L[i].trim())}</span></$1li>`); i++; }
+          if (abc){ if (!items.length) items.push({key: '', h: ''}); items[items.length - 1].h += h.slice(st0); }   // sub-points stay with their word
         }
+        if (abc && items.length > 1) h = items.sort((x, y) => x.key.localeCompare(y.key, undefined, {numeric: true, sensitivity: 'base'})).map(x => x.h).join('');
         out.push(`<ul class="g-list">${h}</ul>`); continue;
       }
       const buf = [line]; i++;                                                       // paragraph
@@ -731,7 +738,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - Teach the topic from zero. Assume I have never studied it and know nothing beyond everyday life. I should be able to learn the subject from this guide alone, not just review it.
 - Start with a "## Start here" unit that teaches the basics everything else builds on (the core vocabulary, the main idea of the subject, and any skill the later units use), even if my class covered them earlier.
 - Order the units so each one builds only on what came before. If a topic depends on an idea from a later chapter or an appendix (for example, a formula taught at the end of the course), teach that idea first, even if it means changing the order of the course materials.
-- Never use a term, abbreviation or symbol before you have explained it in plain words, and that includes the Goal line and table headings. Spell out every abbreviation the first time (and say what it means, not just what the letters stand for). Before a unit uses vocabulary, give a short "Words you'll need" part that explains each new term with a quick example. If an earlier unit already taught it, remind me in a few words where it is used again.
+- Never use a term, abbreviation or symbol before you have explained it in plain words, and that includes the Goal line and table headings. Spell out every abbreviation the first time (and say what it means, not just what the letters stand for). Before a unit uses vocabulary, give a short "Words you'll need" part that explains each new term with a quick example, listed in alphabetical order (the app also sorts it) so a word is quick to find. If an earlier unit already taught it, remind me in a few words where it is used again.
 - Give every unit this shape:
   1. A "> Goal:" line: what I'll be able to do after it, in plain words.
   2. The big idea in plain language: what this is and what problem it solves or why it exists, in a few sentences, before any rule, formula or table.
