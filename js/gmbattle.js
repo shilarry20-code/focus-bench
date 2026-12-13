@@ -46,6 +46,8 @@ function gbFrame(st, scene, back, chips, vs){
 const gbChip = (v, l) => `<div class="rc-score"><b>${v}</b><small>${l}</small></div>`;
 const gbBar = (v, max, c) => `<span class="gb-hp"><i style="width:${Math.max(0, v) / max * 100}%;background:${c || ''}"></i></span>`;
 const gbRand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+// whether scenes may move on their own (off for people who ask for reduced motion)
+const gbMot = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* =========================================================================================
    Showdown: a game-show stage. You and another player get the same question; the faster right answer takes the
@@ -199,11 +201,56 @@ GB.showdown = (() => {
    Monster battle: an arena. Your monster against another player's. Right answers attack; three in a row is a
    special attack for double damage. They attack whenever they answer right. First to knock the other out wins.
    ========================================================================================= */
+// the four monsters, drawn facing right at about 140 x 140 around (0, 0); feet sit near y = 44
 const GB_MON = [
-  (c => `<g><ellipse cx="0" cy="40" rx="60" ry="12" fill="rgba(0,0,0,.2)"/><path d="M-40 30 Q-60 -10 -30 -40 Q0 -60 30 -40 Q60 -10 40 30Z" fill="${c}" stroke="#2b1a10" stroke-width="5"/><path d="M-10 -52 L0 -80 L10 -52 M-30 -40 L-44 -62 L-20 -46" fill="#ffd34d" stroke="#2b1a10" stroke-width="4"/><circle cx="-14" cy="-14" r="9" fill="#fff" stroke="#2b1a10" stroke-width="3"/><circle cx="16" cy="-14" r="9" fill="#fff" stroke="#2b1a10" stroke-width="3"/><circle cx="-12" cy="-12" r="4" fill="#2b1a10"/><circle cx="18" cy="-12" r="4" fill="#2b1a10"/><path d="M-12 10 Q0 18 12 10" stroke="#2b1a10" stroke-width="4" fill="none"/></g>`),
-  (c => `<g><ellipse cx="0" cy="40" rx="60" ry="12" fill="rgba(0,0,0,.2)"/><path d="M-50 36 Q-56 -50 0 -54 Q56 -50 50 36Z" fill="${c}" stroke="#12264f" stroke-width="5"/><circle cx="-16" cy="-10" r="11" fill="#fff" stroke="#12264f" stroke-width="3"/><circle cx="16" cy="-10" r="11" fill="#fff" stroke="#12264f" stroke-width="3"/><circle cx="-14" cy="-8" r="5" fill="#12264f"/><circle cx="18" cy="-8" r="5" fill="#12264f"/><path d="M-30 -40 Q-20 -30 -10 -44" stroke="#fff" stroke-width="4" fill="none" opacity=".6"/><path d="M-10 14 Q0 22 10 14" stroke="#12264f" stroke-width="4" fill="none"/></g>`),
-  (c => `<g><ellipse cx="0" cy="40" rx="56" ry="12" fill="rgba(0,0,0,.2)"/><path d="M-18 -40 Q-30 -90 -10 -84 Q-4 -60 -6 -40 M18 -40 Q30 -90 10 -84 Q4 -60 6 -40" fill="${c}" stroke="#123d1f" stroke-width="4"/><ellipse cx="0" cy="0" rx="42" ry="40" fill="${c}" stroke="#123d1f" stroke-width="5"/><path d="M-30 -30 Q0 -60 30 -30 Q0 -40 -30 -30Z" fill="#7dc36b" stroke="#123d1f" stroke-width="3"/><circle cx="-14" cy="-4" r="7" fill="#123d1f"/><circle cx="14" cy="-4" r="7" fill="#123d1f"/><ellipse cx="0" cy="12" rx="6" ry="4" fill="#ff8fb1"/></g>`),
-  (c => `<g><ellipse cx="0" cy="40" rx="64" ry="12" fill="rgba(0,0,0,.2)"/><path d="M-50 36 L-56 -10 L-30 -48 L20 -54 L54 -20 L50 36Z" fill="${c}" stroke="#3a3530" stroke-width="5" stroke-linejoin="round"/><path d="M-30 -48 L-10 -20 L20 -54 M54 -20 L10 0" stroke="#3a3530" stroke-width="3" fill="none"/><rect x="-26" y="-8" width="14" height="10" fill="#ffd34d" stroke="#3a3530" stroke-width="3"/><rect x="10" y="-8" width="14" height="10" fill="#ffd34d" stroke="#3a3530" stroke-width="3"/><path d="M-14 20 H14" stroke="#3a3530" stroke-width="5"/></g>`)];
+  // Emberclaw: a little fire lizard with horns and a flame on its tail
+  (c => `<g><ellipse cx="0" cy="48" rx="66" ry="12" fill="rgba(0,0,0,.22)"/>
+    <path d="M-34 24 Q-78 30 -86 -4 Q-88 -22 -76 -30" stroke="#2b1a10" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M-34 24 Q-78 30 -86 -4 Q-88 -22 -76 -30" stroke="#e8642a" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M-76 -30 Q-96 -54 -78 -78 Q-74 -60 -62 -62 Q-60 -82 -46 -92 Q-48 -62 -58 -40Z" fill="#ffb02e" stroke="#2b1a10" stroke-width="4" stroke-linejoin="round"/><path d="M-72 -38 Q-80 -56 -70 -66 Q-66 -54 -60 -50Z" fill="#fff1a8"/>
+    <path d="M-26 30 Q-30 50 -14 50 H2 Q4 40 -4 30Z M14 30 Q10 50 26 50 H42 Q44 40 36 30Z" fill="#e8642a" stroke="#2b1a10" stroke-width="4" stroke-linejoin="round"/><path d="M-14 50 v-6 M-6 50 v-6 M26 50 v-6 M34 50 v-6" stroke="#2b1a10" stroke-width="3"/>
+    <path d="M-44 34 Q-60 -20 -26 -46 Q6 -66 38 -44 Q64 -20 52 20 Q44 40 0 40 Q-34 42 -44 34Z" fill="#ff7a45" stroke="#2b1a10" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-20 36 Q-30 4 -6 -6 Q22 -10 30 16 Q30 34 6 38Z" fill="#ffd9a0"/><path d="M-14 10 H18 M-16 22 H22" stroke="#e8a060" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-30 -36 Q-20 -58 6 -60" stroke="#fff" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/>
+    <path d="M-16 -54 L-22 -84 L-2 -60Z M18 -56 L28 -86 L34 -54Z" fill="#ffd34d" stroke="#2b1a10" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M44 -2 Q62 4 58 16 Q52 22 40 14" fill="#ff7a45" stroke="#2b1a10" stroke-width="4" stroke-linejoin="round"/><path d="M50 12 l4 6 l3 -6" fill="#fff" stroke="#2b1a10" stroke-width="2"/>
+    <circle cx="-4" cy="-24" r="11" fill="#fff" stroke="#2b1a10" stroke-width="3"/><circle cx="26" cy="-24" r="11" fill="#fff" stroke="#2b1a10" stroke-width="3"/><circle cx="-1" cy="-23" r="5.5" fill="#2b1a10"/><circle cx="29" cy="-23" r="5.5" fill="#2b1a10"/><circle cx="1" cy="-26" r="2" fill="#fff"/><circle cx="31" cy="-26" r="2" fill="#fff"/>
+    <path d="M-16 -40 l14 6 M38 -40 l-14 6" stroke="#2b1a10" stroke-width="4" stroke-linecap="round"/>
+    <path d="M2 -9 Q14 1 28 -9" stroke="#2b1a10" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M8 -6 l3 6 l3 -5" fill="#fff" stroke="#2b1a10" stroke-width="1.6"/></g>`),
+  // Splashlet: a round water blob with a curl of wave on top
+  (c => `<g><ellipse cx="0" cy="48" rx="64" ry="12" fill="rgba(0,0,0,.22)"/>
+    <path d="M-56 40 Q-66 -26 -14 -50 Q-4 -76 22 -78 Q8 -64 14 -54 Q60 -40 58 10 Q58 44 0 46 Q-50 46 -56 40Z" fill="#3b9be8" stroke="#12264f" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-40 36 Q-46 -2 -14 -18 Q20 -26 40 0 Q48 30 10 38Z" fill="#8ccaff" opacity=".55"/>
+    <path d="M-34 -30 Q-22 -46 -6 -44" stroke="#fff" stroke-width="6" fill="none" opacity=".55" stroke-linecap="round"/><circle cx="-40" cy="-14" r="4" fill="#fff" opacity=".6"/>
+    <path d="M22 -78 Q40 -70 34 -56 Q28 -64 18 -62" fill="#8ccaff" stroke="#12264f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-48 30 Q-58 40 -46 46 M44 30 Q56 40 44 46" stroke="#12264f" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-14" cy="-12" rx="12" ry="14" fill="#fff" stroke="#12264f" stroke-width="3"/><ellipse cx="20" cy="-12" rx="12" ry="14" fill="#fff" stroke="#12264f" stroke-width="3"/><circle cx="-10" cy="-10" r="6.5" fill="#12264f"/><circle cx="24" cy="-10" r="6.5" fill="#12264f"/><circle cx="-8" cy="-14" r="2.5" fill="#fff"/><circle cx="26" cy="-14" r="2.5" fill="#fff"/>
+    <ellipse cx="-30" cy="8" rx="8" ry="4.5" fill="#ff8fb1" opacity=".6"/><ellipse cx="38" cy="8" rx="8" ry="4.5" fill="#ff8fb1" opacity=".6"/>
+    <path d="M-2 10 Q6 20 14 10 Q6 14 -2 10Z" fill="#12264f" stroke="#12264f" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#bfe3ff" stroke="#12264f" stroke-width="2"><circle cx="64" cy="-34" r="6"/><circle cx="74" cy="-52" r="4"/><circle cx="-66" cy="-40" r="5"/></g></g>`),
+  // Leafhop: a green bunny with leaf ears and a sprout
+  (c => `<g><ellipse cx="0" cy="48" rx="58" ry="12" fill="rgba(0,0,0,.22)"/>
+    <path d="M-22 -36 Q-46 -96 -20 -104 Q-6 -80 -8 -38Z" fill="#6fbf4f" stroke="#123d1f" stroke-width="4" stroke-linejoin="round"/><path d="M-18 -44 Q-26 -80 -18 -96" stroke="#2f7d3a" stroke-width="3" fill="none"/>
+    <path d="M18 -36 Q40 -100 16 -104 Q4 -80 6 -38Z" fill="#6fbf4f" stroke="#123d1f" stroke-width="4" stroke-linejoin="round"/><path d="M14 -44 Q22 -80 16 -96" stroke="#2f7d3a" stroke-width="3" fill="none"/>
+    <circle cx="-44" cy="26" r="12" fill="#f4fbe8" stroke="#123d1f" stroke-width="4"/>
+    <path d="M-30 32 Q-36 50 -18 50 H-4 Q-2 40 -10 32Z M10 32 Q6 50 24 50 H38 Q40 40 32 32Z" fill="#8fd36a" stroke="#123d1f" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="2" rx="46" ry="42" fill="#8fd36a" stroke="#123d1f" stroke-width="5"/>
+    <ellipse cx="2" cy="16" rx="26" ry="22" fill="#dff3c8"/>
+    <path d="M-30 -24 Q-18 -40 0 -40" stroke="#fff" stroke-width="5" fill="none" opacity=".45" stroke-linecap="round"/>
+    <path d="M0 -40 Q-2 -54 -12 -60 Q4 -62 6 -50 Q12 -62 24 -60 Q12 -52 4 -40Z" fill="#3f9a3a" stroke="#123d1f" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="-14" cy="-6" rx="7" ry="9" fill="#123d1f"/><ellipse cx="16" cy="-6" rx="7" ry="9" fill="#123d1f"/><circle cx="-12" cy="-9" r="2.6" fill="#fff"/><circle cx="18" cy="-9" r="2.6" fill="#fff"/>
+    <ellipse cx="-28" cy="6" rx="7" ry="4" fill="#ff8fb1" opacity=".6"/><ellipse cx="30" cy="6" rx="7" ry="4" fill="#ff8fb1" opacity=".6"/>
+    <path d="M-3 6 L1 10 L5 6Z" fill="#ff8fb1" stroke="#123d1f" stroke-width="2" stroke-linejoin="round"/><path d="M1 10 Q-4 16 -8 13 M1 10 Q6 16 10 13" stroke="#123d1f" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`),
+  // Pebblor: a stocky rock golem with glowing eyes and moss
+  (c => `<g><ellipse cx="0" cy="48" rx="70" ry="12" fill="rgba(0,0,0,.24)"/>
+    <path d="M-66 -8 L-80 18 L-70 40 L-48 38 L-46 6Z" fill="#9a8c7e" stroke="#3a3530" stroke-width="4" stroke-linejoin="round"/><path d="M60 -10 L80 14 L72 38 L50 36 L48 4Z" fill="#9a8c7e" stroke="#3a3530" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-30 34 L-34 50 H-8 L-10 34Z M12 34 L10 50 H36 L32 34Z" fill="#8a7d70" stroke="#3a3530" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-50 36 L-58 -6 L-34 -48 L16 -58 L52 -26 L54 36Z" fill="#b8a99a" stroke="#3a3530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-34 -48 L-14 -24 L16 -58 M52 -26 L20 -6 M-58 -6 L-30 0 M-14 -24 L20 -6 L18 34 M-30 0 L-26 34" stroke="#3a3530" stroke-width="3" fill="none" opacity=".55"/>
+    <path d="M-40 -40 L-24 -50 L-14 -40 Q-30 -32 -40 -40Z M18 -56 L34 -50 L26 -44Z" fill="#7dbf5a" stroke="#3a3530" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-44 -2 L-30 -28" stroke="#fff" stroke-width="4" opacity=".3" stroke-linecap="round"/>
+    <rect x="-28" y="-14" width="18" height="12" rx="2" fill="#ffd34d" stroke="#3a3530" stroke-width="3"/><rect x="8" y="-14" width="18" height="12" rx="2" fill="#ffd34d" stroke="#3a3530" stroke-width="3"/><rect x="-24" y="-12" width="6" height="5" fill="#fff6c0"/><rect x="12" y="-12" width="6" height="5" fill="#fff6c0"/>
+    <path d="M-30 -20 L-8 -16 M28 -20 L6 -16" stroke="#3a3530" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-14 14 H16 L12 20 H-10Z" fill="#3a3530"/><path d="M-8 14 v4 M8 14 v4" stroke="#e9e0d4" stroke-width="3"/></g>`)];
 const GB_MONC = ['#ff7a45', '#3b9be8', '#8fd36a', '#b8a99a'], GB_MONN = ['Emberclaw', 'Splashlet', 'Leafhop', 'Pebblor'];
 GB['monster-battle'] = (() => {
   let R, S;
@@ -211,9 +258,19 @@ GB['monster-battle'] = (() => {
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.hp = [HP, HP]; r.streak = 0;
     const a = gbRand(0, 3); let b = gbRand(0, 3); if (b === a) b = (a + 1) % 4; r.mon = [a, b];
-    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e8f7ff"/></linearGradient></defs><rect width="1440" height="420" fill="url(#mbSky)"/><path d="M0 200 Q360 160 720 196 T1440 190 V420 H0Z" fill="#9bd86f"/>
-      <ellipse cx="1040" cy="210" rx="200" ry="44" fill="#7cc35a" stroke="#5aa03c" stroke-width="5"/><ellipse cx="400" cy="360" rx="230" ry="50" fill="#7cc35a" stroke="#5aa03c" stroke-width="5"/>
-      <g id="mbB" transform="translate(1040 160) scale(1.1)"><g class="gb-mon">${GB_MON[b](GB_MONC[b])}</g></g><g id="mbA" transform="translate(400 300) scale(1.4) scale(-1 1)"><g class="gb-mon">${GB_MON[a](GB_MONC[a])}</g></g><g id="mbFx"></g></svg>
+    const anim = gbMot(), bob = (d, b) => anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/>` : '';
+    const pad = (x, y, rx, ry) => `<g transform="translate(${x} ${y})"><ellipse cy="10" rx="${rx + 10}" ry="${ry + 8}" fill="#6b5a48"/><ellipse cy="4" rx="${rx + 10}" ry="${ry + 6}" fill="#a8957c" stroke="#5a4a38" stroke-width="4"/>${Array.from({length: 14}, (_, k) => { const t = k / 14 * Math.PI * 2; return `<path d="M${((rx + 4) * Math.cos(t)).toFixed(0)} ${(4 + (ry + 2) * Math.sin(t)).toFixed(0)} l${(8 * Math.cos(t)).toFixed(0)} ${(5 * Math.sin(t)).toFixed(0)}" stroke="#5a4a38" stroke-width="3"/>`; }).join('')}<ellipse rx="${rx}" ry="${ry}" fill="#7cc35a" stroke="#4f9a3a" stroke-width="4"/><ellipse cx="${-rx * .3}" cy="${-ry * .25}" rx="${rx * .45}" ry="${ry * .35}" fill="#93d870" opacity=".7"/><path d="M${-rx * .5} ${ry * .3} q4 -10 8 0 M${rx * .4} ${-ry * .2} q4 -10 8 0 M${rx * .1} ${ry * .5} q4 -10 8 0" stroke="#4f9a3a" stroke-width="3" fill="none"/></g>`;
+    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc3ff"/><stop offset="1" stop-color="#e3f6ff"/></linearGradient><linearGradient id="mbFld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6de7a"/><stop offset="1" stop-color="#6fbf4f"/></linearGradient></defs>
+      <rect width="1440" height="420" fill="url(#mbSky)"/><circle cx="1260" cy="60" r="40" fill="#fff6c0"/><circle cx="1260" cy="60" r="62" fill="#fff6c0" opacity=".3"/>
+      <g fill="#fff" opacity=".92"><g><ellipse cx="220" cy="60" rx="70" ry="20"/><ellipse cx="260" cy="46" rx="44" ry="24"/><ellipse cx="180" cy="50" rx="34" ry="18"/></g><g><ellipse cx="760" cy="40" rx="60" ry="16"/><ellipse cx="796" cy="30" rx="36" ry="18"/></g></g>
+      <path d="M0 170 L120 96 L210 140 L330 70 L470 150 L600 100 L720 160 L860 84 L990 150 L1130 90 L1270 150 L1440 110 V220 H0Z" fill="#9fb9d8"/><path d="M330 70 L300 88 L318 92 L344 82Z M860 84 L838 100 L860 98 L880 96Z M1130 90 L1108 106 L1132 104Z" fill="#fff" opacity=".85"/>
+      <path d="M0 190 Q200 150 420 186 T860 176 T1440 180 V240 H0Z" fill="#7fae6a"/>
+      <g fill="#4f8f45">${Array.from({length: 24}, (_, k) => `<path d="M${k * 62 + 10} ${196 + (k % 3) * 4} l18 -46 l18 46Z"/>`).join('')}</g><g fill="#3f7d38">${Array.from({length: 24}, (_, k) => `<rect x="${k * 62 + 25}" y="${196 + (k % 3) * 4}" width="6" height="10"/>`).join('')}</g>
+      <path d="M0 200 Q360 170 720 196 T1440 190 V420 H0Z" fill="url(#mbFld)"/>
+      <path d="M0 260 Q720 230 1440 262" stroke="#fff" stroke-width="5" fill="none" opacity=".5"/><ellipse cx="720" cy="300" rx="120" ry="26" fill="none" stroke="#fff" stroke-width="5" opacity=".5"/>
+      <g fill="#5aa03c">${Array.from({length: 30}, (_, k) => `<path d="M${(k * 173) % 1440} ${226 + (k * 61) % 190} q3 -10 6 0 q3 -12 6 0"/>`).join('')}</g>
+      ${pad(1040, 212, 190, 40)}${pad(400, 362, 220, 46)}
+      <g transform="translate(1040 160) scale(1.1)"><g>${bob(2.4, 0)}<g id="mbB"><g class="gb-mon">${GB_MON[b](GB_MONC[b])}</g></g></g></g><g transform="translate(400 300) scale(1.4) scale(-1 1)"><g>${bob(2.8, 1)}<g id="mbA"><g class="gb-mon">${GB_MON[a](GB_MONC[a])}</g></g></g></g><g id="mbFx"></g></svg>
       <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ${GB_MONN[b]}</b><span id="mbHpB"></span></div><div class="gb-mb-box you"><b>Your ${GB_MONN[a]}</b><span id="mbHpA"></span></div>`, '← Run away', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, `Right answers attack. Three in a row is a special attack for double damage.`);
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
@@ -258,15 +315,46 @@ GB['monster-battle'] = (() => {
 GB['penalty-shootout'] = (() => {
   let R, S;
   const SPOT = {L: [520, 200], M: [720, 190], R: [920, 200]};
-  const scene = () => `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#0b1630"/>
-    <g fill="#fff8d6">${[160, 400, 1040, 1280].map(x => `<rect x="${x - 50}" y="10" width="100" height="26" rx="4"/>`).join('')}</g><path d="M110 36 L0 300 M490 36 L400 300 M990 36 L1080 300 M1330 36 L1440 300" stroke="rgba(255,248,214,.06)" stroke-width="80"/>
-    <g fill="#26385f">${Array.from({length: 60}, (_, k) => `<circle cx="${(k * 24) % 1440 + 12}" cy="${70 + Math.floor(k / 60) * 20}" r="9"/>`).join('')}</g><rect y="60" width="1440" height="40" fill="#1a2747"/>
-    <rect y="100" width="1440" height="320" fill="#2f8a3a"/>${Array.from({length: 8}, (_, k) => `<rect y="${100 + k * 40}" width="1440" height="20" fill="#34953f"/>`).join('')}
-    <g stroke="#fff" stroke-width="6" fill="none"><path d="M460 110 H980 V270 H460Z" fill="rgba(255,255,255,.08)"/><path d="M300 300 H1140"/></g>
-    <g stroke="rgba(255,255,255,.35)" stroke-width="2">${Array.from({length: 26}, (_, k) => `<path d="M${470 + k * 20} 116 V264"/>`).join('')}${Array.from({length: 8}, (_, k) => `<path d="M466 ${120 + k * 20} H974"/>`).join('')}</g>
-    <g id="psK" style="transition:transform .45s" transform="translate(720 0)"><rect x="-22" y="190" width="44" height="54" rx="12" fill="#ffd34d" stroke="#1b1d24" stroke-width="3"/><circle cx="0" cy="176" r="15" fill="#f1c7a0" stroke="#1b1d24" stroke-width="3"/><path d="M-22 200 L-50 180 M22 200 L50 180" stroke="#ffd34d" stroke-width="10" stroke-linecap="round"/><path d="M-12 244 V268 M12 244 V268" stroke="#1b1d24" stroke-width="8"/></g>
-    <g id="psBall" style="transition:transform .5s cubic-bezier(.2,.8,.3,1)" transform="translate(720 360)"><circle r="16" fill="#fff" stroke="#1b1d24" stroke-width="3"/><path d="M0 -8 l7 5 -3 8 h-8 l-3 -8z" fill="#1b1d24"/></g>
-    <g id="psScore" font-family="Orbitron, monospace" font-weight="800"></g></svg>`;
+  // the crowd in the stands: rows of fans in team colors, some waving flags
+  const fans = anim => {
+    const cols = ['#2f7de1', '#e5383b', '#ffd34d', '#f1f1f1', '#2f7de1', '#e5383b'], grp = ['', ''];
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 64; k++){
+      const x = k * 23 + (row % 2) * 11, y = 58 + row * 15, c = cols[(k * 7 + row * 3) % cols.length];
+      grp[(k + row) % 2] += `<circle cx="${x}" cy="${y}" r="6" fill="#e0b48a" opacity=".85"/><rect x="${x - 7}" y="${y + 5}" width="14" height="9" rx="3" fill="${c}"/>`;
+    }
+    const flags = [140, 470, 860, 1210].map((x, k) => `<path d="M${x} 50 V22" stroke="#ddd" stroke-width="2"/><path d="M${x} 22 h22 v13 h-22Z" fill="${k % 2 ? '#e5383b' : '#2f7de1'}"/>`).join('');
+    const jump = k => anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="${k ? .8 : 1}s" begin="-${k * .4}s" repeatCount="indefinite"/>` : '';
+    return `<g>${grp.map((h, k) => `<g>${jump(k)}${h}</g>`).join('')}${flags}</g>`;
+  };
+  const tower = x => `<g transform="translate(${x} 0)"><path d="M-4 40 L-8 100 H8 L4 40Z" fill="#3a4766"/><rect x="-46" y="4" width="92" height="38" rx="5" fill="#2a3450" stroke="#1a2238" stroke-width="3"/>${[0, 1].map(r => [0, 1, 2, 3].map(c => `<circle cx="${-33 + c * 22}" cy="${15 + r * 16}" r="7" fill="#fffbe6"/>`).join('')).join('')}<ellipse cx="0" cy="23" rx="80" ry="50" fill="#fff8d6" opacity=".12"/></g>`;
+  const scene = () => { const anim = gbMot(); return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="psSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1c"/><stop offset="1" stop-color="#142650"/></linearGradient>
+      <linearGradient id="psBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8d6" stop-opacity=".22"/><stop offset="1" stop-color="#fff8d6" stop-opacity="0"/></linearGradient>
+      <radialGradient id="psGlow" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#4fbf5a"/><stop offset="1" stop-color="#25752f"/></radialGradient></defs>
+    <rect width="1440" height="420" fill="url(#psSky)"/>${Array.from({length: 30}, (_, k) => `<circle cx="${(k * 197) % 1440}" cy="${(k * 31) % 40 + 4}" r="1.4" fill="#fff" opacity=".5"/>`).join('')}
+    <path d="M0 46 H1440 V104 H0Z" fill="#1a2747"/>${fans(anim)}
+    <rect y="96" width="1440" height="16" fill="#0e1830"/>${Array.from({length: 12}, (_, k) => `<rect x="${k * 120 + 4}" y="98" width="112" height="12" rx="2" fill="${['#2f7de1', '#ffd34d', '#e5383b', '#f1f1f1'][k % 4]}" opacity=".85"/><rect x="${k * 120 + 30}" y="102" width="60" height="4" rx="2" fill="#0e1830" opacity=".55"/>`).join('')}
+    <path d="M60 40 L-120 420 H260Z M1380 40 L1180 420 H1560Z" fill="url(#psBeam)"/>${tower(60)}${tower(1380)}
+    <rect y="112" width="1440" height="308" fill="url(#psGlow)"/>
+    ${Array.from({length: 9}, (_, k) => `<path d="M${-400 + k * 280} 420 L${280 + k * 110} 112 L${335 + k * 110} 112 L${-260 + k * 280} 420Z" fill="#fff" opacity="${k % 2 ? .05 : 0}"/>`).join('')}
+    <g stroke="#fff" stroke-width="5" fill="none" opacity=".9"><path d="M330 300 H1110"/><path d="M400 270 L380 300 M1040 270 L1060 300"/><path d="M620 300 Q720 340 820 300"/></g><ellipse cx="720" cy="360" rx="10" ry="4" fill="#fff" opacity=".9"/>
+    <path d="M452 270 L470 252 H970 L988 270Z" fill="rgba(0,0,0,.18)"/>
+    <path d="M460 108 L490 94 H950 L980 108" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+    <g stroke="rgba(255,255,255,.32)" stroke-width="1.6">${Array.from({length: 26}, (_, k) => `<path d="M${470 + k * 20} 112 V266"/>`).join('')}${Array.from({length: 8}, (_, k) => `<path d="M464 ${120 + k * 20} H976"/>`).join('')}${Array.from({length: 23}, (_, k) => `<path d="M${492 + k * 20} 96 L${490 + k * 20} 110"/>`).join('')}</g>
+    <path d="M460 270 V106 H980 V270" stroke="#fff" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="M460 270 V106 H980 V270" stroke="#c9d3e6" stroke-width="3" fill="none" transform="translate(3 3)" opacity=".6"/>
+    <g id="psK" style="transition:transform .45s" transform="translate(720 0)">
+      <ellipse cx="0" cy="270" rx="30" ry="6" fill="#000" opacity=".25"/>
+      <path d="M-10 238 L-14 266 M10 238 L14 266" stroke="#1b1d24" stroke-width="13" stroke-linecap="round"/><path d="M-10 238 L-14 266 M10 238 L14 266" stroke="#ffd34d" stroke-width="8" stroke-linecap="round"/><path d="M-22 268 h12 M10 268 h12" stroke="#1b1d24" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-20 226 H20 L18 244 H-18Z" fill="#1b1d24"/>
+      <path d="M-22 192 L-52 166 M22 192 L52 166" stroke="#1b1d24" stroke-width="14" stroke-linecap="round"/><path d="M-22 192 L-52 166 M22 192 L52 166" stroke="#ff9a2e" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="-56" cy="162" r="10" fill="#fff" stroke="#1b1d24" stroke-width="3"/><circle cx="56" cy="162" r="10" fill="#fff" stroke="#1b1d24" stroke-width="3"/>
+      <path d="M-22 186 Q-24 180 -14 178 H14 Q24 180 22 186 L20 228 H-20Z" fill="#ff9a2e" stroke="#1b1d24" stroke-width="3" stroke-linejoin="round"/><path d="M-20 200 H20" stroke="#1b1d24" stroke-width="4" opacity=".25"/>
+      <text x="0" y="218" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="16" fill="#1b1d24">1</text>
+      <rect x="-6" y="170" width="12" height="10" fill="#f1c7a0" stroke="#1b1d24" stroke-width="2.5"/>
+      <circle cx="0" cy="160" r="15" fill="#f1c7a0" stroke="#1b1d24" stroke-width="3"/><path d="M-15 158 Q-16 142 0 142 Q16 142 15 158 Q8 150 0 152 Q-8 150 -15 158Z" fill="#3a2a1a"/>
+      <circle cx="-5" cy="162" r="2" fill="#1b1d24"/><circle cx="5" cy="162" r="2" fill="#1b1d24"/><path d="M-5 168 H5" stroke="#1b1d24" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g id="psBall" style="transition:transform .5s cubic-bezier(.2,.8,.3,1)" transform="translate(720 360)"><ellipse cx="2" cy="14" rx="16" ry="4" fill="#000" opacity=".25"/><circle r="17" fill="#fff" stroke="#1b1d24" stroke-width="3"/><path d="M0 -8 l7.6 5.5 -2.9 9 h-9.4 l-2.9 -9z" fill="#1b1d24"/><path d="M0 -8 V-16 M7.6 -2.5 L15 -5 M4.7 6.5 L9 13 M-4.7 6.5 L-9 13 M-7.6 -2.5 L-15 -5" stroke="#1b1d24" stroke-width="2"/><circle cx="-6" cy="-8" r="4" fill="#fff" opacity=".8"/></g>
+    <g id="psScore" font-family="Orbitron, monospace" font-weight="800"></g></svg>`; };
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.kicks = []; r.n = 0; r.mine = true; r.stage = 'q';
     gbFrame(st, scene(), '← Leave the stadium', '', gmVs(r.op, ['<b>0</b> goals', '<b>0</b> goals']));
@@ -340,14 +428,42 @@ GB['penalty-shootout'] = (() => {
    ========================================================================================= */
 GB['sumo-push'] = (() => {
   let R, S;
-  const wrestler = (c, flip) => `<g transform="${flip ? 'scale(-1 1)' : ''}"><ellipse cx="0" cy="60" rx="46" ry="10" fill="rgba(0,0,0,.25)"/><path d="M-30 50 V20 M18 50 V22" stroke="#f1c7a0" stroke-width="20" stroke-linecap="round"/><ellipse cx="-4" cy="-6" rx="48" ry="44" fill="#f1c7a0" stroke="#7a4a2a" stroke-width="3"/><path d="M-50 10 Q-4 30 42 10 L40 26 Q-4 44 -48 26Z" fill="${c}"/><circle cx="30" cy="-50" r="20" fill="#f1c7a0" stroke="#7a4a2a" stroke-width="3"/><path d="M14 -64 Q30 -80 44 -64" fill="#1b1b1f"/><circle cx="30" cy="-76" r="8" fill="#1b1b1f"/><circle cx="38" cy="-50" r="3" fill="#1b1b1f"/><path d="M40 -8 L70 -20" stroke="#f1c7a0" stroke-width="16" stroke-linecap="round"/></g>`;
+  // a wrestler facing right (flip faces left), feet near y = 60
+  const wrestler = (c, flip, sk, hr) => { sk = sk || '#f1c7a0'; hr = hr || '#1b1b1f'; const O = '#5a3420'; return `<g transform="${flip ? 'scale(-1 1)' : ''}">
+    <ellipse cx="-4" cy="62" rx="52" ry="10" fill="rgba(0,0,0,.28)"/>
+    <path d="M-30 32 Q-40 50 -34 58 H-18 Q-14 46 -12 32Z M10 34 Q12 48 16 58 H34 Q36 48 26 32Z" fill="${sk}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-56 -4 Q-62 -52 -14 -56 Q40 -60 46 -8 Q50 30 18 38 Q-6 44 -32 38 Q-56 30 -56 -4Z" fill="${sk}" stroke="${O}" stroke-width="3.5"/>
+    <path d="M-40 -30 Q-26 -46 -4 -48" stroke="#fff" stroke-width="6" fill="none" opacity=".35" stroke-linecap="round"/><path d="M-30 8 Q-10 18 14 10" stroke="${O}" stroke-width="2.5" fill="none" opacity=".5"/>
+    <path d="M-56 8 Q-6 26 46 6 L46 24 Q-4 44 -54 26Z" fill="${c}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-14 26 L-16 50 M-6 28 L-6 52 M2 28 L4 50 M10 26 L13 48" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M-14 26 L-16 50 M-6 28 L-6 52 M2 28 L4 50 M10 26 L13 48" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".15"/>
+    <path d="M36 -26 Q62 -30 74 -22" stroke="${O}" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M36 -26 Q62 -30 74 -22" stroke="${sk}" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="76" cy="-22" r="9" fill="${sk}" stroke="${O}" stroke-width="3"/>
+    <path d="M30 2 Q56 4 70 -6" stroke="${O}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M30 2 Q56 4 70 -6" stroke="${sk}" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <circle cx="28" cy="-56" r="21" fill="${sk}" stroke="${O}" stroke-width="3"/><circle cx="12" cy="-54" r="5" fill="${sk}" stroke="${O}" stroke-width="2.5"/>
+    <path d="M8 -62 Q12 -80 30 -78 Q46 -76 48 -60 Q40 -70 28 -70 Q14 -70 8 -62Z" fill="${hr}"/><ellipse cx="26" cy="-84" rx="12" ry="6" fill="${hr}"/><path d="M20 -80 Q26 -92 34 -86" stroke="${hr}" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M30 -60 l10 3" stroke="${O}" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="-54" r="3" fill="#1b1b1f"/><path d="M36 -44 Q42 -42 46 -45" stroke="${O}" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="-48" rx="5" ry="3" fill="#ff8a7a" opacity=".45"/></g>`; };
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.pos = 0; r.streak = 0; r.pushes = [0, 0];
-    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#2b1a12"/><path d="M0 0 H1440 V70 H0Z" fill="#5a2a1a"/><path d="M120 70 H1320 L1260 120 H180Z" fill="#7a3a22"/>
-      ${Array.from({length: 7}, (_, k) => `<g transform="translate(${190 + k * 180} 140)"><path d="M0 -40 V-20" stroke="#2b1a12" stroke-width="3"/><ellipse cx="0" cy="0" rx="26" ry="32" fill="#ff8a3d" stroke="#b3362f" stroke-width="3"/><path d="M-26 -6 H26 M-24 8 H24" stroke="#b3362f" stroke-width="2"/><ellipse cx="0" cy="0" rx="40" ry="44" fill="#ffb35a" opacity=".15"/></g>`).join('')}
-      <path d="M160 330 L260 250 H1180 L1280 330Z" fill="#d9b98a"/><path d="M160 330 H1280 V360 H160Z" fill="#b8925e"/><ellipse cx="720" cy="290" rx="360" ry="34" fill="none" stroke="#e9dcb8" stroke-width="10"/><ellipse cx="720" cy="290" rx="360" ry="34" fill="none" stroke="#8a6a3a" stroke-width="3" stroke-dasharray="4 8"/>
-      <path d="M700 270 V310 M740 270 V310" stroke="#fff" stroke-width="5"/>
-      <g id="smPair" style="transition:transform .5s cubic-bezier(.3,1.4,.5,1)"><g transform="translate(640 230)">${wrestler('#2f54d6')}</g><g transform="translate(800 230)">${wrestler('#b3362f', true)}</g></g></svg>`, '← Leave the ring', '', gmVs(r.op, ['<b>0</b> pushes', '<b>0</b> pushes']));
+    const anim = gbMot(), sway = (k) => anim ? `<animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="${3 + k * .4}s" begin="-${k * .7}s" repeatCount="indefinite"/>` : '';
+    const lantern = (x, y, k) => `<g transform="translate(${x} ${y})"><path d="M0 -60 V-26" stroke="#2b1a12" stroke-width="3"/><g>${sway(k)}<ellipse rx="50" ry="56" fill="#ffb35a" opacity=".14"/><rect x="-14" y="-30" width="28" height="6" rx="2" fill="#2b1a12"/><ellipse rx="26" ry="30" fill="#ff8a3d" stroke="#b3362f" stroke-width="3"/><ellipse cx="-8" rx="9" ry="26" fill="#ffc07a" opacity=".55"/><path d="M-26 -8 H26 M-24 8 H24" stroke="#b3362f" stroke-width="2"/><circle r="8" fill="none" stroke="#7a1416" stroke-width="3"/><path d="M-4 0 H4 M0 -4 V4" stroke="#7a1416" stroke-width="2.5"/><rect x="-14" y="24" width="28" height="6" rx="2" fill="#2b1a12"/><path d="M0 30 V44" stroke="#b3362f" stroke-width="3"/></g></g>`;
+    const seats = () => { let h = ''; for (let row = 0; row < 2; row++) for (let k = 0; k < 30; k++){ const x = k * 50 + (row ? 25 : 0), y = 220 + row * 26; h += `<circle cx="${x}" cy="${y}" r="9" fill="${['#3a2418', '#4a2e1e', '#2b1a12'][(k + row) % 3]}"/><path d="M${x - 14} ${y + 22} Q${x - 12} ${y + 6} ${x} ${y + 6} Q${x + 12} ${y + 6} ${x + 14} ${y + 22}Z" fill="${['#6b3a5a', '#3a5a7a', '#7a5a3a', '#5a3a2a'][(k * 3 + row) % 4]}"/>`; } return h; };
+    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="smWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2216"/><stop offset="1" stop-color="#1f120c"/></linearGradient>
+        <linearGradient id="smClay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8cfa0"/><stop offset="1" stop-color="#c9a86e"/></linearGradient>
+        <radialGradient id="smSpot" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c8" stop-opacity=".35"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1440" height="420" fill="url(#smWall)"/>${Array.from({length: 13}, (_, k) => `<rect x="${k * 120 - 10}" y="0" width="14" height="260" fill="#2b1810"/>`).join('')}
+      ${seats()}
+      <path d="M260 0 H1180 L1230 54 H210Z" fill="#5a2a1a" stroke="#2b1208" stroke-width="4"/><path d="M210 54 H1230 L1200 76 H240Z" fill="#7a3a22"/><path d="M240 76 H1200" stroke="#e9c27a" stroke-width="4"/>
+      <path d="M400 54 Q720 20 1040 54" stroke="#e9c27a" stroke-width="3" fill="none"/><path d="M640 20 h160 v24 h-160Z" fill="#2b1208" stroke="#e9c27a" stroke-width="2"/><g fill="#e9c27a"><circle cx="680" cy="32" r="5"/><circle cx="720" cy="32" r="5"/><circle cx="760" cy="32" r="5"/></g>
+      ${[[250, '#2f6bd6'], [1190, '#e5383b']].map(([x, c]) => `<g transform="translate(${x} 76)"><path d="M0 0 V30" stroke="${c}" stroke-width="5"/><path d="M-12 30 L12 30 L8 70 Q0 80 -8 70Z" fill="${c}"/><path d="M-6 36 V70 M0 36 V74 M6 36 V70" stroke="#000" stroke-width="2" opacity=".2"/><circle cy="30" r="8" fill="${c}"/></g>`).join('')}
+      ${[300, 520, 920, 1140].map((x, k) => lantern(x, 140, k)).join('')}
+      <ellipse cx="720" cy="300" rx="560" ry="110" fill="url(#smSpot)"/>
+      <path d="M150 340 L260 250 H1180 L1290 340Z" fill="url(#smClay)" stroke="#8a6a3a" stroke-width="3"/><path d="M150 340 H1290 L1300 372 H140Z" fill="#a98450"/>${Array.from({length: 16}, (_, k) => `<path d="M${148 + k * 72} 346 L${150 + k * 72} 372" stroke="#8a6a3a" stroke-width="2" opacity=".6"/>`).join('')}
+      <path d="M260 250 L150 340" stroke="#fff" stroke-width="2" opacity=".25"/><path d="M1180 250 L1290 340" stroke="#000" stroke-width="2" opacity=".15"/>
+      <ellipse cx="720" cy="292" rx="372" ry="38" fill="none" stroke="#8a6a3a" stroke-width="16"/><ellipse cx="720" cy="292" rx="372" ry="38" fill="none" stroke="#e9dcb8" stroke-width="10"/><ellipse cx="720" cy="292" rx="372" ry="38" fill="none" stroke="#a8915e" stroke-width="2" stroke-dasharray="3 9"/>
+      <ellipse cx="720" cy="292" rx="300" ry="28" fill="#e2c48e" opacity=".5"/>
+      <path d="M700 272 V312 M740 272 V312" stroke="#fff" stroke-width="5"/>
+      <g fill="#fff" opacity=".85"><circle cx="560" cy="300" r="2"/><circle cx="880" cy="284" r="2"/><circle cx="660" cy="310" r="1.6"/><circle cx="800" cy="306" r="1.6"/></g>
+      <g id="smPair" style="transition:transform .5s cubic-bezier(.3,1.4,.5,1)"><g transform="translate(640 230)">${wrestler('#2f54d6')}</g><g transform="translate(800 230)">${wrestler('#b3362f', true, '#d9a273', '#2a1a12')}</g></g></svg>`, '← Leave the ring', '', gmVs(r.op, ['<b>0</b> pushes', '<b>0</b> pushes']));
     draw(); gbAsk(r, st); gbFeed(st, `Push ${esc(r.op.name)} out of the ring (${r.len} steps). Three right in a row is a giant shove.`);
     gmLater(opTurn, gmBotDelay(r.op) + 900);
     r.end = Date.now() + 150000;
@@ -378,12 +494,38 @@ GB['sumo-push'] = (() => {
 GB['pirate-battle'] = (() => {
   let R, S;
   const HULL = 100;
-  const ship = (c, sail, flip) => `<g transform="${flip ? 'scale(-1 1)' : ''}"><path d="M-120 20 H120 L96 70 H-96Z" fill="${c}" stroke="#2b1a10" stroke-width="4"/><path d="M-120 20 H120" stroke="#e9c27a" stroke-width="6"/>${[-70, -30, 10, 50].map(x => `<circle cx="${x}" cy="40" r="7" fill="#1b1b1f"/>`).join('')}<path d="M-10 20 V-140 M50 20 V-100" stroke="#5a3a1a" stroke-width="7"/><path d="M-10 -130 Q40 -100 -10 -20Z" fill="${sail}" stroke="#bfae8a" stroke-width="3"/><path d="M-10 -130 Q-70 -100 -10 -20Z" fill="${sail}" stroke="#bfae8a" stroke-width="3"/><path d="M50 -94 Q86 -70 50 -24Z" fill="${sail}" stroke="#bfae8a" stroke-width="3"/><path d="M-10 -140 L30 -150 L-10 -160Z" fill="#1b1b1f"/></g>`;
+  // a ship facing right (flip faces left); the waterline is at y = 60 and the gun deck at y = 40
+  const ship = (c, sail, flip, flag) => { const O = '#2b1a10', S2 = flag === 'skull' ? '#1f1f24' : '#e9dcc0'; return `<g transform="${flip ? 'scale(-1 1)' : ''}">
+    <path d="M-150 4 L-126 4 L-124 -18 H-84 V4 H112 L140 -8 L132 8 Q112 64 80 72 H-100 Q-136 60 -150 4Z" fill="${c}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-140 22 Q-20 34 128 20 M-128 44 Q-10 56 112 42" stroke="${O}" stroke-width="2.5" fill="none" opacity=".45"/>
+    <path d="M-146 8 H120" stroke="#e9c27a" stroke-width="5"/><path d="M-124 -18 H-84" stroke="#e9c27a" stroke-width="4"/>
+    ${[-110, -66, -22, 22, 66].map(x => `<rect x="${x - 10}" y="22" width="20" height="16" rx="3" fill="#1b1b1f" stroke="#e9c27a" stroke-width="2"/><rect x="${x + 6}" y="27" width="14" height="6" rx="2" fill="#3a3a40"/>`).join('')}
+    <rect x="-118" y="-12" width="10" height="9" rx="2" fill="#ffd38a"/><rect x="-102" y="-12" width="10" height="9" rx="2" fill="#ffd38a"/>
+    <path d="M140 -8 L196 -26" stroke="#5a3a1a" stroke-width="5" stroke-linecap="round"/>
+    <g stroke="#5a3a1a" stroke-width="2" opacity=".8"><path d="M-30 -168 L-130 4 M-30 -168 L70 4 M60 -120 L140 -8 M60 -120 L-10 4 M196 -26 L60 -120"/></g>
+    <path d="M-30 6 V-176 M60 6 V-128" stroke="#5a3a1a" stroke-width="8"/><path d="M-62 -146 H2 M-56 -84 H-4 M34 -104 H86 M38 -52 H82" stroke="#5a3a1a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-60 -144 Q-30 -132 4 -144 Q12 -116 0 -88 Q-30 -96 -58 -86 Q-66 -114 -60 -144Z" fill="${sail}" stroke="#a8977a" stroke-width="3"/>
+    <path d="M-54 -82 Q-30 -72 -4 -82 Q4 -50 -4 -22 Q-30 -30 -54 -22 Q-62 -50 -54 -82Z" fill="${sail}" stroke="#a8977a" stroke-width="3"/>
+    <path d="M36 -102 Q60 -92 84 -102 Q90 -78 82 -54 Q60 -62 38 -54 Q30 -78 36 -102Z" fill="${sail}" stroke="#a8977a" stroke-width="3"/>
+    <path d="M-44 -136 Q-46 -116 -46 -94 M-40 -74 Q-42 -52 -42 -30 M50 -94 Q48 -76 50 -60" stroke="#000" stroke-width="3" opacity=".08" fill="none"/>
+    <path d="M196 -26 L150 -10 L170 -40Z" fill="${sail}" stroke="#a8977a" stroke-width="2.5"/>
+    <rect x="-38" y="-186" width="16" height="10" rx="2" fill="#5a3a1a"/>
+    <path d="M-30 -186 L14 -196 L-30 -210Z" fill="${S2}" stroke="${O}" stroke-width="2"/>${flag === 'skull' ? '<circle cx="-14" cy="-198" r="5" fill="#fff"/><path d="M-20 -191 l12 -3 M-20 -194 l12 3" stroke="#fff" stroke-width="2"/>' : '<circle cx="-14" cy="-198" r="4" fill="#2f7de1"/>'}</g>`; };
   function start(r, st){
     R = r; S = st; r.op = gmBots(1)[0]; r.hull = [HULL, HULL]; r.streak = 0;
-    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b26b"/><stop offset="1" stop-color="#ffe2b8"/></linearGradient></defs><rect width="1440" height="420" fill="url(#pbSky)"/><circle cx="720" cy="210" r="70" fill="#ffd38a"/>
-      <rect y="250" width="1440" height="170" fill="#1e5f8a"/><g stroke="#4f9ac8" stroke-width="4" fill="none" opacity=".7">${Array.from({length: 14}, (_, k) => `<path d="M${(k * 211) % 1400} ${270 + (k * 37) % 140} q20 -10 40 0 q20 10 40 0"/>`).join('')}</g>
-      <g transform="translate(330 250)"><g id="pbA" class="gb-ship">${ship('#7a4a2a', '#fbf4e4')}</g></g><g transform="translate(1110 250)"><g id="pbB" class="gb-ship">${ship('#3a2a1a', '#2b2b30', true)}</g></g><g id="pbFx"></g></svg>
+    const anim = gbMot(), rock = (d, b) => anim ? `<animateTransform attributeName="transform" type="rotate" values="-1.6;1.6;-1.6" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/>` : '';
+    const swell = (y, c, o, k) => `<path d="M-60 ${y} ${Array.from({length: 18}, (_, i) => `q${40} ${-14} ${90} 0`).join(' ')} V420 H-60Z" fill="${c}" opacity="${o}">${anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;-45 0;0 0" dur="${7 + k}s" repeatCount="indefinite"/>` : ''}</path>`;
+    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a8a"/><stop offset=".45" stop-color="#e98a6b"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
+        <linearGradient id="pbSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6f9a"/><stop offset="1" stop-color="#123a5a"/></linearGradient></defs>
+      <rect width="1440" height="420" fill="url(#pbSky)"/><circle cx="720" cy="226" r="74" fill="#ffd38a"/><circle cx="720" cy="226" r="110" fill="#ffd38a" opacity=".25"/>
+      <g fill="#f6b8a0" opacity=".8"><ellipse cx="300" cy="90" rx="110" ry="14"/><ellipse cx="360" cy="80" rx="60" ry="12"/><ellipse cx="1120" cy="120" rx="140" ry="14"/><ellipse cx="1060" cy="110" rx="70" ry="12"/></g>
+      <g stroke="#3a2a4a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M560 120 q8 -8 16 0 q8 -8 16 0"/><path d="M610 100 q6 -6 12 0 q6 -6 12 0"/><path d="M860 140 q7 -7 14 0 q7 -7 14 0"/></g>
+      <path d="M900 250 Q960 212 1010 230 Q1040 200 1080 236 Q1120 226 1160 250Z" fill="#6a5a6a" opacity=".55"/>
+      <rect y="248" width="1440" height="172" fill="url(#pbSea)"/><path d="M640 252 H800 L780 300 H660Z" fill="#ffd38a" opacity=".3"/>
+      ${swell(262, '#3a86b4', .5, 0)}
+      <g transform="translate(330 250)"><g>${rock(4.2, 0)}<g id="pbA" class="gb-ship">${ship('#8a5a32', '#fbf4e4', false, 'blue')}</g></g></g><g transform="translate(1110 250)"><g>${rock(4.8, 1.6)}<g id="pbB" class="gb-ship">${ship('#3a2a1a', '#3a3a42', true, 'skull')}</g></g></g>
+      ${swell(300, '#1e5f8a', .85, 1)}${swell(340, '#174d72', .9, 2)}
+      <g stroke="#bfe3ff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round">${Array.from({length: 12}, (_, k) => `<path d="M${(k * 233) % 1400 + 20} ${330 + (k * 41) % 80} q14 -6 28 0"/>`).join('')}</g><g id="pbFx"></g></svg>
       <div class="gb-mb-box them pbt"><b>${esc(r.op.name)}’s ship</b><span id="pbHB"></span></div><div class="gb-mb-box you pb"><b>Your ship</b><span id="pbHA"></span></div>`, '← Abandon ship', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, 'Right answers fire your cannons. Three in a row is a full broadside.');
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
