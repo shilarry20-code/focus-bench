@@ -230,7 +230,7 @@ GB['monster-battle'] = (() => {
     else { op = {name: rg.boss.n, boss: true}; foes = rg.boss.team.map(([sp, lv]) => mkMon(sp, lv + ad)); acc = rg.boss.acc; }
     foes.forEach(f => J.seen[f.sp] = 1);
     const lead = team().findIndex(alive);
-    B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: []};
+    B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: [], streak: 0};
     B.fought.add(team()[B.mi].id);
     frame(arena(), op && !op.boss ? gmVs(op) : '');
     if (op && !op.boss) gmVsSet(1, `<b>${foes.length}</b> monster${foes.length > 1 ? 's' : ''}`);
@@ -240,7 +240,7 @@ GB['monster-battle'] = (() => {
     B.lines = [intro]; menu();
   }
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
-  const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, tail: 0});
+  const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, tail: 0, charge: 0});
   function arena(){
     return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg)}
       ${mbPad(1010, 262, 150, 34, J.reg)}${mbPad(430, 372, 200, 42, J.reg)}
@@ -258,10 +258,10 @@ GB['monster-battle'] = (() => {
     [0, 1].forEach(side => {
       const m = side ? fo() : me(), e = S.querySelector(side ? '#mbBoxB' : '#mbBoxA'); if (!e || !m) return;
       const s = mbStats(m), st = stOf(m), list = side ? B.foes : team();
-      const tags = [st.burn ? `burning` : '', st.curse ? 'hexed' : '', st.guard ? 'walled' : '', st.atkUp ? 'heated up' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '', st.skip ? 'stunned' : '', st.tail ? 'tailwind' : ''].filter(Boolean);
+      const tags = [!side && st.charge ? `<b class="mb-chg">charged ×${st.charge}</b>` : '', st.burn ? `burning` : '', st.curse ? 'hexed' : '', st.guard ? 'walled' : '', st.atkUp ? 'heated up' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '', st.skip ? 'stunned' : '', st.tail ? 'tailwind' : ''].filter(Boolean);
       e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
         <small>${Math.max(0, m.hp)} / ${s.max} HP${tags.length ? ' · ' + tags.join(', ') : ''}</small>
-        <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; the special needs it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>`}</span>`;
+        <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; the special needs it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 10% stronger, up to 50%">${B.streak} in a row · +${Math.min(5, B.streak) * 10}%</span>` : ''}`}</span>`;
     });
     if (B.op && !B.op.boss) gmVsSet(1, `<b>${B.foes.filter(alive).length}</b> left`);
   }
@@ -276,15 +276,49 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
       <button class="mb-act" data-gb="bbag"><b>Bag</b><small>${Object.values(J.bag).reduce((a, b) => a + b, 0)} items</small></button>
       ${B.kind === 'wild' ? `<button class="mb-act charm" data-gb="charm"${J.bag.charm ? '' : ' disabled'}><b>Bond charm</b><small>${J.bag.charm ? `${J.bag.charm} left · weaker = likelier` : 'None left'}</small></button><button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>` : ''}</div>`);
   }
+  // two moves every monster has, built on answering several in a row
+  const CHAIN = [
+    {k: 'rush', name: 'Combo rush', fmt: 'chain', tip: 'Answer up to 5 in a row: every right answer adds a harder hit. Stop when you like; a miss breaks the chain and the hits land at half power'},
+    {k: 'power', name: 'Power up', fmt: 'chain', tip: 'Answer up to 3 in a row: each right answer makes your next attack 30% stronger (up to +90%). Uses your turn'}];
+  const RUSH = [6, 8, 10, 12, 14];
   function moveMenu(){
-    const t = MB_SP[me().sp].type, mv = mbMoves(t), ev = me().evo;
+    const t = MB_SP[me().sp].type, mv = mbMoves(t), ev = me().evo, st = stOf(me());
     pan(`${feed()}<div class="mb-moves">${mv.map((x, k) => { const lock = x.focus && B.focus[0] < x.focus, eff = x.pw ? mbEff(x.type, MB_SP[fo().sp].type) : 1;
-      return `<button class="mb-mv${x.k === 'sp' ? ' sp' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.k === 'sp' && ev ? ' ★' : ''}</b><span class="mb-fmt">${MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw + (x.k === 'sp' && ev ? 6 : 0)}${eff > 1 ? ' · <em class="sup">super effective</em>' : eff < 1 ? ' · <em class="weak">not very effective</em>' : ''}` : ''}${x.pw && x.fx ? ' · ' : ''}${x.fx ? esc(x.tip) : ''}${lock ? ` · needs a full Focus meter (${B.focus[0]}/3)` : ''}</small></button>`; }).join('')}</div>
+      return `<button class="mb-mv${x.k === 'sp' ? ' sp' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.k === 'sp' && ev ? ' ★' : ''}</b><span class="mb-fmt">${MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw + (x.k === 'sp' && ev ? 6 : 0)}${eff > 1 ? ' · <em class="sup">super effective</em>' : eff < 1 ? ' · <em class="weak">not very effective</em>' : ''}` : ''}${x.pw && x.fx ? ' · ' : ''}${x.fx ? esc(x.tip) : ''}${lock ? ` · needs a full Focus meter (${B.focus[0]}/3)` : ''}</small></button>`; }).join('')}
+      ${CHAIN.map((x, k) => `<button class="mb-mv chain" data-gb="mv${4 + k}" style="--tc:${MB_TC[t]}"${x.k === 'power' && st.charge >= 3 ? ' disabled' : ''}><b>${x.name}</b><span class="mb-fmt">Answers in a row</span><small>${esc(x.tip)}${x.k === 'power' && st.charge ? ` · charged ×${st.charge} now` : ''}</small></button>`).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>`);
+  }
+  // a chain: answer one question after another. Combo rush banks a harder hit for each right answer (stop when you like,
+  // a miss breaks it and the hits land at half power); Power up stores a charge for your next attack per right answer.
+  function chain(k){
+    const c = CHAIN[k], max = c.k === 'rush' ? 5 : 3, t = MB_SP[me().sp].type; let n = 0, last = null;
+    B.busy = true;
+    const bank = () => c.k === 'rush' ? `${n} hit${n === 1 ? '' : 's'} banked (power ${RUSH.slice(0, n).reduce((a, b) => a + b, 0)})` : `${n} charge${n === 1 ? '' : 's'} (+${n * 30}%)`;
+    const ask = () => {
+      const it = gfMake(n % 2 ? 'pick' : (Math.random() < .5 ? 'tf' : 'pick'));
+      pan(`<div class="mb-askh" style="--tc:${MB_TC[t]}"><b>${c.name}</b> ${mbTypeChip(t)} <small>Question ${n + 1} of ${max}${n ? ` · ${bank()}` : ''}. ${c.k === 'rush' ? 'Each right answer adds a harder hit.' : 'Each right answer adds 30% to your next attack.'}</small></div><div class="mb-chainbar">${Array.from({length: max}, (_, j) => `<i class="${j < n ? 'on' : j === n ? 'now' : ''}"></i>`).join('')}</div><div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
+      gfShow(S.querySelector('#mbQ'), it, res => { last = res;
+        if (res.ok){ n++; B.focus[0] = Math.min(3, B.focus[0] + 1); streakUp(true); }
+        else streakUp(false);
+        drawBoxes();
+        if (!res.ok){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${n ? (c.k === 'rush' ? `The chain breaks! Your ${n} banked hit${n === 1 ? '' : 's'} land at half power.` : `That ends it: you keep ${n} charge${n === 1 ? '' : 's'}.`) : 'The chain breaks before it starts.'}</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">Continue</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: true, res: {fb: res.fb}}); return; }
+        if (n >= max){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">Perfect chain: ${bank()}!</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">${c.k === 'rush' ? 'Unleash it' : 'Power up'}</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); return; }
+        S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${bank()}. Keep going for more, or ${c.k === 'rush' ? 'unleash it now' : 'stop here'}?</p><div class="mb-btns"><button class="mb-b" data-gb="chstop">${c.k === 'rush' ? `Unleash ${n} hit${n === 1 ? '' : 's'}` : `Stop at +${n * 30}%`}</button><button class="mb-go1" data-gb="chmore">Keep going</button></div>`;
+        R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); R.chainMore = ask;
+      }, {tag: c.name});
+    };
+    ask();
+  }
+  // right answers in a row make your attacks stronger (10% each, up to 50%); a miss resets it
+  function streakUp(ok){
+    if (!ok){ if (B.streak >= 3) B.lines.push(`Your streak of ${B.streak} ends.`); B.streak = 0; return; }
+    B.streak++;
+    if (B.streak === 3) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 30% stronger. Keep it going!', ms: 1300});
+    if (B.streak === 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 50% stronger.', ms: 1400});
   }
   // you picked a move: answer to land it
   function useMove(k){
-    if (B.busy) return; const mv = mbMoves(MB_SP[me().sp].type)[k]; if (mv.focus && B.focus[0] < mv.focus) return;
+    if (B.busy) return; if (k >= 4){ chain(k - 4); return; } const mv = mbMoves(MB_SP[me().sp].type)[k]; if (mv.focus && B.focus[0] < mv.focus) return;
     B.busy = true;
     const it = gfMake(mv.fmt);
     pan(`<div class="mb-askh" style="--tc:${MB_TC[mv.type]}"><b>${esc(mv.name)}</b> ${mbTypeChip(mv.type)} <small>Answer right to land it${GF_FAST[it.fmt] ? `, within ${GF_FAST[it.fmt]} seconds for a critical hit` : ''}.</small></div><div id="mbQ"></div>`);
@@ -293,6 +327,7 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
   // one full turn: your action and theirs, the faster monster first
   function turn(mine){
     B.turn++; B.lines = []; B.fb = mine.res ? mine.res.fb : '';
+    if (mine.kind === 'move') streakUp(mine.res.ok);
     if (mine.kind === 'move' && mine.res.ok){ if (mine.mv.focus) B.focus[0] = 0; B.focus[0] = Math.min(3, B.focus[0] + (mine.mv.focus ? 0 : 1)); }
     const foeAct = foeChoose(), mySpd = mbStats(me()).spd, foSpd = mbStats(fo()).spd;
     const order = mine.kind === 'move' && (mySpd > foSpd || (mySpd === foSpd && Math.random() < .5)) || mine.kind !== 'move' ? [0, 1] : [1, 0];
@@ -342,6 +377,9 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (a.kind === 'fswap'){ B.fi = a.to; sendOut(1); gsPlay('whoosh'); return {line: `${esc(B.op.name)} calls back their monster and sends out <b>${esc(mbName(fo()))}</b>!`, wait: 1200}; }
     if (a.kind === 'charm') return charmThrow(a);
     if (a.kind === 'stunned'){ st.skip = 0; return {line: `${Who(0)} can’t move!`, wait: 700}; }
+    if (a.kind === 'chain' && a.sub === 'power'){ if (!a.n) return {line: 'Nothing to power up with.', wait: 700}; st.charge = Math.min(3, st.charge + a.n); fxCast(0, MB_SP[m.sp].type); return {line: `${Who(0)} powers up! Its next attack is <b>+${st.charge * 30}%</b> stronger.`, wait: 1000}; }
+    if (a.kind === 'chain' && a.sub === 'rush'){ if (!a.n) return {line: 'Your Combo rush fizzles.', wait: 700};
+      a = {kind: 'move', mv: {name: `${a.n}-hit Combo rush`, type: MB_SP[m.sp].type, k: 'rush', pw: RUSH.slice(0, a.n).reduce((x, y) => x + y, 0), hits: a.n}, res: {ok: true, fast: false, quality: a.broken ? .5 : 1}}; }
     if (st.skip){ st.skip = 0; return {line: `${Who(side)} can’t move!`, wait: 900}; }
     const mv = a.mv, ok = side ? a.ok : a.res.ok;
     if (!ok){ return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800}; }
@@ -375,12 +413,15 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (st.atkUp){ n *= 1.5; st.atkUp--; }
     if (st.soak){ n *= .67; }
     if (!side && a.res.quality != null && a.res.quality < 1) n *= Math.max(.5, a.res.quality);
+    let boost = '';
+    if (!side && B.streak >= 2){ n *= 1 + Math.min(5, B.streak) * .1; boost += ` (streak +${Math.min(5, B.streak) * 10}%)`; }
+    if (!side && st.charge){ n *= 1 + st.charge * .3; boost += ` (charged +${st.charge * 30}%)`; st.charge = 0; }
     let note = '';
     if (ost.guard && mv.fx !== 'pierce'){ n *= .5; ost.guard--; note = ' The wall takes half.'; }
     if (mv.fx === 'pierce' && ost.guard){ ost.guard = 0; note = ' It smashes through the wall!'; }
     n = Math.max(1, Math.round(n * (.9 + Math.random() * .2)));
     o.hp -= n; if (st.soak) st.soak--;
-    fxAttack(side, mv.type, mv.k === 'sp', n, crit, eff);
+    fxAttack(side, mv.type, mv.k === 'sp' || mv.hits >= 3, n, crit, eff, mv.hits);
     let fx = '';
     if (alive(o)){
       if (mv.fx === 'burn'){ ost.burn = 3; fx = ' It’s burning!'; }
@@ -389,7 +430,7 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (mv.fx === 'drain'){ const h = Math.min(A.max - m.hp, Math.round(n / 2)); m.hp += h; if (h) fx += ` ${side ? 'It' : 'Yours'} drains ${h} health.`; }
     const sup = eff > 1 ? ' <b class="mb-sup">Super effective!</b>' : eff < 1 ? ' <span class="mb-weak">Not very effective.</span>' : '';
     if (eff > 1 || mv.k === 'sp'){ const g = S.closest('#gmStage') || S; g.classList.remove('mb-shake'); void g.offsetWidth; g.classList.add('mb-shake'); setTimeout(() => g.classList.remove('mb-shake'), 450); }
-    return {line: `${Who(side)} uses <b>${esc(mv.name)}</b>${crit ? ' — <b class="mb-crit">critical hit!</b>' : ''} −${n}.${sup}${note}${fx}`, wait: mv.k === 'sp' ? 1500 : 1150};
+    return {line: `${Who(side)} uses <b>${esc(mv.name)}</b>${crit ? ' — <b class="mb-crit">critical hit!</b>' : ''} −${n}${boost}.${sup}${note}${fx}`, wait: mv.hits ? 900 + mv.hits * 260 : mv.k === 'sp' ? 1500 : 1150};
   }
   // after an action: did anyone go down? returns true if it took over the flow (then calls cont when ready)
   function faintCheck(cont){
@@ -482,8 +523,11 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
 
   /* ---- effects ---- */
   const pos = side => side ? [1010, 170] : [430, 250];
-  function fxAttack(side, type, big, n, crit, eff){
+  function fxAttack(side, type, big, n, crit, eff, hits){
     const fx = S.querySelector('#mbFx'), [x0, y0] = pos(side), [x1, y1] = pos(1 - side); if (!fx) return;
+    // a combo: a quick volley of small shots first, then the last big one carries the total
+    if (hits > 1){ for (let h = 1; h < hits; h++) setTimeout(() => { const id = 'v' + Math.random().toString(36).slice(2, 7); fx.insertAdjacentHTML('beforeend', `<g id="${id}" class="mb-shot" style="--x0:${x0}px;--y0:${y0}px;--x1:${x1}px;--y1:${y1 - 20 + h * 12}px"><circle r="12" fill="${MB_TC[type]}" stroke="#fff" stroke-width="3"/></g>`); gsPlay('swish'); setTimeout(() => { const g = fx.querySelector('#' + id); if (g) g.remove(); const t = S.querySelector(side ? '#mbMine' : '#mbFoe'); if (t){ t.classList.remove('hit'); void t.getBoundingClientRect(); t.classList.add('hit'); } }, 500); }, (h - 1) * 230);
+      setTimeout(() => fxAttack(side, type, big, n, crit, eff, 0), (hits - 1) * 230); return; }
     const shape = {
       fire: `<circle r="${big ? 30 : 18}" fill="#ffb02e"/><circle r="${big ? 18 : 10}" fill="#fff2a8"/>`,
       water: `<path d="M0 -${big ? 30 : 18} Q${big ? 22 : 13} 0 0 ${big ? 18 : 11} Q-${big ? 22 : 13} 0 0 -${big ? 30 : 18}Z" fill="#5ab4ff" stroke="#fff" stroke-width="3"/>`,
@@ -546,6 +590,8 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (a === 'fight' && !B.busy){ moveMenu(); return; }
     if (a === 'back' && !B.busy){ menu(); return; }
     if (a.startsWith('mv')){ useMove(+a.slice(2)); return; }
+    if (a === 'chmore'){ const f = R.chainMore; R.chainMore = null; if (f) f(); return; }
+    if (a === 'chstop' || a === 'chgo'){ const f = R.chainGo; R.chainGo = null; R.chainMore = null; if (f) f(); return; }
     if (a === 'swap' && !B.busy){ swapMenu(false); return; }
     if (a.startsWith('sw')){ const forced = a.endsWith('f'); doSwap(parseInt(a.slice(2)), forced); return; }
     if (a === 'bbag' && !B.busy){ bagMenu(); return; }
