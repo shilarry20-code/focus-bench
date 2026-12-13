@@ -29,6 +29,13 @@
   --tile:#3a2266;--tile-bd:#6b4aa8;--tile-tx:#fff;--key:#ffd34d;--key-tx:#2a1450;--key-r:8px;--tile-r:12px;--btn:#ffd34d;--btn-tx:#2a1450;--btn-bd:#b38f1a;--pill:#2a1450;--pill-tx:#eae0ff;--on:#ffd34d;--card:#2a1450;--card-tx:#fff;--card-bd:#ffd34d;--go:#e5383b;--go-tx:#fff;--head:'Archivo Black',sans-serif}
 .gm-showdown .rc-a.right{background:#1f5a3a;color:#d8ffe8}.gm-showdown .rc-a.wrong{background:#5a1f2f;color:#ffe0e8}
 .gm-showdown .rc-podium li,.gm-showdown .rc-paper{background:#3a2266}.gm-showdown .rc-paper .gm-rev{color:#ffb38a}
+.sd-stage .sd-c,.sd-stage .sd-crowd,.sd-stage .sd-pool{transform-box:fill-box;transform-origin:50% 100%}
+.sd-stage .sd-beam{opacity:.7;transition:opacity .3s}.sd-stage .sd-beam.cheer{opacity:1}
+.sd-stage .sd-c.cheer{animation:sdHop .7s ease-out}.sd-stage .sd-crowd.cheer{animation:sdRoar .8s ease-out}.sd-stage .sd-pool.cheer{animation:sdPool 1s ease-out}
+@keyframes sdHop{30%{transform:translateY(-14px)}60%{transform:translateY(-4px)}}
+@keyframes sdRoar{25%{transform:translateY(-8px)}55%{transform:translateY(-2px)}75%{transform:translateY(-5px)}}
+@keyframes sdPool{30%{transform:scale(1.25);opacity:1}}
+@media (prefers-reduced-motion: reduce){.sd-stage .sd-c.cheer,.sd-stage .sd-crowd.cheer,.sd-stage .sd-pool.cheer{animation:none}}
 /* Monster battle: a battle-box look */
 .gm-monster-battle{--bg:#e8f7ff;--tx:#1b1d24;--board:#fff;--board-bd:#2b2f3a;--board-tx:#1b1d24;--board-h:#e5383b;--board-font:Fredoka,sans-serif;--board-size:24px;
   --tile:#fff;--tile-bd:#2b2f3a;--tile-tx:#1b1d24;--key:#e5383b;--key-tx:#fff;--key-r:50%;--tile-r:10px;--btn:#fff;--btn-tx:#1b1d24;--btn-bd:#2b2f3a;--pill:#2b2f3a;--pill-tx:#fff;--on:#ffd34d;--card:#fff;--card-tx:#1b1d24;--card-bd:#2b2f3a;--go:#e5383b;--go-tx:#fff;--head:Fredoka,sans-serif}
