@@ -234,7 +234,7 @@ GB['daily-challenge'] = (() => {
       <path d="M0 330 Q360 290 720 320 T1440 310 V420 H0Z" fill="#e0905a"/><path d="M0 360 Q400 340 800 360 T1440 350 V420 H0Z" fill="#c0703a"/>
       <g transform="translate(720 140)"><rect x="-110" y="-70" width="220" height="150" rx="16" fill="#fff" stroke="#c0392b" stroke-width="8"/><rect x="-110" y="-70" width="220" height="44" rx="14" fill="#c0392b"/><text y="-38" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="24" fill="#fff">${new Date().toLocaleDateString(undefined, {weekday: 'long'}).toUpperCase()}</text><text y="52" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="78" fill="#1b1d24">${new Date().getDate()}</text></g></svg>`, '← Back to games', gbChip(0, 'points'));
     S.querySelector('#gbMain').innerHTML = gbPanel(); ask();
-    gmEvery(() => { if (!R.done && !R.locked && gbTimer(R, S, 20)) answer(-1); }, 200);
+    gbTimer(r, st, 0);
   }
   function ask(){ const r = R; if (r.n >= r.pool.length){ finish(); return; } r.n++; gbAsk(r, S); S.querySelector('#gbTag').textContent = `${r.practice ? 'Practice · ' : ''}Question ${r.n} of ${r.pool.length}`; gbFeed(S, 'Right and fast scores up to 100 points a question.'); }
   function answer(i){

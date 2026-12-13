@@ -27,6 +27,10 @@
 .gm-card:hover:not(.soon){transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .gm-card.soon{cursor:default;opacity:.62}
 .gm-art svg{display:block;width:100%;height:auto}
+/* card pictures hold still until you hover or tab to the card */
+.gm-art *{animation-play-state:paused!important}
+.gm-card:hover .gm-art *,.gm-card:focus-visible .gm-art *{animation-play-state:running!important}
+.ga-tw{transform-box:fill-box;transform-origin:center;animation:gaTw 1.6s ease-in-out infinite}@keyframes gaTw{50%{transform:scale(.5);opacity:.5}}
 .gm-card-b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px}
 .gm-card-t{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .gm-card-t b{font-family:'Baloo 2',var(--f-round);font-size:20px;line-height:1.1}

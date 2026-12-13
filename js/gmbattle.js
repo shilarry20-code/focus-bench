@@ -21,6 +21,9 @@ function gbMark(r, st, i){
 const gbFeed = (st, h) => { const f = st.querySelector('#gbFeed'); if (f) f.innerHTML = h; };
 const gbMeter = (st, h) => { const f = st.querySelector('#gbMeter'); if (f){ f.innerHTML = h; f.hidden = !h; } };
 const gbNext = (st, label) => st.querySelector('#gbAns').insertAdjacentHTML('beforeend', `<button class="rc-next" data-gnext>${label || 'Next question →'}</button>`);
+// other players play at your pace: each gets at most one turn per question you've answered (plus one), so taking
+// your time on a hard question never costs you extra hits or points. Returns false when they have to wait for you.
+function gbPaced(r, p){ const n = p.acts || 0; if (n > (r.log || []).length) return false; p.acts = n + 1; return true; }
 // a question timer; returns true once it runs out
 function gbTimer(r, st, wind){
   const t = st.querySelector('#gbTimer'); if (!t || r.locked) return false;
@@ -274,7 +277,7 @@ GB['monster-battle'] = (() => {
       <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ${GB_MONN[b]}</b><span id="mbHpB"></span></div><div class="gb-mb-box you"><b>Your ${GB_MONN[a]}</b><span id="mbHpA"></span></div>`, '← Run away', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, `Right answers attack. Three in a row is a special attack for double damage.`);
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
-    gmEvery(() => { if (gbTimer(R, S, 20)) answer(-1); }, 250);
+    gbTimer(r, st, 0);
   }
   function draw(){ const r = R;
     S.querySelector('#mbHpA').innerHTML = `${gbBar(r.hp[0], HP, r.hp[0] > 30 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, r.hp[0])} / ${HP}</small>`;
@@ -296,7 +299,7 @@ GB['monster-battle'] = (() => {
     else { r.streak = 0; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your attack missed.'); gbNext(S); }
   }
   function opTurn(){
-    const r = R; if (r.done) return;
+    const r = R; if (r.done) return; if (!gbPaced(r, r.op)) return gmLater(opTurn, 600);
     if (Math.random() < r.op.acc){ const d = gbRand(12, 20); hit(0, d); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)}’s ${GB_MONN[r.mon[1]]} attacks for ${d}!</b>`); }
     if (!r.done && r.hp[0] > 0) gmLater(opTurn, gmBotDelay(r.op) * 1.2);
   }
@@ -392,8 +395,11 @@ GB['penalty-shootout'] = (() => {
   }
   function act(k){
     const r = R; if (r.stage !== 'pick') return; r.stage = 'go';
-    const other = ['L', 'M', 'R'][gbRand(0, 2)];
-    if (r.mine) kick(k, other); else kick(other, k);
+    let other = ['L', 'M', 'R'][gbRand(0, 2)];
+    // their keeper learns your habits: once you favor a corner, they guess it more often, so mix up your shots
+    if (r.mine){ const sh = r.myShots = r.myShots || {L: 0, M: 0, R: 0}, n = sh.L + sh.M + sh.R, fav = ['L', 'M', 'R'].sort((x, y) => sh[y] - sh[x])[0];
+      r.read = n >= 2 && sh[fav] / n > .4 && Math.random() < .45; if (r.read) other = fav; sh[k]++; kick(k, other); }
+    else kick(other, k);
   }
   // shot: where the ball goes (null = wide); dive: where the keeper goes (null = no dive)
   function kick(shot, dive){
@@ -410,7 +416,7 @@ GB['penalty-shootout'] = (() => {
     r.kicks.push({who, goal});
     gmLater(() => {
       board();
-      const msg = r.mine ? (goal ? '<b class="rc-good">GOAL!</b>' : shot ? '<b class="rc-bad">Saved by the keeper.</b>' : '<b class="rc-bad">Wide!</b>') : (goal ? `<b class="rc-bad">${esc(r.op.name)} scores.</b>` : shot ? '<b class="rc-good">You saved it!</b>' : `<b class="rc-good">${esc(r.op.name)} misses the target!</b>`);
+      const msg = r.mine ? (goal ? '<b class="rc-good">GOAL!</b>' : shot ? `<b class="rc-bad">Saved by the keeper.</b>${r.read ? ' They read your favorite corner, so mix it up.' : ''}` : '<b class="rc-bad">Wide!</b>') : (goal ? `<b class="rc-bad">${esc(r.op.name)} scores.</b>` : shot ? '<b class="rc-good">You saved it!</b>' : `<b class="rc-good">${esc(r.op.name)} misses the target!</b>`);
       gbFeed(S, msg); gbNext(S, 'Next kick →');
     }, 650);
   }
@@ -466,8 +472,6 @@ GB['sumo-push'] = (() => {
       <g id="smPair" style="transition:transform .5s cubic-bezier(.3,1.4,.5,1)"><g transform="translate(640 230)">${wrestler('#2f54d6')}</g><g transform="translate(800 230)">${wrestler('#b3362f', true, '#d9a273', '#2a1a12')}</g></g></svg>`, '← Leave the ring', '', gmVs(r.op, ['<b>0</b> pushes', '<b>0</b> pushes']));
     draw(); gbAsk(r, st); gbFeed(st, `Push ${esc(r.op.name)} out of the ring (${r.len} steps). Three right in a row is a giant shove.`);
     gmLater(opTurn, gmBotDelay(r.op) + 900);
-    r.end = Date.now() + 150000;
-    gmEvery(() => { const R0 = R; if (R0.done) return; if (gbTimer(R0, S, 15)) answer(-1); const left = Math.max(0, (R0.end - Date.now()) / 1000); const c = S.querySelector('#gbChips'); c.innerHTML = gbChip(gmClock(left), 'left'); if (!left) finish(R0.pos > 0 ? true : R0.pos < 0 ? false : null); }, 250);
   }
   function draw(){ const r = R; S.querySelector('#smPair').style.transform = `translateX(${r.pos * 300 / r.len}px)`;
     gbMeter(S, `<span>You</span><span class="rc-bars">${Array.from({length: r.len * 2 + 1}, (_, k) => `<i class="${k - r.len === r.pos ? 'on' : ''}"></i>`).join('')}</span><span>${esc(r.op.name)}</span>`); }
@@ -478,7 +482,7 @@ GB['sumo-push'] = (() => {
     if (ok){ r.streak++; const big = r.streak >= 3; if (big){ r.streak = 0; gmEvent(S, {icon: 'boot', kicker: 'Three in a row', title: 'Giant shove!', tone: 'gold', text: 'Two steps toward the edge.', ms: 1200}); } push(big ? 2 : 1); gbFeed(S, (big ? '<b class="rc-good">Giant shove!</b> ' : '') + gmFeedHtml(r.q, i)); if (!r.done) gmLater(() => { if (!R.done) gbAsk(R, S); }, 1000); }
     else { r.streak = 0; gbFeed(S, gmFeedHtml(r.q, i)); gbNext(S); }
   }
-  function opTurn(){ const r = R; if (r.done) return; if (Math.random() < r.op.acc){ push(-1); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} pushes you back!</b>`); } gmLater(opTurn, gmBotDelay(r.op) * 1.1); }
+  function opTurn(){ const r = R; if (r.done) return; if (!gbPaced(r, r.op)) return gmLater(opTurn, 600); if (Math.random() < r.op.acc){ push(-1); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} pushes you back!</b>`); } gmLater(opTurn, gmBotDelay(r.op) * 1.1); }
   function finish(won){
     const r = R; if (r.done) return; r.done = true;
     gmRec('sumo-push', x => { if (won) x.wins = (x.wins || 0) + 1; });
@@ -529,7 +533,7 @@ GB['pirate-battle'] = (() => {
       <div class="gb-mb-box them pbt"><b>${esc(r.op.name)}’s ship</b><span id="pbHB"></span></div><div class="gb-mb-box you pb"><b>Your ship</b><span id="pbHA"></span></div>`, '← Abandon ship', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, 'Right answers fire your cannons. Three in a row is a full broadside.');
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
-    gmEvery(() => { if (gbTimer(R, S, 20)) answer(-1); }, 250);
+    gbTimer(r, st, 0);
   }
   function draw(){ const r = R;
     gmVsSet(0, `<b>${Math.max(0, r.hull[0])}%</b> hull`); gmVsSet(1, `<b>${Math.max(0, r.hull[1])}%</b> hull`);
@@ -548,7 +552,7 @@ GB['pirate-battle'] = (() => {
     if (ok){ r.streak++; const b = r.streak >= 3, d = gbRand(14, 22) * (b ? 2 : 1); if (b){ r.streak = 0; gmEvent(S, {icon: 'cannon', kicker: 'Three in a row', title: 'Full broadside!', tone: 'gold', text: `Every cannon fires: <b>${d} damage</b>`, ms: 1200}); } fire(1, d); gbFeed(S, (b ? '<b class="rc-good">Full broadside!</b> ' : '') + gmFeedHtml(r.q, i)); gmLater(() => { if (!R.done && R.hull[1] > 0) gbAsk(R, S); }, 1300); }
     else { r.streak = 0; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your cannons misfire.'); gbNext(S); }
   }
-  function opTurn(){ const r = R; if (r.done) return; if (Math.random() < r.op.acc){ const d = gbRand(12, 20); fire(0, d); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} fires! -${d}</b>`); } if (!r.done) gmLater(opTurn, gmBotDelay(r.op) * 1.2); }
+  function opTurn(){ const r = R; if (r.done) return; if (!gbPaced(r, r.op)) return gmLater(opTurn, 600); if (Math.random() < r.op.acc){ const d = gbRand(12, 20); fire(0, d); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} fires! -${d}</b>`); } if (!r.done) gmLater(opTurn, gmBotDelay(r.op) * 1.2); }
   function finish(won){
     const r = R; if (r.done) return; r.done = true;
     gmRec('pirate-battle', x => { if (won) x.wins = (x.wins || 0) + 1; });
@@ -598,7 +602,7 @@ GB['snowball-fight'] = (() => {
       <div class="sb-tags">${r.ps.map((p, k) => `<button class="sb-tag" data-gb="t${k}" style="left:${(POS[k][0] + (k ? 0 : 170)) / 14.4}%;top:${(POS[k][1] + (k ? 52 : -30)) / 4.2}%" ${p.me ? 'disabled' : ''}><b>${p.me ? 'You' : esc(p.name)}</b><span class="sb-hp" id="sbH${k}"></span></button>`).join('')}</div>`, '← Head inside');
     draw(); gbAsk(r, st); gbFeed(st, 'Right answers make snowballs. Then tap another player’s fort to throw one. Three hits and you’re out.');
     r.ps.forEach(p => { if (!p.me) gmLater(() => botTurn(p), gmBotDelay(p) + 1200); });
-    gmEvery(() => { if (gbTimer(R, S, 18)) answer(-1); }, 250);
+    gbTimer(r, st, 0);
   }
   const me = () => R.ps[0];
   function draw(){
@@ -621,7 +625,7 @@ GB['snowball-fight'] = (() => {
     }, 500);
   }
   function botTurn(p){
-    const r = R; if (r.done || p.out) return;
+    const r = R; if (r.done || p.out) return; if (!gbPaced(r, p)) return gmLater(() => botTurn(p), 600);
     if (Math.random() < p.acc){ p.balls++;
       const targets = r.ps.filter(q => q !== p && !q.out);
       // a little more likely to aim at you or whoever has the most hearts
@@ -651,8 +655,8 @@ GB['snowball-fight'] = (() => {
 Object.assign(GM_HOW, {
   'showdown': 'You and another player get the same question. Whoever buzzes in first with the right answer takes the round. If they get it wrong, it’s your chance. First to the target number of rounds wins.',
   'monster-battle': 'You each get a monster with 100 health. Every right answer attacks; three right in a row is a special attack for double damage. They attack whenever they answer right. Knock out their monster first.',
-  'penalty-shootout': 'Five kicks each, then sudden death. On your kick, answer right to shoot, then pick a corner (the keeper guesses). On their kick, answer right to get a dive, then guess where they’ll shoot.',
-  'sumo-push': 'Each right answer pushes the other player a step toward the edge; three in a row is a giant shove. Their right answers push you back. Push them out of the ring before the time runs out.',
+  'penalty-shootout': 'Five kicks each, then sudden death. On your kick, answer right to shoot, then pick a corner. The keeper guesses, and starts reading your favorite corner, so mix up your shots. On their kick, answer right to get a dive, then guess where they’ll shoot.',
+  'sumo-push': 'Each right answer pushes the other player a step toward the edge; three in a row is a giant shove. Their right answers push you back. Push them out of the ring to win. There’s no clock, so take your time on hard questions.',
   'pirate-battle': 'Each right answer fires your cannons; three in a row is a full broadside for double damage. They fire back whenever they answer right. Sink their ship first.',
   'snowball-fight': 'Right answers make snowballs. Tap another player’s fort to throw one (they don’t always hit). Everyone has three hearts. Last one standing wins.'});
 /* ---- register, and route clicks ---- */
