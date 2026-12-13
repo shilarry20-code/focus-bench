@@ -68,6 +68,19 @@
 .gb-pick small{opacity:.65;font-size:.8em;margin-left:4px}
 .cb-own{grid-column:1/-1;display:flex;gap:10px}.cb-own input{flex:1;min-width:0;font:600 16px 'JetBrains Mono',monospace;padding:10px 12px;border-radius:12px;border:2px solid #3fff7a;background:#0b1a10;color:#bfffd0}.cb-own .rc-a{flex:0 0 auto}
 .gb-big{font-family:'Archivo Black',sans-serif;font-size:20px}
+.th-wrap{grid-column:1/-1;display:grid;gap:8px}
+.th-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px}.th-head span{opacity:.75;font-size:13px}
+.th-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;padding:8px;border-radius:14px;background:#e8c47e;box-shadow:inset 0 0 0 3px #c99a4a}
+.th-t{position:relative;aspect-ratio:1.5;min-height:38px;border:0;border-radius:9px;background:#f6dfaa;box-shadow:inset 0 -3px 0 #d9b36a;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;color:#5a3a1a;padding:2px}
+button.th-t{cursor:pointer}button.th-t small{opacity:.45;font-size:11px}
+button.th-t[data-gb]:hover{background:#fff1c9;transform:translateY(-2px)}button.th-t[data-gb]{animation:gmPop .25s ease-out}
+button.th-t:disabled{cursor:default}
+.th-t.hint{box-shadow:inset 0 -3px 0 #d9b36a,inset 0 0 0 3px #e5383b}
+.th-t.dug{background:#7a4a24;color:#fff;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}.th-t.dug b{font-size:20px;line-height:1}.th-t.dug small{font-size:10px;opacity:.8;max-width:100%;overflow:hidden;white-space:nowrap}
+.th-t.h1{background:#d62828}.th-t.h2{background:#f07a2a}.th-t.h3{background:#d9a21b}.th-t.h4{background:#5f8fb0}.th-t.h5{background:#3d5a80}
+.th-t.ch{background:#5a3a1a}.th-t.ch svg{width:28px;height:28px}
+.th-key{font-size:12px;opacity:.75;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.th-sw{display:inline-block;width:12px;height:12px;border-radius:3px}.th-sw.h1{background:#d62828}.th-sw.h3{background:#d9a21b}.th-sw.h5{background:#3d5a80}
+@media (max-width:640px){.th-grid{gap:4px;padding:6px}.th-t{aspect-ratio:1;min-height:32px}button.th-t small{font-size:9px}.th-t.dug b{font-size:16px}}
 .th-chest.glow{animation:thGlow 1s infinite}@keyframes thGlow{50%{filter:drop-shadow(0 0 12px #ffd34d)}}
 .th-lid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
 .th-chest.open .th-lid{transform:translate(-2px,-18px) rotate(-10deg)}
