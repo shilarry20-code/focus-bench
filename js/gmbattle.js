@@ -532,24 +532,44 @@ GB['penalty-shootout'] = (() => {
     if (!ok){ r.stage = 'go'; gbFeed(S, gmFeedHtml(r.q, i) + (r.mine ? ' Your kick goes wide.' : ' You don’t get a dive.')); gmLater(() => kick(r.mine ? null : 'M', null), 1400); return; }
     r.stage = 'wait'; gbFeed(S, gmFeedHtml(r.q, i));
     gmLater(() => { if (R.done) return; r.stage = 'pick';
-    S.querySelector('#gbAns').innerHTML = ['L', 'M', 'R'].map(k => `<button class="rc-a ps-pick" data-gb="${k}"><span class="rc-k">${k === 'L' ? '↖' : k === 'M' ? '↑' : '↗'}</span><span>${r.mine ? 'Shoot' : 'Dive'} ${k === 'L' ? 'left' : k === 'M' ? 'middle' : 'right'}</span></button>`).join('');
-    gbFeed(S, gmFeedHtml(r.q, i) + (r.mine ? ' Now pick your corner.' : ' Now guess where they’ll shoot.'));
+    const SHOTS = [['PL', '↖', 'Placed left', 'always on target'], ['PR', '↗', 'Placed right', 'always on target'], ['WL', '⇖', 'Power left', 'can beat a good dive, can fly over'], ['WR', '⇗', 'Power right', 'can beat a good dive, can fly over'], ['CM', '⌒', 'Chip down the middle', 'scores if they dive, easy save if they stay']];
+    const DIVES = [['L', '↖', 'Dive left'], ['M', '↑', 'Stay in the middle'], ['R', '↗', 'Dive right']];
+    S.querySelector('#gbAns').innerHTML = r.mine ? SHOTS.map(([k, ic, t, tip]) => `<button class="rc-a ps-pick" data-gb="${k}"><span class="rc-k">${ic}</span><span>${t} <small>${tip}</small></span></button>`).join('')
+      : DIVES.map(([k, ic, t]) => `<button class="rc-a ps-pick" data-gb="${k}"><span class="rc-k">${ic}</span><span>${t}</span></button>`).join('');
+    const th = r.theirShots || {L: 0, M: 0, R: 0}, tn = th.L + th.M + th.R;
+    gbFeed(S, gmFeedHtml(r.q, i) + (r.mine ? ' Now pick your shot.' : ` Now guess where they’ll shoot.${tn >= 2 ? ` So far they’ve gone left ${th.L}, middle ${th.M}, right ${th.R}.` : ''}`));
     }, 900);
   }
   function act(k){
-    const r = R; if (r.stage !== 'pick') return; r.stage = 'go';
+    const r = R; if (r.stage !== 'pick') return;
+    if (r.mine && !['PL', 'PR', 'WL', 'WR', 'CM'].includes(k)) return; if (!r.mine && !['L', 'M', 'R'].includes(k)) return;
+    r.stage = 'go';
     let other = ['L', 'M', 'R'][gbRand(0, 2)];
-    // their keeper learns your habits: once you favor a corner, they guess it more often, so mix up your shots
-    if (r.mine){ const sh = r.myShots = r.myShots || {L: 0, M: 0, R: 0}, n = sh.L + sh.M + sh.R, fav = ['L', 'M', 'R'].sort((x, y) => sh[y] - sh[x])[0];
-      r.read = n >= 2 && sh[fav] / n > .4 && Math.random() < .45; if (r.read) other = fav; sh[k]++; kick(k, other); }
-    else kick(other, k);
+    // their keeper learns your habits: once you favor a spot, they guess it more often, so mix up your shots
+    if (r.mine){ const spot = k[1], sh = r.myShots = r.myShots || {L: 0, M: 0, R: 0}, n = sh.L + sh.M + sh.R, fav = ['L', 'M', 'R'].sort((x, y) => sh[y] - sh[x])[0];
+      r.read = n >= 2 && sh[fav] / n > .4 && Math.random() < .45; if (r.read) other = fav; sh[spot]++; r.shot = k[0]; kick(spot, other); }
+    else kick(null, k);
   }
   // shot: where the ball goes (null = wide); dive: where the keeper goes (null = no dive)
   function kick(shot, dive){
     const r = R, who = r.mine ? 0 : 1;
-    let goal;
-    if (r.mine) goal = !!shot && shot !== dive;
-    else { const onTarget = Math.random() < .55 + r.op.acc * .4; if (!onTarget) shot = null; dive = dive || null; goal = !!shot && shot !== dive; }
+    let goal; r.note = '';
+    if (r.mine){
+      // power: sometimes flies over, but beats a correct dive half the time; chip: in if the keeper dives, saved if they stay
+      if (shot && r.shot === 'W' && Math.random() < .2){ r.note = ' It flew over the bar!'; shot = null; }
+      goal = !!shot && (shot !== dive || (r.shot === 'W' && Math.random() < .5 && (r.note = ' Too much power for the keeper!')));
+      if (shot && r.shot === 'C' && dive === 'M') r.note = ' They stayed in the middle and caught your chip.';
+      r.shot = '';
+    } else {
+      // their shooter has a favorite spot, and sometimes hits it with power
+      const onTarget = Math.random() < .55 + r.op.acc * .4;
+      if (!r.opFav) r.opFav = ['L', 'M', 'R'][gbRand(0, 2)];
+      shot = Math.random() < .45 ? r.opFav : ['L', 'M', 'R'][gbRand(0, 2)];
+      const th = r.theirShots = r.theirShots || {L: 0, M: 0, R: 0};
+      if (onTarget) th[shot]++; else shot = null;
+      dive = dive || null; const power = Math.random() < .3;
+      goal = !!shot && (shot !== dive || (power && Math.random() < .5 && (r.note = ' Their power shot was too strong.')));
+    }
     if (!r.mine && !shot) dive = dive || 'M';
     if (r.mine && !shot) dive = ['L', 'M', 'R'][gbRand(0, 2)];
     S.querySelector('#gbAns').innerHTML = '';
@@ -559,7 +579,7 @@ GB['penalty-shootout'] = (() => {
     r.kicks.push({who, goal});
     gmLater(() => {
       board();
-      const msg = r.mine ? (goal ? '<b class="rc-good">GOAL!</b>' : shot ? `<b class="rc-bad">Saved by the keeper.</b>${r.read ? ' They read your favorite corner, so mix it up.' : ''}` : '<b class="rc-bad">Wide!</b>') : (goal ? `<b class="rc-bad">${esc(r.op.name)} scores.</b>` : shot ? '<b class="rc-good">You saved it!</b>' : `<b class="rc-good">${esc(r.op.name)} misses the target!</b>`);
+      const msg = r.mine ? (goal ? `<b class="rc-good">GOAL!</b>${r.note}` : shot ? `<b class="rc-bad">Saved by the keeper.</b>${r.note}${r.read ? ' They read your favorite spot, so mix it up.' : ''}` : `<b class="rc-bad">${r.note ? 'Missed!' : 'Wide!'}</b>${r.note}`) : (goal ? `<b class="rc-bad">${esc(r.op.name)} scores.</b>${r.note}` : shot ? '<b class="rc-good">You saved it!</b>' : `<b class="rc-good">${esc(r.op.name)} misses the target!</b>`);
       gbFeed(S, msg); gbNext(S, 'Next kick →');
     }, 650);
   }
@@ -572,8 +592,9 @@ GB['penalty-shootout'] = (() => {
 })();
 
 /* =========================================================================================
-   Sumo push: a ring under paper lanterns. Each right answer pushes the other player back a step; three in a row is
-   a giant shove (two steps). Their right answers push you back. Push them out of the ring.
+   Sumo push: a ring under paper lanterns. Each round both wrestlers pick a move at once (Charge beats Grip, Grip
+   beats Sidestep, Sidestep beats Charge); a right answer lets you pick, a wrong one leaves you flat-footed. Charge and
+   Grip cost stamina. The other wrestler has a favorite move. Push them out of the ring.
    ========================================================================================= */
 GB['sumo-push'] = (() => {
   let R, S;
@@ -613,30 +634,63 @@ GB['sumo-push'] = (() => {
       <path d="M700 272 V312 M740 272 V312" stroke="#fff" stroke-width="5"/>
       <g fill="#fff" opacity=".85"><circle cx="560" cy="300" r="2"/><circle cx="880" cy="284" r="2"/><circle cx="660" cy="310" r="1.6"/><circle cx="800" cy="306" r="1.6"/></g>
       <g id="smPair" style="transition:transform .5s cubic-bezier(.3,1.4,.5,1)"><g transform="translate(640 230)">${wrestler('#2f54d6')}</g><g transform="translate(800 230)">${wrestler('#b3362f', true, '#d9a273', '#2a1a12')}</g></g></svg>`, '← Leave the ring', '', gmVs(r.op, ['<b>0</b> pushes', '<b>0</b> pushes']));
-    draw(); gbAsk(r, st); gbFeed(st, `Push ${esc(r.op.name)} out of the ring (${r.len} steps). Three right in a row is a giant shove.`);
-    gmLater(opTurn, gmBotDelay(r.op) + 900);
+    r.st = [4, 4]; r.hist = []; r.fav = ['C', 'G', 'S'][gbRand(0, 2)];
+    draw(); ask(); gbFeed(st, `Push ${esc(r.op.name)} out of the ring (${r.len} steps). Answer right, then pick a move: Charge beats Grip, Grip beats Sidestep, Sidestep beats Charge.`);
   }
+  const MOVES = {C: {name: 'Charge', cost: 2, tip: 'beats Grip, loses to Sidestep'}, G: {name: 'Grip', cost: 1, tip: 'beats Sidestep, loses to Charge'}, S: {name: 'Sidestep', cost: 0, tip: 'beats Charge, loses to Grip'}};
+  const BEAT = {C: 'G', G: 'S', S: 'C'}, ST_MAX = 6;
   function draw(){ const r = R; S.querySelector('#smPair').style.transform = `translateX(${r.pos * 300 / r.len}px)`;
-    gbMeter(S, `<span>You</span><span class="rc-bars">${Array.from({length: r.len * 2 + 1}, (_, k) => `<i class="${k - r.len === r.pos ? 'on' : ''}"></i>`).join('')}</span><span>${esc(r.op.name)}</span>`); }
-  function push(d){ const r = R; r.pushes[d > 0 ? 0 : 1]++; gmVsSet(0, `<b>${r.pushes[0]}</b> push${r.pushes[0] === 1 ? '' : 'es'}`); gmVsSet(1, `<b>${r.pushes[1]}</b> push${r.pushes[1] === 1 ? '' : 'es'}`); r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw(); if (Math.abs(r.pos) >= r.len) gmLater(() => finish(r.pos > 0), 700); }
+    gbMeter(S, `<span>You ⚡${r.st[0]}</span><span class="rc-bars">${Array.from({length: r.len * 2 + 1}, (_, k) => `<i class="${k - r.len === r.pos ? 'on' : ''}"></i>`).join('')}</span><span>${esc(r.op.name)} ⚡${r.st[1]}</span>`); }
+  function push(d){ const r = R; if (!d) return; r.pushes[d > 0 ? 0 : 1]++; gmVsSet(0, `<b>${r.pushes[0]}</b> push${r.pushes[0] === 1 ? '' : 'es'}`); gmVsSet(1, `<b>${r.pushes[1]}</b> push${r.pushes[1] === 1 ? '' : 'es'}`); r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw(); if (Math.abs(r.pos) >= r.len){ r.ending = true; gmLater(() => finish(r.pos > 0), 900); } }
+  function ask(){ const r = R; if (r.done || r.ending) return; r.stage = 'q'; gbAsk(r, S); draw(); }
   function answer(i){
-    const r = R; if (r.locked || r.done) return;
+    const r = R; if (r.locked || r.done || r.stage !== 'q') return;
     const ok = gbMark(r, S, i);
-    if (ok){ r.streak++; const big = r.streak >= 3; if (big){ r.streak = 0; gmEvent(S, {icon: 'boot', kicker: 'Three in a row', title: 'Giant shove!', tone: 'gold', text: 'Two steps toward the edge.', ms: 1200}); } push(big ? 2 : 1); gbFeed(S, (big ? '<b class="rc-good">Giant shove!</b> ' : '') + gmFeedHtml(r.q, i)); if (!r.done) gmLater(() => { if (!R.done) gbAsk(R, S); }, 1000); }
-    else { r.streak = 0; gbFeed(S, gmFeedHtml(r.q, i)); gbNext(S); }
+    if (!ok){ r.streak = 0; r.stage = 'clash'; gbFeed(S, gmFeedHtml(r.q, i) + ' You’re caught flat-footed this round.'); gmLater(() => clash(null, gmFeedHtml(r.q, i)), 1300); return; }
+    r.streak++; r.st[0] = Math.min(ST_MAX, r.st[0] + (r.streak >= 3 ? 2 : 1)); if (r.streak >= 3) r.streak = 0;
+    r.stage = 'pick'; draw();
+    const h = r.hist.slice(-3), seen = h.length >= 2 ? ` Their last ${h.length} moves: ${h.map(m => m ? MOVES[m].name : 'nothing').join(', ')}.` : '';
+    S.querySelector('#gbAns').innerHTML = ['C', 'G', 'S'].map(k => `<button class="rc-a gb-pick" data-gb="${k}"${MOVES[k].cost > r.st[0] ? ' disabled' : ''}><span class="rc-k">${MOVES[k].cost ? MOVES[k].cost + '⚡' : '·'}</span><span>${MOVES[k].name} <small>${MOVES[k].tip}</small></span></button>`).join('');
+    gbFeed(S, gmFeedHtml(r.q, i) + ` Pick your move.${seen}`);
   }
-  function opTurn(){ const r = R; if (r.done) return; if (!gbPaced(r, r.op)) return gmLater(opTurn, 600); if (Math.random() < r.op.acc){ push(-1); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} pushes you back!</b>`); } gmLater(opTurn, gmBotDelay(r.op) * 1.1); }
+  function act(k){ const r = R; if (r.stage !== 'pick' || !MOVES[k] || MOVES[k].cost > r.st[0]) return; r.stage = 'clash'; clash(k, ''); }
+  // both moves land at once: the winner of the triangle pushes two steps; a move against nothing pushes its own way
+  function clash(me, pre){
+    const r = R; if (r.done) return;
+    let op = null;
+    if (Math.random() < Math.min(.8, r.op.acc)){
+      // they lean on a favorite move, and can't charge without stamina
+      const opts = ['C', 'G', 'S'].filter(m => MOVES[m].cost <= r.st[1]);
+      op = opts.includes(r.fav) && Math.random() < .45 ? r.fav : opts[gbRand(0, opts.length - 1)];
+      r.st[1] = Math.min(ST_MAX, r.st[1] + 1) - MOVES[op].cost;
+    }
+    if (me) r.st[0] -= MOVES[me].cost;
+    r.hist.push(op);
+    const n = m => m ? MOVES[m].name : 'nothing', them = esc(r.op.name);
+    let d = 0, msg;
+    if (me && op){
+      if (me === op){ msg = me === 'C' ? 'You crash into each other. Neither moves.' : me === 'G' ? 'You both grab belts and hold. Neither moves.' : 'You both dance aside. Neither moves.'; }
+      else if (BEAT[me] === op){ d = 2; msg = `<b class="rc-good">Your ${n(me)} beats their ${n(op)}!</b> ${me === 'S' ? `${them} charges past you and stumbles` : me === 'C' ? 'You blast through their grip' : 'You grab them mid-step'} (2 steps).`; }
+      else { d = -2; msg = `<b class="rc-bad">Their ${n(op)} beats your ${n(me)}.</b> ${op === 'S' ? 'You charge past and stumble' : op === 'C' ? 'They blast through your grip' : 'They grab you mid-step'} (2 steps back).`; }
+    } else if (me){ d = me === 'C' ? 2 : me === 'G' ? 1 : 0; msg = d ? `${them} didn’t get a move. Your ${n(me)} pushes them ${d} step${d > 1 ? 's' : ''}.` : `${them} didn’t get a move, and your Sidestep finds nothing to dodge.`; }
+    else if (op){ d = op === 'C' ? -2 : op === 'G' ? -1 : 0; msg = d ? `<b class="rc-bad">${them} uses ${n(op)} and pushes you ${-d} step${d < -1 ? 's' : ''}.</b>` : `${them} sidesteps, but you weren’t coming.`; }
+    else msg = 'Nobody moves this round.';
+    push(d); draw(); S.querySelector('#gbAns').innerHTML = '';
+    gbFeed(S, (pre ? pre + ' ' : '') + `You: ${n(me)} · ${them}: ${n(op)}. ${msg}`);
+    if (!r.ending) gbNext(S, 'Next round →');
+  }
   function finish(won){
     const r = R; if (r.done) return; r.done = true;
     gmRec('sumo-push', x => { if (won) x.wins = (x.wins || 0) + 1; });
     gbResult(S, r, {medal: won ? '★' : won === null ? '=' : '2', cls: won ? 'p1' : 'p2', title: won ? `You pushed ${esc(r.op.name)} out!` : won === null ? 'Time! A draw.' : `${esc(r.op.name)} pushed you out.`, sub: `${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, again: 'Rematch'});
   }
-  return {start, answer, next: () => gbAsk(R, S)};
+  return {start, answer, act, next: ask};
 })();
 
 /* =========================================================================================
-   Pirate battle: two ships at sea. Right answers fire your cannons; three in a row is a full broadside (double).
-   Their right answers fire back. First ship to sink loses.
+   Pirate battle: two ships at sea, turn by turn. A right answer lets you give an order: fire (three right in a row
+   makes it a full broadside), chain shot (tears their sails so they lose a turn), repair, or board them once their
+   hull is under 40%. Then they take their turn. Sink or capture their ship first.
    ========================================================================================= */
 GB['pirate-battle'] = (() => {
   let R, S;
@@ -659,7 +713,7 @@ GB['pirate-battle'] = (() => {
     <rect x="-38" y="-186" width="16" height="10" rx="2" fill="#5a3a1a"/>
     <path d="M-30 -186 L14 -196 L-30 -210Z" fill="${S2}" stroke="${O}" stroke-width="2"/>${flag === 'skull' ? '<circle cx="-14" cy="-198" r="5" fill="#fff"/><path d="M-20 -191 l12 -3 M-20 -194 l12 3" stroke="#fff" stroke-width="2"/>' : '<circle cx="-14" cy="-198" r="4" fill="#2f7de1"/>'}</g>`; };
   function start(r, st){
-    R = r; S = st; r.op = gmBots(1)[0]; r.hull = [HULL, HULL]; r.streak = 0;
+    R = r; S = st; r.op = gmBots(1)[0]; r.hull = [HULL, HULL]; r.streak = 0; r.sh = [0, 1].map(() => ({rep: 2, chain: 0, slow: 0}));
     const anim = gbMot(), rock = (d, b) => anim ? `<animateTransform attributeName="transform" type="rotate" values="-1.6;1.6;-1.6" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/>` : '';
     const swell = (y, c, o, k) => `<path d="M-60 ${y} ${Array.from({length: 18}, (_, i) => `q${40} ${-14} ${90} 0`).join(' ')} V420 H-60Z" fill="${c}" opacity="${o}">${anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;-45 0;0 0" dur="${7 + k}s" repeatCount="indefinite"/>` : ''}</path>`;
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a8a"/><stop offset=".45" stop-color="#e98a6b"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient>
@@ -674,39 +728,71 @@ GB['pirate-battle'] = (() => {
       ${swell(300, '#1e5f8a', .85, 1)}${swell(340, '#174d72', .9, 2)}
       <g stroke="#bfe3ff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round">${Array.from({length: 12}, (_, k) => `<path d="M${(k * 233) % 1400 + 20} ${330 + (k * 41) % 80} q14 -6 28 0"/>`).join('')}</g><g id="pbFx"></g></svg>
       <div class="gb-mb-box them pbt"><b>${esc(r.op.name)}’s ship</b><span id="pbHB"></span></div><div class="gb-mb-box you pb"><b>Your ship</b><span id="pbHA"></span></div>`, '← Abandon ship', '', gmVs(r.op));
-    draw(); gbAsk(r, st); gbFeed(st, 'Right answers fire your cannons. Three in a row is a full broadside.');
-    gmLater(opTurn, gmBotDelay(r.op) + 1500);
+    draw(); ask(); gbFeed(st, 'Answer right to give an order: fire, chain shot to tear their sails, repair, or board them once they’re weak. Then they take their turn.');
     gbTimer(r, st, 0);
   }
-  function draw(){ const r = R;
+  function draw(){ const r = R, tag = k => [r.sh[k].slow ? 'sails torn' : '', `${r.sh[k].rep} repair${r.sh[k].rep === 1 ? '' : 's'} left`].filter(Boolean).join(' · ');
     gmVsSet(0, `<b>${Math.max(0, r.hull[0])}%</b> hull`); gmVsSet(1, `<b>${Math.max(0, r.hull[1])}%</b> hull`);
-    S.querySelector('#pbHA').innerHTML = `${gbBar(r.hull[0], HULL, '#c98a4b')}<small>${Math.max(0, r.hull[0])}%</small>`; S.querySelector('#pbHB').innerHTML = `${gbBar(r.hull[1], HULL, '#c98a4b')}<small>${Math.max(0, r.hull[1])}%</small>`;
-    gbMeter(S, `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < r.streak ? 'on' : ''}"></i>`).join('')}</span><span>${r.streak >= 2 ? 'Broadside ready!' : `${3 - r.streak} more for a broadside`}</span>`); }
+    S.querySelector('#pbHA').innerHTML = `${gbBar(r.hull[0], HULL, '#c98a4b')}<small>${Math.max(0, r.hull[0])}% · ${tag(0)}</small>`; S.querySelector('#pbHB').innerHTML = `${gbBar(r.hull[1], HULL, '#c98a4b')}<small>${Math.max(0, r.hull[1])}% · ${tag(1)}</small>`;
+    gbMeter(S, `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < r.streak ? 'on' : ''}"></i>`).join('')}</span><span>${r.streak >= 2 ? 'Next Fire is a full broadside!' : `${3 - r.streak} right in a row for a broadside`}</span>`); }
   function fire(who, dmg){
     const r = R, [x1, x2] = who ? [400, 1060] : [1040, 380], fx = S.querySelector('#pbFx');
+    r.hull[who] -= dmg; if (r.hull[who] <= 0) r.ending = true;
     fx.innerHTML = `<circle class="gb-ball" cx="${x1}" cy="290" r="10" fill="#1b1b1f" style="--dx:${x2 - x1}px"/>`;
-    gmLater(() => { r.hull[who] -= dmg; fx.innerHTML = `<g class="gb-pop" transform="translate(${x2} 250)"><circle r="40" fill="#ff9a3d" opacity=".8"/><circle r="24" fill="#ffe27a"/><text y="-50" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="24" fill="#b3362f">-${dmg}</text></g>`; draw();
+    gmLater(() => { fx.innerHTML = `<g class="gb-pop" transform="translate(${x2} 250)"><circle r="40" fill="#ff9a3d" opacity=".8"/><circle r="24" fill="#ffe27a"/><text y="-50" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="24" fill="#b3362f">-${dmg}</text></g>`; draw();
       const sh = S.querySelector(who ? '#pbB' : '#pbA'); sh.classList.remove('hit'); void sh.getBoundingClientRect(); sh.classList.add('hit');
       if (r.hull[who] <= 0){ sh.classList.add('sink'); gmLater(() => finish(who === 1), 1100); } }, 550);
   }
+  const ORD = {fire: ['Fire!', 'Cannons for 14 to 20 (a broadside does double)'], chain: ['Chain shot', 'Light damage, and tears their sails so they lose their next turn'], repair: ['Repair', 'Patch 18% of your hull'], board: ['Board them', 'Only when their hull is under 40%: the weaker they are, the better your chance to capture the ship']};
+  function ask(){ const r = R; if (r.done || r.ending) return; r.stage = 'q'; gbAsk(r, S); draw(); }
   function answer(i){
-    const r = R; if (r.locked || r.done) return;
+    const r = R; if (r.locked || r.done || r.stage !== 'q') return;
     const ok = gbMark(r, S, i);
-    if (ok){ r.streak++; const b = r.streak >= 3, d = gbRand(14, 22) * (b ? 2 : 1); if (b){ r.streak = 0; gmEvent(S, {icon: 'cannon', kicker: 'Three in a row', title: 'Full broadside!', tone: 'gold', text: `Every cannon fires: <b>${d} damage</b>`, ms: 1200}); } fire(1, d); gbFeed(S, (b ? '<b class="rc-good">Full broadside!</b> ' : '') + gmFeedHtml(r.q, i)); gmLater(() => { if (!R.done && R.hull[1] > 0) gbAsk(R, S); }, 1300); }
-    else { r.streak = 0; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your cannons misfire.'); gbNext(S); }
+    if (!ok){ r.streak = 0; r.stage = 'wait'; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your crew fumbles the order.'); gmLater(() => { const h = opTurn(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your crew fumbles the order. ' + h); if (!r.ending) gbNext(S); }, 1200); return; }
+    r.streak++; const me = r.sh[0];
+    if (me.slow){ me.slow = 0; if (me.chain) me.chain--; r.stage = 'wait'; draw(); const t = gmFeedHtml(r.q, i) + ' Your crew spends this turn mending the torn sails.'; gbFeed(S, t); gmLater(() => { gbFeed(S, t + ' ' + opTurn()); if (!r.ending) gbNext(S); }, 1200); return; }
+    r.stage = 'order'; draw();
+    const off = {chain: me.chain > 0, repair: !me.rep || r.hull[0] >= HULL, board: r.hull[1] >= 40};
+    S.querySelector('#gbAns').innerHTML = Object.keys(ORD).map(k => `<button class="rc-a gb-pick" data-gb="${k}"${off[k] ? ' disabled' : ''}><span class="rc-k">${{fire: '💥', chain: '⛓', repair: '🔧', board: '⚔'}[k]}</span><span>${ORD[k][0]} <small>${k === 'chain' && me.chain ? `reloading (${me.chain} turn${me.chain > 1 ? 's' : ''})` : k === 'repair' && !me.rep ? 'no repairs left' : ORD[k][1]}</small></span></button>`).join('');
+    gbFeed(S, gmFeedHtml(r.q, i) + ' Give your order, captain.');
   }
-  function opTurn(){ const r = R; if (r.done) return; if (!gbPaced(r, r.op)) return gmLater(opTurn, 600); if (Math.random() < r.op.acc){ const d = gbRand(12, 20); fire(0, d); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)} fires! -${d}</b>`); } if (!r.done) gmLater(opTurn, gmBotDelay(r.op) * 1.2); }
+  // one order from ship k; returns the line to show
+  function order(k, o){
+    const r = R, s = r.sh[k], who = k ? `${esc(r.op.name)}’s ship` : 'You', t = 1 - k;
+    if (s.chain) s.chain--;
+    if (o === 'fire'){ const big = !k && r.streak >= 3; if (big) r.streak = 0; const d = gbRand(14, 20) * (big ? 2 : 1); fire(t, d); if (big) gmEvent(S, {icon: 'cannon', kicker: 'Three in a row', title: 'Full broadside!', tone: 'gold', text: `Every cannon fires: <b>${d} damage</b>`, ms: 1200}); return `${big ? '<b class="rc-good">Full broadside!</b> ' : ''}${who} fire${k ? 's' : ''} for ${d}.`; }
+    if (o === 'chain'){ const d = gbRand(6, 9); fire(t, d); r.sh[t].slow = 1; s.chain = 3; return `${who} fire${k ? 's' : ''} chain shot for ${d} and tear${k ? 's' : ''} ${k ? 'your' : 'their'} sails!`; }
+    if (o === 'repair'){ const h = Math.min(18, HULL - r.hull[k]); r.hull[k] += h; s.rep--; draw(); return `${who} patch${k ? 'es' : ''} the hull (+${h}%).`; }
+    if (o === 'board'){ const ch = .45 + (40 - r.hull[t]) / 60; if (Math.random() < ch){ r.hull[t] = 0; r.ending = true; draw(); const sh = S.querySelector(t ? '#pbB' : '#pbA'); if (sh) sh.classList.add('sink'); gmLater(() => finish(t === 1), 1300); return k ? `<b class="rc-bad">${esc(r.op.name)} boards your ship and takes it!</b>` : '<b class="rc-good">You board their ship and capture it!</b>'; }
+      fire(k, 10); return k ? `${esc(r.op.name)} tries to board you, but your crew fights them off (they take 10).` : 'Their crew fights you off! You take 10 getting back to your ship.'; }
+    return '';
+  }
+  function act(o){ const r = R; if (r.stage !== 'order' || !ORD[o]) return; const b = S.querySelector(`[data-gb="${o}"]`); if (b && b.disabled) return;
+    r.stage = 'wait'; S.querySelector('#gbAns').innerHTML = ''; let h = order(0, o); gbFeed(S, h); draw();
+    if (r.ending) return;
+    gmLater(() => { if (r.ending || r.done) return; h += ' ' + opTurn(); gbFeed(S, h); if (!r.ending) gbNext(S, 'Next question →'); }, 1300); }
+  // their turn, after each of yours: torn sails lose it; otherwise they answer and give an order
+  function opTurn(){
+    const r = R, s = r.sh[1], them = esc(r.op.name);
+    if (s.slow){ s.slow = 0; if (s.chain) s.chain--; draw(); return `${them}’s torn sails cost them this turn.`; }
+    if (Math.random() >= Math.min(.8, r.op.acc)){ if (s.chain) s.chain--; return `${them} fumbles their order.`; }
+    let o = 'fire';
+    if (r.hull[0] < 40 && Math.random() < .5) o = 'board';
+    else if (r.hull[1] < 40 && s.rep && Math.random() < .6) o = 'repair';
+    else if (!s.chain && Math.random() < .3) o = 'chain';
+    return `<b class="rc-bad">${order(1, o)}</b>`;
+  }
   function finish(won){
     const r = R; if (r.done) return; r.done = true;
     gmRec('pirate-battle', x => { if (won) x.wins = (x.wins || 0) + 1; });
     gbResult(S, r, {medal: won ? '★' : '2', cls: won ? 'p1' : 'p2', title: won ? 'You sank their ship!' : 'Your ship went down.', sub: `${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, again: 'Set sail again'});
   }
-  return {start, answer, next: () => gbAsk(R, S)};
+  return {start, answer, act, next: ask};
 })();
 
 /* =========================================================================================
-   Snowball fight: four snow forts. Right answers make snowballs; tap a fort to throw one (they don't always hit).
-   Everyone has three hearts. Last one standing wins.
+   Snowball fight: four snow forts, and everyone moves at once each round. A right answer makes a snowball and lets
+   you throw, duck, build your wall or throw a big one (two snowballs, can't be ducked, smashes a wall).
    ========================================================================================= */
 GB['snowball-fight'] = (() => {
   let R, S;
@@ -743,46 +829,78 @@ GB['snowball-fight'] = (() => {
       ${flakes(30, 14, 3, .7)}
       ${r.ps.map(fort).join('')}<g id="sbFx"></g></svg>
       <div class="sb-tags">${r.ps.map((p, k) => `<button class="sb-tag" data-gb="t${k}" style="left:${(POS[k][0] + (k ? 0 : 170)) / 14.4}%;top:${(POS[k][1] + (k ? 52 : -30)) / 4.2}%" ${p.me ? 'disabled' : ''}><b>${p.me ? 'You' : esc(p.name)}</b><span class="sb-hp" id="sbH${k}"></span></button>`).join('')}</div>`, '← Head inside');
-    draw(); gbAsk(r, st); gbFeed(st, 'Right answers make snowballs. Then tap another player’s fort to throw one. Three hits and you’re out.');
-    r.ps.forEach(p => { if (!p.me) gmLater(() => botTurn(p), gmBotDelay(p) + 1200); });
-    gbTimer(r, st, 0);
+    r.ps.forEach(p => { p.wall = 0; p.balls = 0; });
+    draw(); ask(); gbFeed(st, 'Everyone moves at once each round. Answer right to make a snowball and pick a move: throw, duck, build your wall or throw a big one. Three hits and you’re out.');
   }
   const me = () => R.ps[0];
   function draw(){
     const r = R;
-    r.ps.forEach((p, k) => { S.querySelector('#sbH' + k).innerHTML = p.out ? 'out' : '♥'.repeat(p.hp); S.querySelector(`[data-gb="t${k}"]`).classList.toggle('out', !!p.out); S.querySelector(`[data-gb="t${k}"]`).classList.toggle('aim', !p.me && !p.out && me().balls > 0); });
-    gbMeter(S, `<span>Snowballs</span><span class="sb-balls">${'●'.repeat(me().balls) || '–'}</span>`);
+    r.ps.forEach((p, k) => { S.querySelector('#sbH' + k).innerHTML = p.out ? 'out' : '♥'.repeat(p.hp) + (p.wall ? ' ' + '▮'.repeat(p.wall) : ''); const f = S.querySelector(`[data-gb="t${k}"]`); f.classList.toggle('out', !!p.out); f.classList.toggle('aim', r.stage === 'move' && !p.me && !p.out && me().balls > 0); });
+    gbMeter(S, `<span>Snowballs</span><span class="sb-balls">${'●'.repeat(me().balls) || '–'}</span><span>Wall ${'▮'.repeat(me().wall) || 'none'}</span>`);
   }
-  function throwAt(from, to){
-    const r = R, a = r.ps[from], b = r.ps[to], hit = Math.random() < (a.me ? .75 : .65);
-    a.balls = Math.max(0, a.balls - 1);
-    const [x1, y1] = POS[from], [x2, y2] = POS[to], fx = S.querySelector('#sbFx');
-    fx.insertAdjacentHTML('beforeend', `<circle class="sb-ball" cx="${x1}" cy="${y1 - 50}" r="12" fill="#fff" stroke="#9fb8cc" stroke-width="3" style="--dx:${x2 - x1}px;--dy:${y2 - y1}px"/>`);
-    gmLater(() => { fx.innerHTML = '';
-      if (hit && !b.out){ b.hp--; if (b.hp <= 0){ b.out = Date.now(); } }
-      draw();
-      const msg = `${a.me ? 'You' : esc(a.name)} threw at ${b.me ? 'you' : esc(b.name)}: ${hit ? '<b>splat!</b>' : 'missed.'}${b.out && hit ? ` ${b.me ? 'You’re' : esc(b.name) + ' is'} out!` : ''}`;
-      gbFeed(S, a.me || b.me ? `<b class="${a.me === hit ? 'rc-good' : 'rc-bad'}">${msg}</b>` : msg);
-      const alive = r.ps.filter(p => !p.out);
-      if (me().out || alive.length === 1) gmLater(finish, 900);
-    }, 500);
-  }
-  function botTurn(p){
-    const r = R; if (r.done || p.out) return; if (!gbPaced(r, p)) return gmLater(() => botTurn(p), 600);
-    if (Math.random() < p.acc){ p.balls++;
-      const targets = r.ps.filter(q => q !== p && !q.out);
-      // a little more likely to aim at you or whoever has the most hearts
-      const t = targets.sort((a, b) => (b.me ? 1 : 0) + b.hp * .3 - (a.me ? 1 : 0) - a.hp * .3 + Math.random() - .5)[0];
-      if (t) throwAt(p.k, t.k); }
-    gmLater(() => botTurn(p), gmBotDelay(p) * 1.3);
-  }
+  function ask(){ const r = R; if (r.done) return; r.stage = 'q'; gbAsk(r, S); draw(); }
   function answer(i){
-    const r = R; if (r.locked || r.done || me().out) return;
+    const r = R; if (r.locked || r.done || me().out || r.stage !== 'q') return;
     const ok = gbMark(r, S, i);
-    if (ok){ me().balls++; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' You made a snowball. Tap a fort to throw it!'); gmLater(() => { if (!R.done && !me().out) gbAsk(R, S); }, 900); }
-    else { gbFeed(S, gmFeedHtml(r.q, i)); gbNext(S); }
+    if (!ok){ r.stage = 'wait'; gbFeed(S, gmFeedHtml(r.q, i) + ' You fumble your snowball this round.'); gmLater(() => round(null, gmFeedHtml(r.q, i)), 1200); return; }
+    me().balls = Math.min(5, me().balls + 1); r.stage = 'move'; draw();
+    const foes = r.ps.filter(p => !p.me && !p.out);
+    S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${foes.map(p => `<button class="rc-a gb-pick" data-gb="t${p.k}"><span class="rc-k">●</span><span>Throw at ${esc(p.name)} <small>${p.hp} ♥${p.wall ? `, wall ${p.wall}` : ''}</small></span></button>`).join('')}
+      <button class="rc-a gb-pick" data-gb="big"${me().balls < 2 ? ' disabled' : ''}><span class="rc-k">⬤</span><span>Big snowball <small>uses 2, can’t be ducked, smashes a wall</small></span></button>
+      <button class="rc-a gb-pick" data-gb="duck"><span class="rc-k">↓</span><span>Duck <small>dodge every normal throw this round</small></span></button>
+      <button class="rc-a gb-pick" data-gb="wall"${me().wall >= 2 ? ' disabled' : ''}><span class="rc-k">▮</span><span>Build your wall <small>each block stops one hit (2 max)</small></span></button></div>`;
+    gbFeed(S, gmFeedHtml(r.q, i) + ' You made a snowball. Pick your move (or tap a fort to throw).');
   }
-  function act(a){ const r = R; if (r.done || me().out || !me().balls) return; const k = +a.slice(1); if (r.ps[k].out || k === 0) return; throwAt(0, k); }
+  function act(a, el){
+    const r = R; if (r.done || me().out) return;
+    if (r.stage === 'bigpick' && /^b\d$/.test(a)){ const k = +a[1]; if (r.ps[k] && !r.ps[k].out && k) round({t: 'big', to: k}); return; }
+    if (r.stage !== 'move' || (el && el.disabled)) return;
+    if (a === 'duck' || a === 'wall'){ round({t: a}); return; }
+    if (a === 'big'){ if (me().balls < 2) return; r.stage = 'bigpick'; S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${r.ps.filter(p => !p.me && !p.out).map(p => `<button class="rc-a gb-pick" data-gb="b${p.k}"><span class="rc-k">⬤</span><span>Big one at ${esc(p.name)}</span></button>`).join('')}</div>`; gbFeed(S, 'Who gets the big one?'); return; }
+    const k = +a.slice(1); if (!r.ps[k] || r.ps[k].out || k === 0 || !me().balls) return;
+    round({t: 'throw', to: k});
+  }
+  // bots pick their moves: with a right answer they get a snowball, then throw, duck or build
+  function botMove(p){
+    const r = R; if (p.out || Math.random() >= Math.min(.8, p.acc)) return null;
+    p.balls = Math.min(5, p.balls + 1);
+    const targets = r.ps.filter(q => q !== p && !q.out);
+    const pick = () => targets.sort((a, b) => (b.me ? .25 : 0) - b.hp * .3 - b.wall * .4 - (a.me ? .25 : 0) + a.hp * .3 + a.wall * .4 + Math.random() - .5)[0];
+    const x = Math.random();
+    if (p.hp === 1 && x < .35) return {t: 'duck'};
+    if (!p.wall && x < .25) return {t: 'wall'};
+    if (p.balls >= 2 && x > .85) return {t: 'big', to: pick().k};
+    return {t: 'throw', to: pick().k};
+  }
+  // everyone's moves land at once: ducks and walls first, then the throws
+  function round(mine, pre){
+    const r = R; if (r.done) return; r.stage = 'wait';
+    const mv = r.ps.map(p => p.me ? mine : botMove(p)), lines = [];
+    mv.forEach((m, k) => { if (m && m.t === 'wall'){ r.ps[k].wall = Math.min(2, r.ps[k].wall + 1); } });
+    const name = p => p.me ? 'You' : esc(p.name), obj = p => p.me ? 'you' : esc(p.name);
+    const fx = S.querySelector('#sbFx');
+    mv.forEach((m, k) => { if (!m || (m.t !== 'throw' && m.t !== 'big')) return; const a = r.ps[k], b = r.ps[m.to]; if (!b || b.out) return;
+      const big = m.t === 'big'; a.balls = Math.max(0, a.balls - (big ? 2 : 1));
+      const [x1, y1] = POS[k], [x2, y2] = POS[m.to];
+      fx.insertAdjacentHTML('beforeend', `<circle class="sb-ball" cx="${x1}" cy="${y1 - 50}" r="${big ? 20 : 12}" fill="#fff" stroke="#9fb8cc" stroke-width="3" style="--dx:${x2 - x1}px;--dy:${y2 - y1}px"/>`);
+      const ducked = mv[m.to] && mv[m.to].t === 'duck' && !big;
+      let res, hit = false;
+      if (ducked) res = `${b.me ? 'you' : 'they'} ducked.`;
+      else if (b.wall){ b.wall--; if (big){ b.hp--; hit = true; res = `it smashed ${b.me ? 'your' : 'their'} wall and hit!`; } else res = `${b.me ? 'your' : 'their'} wall took it.`; }
+      else if (big || Math.random() < .85){ b.hp--; hit = true; res = 'splat!'; }
+      else res = 'missed.';
+      if (b.hp <= 0 && !b.out){ b.out = Date.now() + k; res += ` ${b.me ? 'You’re' : esc(b.name) + ' is'} out!`; }
+      const line = `${name(a)} threw ${big ? 'a big one ' : ''}at ${obj(b)}: ${res}`;
+      lines.push(a.me || b.me ? `<b class="${a.me === hit ? 'rc-good' : 'rc-bad'}">${line}</b>` : line); });
+    mv.forEach((m, k) => { if (!m) return; const p = r.ps[k]; if (m.t === 'duck' && !mv.some(x => x && (x.t === 'throw' || x.t === 'big') && x.to === k)) lines.push(`${name(p)} ducked, but nobody threw at ${p.me ? 'you' : 'them'}.`); if (m.t === 'wall') lines.push(`${name(p)} built ${p.me ? 'your' : 'their'} wall up.`); });
+    gmLater(() => { fx.innerHTML = ''; draw(); }, 600);
+    if (!lines.length) lines.push('Nobody threw this round.');
+    gbFeed(S, (pre ? pre + ' ' : '') + lines.join(' '));
+    S.querySelector('#gbAns').innerHTML = '';
+    const alive = r.ps.filter(p => !p.out);
+    if (me().out || alive.length === 1){ gmLater(finish, 1400); return; }
+    gbNext(S, 'Next round →');
+  }
   function finish(){
     const r = R; if (r.done) return; r.done = true;
     // places: still standing first (most hearts), then by who lasted longest
@@ -792,16 +910,16 @@ GB['snowball-fight'] = (() => {
     gbResult(S, r, {medal: gmOrd(pl), cls: 'p' + pl, title: pl === 1 ? 'Last one standing!' : `You came ${gmOrd(pl)}.`, sub: `${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, again: 'Another round',
       list: ord.map(p => ({...p, note: p.out ? 'out' : `${p.hp} ♥ left`}))});
   }
-  return {start, answer, act, next: () => gbAsk(R, S)};
+  return {start, answer, act, next: ask};
 })();
 
 Object.assign(GM_HOW, {
   'showdown': 'You and another player get the same question. Whoever buzzes in first with the right answer takes the round. If they get it wrong, it’s your chance. First to the target number of rounds wins.',
   'monster-battle': 'The other player sends out a monster, and you pick yours: Fire beats Leaf, Leaf beats Water, Water beats Fire, and Rock has extra health. Each right answer gives you energy and a move: Strike, Guard, Heal (2 energy) or your monster’s own special (3 energy). Every 4 right answers your monster levels up and you pick a new move to learn. Wrong answers lose your move. Knock out their monster first.',
-  'penalty-shootout': 'Five kicks each, then sudden death. On your kick, answer right to shoot, then pick a corner. The keeper guesses, and starts reading your favorite corner, so mix up your shots. On their kick, answer right to get a dive, then guess where they’ll shoot.',
-  'sumo-push': 'Each right answer pushes the other player a step toward the edge; three in a row is a giant shove. Their right answers push you back. Push them out of the ring to win. There’s no clock, so take your time on hard questions.',
-  'pirate-battle': 'Each right answer fires your cannons; three in a row is a full broadside for double damage. They fire back whenever they answer right. Sink their ship first.',
-  'snowball-fight': 'Right answers make snowballs. Tap another player’s fort to throw one (they don’t always hit). Everyone has three hearts. Last one standing wins.'});
+  'penalty-shootout': 'Five kicks each, then sudden death. On your kick, answer right to shoot, then pick a shot: a placed shot is always on target, a power shot can beat a good dive but sometimes flies over, and a chip down the middle scores if the keeper dives. The keeper learns your favorite spot, so mix it up. On their kick, answer right to get a dive. Each shooter has a favorite spot, so watch where they go.',
+  'sumo-push': 'Each round you both pick a move at once: Charge beats Grip, Grip beats Sidestep, Sidestep beats Charge. Answer right to pick yours; a wrong answer leaves you flat-footed. The winning move pushes two steps. Charge costs 2 stamina and Grip costs 1; right answers refill it. Each wrestler has a favorite move, so watch what they do. Push them out of the ring to win.',
+  'pirate-battle': 'Turn by turn: answer right to give an order. Fire your cannons (three right in a row makes a full broadside), use chain shot to tear their sails so they lose a turn, repair your hull (twice), or board them once their hull is under 40%. The weaker they are, the better your chance to capture the ship. A wrong answer loses your order. Then they take their turn.',
+  'snowball-fight': 'Everyone moves at once each round. Answer right to make a snowball and pick a move: throw at someone, duck to dodge every normal throw, build your wall (each block stops a hit), or throw a big snowball that uses two, can’t be ducked and smashes a wall. A wrong answer loses your move. Three hits and you’re out. Last one standing wins.'});
 /* ---- register, and route clicks ---- */
 GM_LEN.showdown = [['First to 3', 3], ['First to 5', 5], ['First to 7', 7]];
 GM_LEN['sumo-push'] = [['Small ring', 3], ['Normal ring', 4], ['Big ring', 6]];
