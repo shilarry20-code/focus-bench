@@ -657,19 +657,87 @@ const gmMatch = (() => {
 const gmTug = (() => {
   const LIMIT = 150;
   let R0, ST;
-  // a puller: round head, team shirt, leaning back on the rope
-  const puller = (x, c, flip) => `<g transform="translate(${x} 0)${flip ? ' scale(-1 1)' : ''}"><circle cx="0" cy="168" r="15" fill="#f1c7a0"/><path d="M-6 160 q6 -10 14 -4" stroke="#3b2a1a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-14 186 q14 -8 26 2 l-6 40 h-18z" fill="${c}"/><path d="M-10 226 l-12 30 M4 226 l10 30" stroke="#2b2f3a" stroke-width="8" stroke-linecap="round"/><path d="M8 196 l22 8" stroke="#f1c7a0" stroke-width="7" stroke-linecap="round"/></g>`;
-  const scene = len => `<svg class="gm-tw-field" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect x="-400" width="2000" height="300" fill="#ffd79a"/><rect x="-400" width="2000" height="150" fill="url(#gmtwSky)"/><defs><linearGradient id="gmtwSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#ffd79a"/></linearGradient></defs>
-      <circle cx="980" cy="120" r="54" fill="#fff1b8" opacity=".9"/>
-      <path d="M-400 150 Q-200 120 0 150 Q200 120 420 146 T860 140 T1200 136 T1600 140 V300 H-400Z" fill="#6cbf4b"/><path d="M-400 200 H1600 V300 H-400Z" fill="#5aad3c"/>
-      <g fill="none" stroke="#fff" stroke-width="5" opacity=".85"><path d="M600 160 V300"/><path d="M${600 - len * 40} 170 V300" stroke-dasharray="14 10"/><path d="M${600 + len * 40} 170 V300" stroke-dasharray="14 10"/></g>
-      <ellipse cx="600" cy="262" rx="70" ry="16" fill="#7a5530" opacity=".55"/>
+  const TW_O = '#2a1d14', TW_SK = ['#f1c7a0', '#d9a273', '#a8693f', '#7a4a2a', '#ffd9b8'], TW_HAIR = ['#3a2a1a', '#1b1d24', '#c98b3a', '#7a3b1a', '#e0b050'];
+  const TW_TEAM = {you: {c: '#2f7de1', d: '#1b4f9a'}, them: {c: '#e5383b', d: '#9b1c1f'}};
+  const twMotion = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // a puller seen from the side: feet planted at (x, 262), leaning back away from the middle, both hands on the rope (y 200)
+  const puller = (x, team, k, dir, anim) => {
+    const t = TW_TEAM[team], sk = TW_SK[k % TW_SK.length], hr = TW_HAIR[(k * 3 + (team === 'you' ? 0 : 2)) % TW_HAIR.length];
+    const wob = anim ? `<animateTransform attributeName="transform" type="rotate" values="0;-3.5;.5;-2;0" dur="${(0.9 + k * 0.17).toFixed(2)}s" begin="-${(k * 0.31).toFixed(2)}s" repeatCount="indefinite"/>` : '';
+    const drop = anim && k === 0 ? `<path d="M-14 -138 q-4 6 0 8 q4 -2 0 -8z" fill="#bfe6ff" stroke="${TW_O}" stroke-width="1"><animateTransform attributeName="transform" type="translate" values="0 0;-6 14;-6 14" keyTimes="0;.35;1" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.1;.35;1" dur="2.4s" repeatCount="indefinite"/></path>` : '';
+    return `<g transform="translate(${x} 262) scale(${dir} 1)">
+      <ellipse cx="-4" cy="2" rx="40" ry="7" fill="#000" opacity=".2"/>
+      <ellipse class="gm-tw-dust ${team}" cx="-34" cy="-6" rx="18" ry="9" fill="#d8b98a" opacity="0"/>
+      <g>${wob}
+        <path d="M-24 -98 L48 -62" stroke="${TW_O}" stroke-width="14.5" stroke-linecap="round"/><path d="M-24 -98 L48 -62" stroke="${sk}" stroke-width="10" stroke-linecap="round"/><path d="M-24 -98 L48 -62" stroke="#000" stroke-width="10" stroke-linecap="round" opacity=".14"/>
+        <path d="M-10 -52 Q-24 -30 -32 -8" stroke="${TW_O}" stroke-width="15.5" fill="none" stroke-linecap="round"/><path d="M-10 -52 Q-24 -30 -32 -8" stroke="${sk}" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <path d="M-4 -52 Q16 -32 22 -8" stroke="${TW_O}" stroke-width="15.5" fill="none" stroke-linecap="round"/><path d="M-4 -52 Q16 -32 22 -8" stroke="${sk}" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <path d="M-31 -14 l-2 8 M21 -14 l2 8" stroke="#fff" stroke-width="10"/>
+        <path d="M-46 -4 Q-44 -12 -34 -12 Q-22 -12 -20 -2 Z" fill="#fff" stroke="${TW_O}" stroke-width="2.2"/><path d="M-47 -3 H-19" stroke="${t.d}" stroke-width="4"/>
+        <path d="M12 -4 Q14 -12 24 -12 Q36 -12 38 -2 Z" fill="#fff" stroke="${TW_O}" stroke-width="2.2"/><path d="M11 -3 H39" stroke="${t.d}" stroke-width="4"/>
+        <path d="M-24 -66 L8 -60 L10 -40 L-2 -42 L-8 -34 L-26 -42 Z" fill="#232b44" stroke="${TW_O}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M-22 -60 Q-12 -58 6 -56 L-16 -110 Q-30 -114 -42 -106 Z" fill="${t.c}" stroke="${TW_O}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M-6 -58 L-24 -100" stroke="#fff" stroke-width="5" opacity=".85"/>
+        <circle cx="-38" cy="-124" r="17" fill="${sk}" stroke="${TW_O}" stroke-width="2.4"/>
+        <path d="M-55 -124 Q-58 -146 -36 -142 Q-26 -140 -22 -134 Q-36 -136 -44 -122 Q-50 -116 -55 -124Z" fill="${hr}" stroke="${TW_O}" stroke-width="2"/>
+        <path d="M-54 -130 Q-38 -140 -22 -132" stroke="${t.c}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-54 -130 l-8 6 M-54 -130 l-9 -1" stroke="${t.c}" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M-30 -128 l6 2" stroke="${TW_O}" stroke-width="2.4" stroke-linecap="round"/><circle cx="-27" cy="-123" r="2" fill="${TW_O}"/>
+        <rect x="-32" y="-116" width="10" height="5" rx="1.5" fill="#fff" stroke="${TW_O}" stroke-width="1.4"/><path d="M-27 -116 v5" stroke="${TW_O}" stroke-width="1"/>
+        <path d="M-30 -102 L34 -62" stroke="${TW_O}" stroke-width="14.5" stroke-linecap="round"/><path d="M-30 -102 L34 -62" stroke="${sk}" stroke-width="10" stroke-linecap="round"/><path d="M-31 -103 L-14 -92" stroke="${TW_O}" stroke-width="17" stroke-linecap="round"/><path d="M-31 -103 L-14 -92" stroke="${t.c}" stroke-width="12.5" stroke-linecap="round"/>
+        ${drop}
+      </g>
+      <circle cx="34" cy="-62" r="7" fill="${sk}" stroke="${TW_O}" stroke-width="2"/><circle cx="48" cy="-62" r="6.5" fill="${sk}" stroke="${TW_O}" stroke-width="2"/>
+    </g>`;
+  };
+  // the stands behind the field: three rows of fans, some waving team flags
+  const crowd = anim => {
+    let s = 7, out = '';
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const shirts = ['#ffd34d', '#ff8fb1', '#7ad1a8', '#fff', '#9b7bff', '#ff9a3c', '#8fd0ff', '#2f7de1', '#e5383b'];
+    [[92, 22], [112, 25], [132, 28]].forEach(([y, gap], row) => {
+      for (let x = 8 + row * 9; x < 1200; x += gap + rnd() * 6){
+        const sk = TW_SK[Math.floor(rnd() * TW_SK.length)], sh = shirts[Math.floor(rnd() * shirts.length)], hr = TW_HAIR[Math.floor(rnd() * TW_HAIR.length)], r = 8 + row * 1.2;
+        const flag = rnd() < .14 ? (x < 600 ? TW_TEAM.you.c : TW_TEAM.them.c) : '';
+        const bob = anim && rnd() < .35 ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="${(0.6 + rnd() * .6).toFixed(2)}s" begin="-${rnd().toFixed(2)}s" repeatCount="indefinite"/>` : '';
+        out += `<g transform="translate(${x.toFixed(0)} ${y})"><g>${bob}${flag ? `<path d="M${r} -${r + 2} V-${r * 3.4}" stroke="${TW_O}" stroke-width="1.6"/><path d="M${r} -${r * 3.4} l16 5 -16 5z" fill="${flag}" stroke="${TW_O}" stroke-width="1"/>` : ''}<path d="M-${r * 1.15} ${r * 1.6} Q-${r * 1.15} ${r * .2} 0 ${r * .2} Q${r * 1.15} ${r * .2} ${r * 1.15} ${r * 1.6}Z" fill="${sh}" stroke="${TW_O}" stroke-width="1.4"/><circle cy="-${r * .45}" r="${r * .75}" fill="${sk}" stroke="${TW_O}" stroke-width="1.4"/><path d="M-${r * .75} -${r * .5} Q-${r * .7} -${r * 1.35} 0 -${r * 1.25} Q${r * .7} -${r * 1.35} ${r * .75} -${r * .5} Q0 -${r * .9} -${r * .75} -${r * .5}Z" fill="${hr}"/></g></g>`;
+      }
+    });
+    return out;
+  };
+  // a string of little flags across the top of the stands
+  const bunting = () => {
+    const cols = ['#2f7de1', '#ffd34d', '#e5383b', '#fff', '#7ad1a8'];
+    let out = `<path d="M-20 50 Q600 100 1220 50" stroke="${TW_O}" stroke-width="2" fill="none"/>`;
+    for (let k = 0; k < 32; k++){
+      const t = (k + .5) / 32, x = -20 + 1240 * t, y = 50 + 100 * t * (1 - t);
+      out += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l22 0 -11 22z" fill="${cols[k % cols.length]}" stroke="${TW_O}" stroke-width="1.4" stroke-linejoin="round"/>`;
+    }
+    return out;
+  };
+  const scene = len => {
+    const anim = twMotion();
+    return `<svg class="gm-tw-field" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="gmtwSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#dff3ff"/></linearGradient>
+        <linearGradient id="gmtwGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79c25a"/><stop offset="1" stop-color="#4f9c3a"/></linearGradient></defs>
+      <rect x="-400" width="2000" height="160" fill="url(#gmtwSky)"/>
+      <g fill="#fff" opacity=".85"><ellipse cx="160" cy="34" rx="46" ry="14"/><ellipse cx="190" cy="26" rx="28" ry="14"/><ellipse cx="1010" cy="30" rx="54" ry="15"/><ellipse cx="1044" cy="22" rx="30" ry="14"/></g>
+      <rect x="-400" y="70" width="2000" height="88" fill="#2b3a5c"/><path d="M-400 70 H1600" stroke="#1b2540" stroke-width="6"/>
+      ${[100, 120, 140].map(y => `<path d="M-400 ${y} H1600" stroke="#3a4b72" stroke-width="3"/>`).join('')}
+      ${crowd(anim)}
+      <rect x="-400" y="148" width="2000" height="10" fill="#fff"/><path d="M-400 158 H1600" stroke="#c9d6c2" stroke-width="3"/>
+      ${bunting()}
+      <rect x="-400" y="158" width="2000" height="142" fill="url(#gmtwGrass)"/>
+      ${Array.from({length: 14}, (_, k) => `<path d="M${-380 + k * 150} 300 L${-300 + k * 150} 158" stroke="#fff" stroke-width="64" opacity=".05"/>`).join('')}
+      <g fill="none" stroke="#fff" stroke-width="5" opacity=".9"><path d="M600 166 V300"/><path d="M${600 - len * 40} 170 V300" stroke-dasharray="14 10" stroke="#9fd0ff"/><path d="M${600 + len * 40} 170 V300" stroke-dasharray="14 10" stroke="#ffb3a8"/></g>
+      <g transform="translate(600 266)"><ellipse rx="104" ry="22" fill="#5a3a1e"/><ellipse cy="-2" rx="92" ry="17" fill="#7a5028"/><ellipse cx="-24" cy="-4" rx="30" ry="5" fill="#a87a48" opacity=".8"/><ellipse cx="36" cy="2" rx="16" ry="3.5" fill="#a87a48" opacity=".8"/>
+        <circle cx="-118" cy="-6" r="5" fill="#7a5028"/><circle cx="-128" cy="2" r="3" fill="#7a5028"/><circle cx="116" cy="-8" r="4" fill="#7a5028"/><circle cx="126" cy="0" r="6" fill="#7a5028"/></g>
       <g class="gm-tw-team" id="gtwTeam" style="transform: translateX(0px)">
-        <path d="M-600 200 H1800" stroke="#c8a165" stroke-width="7"/><path d="M-600 200 H1800" stroke="#8b6b3a" stroke-width="7" stroke-dasharray="4 10" stroke-linecap="round"/>
-        <g transform="translate(600 0)"><path d="M0 200 V238" stroke="#2b2f3a" stroke-width="3"/><path d="M0 204 L-26 214 L0 224 Z" fill="#e5383b"/><circle cx="0" cy="200" r="7" fill="#e5383b"/></g>
-        ${puller(300, '#e5383b')}${puller(380, '#e5383b')}${puller(820, '#2f7de1', true)}${puller(900, '#2f7de1', true)}
+        <path d="M-600 200 H1800" stroke="#c8a165" stroke-width="8" stroke-linecap="round"/><path d="M-600 200 H1800" stroke="#8b6b3a" stroke-width="8" stroke-dasharray="5 11"/>
+        <g transform="translate(600 200)"><circle r="8" fill="#ffd34d" stroke="${TW_O}" stroke-width="2"/><path d="M0 6 l-14 0 l14 30 l14 -30z" fill="#ffd34d" stroke="${TW_O}" stroke-width="2.4" stroke-linejoin="round"/></g>
+        ${puller(220, 'you', 2, 1, anim)}${puller(300, 'you', 1, 1, anim)}${puller(380, 'you', 0, 1, anim)}
+        ${puller(820, 'them', 0, -1, anim)}${puller(900, 'them', 3, -1, anim)}${puller(980, 'them', 4, -1, anim)}
       </g></svg>`;
+  };
   function start(r, st){
     R0 = r; ST = st;
     r.op = gmBots(1)[0]; r.pos = 0; r.right = 0; r.opRight = 0;
@@ -701,7 +769,8 @@ const gmTug = (() => {
   }
   function pull(d){
     const r = R0; if (r.done) return;
-    r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw();
+    const was = r.pos; r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw();
+    if (r.pos !== was){ const g = ST.querySelector('#gtwTeam'); g.classList.remove('kick-you', 'kick-them'); void g.getBoundingClientRect(); g.classList.add(d < 0 ? 'kick-you' : 'kick-them'); }
     if (Math.abs(r.pos) >= r.len || (r.sudden && r.pos !== 0)) gmLater(() => finish(r.pos < 0), 700);
   }
   function opTurn(){

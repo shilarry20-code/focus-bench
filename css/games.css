@@ -157,7 +157,7 @@ body.gm-on{overflow:hidden}
 
 /* ---------- Tug of war: sports day ---------- */
 .gm-tug-of-war{background:linear-gradient(#4c9a33,#3b7f27);color:#fff;font-family:Figtree,Inter,system-ui,sans-serif}
-.gm-tw-top{position:relative;background:#ffd79a}
+.gm-tw-top{position:relative;background:#7cc4ff}
 .gm-tw-field{display:block;width:100%;height:clamp(220px,26vw,340px)}
 .gm-tw-team{transition:transform .55s cubic-bezier(.3,1.4,.5,1)}
 .gm-tw-hud{position:absolute;left:18px;right:18px;top:14px;display:flex;align-items:flex-start;gap:10px}
@@ -166,11 +166,15 @@ body.gm-on{overflow:hidden}
 .gm-tw-time small{display:block;font-size:9px;letter-spacing:.15em;color:#f2b705}.gm-tw-time b{font-size:20px;color:#ffe48a}
 .gm-tw-names{position:absolute;left:18px;right:18px;bottom:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
 .gm-tw-names>span{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:99px;pointer-events:auto;font-size:14px}
-.gm-tw-names .you{background:#e5383b}.gm-tw-names .them{background:#2f7de1;padding:5px 5px 5px 12px}
+.gm-tw-names .you{background:#2f7de1}.gm-tw-names .them{background:#e5383b;padding:5px 5px 5px 12px}
 .gm-tw-names small{opacity:.85;font-weight:600}.gm-tw-names button{background:none;border:0;color:#fff;font-weight:800;padding:0}
-.gm-tw-meter{position:absolute;left:50%;transform:translateX(-50%);top:58px;display:flex;gap:4px;background:rgba(0,0,0,.25);padding:5px 7px;border-radius:99px}
+.gm-tw-meter{position:absolute;left:50%;transform:translateX(-50%);top:92px;display:flex;align-items:center;gap:4px;background:rgba(20,28,48,.72);padding:6px 9px;border-radius:99px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.gm-tw-meter::before,.gm-tw-meter::after{content:"";width:5px;height:16px;border-radius:3px;background:#2f7de1;margin-right:3px}.gm-tw-meter::after{background:#e5383b;margin:0 0 0 3px}
 .gm-tw-meter i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35)}
-.gm-tw-meter i.you{background:#e5383b}.gm-tw-meter i.them{background:#2f7de1}.gm-tw-meter i.flag{background:#fff;box-shadow:0 0 0 3px #f2b705}
+.gm-tw-meter i.you{background:#2f7de1}.gm-tw-meter i.them{background:#e5383b}.gm-tw-meter i.flag{background:#ffd34d;box-shadow:0 0 0 3px #fff}
+.gm-tw-dust{transform-box:fill-box;transform-origin:center}
+.kick-you .gm-tw-dust.you,.kick-them .gm-tw-dust.them{animation:gmTwDust .6s ease-out}
+@keyframes gmTwDust{0%{opacity:.85;transform:scale(.5)}100%{opacity:0;transform:translateY(-12px) scale(1.6)}}
 .gm-tw-main{max-width:960px;margin:0 auto;padding:22px 18px 30px;display:flex;flex-direction:column;gap:16px}
 .gm-tw-board{background:#2f4a3a;border:12px solid #9a6a3a;border-radius:8px;box-shadow:inset 0 0 30px rgba(0,0,0,.35),0 8px 0 rgba(0,0,0,.2);padding:14px 22px 18px}
 .gm-tw-bh{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:#cfe3d3}
@@ -179,7 +183,7 @@ body.gm-on{overflow:hidden}
 .gm-tw-ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .gm-tw-a{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;color:#1d2b1a;border:0;border-radius:12px;padding:10px 14px;font-size:17px;font-weight:700;box-shadow:0 5px 0 #c9d6c2;transition:transform .1s}
 .gm-tw-a:hover:not(:disabled){transform:translateY(-2px)}
-.gm-tw-num{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#e5383b;color:#fff;font-family:'Orbitron',monospace;font-weight:800;font-size:18px;clip-path:polygon(22% 0,78% 0,100% 18%,88% 30%,88% 100%,12% 100%,12% 30%,0 18%)}
+.gm-tw-num{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#2f7de1;color:#fff;font-family:'Orbitron',monospace;font-weight:800;font-size:18px;clip-path:polygon(22% 0,78% 0,100% 18%,88% 30%,88% 100%,12% 100%,12% 30%,0 18%)}
 .gm-tw-a.right{background:#dcf7d2;box-shadow:0 5px 0 #4f9c3a}.gm-tw-a.wrong{background:#ffe0d8;box-shadow:0 5px 0 #e5383b}
 .gm-tw-a:disabled:not(.right):not(.wrong){opacity:.6}
 .gm-tw-next{grid-column:1/-1;justify-self:center;background:#f2b705;color:#2b2000;border:0;border-radius:99px;padding:9px 22px;font-weight:800;box-shadow:0 4px 0 #a37a00}
@@ -196,7 +200,7 @@ body.gm-on{overflow:hidden}
 .gm-tw-paper .gm-rev{color:#a8442a}
 .gm-tw-btns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .gm-tw-res .gm-tw-btn{border-color:#2b4a1d}
-.gm-tw-go{background:#e5383b;color:#fff;border:0;border-radius:99px;padding:8px 22px;font-weight:800;box-shadow:0 4px 0 #9b1c1f}
+.gm-tw-go{background:#2f7de1;color:#fff;border:0;border-radius:99px;padding:8px 22px;font-weight:800;box-shadow:0 4px 0 #1b4f9a}
 @media (max-width:640px){.gm-tw-ans{grid-template-columns:1fr}.gm-tw-board p{font-size:22px}
   .gm-tw-names{position:static;padding:10px 12px 0;background:#3b7f27}.gm-tw-names>span{font-size:12px}
   .gm-tw-meter{top:calc(clamp(220px,26vw,340px) - 26px)}.gm-tw-meter i{width:9px;height:9px}.gm-tw-main{padding-top:14px}}
@@ -312,7 +316,7 @@ body.gm-on{overflow:hidden}
 
 /* ---------- a game's start screen (in the game's own colors, from its theme variables) ---------- */
 .gm-match{--card:#fffdf6;--card-tx:#24303f;--card-bd:#8b5a2b;--tile:#fff;--tile-bd:#d9c4a0;--tile-tx:#24303f;--go:#2f7de1;--go-tx:#fff;--btn:#f6e7b4;--btn-tx:#4a3214;--btn-bd:#c9a46a}
-.gm-tug-of-war{--card:#fff;--card-tx:#1d2b1a;--card-bd:#2b4a1d;--tile:#f2f7ef;--tile-bd:#b8d4a8;--tile-tx:#1d2b1a;--go:#e5383b;--go-tx:#fff;--btn:#fff;--btn-tx:#2b4a1d;--btn-bd:#2b4a1d}
+.gm-tug-of-war{--card:#fff;--card-tx:#1d2b1a;--card-bd:#2b4a1d;--tile:#f2f7ef;--tile-bd:#b8d4a8;--tile-tx:#1d2b1a;--go:#2f7de1;--go-tx:#fff;--btn:#fff;--btn-tx:#2b4a1d;--btn-bd:#2b4a1d}
 .gs-wrap{max-width:1000px;margin:0 auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:16px}
 .gs-card{background:var(--card);color:var(--card-tx);border:4px solid var(--card-bd);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);box-shadow:0 10px 0 rgba(0,0,0,.18);animation:gmPop .3s ease-out}
 .gs-art{background:var(--bg);display:flex;align-items:center}.gs-art svg{display:block;width:100%;height:auto}
