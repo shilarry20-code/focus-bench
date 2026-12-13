@@ -341,7 +341,7 @@ RC_SPR.runner = c => {
   // a limb hangs from its joint at (0,0); the invisible bar sets the box so it swings from that joint
   const leg = (cls, col, sc) => `<g class="rc-rl ${cls}"><path d="M-14 0 H14" stroke="none"/><path d="M0 0 L8 19 L2 37" stroke="${col}" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2 35 Q-2 41 4 41 H13 Q15 37 10 35Z" fill="${sc}" stroke="#1b1d24" stroke-width="1.6" stroke-linejoin="round"/></g>`;
   const arm = (cls, col) => `<g class="rc-ra ${cls}"><path d="M-12 0 H12" stroke="none"/><path d="M0 0 L-3 13 L9 18" stroke="${col}" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="18" r="3.2" fill="${col}"/></g>`;
-  return `<g transform="translate(0 -14) scale(1.2)"><ellipse cx="4" cy="42" rx="30" ry="4.5" fill="#000" opacity=".25"/><g class="rc-bob">
+  return `<g transform="translate(0 5) scale(.56)"><ellipse cx="4" cy="42" rx="30" ry="4.5" fill="#000" opacity=".25"/><g class="rc-bob">
     <g transform="rotate(12 0 -2)"><g transform="translate(8 -33)">${arm('b', dark)}</g></g>
     <g transform="translate(-1 2)">${leg('b', dark, shoe)}</g>
     <path d="M-9 -3 H8 L10 7 Q0 10 -11 7Z" fill="#1f2a44" stroke="#1b1d24" stroke-width="2" stroke-linejoin="round"/>
