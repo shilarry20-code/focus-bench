@@ -726,79 +726,182 @@ GB['tower-defense'] = (() => {
 })();
 
 /* =========================================================================================
-   Monster brawl: an arena at night. Monsters swarm from every side toward your hero, who fights back on their own.
-   Right answers power you up (pick one of three). Survive as long as you can.
+   Monster brawl: an arena at night, turn by turn. Each round a pack of monsters shows what it will do next (bite,
+   double bite, heal a friend, wind up a big smash). Right answers build a combo and let you pick a move: slash one
+   monster, spin to hit them all, or dodge every attack and counter. Three right in a row unlocks a finisher.
+   Clear a pack to pick a reward; every fifth round an ogre boss. How many rounds can you last?
    ========================================================================================= */
 GB['monster-brawl'] = (() => {
   let R, S;
-  const W = 1440, H = 420, CX = 720, CY = 230;
-  const POWERS = [['dmg', 'Sharper sword', '+40% damage'], ['spd', 'Quicker swings', '+30% attack speed'], ['rng', 'Longer reach', '+25% range'], ['heal', 'Healing potion', 'Restore 40 health'], ['orb', 'Spinning shield', 'An orb circles you and hits monsters'], ['max', 'Tougher', '+25 max health']];
+  const O = '#1b1726';
+  // monster kinds: health, look, and how they choose what to do next
+  const FOE = {
+    goblin: {nm: 'Goblin', hp: 12, hpR: 2.5, c: '#7dc36b'},
+    bat: {nm: 'Bat', hp: 9, hpR: 2, c: '#b98aff'},
+    slime: {nm: 'Slime', hp: 18, hpR: 3.5, c: '#3fc6c0'},
+    shaman: {nm: 'Shaman', hp: 11, hpR: 2.5, c: '#ff8f3d'},
+    ogre: {nm: 'Ogre', hp: 50, hpR: 10, c: '#9a6a4a', boss: true},
+  };
+  const MOVES = {
+    slash: {nm: 'Slash', ic: '⚔', d: 'Hit the monster you picked'},
+    spin: {nm: 'Spin attack', ic: '↻', d: 'Hit every monster for a bit less'},
+    dodge: {nm: 'Dodge', ic: '↯', d: 'Every attack misses you this turn, and your next slash counters for double'},
+    fire: {nm: 'Fireball', ic: '✹', d: 'Set every monster burning for 3 turns'},
+    bash: {nm: 'Shield bash', ic: '⛨', d: 'Hit the monster you picked and stun it for a turn'},
+    heal: {nm: 'Second wind', ic: '✚', d: 'Heal 18 health'},
+    fin: {nm: 'Finisher', ic: '★', d: 'Use your combo for a huge hit on every monster'},
+  };
+  const LEARN = ['fire', 'bash', 'heal'];
+  const alive = () => R.foes.filter(f => f.hp > 0);
+  function plan(f){
+    const n = R.round, k = f.k, rnd = Math.random(), d = b => b + Math.floor(n * .7);
+    if (k === 'ogre'){ const step = (f.step = ((f.step || 0) + 1) % 3); return step === 1 ? {t: 'hit', v: 5 + Math.floor(n * 1.5)} : step === 2 ? {t: 'wind'} : {t: 'smash', v: 14 + Math.floor(n * 2.5)}; }
+    if (k === 'bat') return {t: 'hit2', v: 1 + Math.floor(n / 3)};
+    if (k === 'slime') return rnd < .35 ? {t: 'grow', v: 4 + n} : {t: 'hit', v: d(2)};
+    if (k === 'shaman'){ const hurt = alive().filter(g => g !== f && g.hp < g.max * .7); return hurt.length && rnd < .65 ? {t: 'mend', v: 6 + n * 2} : {t: 'zap', v: d(2)}; }
+    return {t: 'hit', v: d(2)};
+  }
+  function mk(k){ const T = FOE[k], hp = Math.round(T.hp + T.hpR * R.round); const f = {k, hp, max: hp, burn: 0, stun: 0}; f.it = plan(f); return f; }
+  function pack(n){
+    if (n % 5 === 0) return ['ogre', ...(n >= 10 ? ['shaman'] : ['goblin'])];
+    if (n === 1) return ['goblin', 'goblin'];
+    if (n === 2) return ['goblin', 'bat'];
+    if (n === 3) return ['slime', 'goblin', 'bat'];
+    const pool = ['goblin', 'bat', 'slime', 'shaman'], c = Math.min(4, 2 + Math.floor(n / 3));
+    return Array.from({length: c}, (_, i) => i === 0 && n >= 4 ? 'shaman' : pool[Math.floor(Math.random() * pool.length)]);
+  }
   function start(r, st){
-    R = r; S = st; r.hp = 100; r.max = 100; r.dmg = 14; r.cd = 650; r.rng = 170; r.orbs = 0; r.mon = []; r.kills = 0; r.t0b = Date.now(); r.lastHit = 0; r.lastSwing = 0; r.lastSpawn = 0; r.ups = 0;
-    const anim = gbMot(), O = '#1b1726';
+    R = r; S = st; r.hp = 80; r.max = 80; r.atk = 12; r.round = 0; r.combo = 0; r.best = 0; r.known = ['slash', 'spin', 'dodge']; r.counter = false; r.dodging = false; r.tgt = 0; r.kills = 0; r.stage = 'q'; r.foes = []; r.flash = [];
+    const anim = gbMot();
     const fans = (y, n, sc, k) => `<g>${anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="${.9 + k * .2}s" repeatCount="indefinite"/>` : ''}${Array.from({length: n}, (_, i) => { const x = (i + .5) * 1440 / n + ((i * 37) % 11 - 5), c = ['#e5383b', '#2f7de1', '#ffd34d', '#4caf6a', '#b98aff', '#ff8f3d'][(i * 5 + k) % 6]; return `<g transform="translate(${x.toFixed(0)} ${y}) scale(${sc})"><path d="M-12 10 Q-12 -6 0 -6 Q12 -6 12 10Z" fill="${c}"/><circle cy="-14" r="8" fill="${['#f1c7a0', '#c68a5a', '#8a5a3a', '#f5d6b8'][(i + k) % 4]}"/>${i % 4 === 0 ? `<path d="M8 -4 L16 -26" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` : ''}</g>`; }).join('')}</g>`;
     const arch = x => `<g transform="translate(${x} 132)"><path d="M-34 0 V-34 Q0 -70 34 -34 V0Z" fill="#1b1726" stroke="#5a4a3a" stroke-width="4"/><path d="M-34 -34 Q0 -70 34 -34" stroke="#8a7458" stroke-width="6" fill="none"/></g>`;
     const banner = (x, c) => `<g transform="translate(${x} 0)"><path d="M-3 0 V112" stroke="#5a4a3a" stroke-width="5"/><path d="M0 8 H36 V70 L18 58 L0 70Z" fill="${c}" stroke="${O}" stroke-width="3">${anim ? `<animateTransform attributeName="transform" type="skewY" values="0;4;0" dur="2.4s" repeatCount="indefinite"/>` : ''}</path><circle cx="18" cy="32" r="8" fill="#ffd34d" stroke="${O}" stroke-width="2"/></g>`;
     const brazier = (x, y) => `<g transform="translate(${x} ${y})"><circle cy="-30" r="70" fill="#ff9a3d" opacity=".1"/><path d="M-20 -10 H20 L14 6 H-14Z" fill="#4a4a55" stroke="${O}" stroke-width="3"/><path d="M-4 6 V34 M4 6 V34 M-14 34 H14" stroke="#4a4a55" stroke-width="5"/><path class="dr-flame" d="M0 -46 Q24 -16 0 -8 Q-24 -16 0 -46Z" fill="#ff9a3d"/><path d="M0 -30 Q10 -14 0 -9 Q-10 -14 0 -30Z" fill="#ffe27a"/></g>`;
-    gbFrame(st, `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="mbSand" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#e8c890"/><stop offset="1" stop-color="#c99a5e"/></radialGradient><linearGradient id="mbSky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2450"/><stop offset="1" stop-color="#6a4a7a"/></linearGradient></defs>
+    gbFrame(st, `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="mbSand" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#e8c890"/><stop offset="1" stop-color="#c99a5e"/></radialGradient><linearGradient id="mbSky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2450"/><stop offset="1" stop-color="#6a4a7a"/></linearGradient></defs>
       <rect width="1440" height="420" fill="url(#mbSky2)"/>${Array.from({length: 22}, (_, k) => `<circle cx="${(k * 199) % 1440}" cy="${(k * 61) % 40}" r="2" fill="#fff" opacity=".6"/>`).join('')}
       <path d="M0 40 H1440 V160 H0Z" fill="#8a7458"/><path d="M0 40 H1440 M0 74 H1440 M0 108 H1440" stroke="#5a4a3a" stroke-width="4"/>
       ${fans(66, 48, .9, 0)}${fans(100, 44, 1, 1)}
       <path d="M0 112 H1440 V160 H0Z" fill="#9a8466" stroke="#5a4a3a" stroke-width="4"/>${[120, 360, 600, 840, 1080, 1320].map(arch).join('')}
       ${[300, 520, 920, 1140].map((x, k) => banner(x, ['#e5383b', '#2f7de1', '#2f7de1', '#e5383b'][k])).join('')}
       <ellipse cx="720" cy="310" rx="800" ry="190" fill="#6a5a44"/><ellipse cx="720" cy="314" rx="770" ry="176" fill="url(#mbSand)"/>
-      <ellipse cx="720" cy="280" rx="520" ry="112" fill="none" stroke="#b88a52" stroke-width="3" stroke-dasharray="14 12" opacity=".7"/><ellipse cx="720" cy="240" rx="120" ry="40" fill="none" stroke="#b88a52" stroke-width="3" opacity=".6"/>
+      <ellipse cx="720" cy="290" rx="520" ry="100" fill="none" stroke="#b88a52" stroke-width="3" stroke-dasharray="14 12" opacity=".7"/>
       <g fill="#b88a52" opacity=".5">${Array.from({length: 40}, (_, k) => `<ellipse cx="${(k * 157) % 1440}" cy="${170 + (k * 67) % 240}" rx="${3 + k % 3}" ry="2"/>`).join('')}</g>
-      <g transform="translate(220 360) rotate(-20)"><rect x="-4" y="-40" width="8" height="50" fill="#9aa3ad"/><rect x="-14" y="8" width="28" height="6" fill="#6b4a2a"/></g><g transform="translate(1240 370)"><circle r="18" fill="#8a5a2a" stroke="${O}" stroke-width="3"/><circle r="6" fill="#c9a46a"/></g>
       ${brazier(60, 220)}${brazier(1380, 220)}
-      <circle id="mbRange" cx="${CX}" cy="${CY}" r="170" fill="rgba(255,211,77,.06)" stroke="rgba(255,211,77,.25)" stroke-dasharray="8 8"/>
-      <g id="mbMon"></g><g id="mbOrbs"></g><g transform="translate(${CX} ${CY})" id="mbHero"><ellipse cy="28" rx="24" ry="6" fill="rgba(0,0,0,.3)"/><path d="M-10 18 V28 M10 18 V28" stroke="#5a6472" stroke-width="7" stroke-linecap="round"/><path d="M-16 -6 Q-18 22 0 22 Q18 22 16 -6Z" fill="#2f7de1" stroke="#12264f" stroke-width="3"/><path d="M-14 -2 H14 L12 10 H-12Z" fill="#c3cad2" stroke="#12264f" stroke-width="2.5"/><path d="M-12 10 H12" stroke="#7a4a24" stroke-width="4"/><circle cx="0" cy="10" r="3" fill="#ffd34d"/>
-        <path d="M-30 -10 Q-32 8 -22 18 Q-12 8 -14 -10Z" fill="#e5383b" stroke="#12264f" stroke-width="3"/><path d="M-22 -6 V12 M-28 2 H-16" stroke="#ffd34d" stroke-width="3"/>
-        <circle cy="-18" r="14" fill="#f1c7a0" stroke="#12264f" stroke-width="3"/><circle cx="-5" cy="-17" r="2.2" fill="#12264f"/><circle cx="5" cy="-17" r="2.2" fill="#12264f"/><path d="M-4 -10 Q0 -7 4 -10" stroke="#12264f" stroke-width="2" fill="none"/>
-        <path d="M-15 -20 Q-16 -36 0 -36 Q16 -36 15 -20 H10 V-26 H-10 V-20Z" fill="#c3cad2" stroke="#12264f" stroke-width="3"/><path d="M0 -36 Q10 -48 22 -40 Q12 -38 6 -32Z" fill="#e5383b" stroke="#12264f" stroke-width="2"/>
-        <circle cx="17" cy="4" r="5" fill="#f1c7a0" stroke="#12264f" stroke-width="2.5"/><path id="mbSword" d="M18 2 L42 -22" stroke="#dfe6ee" stroke-width="6" stroke-linecap="round"/><path d="M14 -2 L22 6" stroke="#ffd34d" stroke-width="5" stroke-linecap="round"/></g><g id="mbFx2"></g></svg>`, '← Escape the arena', '');
-    draw(); ask();
-    gmEvery(tick, 50);
+      <g transform="translate(330 300)" id="mbHero"><g id="mbHeroIn">${heroSvg()}</g></g><g id="mbFoes"></g><g id="mbFx2"></g></svg>`, '← Escape the arena', '');
+    nextRound();
   }
-  const alive = () => (Date.now() - R.t0b) / 1000;
-  function draw(){ const r = R; S.querySelector('#gbChips').innerHTML = gbChip(gmClock(alive()), 'survived') + gbChip(r.kills, 'defeated');
-    gbMeter(S, `<span>Health</span>${gbBar(r.hp, r.max, r.hp > 35 ? '#3fbf6a' : '#e5383b')}<b>${Math.ceil(r.hp)}</b>`); S.querySelector('#mbRange').setAttribute('r', r.rng); }
-  function ask(){ const r = R; if (r.done) return; r.stage = 'q'; gbAsk(r, S); gbFeed(S, 'Your hero fights on their own. Answer right to pick a power-up.'); }
+  function heroSvg(){ return `<ellipse cy="40" rx="34" ry="9" fill="rgba(0,0,0,.3)"/><g transform="scale(1.4)"><path d="M-10 18 V28 M10 18 V28" stroke="#5a6472" stroke-width="7" stroke-linecap="round"/><path d="M-16 -6 Q-18 22 0 22 Q18 22 16 -6Z" fill="#2f7de1" stroke="#12264f" stroke-width="3"/><path d="M-14 -2 H14 L12 10 H-12Z" fill="#c3cad2" stroke="#12264f" stroke-width="2.5"/><path d="M-12 10 H12" stroke="#7a4a24" stroke-width="4"/><circle cx="0" cy="10" r="3" fill="#ffd34d"/>
+      <path d="M-30 -10 Q-32 8 -22 18 Q-12 8 -14 -10Z" fill="#e5383b" stroke="#12264f" stroke-width="3"/><path d="M-22 -6 V12 M-28 2 H-16" stroke="#ffd34d" stroke-width="3"/>
+      <circle cy="-18" r="14" fill="#f1c7a0" stroke="#12264f" stroke-width="3"/><circle cx="-5" cy="-17" r="2.2" fill="#12264f"/><circle cx="5" cy="-17" r="2.2" fill="#12264f"/><path d="M-4 -10 Q0 -7 4 -10" stroke="#12264f" stroke-width="2" fill="none"/>
+      <path d="M-15 -20 Q-16 -36 0 -36 Q16 -36 15 -20 H10 V-26 H-10 V-20Z" fill="#c3cad2" stroke="#12264f" stroke-width="3"/><path d="M0 -36 Q10 -48 22 -40 Q12 -38 6 -32Z" fill="#e5383b" stroke="#12264f" stroke-width="2"/>
+      <circle cx="17" cy="4" r="5" fill="#f1c7a0" stroke="#12264f" stroke-width="2.5"/><path d="M18 2 L42 -22" stroke="#dfe6ee" stroke-width="6" stroke-linecap="round"/><path d="M14 -2 L22 6" stroke="#ffd34d" stroke-width="5" stroke-linecap="round"/></g>`; }
+  function foeSvg(f){
+    const T = FOE[f.k], c = T.c, eyes = `<circle cx="-6" cy="-6" r="4.5" fill="#fff"/><circle cx="6" cy="-6" r="4.5" fill="#fff"/><circle cx="-5" cy="-5" r="2" fill="#1b1d24"/><circle cx="7" cy="-5" r="2" fill="#1b1d24"/>`;
+    const body = {
+      goblin: `<path d="M-14 -12 L-30 -22 L-14 -4 M14 -12 L30 -22 L14 -4" fill="${c}" stroke="${O}" stroke-width="3"/><path d="M-18 22 Q-20 -22 0 -22 Q20 -22 18 22Z" fill="${c}" stroke="${O}" stroke-width="3"/>${eyes}<path d="M-7 6 L-3 10 L1 6 L5 10" stroke="#fff" stroke-width="2" fill="none"/><path d="M20 10 L34 -14" stroke="#8a6a3a" stroke-width="5" stroke-linecap="round"/>`,
+      bat: `<path d="M-12 -2 Q-36 -26 -46 -2 Q-36 -8 -30 4 Q-22 -6 -12 6Z M12 -2 Q36 -26 46 -2 Q36 -8 30 4 Q22 -6 12 6Z" fill="${c}" stroke="${O}" stroke-width="3"/><circle r="16" fill="${c}" stroke="${O}" stroke-width="3"/><path d="M-10 -12 L-12 -24 L-4 -14 M10 -12 L12 -24 L4 -14" fill="${c}" stroke="${O}" stroke-width="2.5"/>${eyes}<path d="M-4 6 L-2 10 L0 6 L2 10 L4 6" stroke="#fff" stroke-width="1.8" fill="none"/>`,
+      slime: `<path d="M-26 22 Q-30 -24 0 -26 Q30 -24 26 22 Q14 28 0 22 Q-14 28 -26 22Z" fill="${c}" stroke="${O}" stroke-width="3" opacity=".92"/><ellipse cx="-10" cy="-14" rx="7" ry="4" fill="#fff" opacity=".45"/>${eyes}<path d="M-6 8 Q0 12 6 8" stroke="${O}" stroke-width="2.5" fill="none"/>`,
+      shaman: `<path d="M-18 24 L-14 -10 Q0 -20 14 -10 L18 24Z" fill="${c}" stroke="${O}" stroke-width="3"/><path d="M-16 -8 Q0 -40 16 -8 Q0 -16 -16 -8Z" fill="#6b3fa0" stroke="${O}" stroke-width="3"/>${eyes}<path d="M-26 28 L-24 -30" stroke="#7a4a24" stroke-width="5" stroke-linecap="round"/><circle cx="-24" cy="-34" r="7" fill="#7dfcff" stroke="${O}" stroke-width="2.5"/>`,
+      ogre: `<path d="M-30 30 Q-36 -30 0 -32 Q36 -30 30 30Z" fill="${c}" stroke="${O}" stroke-width="3.5"/><path d="M-12 -24 L-16 -38 L-6 -28 M12 -24 L16 -38 L6 -28" fill="#f4ecd8" stroke="${O}" stroke-width="2.5"/>${eyes}<path d="M-10 8 H10 M-8 8 V14 M8 8 V14" stroke="#fff" stroke-width="3"/><path d="M30 10 L46 -30" stroke="#6b4a2a" stroke-width="9" stroke-linecap="round"/><circle cx="47" cy="-33" r="10" fill="#6b4a2a" stroke="${O}" stroke-width="3"/>`,
+    }[f.k];
+    return body;
+  }
+  // what a monster will do, as a short label
+  function intent(f){
+    if (f.stun) return {ic: '✦', t: 'Stunned', cls: 'calm'};
+    const i = f.it; return i.t === 'hit' ? {ic: '⚔', t: `${i.v}`, cls: 'atk'} : i.t === 'hit2' ? {ic: '⚔', t: `${i.v}×2`, cls: 'atk'} : i.t === 'zap' ? {ic: 'ϟ', t: `${i.v}`, cls: 'atk'} : i.t === 'smash' ? {ic: '!', t: `SMASH ${i.v}`, cls: 'big'}
+      : i.t === 'wind' ? {ic: '…', t: 'Winding up', cls: 'warn'} : i.t === 'grow' ? {ic: '▲', t: `Grow ${i.v}`, cls: 'calm'} : {ic: '✚', t: `Heal ${i.v}`, cls: 'calm'};
+  }
+  const pos = (k, n) => { const xs = n === 1 ? [1020] : n === 2 ? [900, 1140] : n === 3 ? [820, 1020, 1220] : [760, 920, 1080, 1240]; return [xs[k], 300]; };
+  function draw(){
+    const r = R, fs = r.foes;
+    S.querySelector('#gbChips').innerHTML = gbChip(r.round, 'round') + gbChip(r.kills, 'defeated');
+    if (!fs[r.tgt] || fs[r.tgt].hp <= 0) r.tgt = Math.max(0, fs.findIndex(f => f.hp > 0));
+    S.querySelector('#mbFoes').innerHTML = fs.map((f, k) => { if (f.hp <= 0) return ''; const [x, y] = pos(k, fs.length), T = FOE[f.k], s = T.boss ? 1.7 : 1.25, it = intent(f), sel = k === r.tgt && alive().length > 1;
+      return `<g class="mb-foe${sel ? ' tgt' : ''}${r.flash.includes(k) ? ' hit' : ''}" data-gb="f${k}" transform="translate(${x} ${y})" id="mbF${k}"><ellipse cy="${30 * s}" rx="${30 * s}" ry="${8 * s}" fill="rgba(0,0,0,.25)"/>${sel ? `<ellipse cy="${30 * s}" rx="${40 * s}" ry="${12 * s}" fill="none" stroke="#ffd34d" stroke-width="4" stroke-dasharray="10 6"/>` : ''}<g transform="scale(${s})">${foeSvg(f)}</g>
+        ${f.burn ? `<path d="M${18 * s} ${-8 * s} q8 -12 0 -22 q14 8 8 22Z" fill="#ff9a3d" stroke="#c2410c" stroke-width="2"/>` : ''}${f.stun ? `<text y="${-40 * s}" text-anchor="middle" font-size="22">✦ ✦</text>` : ''}
+        <g transform="translate(0 ${-58 * s - 18})"><rect x="-62" y="-20" width="124" height="34" rx="10" class="mb-int ${it.cls}"/><text y="3" text-anchor="middle" font-size="17" font-weight="800" class="mb-int-t">${it.ic} ${it.t}</text></g>
+        <g transform="translate(0 ${42 * s})"><rect x="-44" y="0" width="88" height="10" rx="5" fill="#2b2238"/><rect x="-44" y="0" width="${Math.max(0, 88 * f.hp / f.max)}" height="10" rx="5" fill="${T.boss ? '#e5383b' : '#3fbf6a'}"/><text y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#2b2238">${T.nm} · ${Math.ceil(f.hp)}</text></g></g>`; }).join('');
+    r.flash = []; S.querySelector('#mbHeroIn').classList.toggle('mb-dodge', r.dodging);
+    gbMeter(S, `<span>Health</span>${gbBar(r.hp, r.max, r.hp > r.max * .35 ? '#3fbf6a' : '#e5383b')}<b>${Math.ceil(r.hp)}</b><span class="mb-combo${r.combo >= 3 ? ' hot' : ''}">Combo ${r.combo}${r.combo >= 3 ? ' · finisher ready' : ''}</span>`);
+  }
+  function fx(html, ms){ const g = S.querySelector('#mbFx2'), n = (R.fxN = (R.fxN || 0) + 1); g.innerHTML = html; gmLater(() => { if (R.fxN === n) g.innerHTML = ''; }, ms || 450); }
+  function nextRound(){
+    const r = R; r.round++; r.foes = []; r.foes = pack(r.round).map(mk); r.tgt = 0; r.dodging = false; draw();
+    const boss = r.foes.some(f => FOE[f.k].boss);
+    if (boss) gmEvent(S, {icon: 'skull', kicker: `Round ${r.round}`, title: 'The ogre enters!', tone: 'bad', text: 'Watch the sign above it. When it winds up, the next turn is a huge smash, so dodge it!', ms: 2200});
+    else if (r.round === 1) gmEvent(S, {icon: 'sword', kicker: 'Round 1', title: 'Two goblins', tone: 'info', text: 'The sign above each monster shows what it will do next. Tap a monster to aim at it.', ms: 2200});
+    else gmToast(S, {icon: 'sword', tone: 'info', html: `<b>Round ${r.round}:</b> ${r.foes.map(f => FOE[f.k].nm.toLowerCase()).join(', ')}`});
+    ask();
+  }
+  function ask(){ const r = R; if (r.done) return; r.stage = 'q'; gbAsk(r, S); gbFeed(S, r.combo >= 3 ? 'Your finisher is ready. Answer right to use it.' : 'Answer right to pick a move. Three right in a row unlocks a finisher.'); }
   function answer(i){
     const r = R; if (r.locked || r.done || r.stage !== 'q') return;
     const ok = gbMark(r, S, i);
-    if (!ok){ gbFeed(S, gmFeedHtml(r.q, i)); gbNext(S); return; }
-    r.stage = 'pick'; const opts = gmShuffle(POWERS.filter(p => p[0] !== 'heal' || r.hp < r.max)).slice(0, 3);
-    gmLater(() => { if (R.done) return; gbPick(S, opts.map(([k, t, d]) => `<button class="rc-a gb-pick" data-gb="${k}"><span class="rc-k">★</span><span><b>${t}</b><br><small>${d}</small></span></button>`).join('')); gbFeed(S, gmFeedHtml(r.q, i) + ' <b>Pick a power-up!</b>'); }, 600);
+    if (!ok){ r.combo = 0; r.counter = false; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' <b>You stumble, and the monsters attack.</b>'); r.stage = 'wait'; gmLater(() => { if (enemyTurn() === 'ok'){ R.stage = 'next'; gbNext(S); } }, 700); return; }
+    r.combo++; r.best = Math.max(r.best, r.combo); r.stage = 'pick'; draw();
+    const list = [...r.known, ...(r.combo >= 3 ? ['fin'] : [])];
+    gmLater(() => { if (R.done) return; gbPick(S, list.map(k => { const M = MOVES[k]; return `<button class="rc-a gb-pick${k === 'fin' ? ' mb-sp' : ''}" data-gb="${k}"><span class="rc-k">${M.ic}</span><span><b>${M.nm}</b><small>${moveNote(k)}</small></span></button>`; }).join(''));
+      gbFeed(S, gmFeedHtml(r.q, i) + ` <b>Combo ${r.combo}!</b> Pick a move${alive().length > 1 ? ' (tap a monster to aim)' : ''}.`); }, 500);
   }
+  const mult = () => 1 + .12 * Math.min(R.combo, 6);
+  function moveNote(k){ const r = R, a = Math.round(r.atk * mult()); return k === 'slash' ? `${r.counter ? a * 2 + ' (counter!)' : a} damage to one` : k === 'spin' ? `${Math.round(a * .55)} damage to each` : k === 'dodge' ? 'nothing hits you, then counter' : k === 'fire' ? '4 burn a turn to each, 3 turns' : k === 'bash' ? `${Math.round(a * .7)} damage and stun` : k === 'heal' ? `+18 health` : `${Math.round(a * 1.7)} damage to each`; }
+  function hurt(k, v){ const f = R.foes[k]; if (!f || f.hp <= 0) return 0; f.hp -= v; R.flash.push(k); if (f.hp <= 0){ f.hp = 0; R.kills++; } return v; }
   function act(a){
-    const r = R; if (r.stage !== 'pick') return; r.ups++;
-    if (a === 'dmg') r.dmg *= 1.4; else if (a === 'spd') r.cd = Math.max(160, r.cd / 1.3); else if (a === 'rng') r.rng = Math.min(420, r.rng * 1.25); else if (a === 'heal') r.hp = Math.min(r.max, r.hp + 40); else if (a === 'orb') r.orbs++; else if (a === 'max'){ r.max += 25; r.hp += 25; }
-    draw(); r.stage = 'wait'; const P = POWERS.find(p => p[0] === a) || []; gmEvent(S, {icon: {dmg: 'sword', spd: 'burst', rng: 'sword', heal: 'potion', orb: 'shield', max: 'heart'}[a], kicker: 'Power-up', title: `${P[1] || 'Power-up'}!`, tone: 'good', text: P[2] || '', ms: 1100}); gbFeed(S, `<b>${P[1] || 'Power-up'}!</b>`); gmLater(ask, 600);
+    const r = R; if (r.done) return;
+    if (/^f\d$/.test(a)){ const k = +a.slice(1); if (r.foes[k] && r.foes[k].hp > 0){ r.tgt = k; draw(); if (r.stage === 'pick') S.querySelectorAll('.gb-pick small').forEach((s, i) => s.textContent = moveNote([...r.known, ...(r.combo >= 3 ? ['fin'] : [])][i])); } return; }
+    if (r.stage === 'reward'){ return reward(a); }
+    if (r.stage !== 'pick' || !MOVES[a] || (a === 'fin' && r.combo < 3) || (a !== 'fin' && !r.known.includes(a))) return;
+    r.stage = 'wait'; const A = Math.round(r.atk * mult()), [hx, hy] = [330, 280], t = r.tgt, [tx, ty] = pos(t, r.foes.length); let msg = '';
+    if (a === 'slash'){ const d = r.counter ? A * 2 : A; hurt(t, d); msg = `${r.counter ? 'Counter! ' : ''}You slash the ${FOE[r.foes[t].k].nm.toLowerCase()} for <b>${d}</b>.`; r.counter = false; fx(`<path d="M${tx - 40} ${ty - 60} L${tx + 40} ${ty + 20}" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".9"/>`); }
+    else if (a === 'spin'){ const d = Math.round(A * .55); r.foes.forEach((f, k) => hurt(k, d)); msg = `You spin and hit every monster for <b>${d}</b>.`; fx(`<ellipse cx="${hx}" cy="${hy}" rx="150" ry="60" fill="none" stroke="#fff" stroke-width="8" opacity=".8"/>`); }
+    else if (a === 'dodge'){ r.dodging = true; r.counter = true; msg = 'You get ready to dodge. Your next slash will counter for double.'; }
+    else if (a === 'fire'){ r.foes.forEach(f => { if (f.hp > 0) f.burn = 3; }); msg = 'Fireball! Every monster is burning.'; fx(`<circle cx="${(hx + tx) / 2}" cy="${ty - 30}" r="70" fill="#ff9a3d" opacity=".55"/>`); }
+    else if (a === 'bash'){ const d = Math.round(A * .7); hurt(t, d); if (r.foes[t].hp > 0) r.foes[t].stun = 1; msg = `Shield bash for <b>${d}</b>${r.foes[t].hp > 0 ? ', and it’s stunned' : ''}.`; }
+    else if (a === 'heal'){ const h = Math.min(18, r.max - r.hp); r.hp += h; msg = `Second wind: <b>+${h} health</b>.`; }
+    else if (a === 'fin'){ const d = Math.round(A * 1.7); r.foes.forEach((f, k) => hurt(k, d)); r.combo = 0; msg = `<b>Finisher!</b> ${d} damage to every monster.`; fx(`<rect width="1440" height="420" fill="#ffd34d" opacity=".35"/>`, 300); }
+    draw(); gbFeed(S, msg);
+    if (!alive().length) return gmLater(cleared, 700);
+    gmLater(() => { if (enemyTurn() === 'ok') gmLater(ask, 900); }, 750);
   }
-  function tick(){
-    const r = R; if (r.done) return; const now = Date.now(), t = alive();
-    // more monsters, faster and tougher, the longer you last
-    if (now - r.lastSpawn > Math.max(260, 1300 - t * 14)){ r.lastSpawn = now; const a = Math.random() * Math.PI * 2, hp = 20 + t * 1.4; r.mon.push({x: CX + Math.cos(a) * 760, y: CY + Math.sin(a) * 300, hp, max: hp, sp: 1.1 + Math.min(2.4, t / 45) + Math.random() * .5, c: ['#7dc36b', '#e5383b', '#ffb400', '#b98aff'][Math.floor(Math.random() * 4)]}); }
-    r.mon.forEach(m => { const dx = CX - m.x, dy = CY - m.y, d = Math.hypot(dx, dy) || 1; if (d > 30){ m.x += dx / d * m.sp * 1.6; m.y += dy / d * m.sp * 1.6; } else if (now - r.lastHit > 400){ r.hp -= 6; r.lastHit = now; S.querySelector('#mbHero').classList.remove('hit'); void S.querySelector('#mbHero').getBoundingClientRect(); S.querySelector('#mbHero').classList.add('hit'); draw(); } });
-    let fx = '';
-    if (now - r.lastSwing > r.cd){ const tgt = r.mon.filter(m => Math.hypot(m.x - CX, m.y - CY) < r.rng).sort((a, b) => Math.hypot(a.x - CX, a.y - CY) - Math.hypot(b.x - CX, b.y - CY))[0];
-      if (tgt){ r.lastSwing = now; tgt.hp -= r.dmg; fx = `<path d="M${CX} ${CY} L${tgt.x} ${tgt.y}" stroke="#ffd34d" stroke-width="6" stroke-linecap="round" opacity=".9"/>`; } }
-    const ang = now / 400, orbs = Array.from({length: r.orbs}, (_, k) => { const a = ang + k * Math.PI * 2 / r.orbs; return [CX + Math.cos(a) * 90, CY + Math.sin(a) * 60]; });
-    orbs.forEach(([ox, oy]) => r.mon.forEach(m => { if (Math.hypot(m.x - ox, m.y - oy) < 30) m.hp -= 1.2; }));
-    const n = r.mon.length; r.mon = r.mon.filter(m => m.hp > 0); if (r.mon.length < n){ r.kills += n - r.mon.length; if (Math.random() < .3) draw(); }
-    S.querySelector('#mbMon').innerHTML = r.mon.map(m => `<g transform="translate(${m.x} ${m.y})"><ellipse cy="14" rx="16" ry="5" fill="rgba(0,0,0,.25)"/><path d="M-10 -14 L-14 -26 L-4 -17 M10 -14 L14 -26 L4 -17" fill="#f4ecd8" stroke="#1b1d24" stroke-width="2"/><path d="M-16 12 Q-18 -18 0 -18 Q18 -18 16 12 L10 6 L4 12 L-2 6 L-8 12Z" fill="${m.c}" stroke="#1b1d24" stroke-width="3"/><path d="M-20 0 Q-26 -4 -24 -10 M20 0 Q26 -4 24 -10" stroke="#1b1d24" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="-5" cy="-6" r="4" fill="#fff"/><circle cx="5" cy="-6" r="4" fill="#fff"/><circle cx="-4" cy="-5" r="1.8" fill="#1b1d24"/><circle cx="6" cy="-5" r="1.8" fill="#1b1d24"/><path d="M-6 3 L-3 7 L0 3 L3 7 L6 3" stroke="#fff" stroke-width="1.8" fill="none"/></g>`).join('');
-    S.querySelector('#mbOrbs').innerHTML = orbs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#3be0ff" stroke="#fff" stroke-width="3"/>`).join('');
-    S.querySelector('#mbFx2').innerHTML = fx;
-    if (Math.floor(t) !== r.sec){ r.sec = Math.floor(t); draw(); }
-    if (r.hp <= 0) finish();
+  function enemyTurn(){
+    const r = R; if (r.done) return 'dead'; const lines = [];
+    r.foes.forEach((f, k) => { if (f.hp > 0 && f.burn){ f.burn--; hurt(k, 4); } });
+    let took = 0;
+    alive().forEach(f => {
+      if (f.stun){ f.stun = 0; lines.push(`The ${FOE[f.k].nm.toLowerCase()} is stunned.`); return; }
+      const i = f.it, nm = FOE[f.k].nm.toLowerCase();
+      if (i.t === 'hit' || i.t === 'zap' || i.t === 'smash'){ if (r.dodging) lines.push(`You dodge the ${nm}.`); else { took += i.v; } }
+      else if (i.t === 'hit2'){ if (r.dodging) lines.push(`You dodge the ${nm}.`); else took += i.v * 2; }
+      else if (i.t === 'grow'){ f.max += i.v; f.hp += i.v; lines.push(`The ${nm} grows.`); }
+      else if (i.t === 'mend'){ const g = alive().filter(x => x !== f).sort((a, b) => a.hp / a.max - b.hp / b.max)[0] || f; g.hp = Math.min(g.max, g.hp + i.v); lines.push(`The shaman heals the ${FOE[g.k].nm.toLowerCase()}.`); }
+      f.it = plan(f);
+    });
+    r.dodging = false;
+    if (took){ r.hp -= took; lines.unshift(`You take <b>${took}</b> damage.`); const h = S.querySelector('#mbHero'); h.classList.remove('hit'); void h.getBoundingClientRect(); h.classList.add('hit'); }
+    draw(); if (lines.length) gbFeed(S, lines.join(' '));
+    if (r.hp <= 0){ r.hp = 0; draw(); finish(); return 'dead'; }
+    if (!alive().length){ gmLater(cleared, 600); return 'clear'; }
+    return 'ok';
+  }
+  function cleared(){
+    const r = R; if (r.done || r.stage === 'reward') return; r.stage = 'reward'; r.hp = Math.min(r.max, r.hp + 15); draw();
+    const learn = LEARN.filter(k => !r.known.includes(k)), opts = [['atk', '⚔', 'Sharper sword', `+5 damage (now ${r.atk})`], ['max', '♥', 'Tougher', '+15 max health and heal 15'], ['full', '✚', 'Rest', `Heal to full (${r.max})`]];
+    if (learn.length){ const k = learn[Math.floor(Math.random() * learn.length)]; opts[Math.floor(Math.random() * 2)] = ['L' + k, MOVES[k].ic, `Learn ${MOVES[k].nm}`, MOVES[k].d]; }
+    gbPick(S, opts.map(([k, ic, t, d]) => `<button class="rc-a gb-pick" data-gb="${k}"><span class="rc-k">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join(''));
+    gbFeed(S, `<b>Round ${r.round} cleared!</b> +15 health. Pick a reward.`);
+  }
+  function reward(a){
+    const r = R; if (r.stage !== 'reward') return;
+    if (a === 'atk') r.atk += 5; else if (a === 'max'){ r.max += 15; r.hp = Math.min(r.max, r.hp + 15); } else if (a === 'full') r.hp = r.max; else if (a[0] === 'L' && MOVES[a.slice(1)]) r.known.push(a.slice(1)); else return;
+    r.stage = 'wait'; gmLater(nextRound, 300);
   }
   function finish(){
-    const r = R; if (r.done) return; r.done = true; const t = Math.round(alive()), prev = (GM.rec['monster-brawl'] || {}).best || 0;
-    gmRec('monster-brawl', x => { x.best = Math.max(x.best || 0, t); });
-    gbResult(S, r, {medal: gmClock(t), cls: t > prev ? 'p1' : '', title: t > prev ? 'Your longest brawl yet!' : 'The monsters got you.', sub: `Survived ${gmClock(t)} · ${r.kills} monsters defeated · ${r.ups} power-ups · your best: ${gmClock(Math.max(prev, t))}`, again: 'Brawl again'});
+    const r = R; if (r.done) return; r.done = true; const w = r.round - 1, prev = (GM.rec['monster-brawl'] || {}).rounds || 0;
+    gmRec('monster-brawl', x => { x.rounds = Math.max(x.rounds || 0, w); });
+    gbResult(S, r, {medal: w, cls: w > prev ? 'p1' : '', title: w > prev ? 'Your best brawl yet!' : `You cleared ${w} round${w === 1 ? '' : 's'}.`, sub: `${r.kills} monsters defeated · best combo ${r.best} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length} · your best: ${Math.max(prev, w)} rounds`, again: 'Brawl again'});
   }
-  return {start, answer, act, next: ask};
+  return {start, answer, act, next: () => { if (R && R.stage === 'next') ask(); }};
 })();
 
 Object.assign(GM_HOW, {
@@ -807,5 +910,5 @@ Object.assign(GM_HOW, {
   'fossil-dig': 'Dig up dinosaur skeletons one bone at a time. Each right answer lets you brush a layer off a bone (safe but slow), swing the pickaxe to free it at once (deeper bones crack more often, and a cracked bone is worth half), or glue a crack. Three right in a row gives steady hands: your next swing can’t crack. Finished skeletons go to the museum for a bonus, twice as big with no cracks, and the first player to bring in each kind of dinosaur gets 50 more. Most points when time runs out wins.',
   'dungeon-run': 'Each floor, pick one of three doors: a monster, a trap, treasure, a shop, a campfire or a locked vault (one door may be hidden). Right answers hit monsters, disarm traps and open chests; wrong ones let monsters and traps hurt you. Your hearts carry over, so spend gold on potions, shields and keys. Every fifth floor has a boss that gives you an extra heart. How deep can you get?',
   'tower-defense': 'Enemies march along the path in waves. Right answers earn coins (streaks earn more). Tap an empty spot on the map to build one of four towers: arrows hit fast, frost slows everything near it, cannons blast groups, and snipers reach almost anywhere. Tap a tower to upgrade or sell it. Between waves you get three questions to get ready, or start early for bonus coins. Fast runners and armored brutes join later, and every fifth wave brings a troll king. Each enemy that gets through costs lives. Survive as many waves as you can.',
-  'monster-brawl': 'Monsters swarm from every side and your hero fights back on their own. Each right answer lets you pick a power-up: more damage, faster swings, longer reach, a potion, more health or a spinning shield. Survive as long as you can.'});
+  'monster-brawl': 'Fight one pack of monsters at a time. The sign above each monster shows what it will do next. A right answer builds your combo and lets you pick a move: slash the monster you tapped, spin to hit them all, or dodge every attack and counter for double. Three right in a row unlocks a finisher. A wrong answer breaks your combo and the monsters attack. Clear a pack to pick a reward; an ogre boss comes every fifth round. No timer.'});
 ['treasure-hunt', 'code-breaker', 'fossil-dig', 'dungeon-run', 'tower-defense', 'monster-brawl'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });

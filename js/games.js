@@ -150,6 +150,7 @@ function gmBadge(x){
   if (r && x.id === 'boat-race' && r.best) return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
   if (r && x.id === 'match' && r.best) return `<span class="gm-badge">Best ${gmClock(r.best)}</span>`;
   if (r && x.id === 'tug-of-war' && r.plays) return `<span class="gm-badge">Won ${r.wins || 0} of ${r.plays}</span>`;
+  if (r && x.id === 'monster-brawl' && r.rounds) return `<span class="gm-badge">Best: ${r.rounds} round${r.rounds === 1 ? '' : 's'}</span>`;
   if (r && x.id === 'paper-planes' && r.far) return `<span class="gm-badge">Best ${r.far} m</span>`;
   if (r && r.best && x.sec === 'races') return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
