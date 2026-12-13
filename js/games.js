@@ -129,7 +129,7 @@ const gmAv = p => p.me ? myAvatar('gm-av') : avatar(p.b, 'gm-av');
 /* ---- the Games tab ---- */
 function gamesPage(g){
   const src = gmSources(g), sel = gmSel(g), pool = src.length ? gmPool(g, sel).length : 0;
-  const counts = {all: GM_LIST.filter(x => x.sec !== 'daily').length, vs: GM_LIST.filter(x => !x.solo && x.sec !== 'daily').length, solo: GM_LIST.filter(x => x.solo).length, ready: Object.keys(GM_PLAYS).length};
+  const counts = {all: GM_LIST.filter(x => x.sec !== 'daily').length, vs: GM_LIST.filter(x => !x.solo && x.sec !== 'daily').length, solo: GM_LIST.filter(x => x.solo && x.sec !== 'daily').length, ready: GM_LIST.filter(x => x.sec !== 'daily' && gmCan(x.id)).length};
   GM_SECS.forEach(s => counts[s.id] = GM_LIST.filter(x => x.sec === s.id).length);
   const opt = (v, l) => `<option value="${v}" ${GMF.f === v ? 'selected' : ''}>${l} (${counts[v]})</option>`;
   return `<div class="gm-page">
