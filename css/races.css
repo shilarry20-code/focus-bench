@@ -118,3 +118,8 @@
   .rc-tags.x,.rc-tags.up,.rc-tags.down{position:static;inset:auto;height:auto;display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px 0;pointer-events:auto}
   .rc-tags .rc-tag{position:static!important;transform:none!important}
 }
+
+/* new-look extras */
+.rc-tw{animation:rcTw 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes rcTw{50%{opacity:.25;transform:scale(.6)}}
+.rc-sat{animation:rcSat 9s ease-in-out infinite alternate}@keyframes rcSat{to{transform:translate(1250px,190px) rotate(-10deg)}}
+.rc-fly{animation:rcFly 3s ease-in-out infinite alternate}@keyframes rcFly{50%{transform:translate(40px,-12px) scaleX(.6)}to{transform:translate(90px,6px)}}
