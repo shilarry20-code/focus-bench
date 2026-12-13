@@ -342,14 +342,14 @@ function renderGuides(){
       <select id="gClass" aria-label="Class"><option value="all">All classes</option>${classes.map(c => `<option ${GF.cls === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}${GUIDES.some(g => !g.cls) ? `<option value="" ${GF.cls === '' ? 'selected' : ''}>No class</option>` : ''}</select>
       <span class="g-bar-sp"></span><button class="small-btn" data-ga="sample" title="Add a sample guide that shows every feature">Sample guide</button><button class="small-btn" data-ga="import">Import</button><button class="small-btn accent" data-ga="new">+ New guide</button></div>
     ${GUIDES.length ? (shown.length ? order.map(c => `<div class="g-group"><div class="h">${c ? esc(c) : 'No class'} <small class="pf-sub">${groups[c].length}</small></div><div class="g-grid">${groups[c].sort((a, b) => (a.exam || '9') .localeCompare(b.exam || '9') || b.updated - a.updated).map(card).join('')}</div></div>`).join('') : `<p class="hint">${archived.length ? 'No active guides match.' : 'No guides match.'}</p>`) + (archived.length ? `<details class="g-archived"${GF.archOpen ? ' open' : ''}><summary>Archived <small class="pf-sub">${archived.length}</small></summary><div class="g-grid">${archived.sort((a, b) => (b.archived || 0) - (a.archived || 0)).map(card).join('')}</div></details>` : '')
-      : `<div class="card g-empty"><b>No study guides yet</b><p>Write one here, or import guides as Markdown, text or JSON files. Ask Claude to “make a Focus Desk study guide” on any topic, then import the file it gives you.</p><div class="g-empty-btns"><button class="small-btn accent" data-ga="new">+ New guide</button><button class="small-btn" data-ga="import">Import</button><button class="small-btn" data-ga="sample">Add a sample guide</button></div></div>`}`;
+      : `<div class="card g-empty"><b>No study guides yet</b><p>Write one here, or import guides as Markdown, text or JSON files. To have an AI write one that teaches you the topic, open Import and copy the instructions for AI.</p><div class="g-empty-btns"><button class="small-btn accent" data-ga="new">+ New guide</button><button class="small-btn" data-ga="import">Import</button><button class="small-btn" data-ga="sample">Add a sample guide</button></div></div>`}`;
 }
 function renderGuideView(){
   requestAnimationFrame(fitGuideSide);
   const g = guideById(gView), r = mdRender(g.body), p = guideProgress(g), mins = guideMinutes(g), ex = examText(g), qs = quizSummary(g), tab = guideTab(g);
   // the title sits above two tabs: the guide itself, and its practice quizzes
   const top = `<div class="g-bar"><button class="small-btn" data-ga="back">← All guides</button><span class="g-bar-sp"></span>
-      <button class="small-btn accent" data-ga="study">▶ Study this</button>${r.cards.length ? `<button class="small-btn" data-ga="fc">Flashcards (${r.cards.length})</button>` : ''}<button class="small-btn" data-ga="print" title="Print the guide, or save it as a PDF">Print</button><button class="small-btn" data-ga="edit">Edit</button><button class="small-btn g-arch-btn" data-garch="${g.id}">${g.archived ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg> Unarchive' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg> Archive'}</button><button class="small-btn" data-ga="export">Export</button><button class="small-btn" data-ga="del">Delete</button></div>
+      <button class="small-btn accent" data-ga="study">▶ Study this</button>${r.cards.length ? `<button class="small-btn" data-ga="fc">Flashcards (${r.cards.length})</button>` : ''}<button class="small-btn" data-ga="print" title="Print the guide, or save it as a PDF">Print</button><button class="small-btn" data-ga="edit">Edit</button><button class="small-btn" data-ga="reteach" title="Copy instructions that ask an AI to rewrite this guide so it teaches the topic from the beginning">Rewrite with AI</button><button class="small-btn g-arch-btn" data-garch="${g.id}">${g.archived ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg> Unarchive' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg> Archive'}</button><button class="small-btn" data-ga="export">Export</button><button class="small-btn" data-ga="del">Delete</button></div>
     ${g.archived ? `<p class="g-arch-note">This guide is archived. It’s kept with all its quizzes and history; unarchive it to bring it back to your list.</p>` : ''}
     <header class="g-head g-top"><h2>${esc(g.title)}</h2><div class="g-sub">${g.cls ? `<span class="g-cls">${esc(g.cls)}</span>` : ''}${ex ? `<span class="g-ex${examSoon(g) ? ' soon' : ''}">${ex}</span>` : ''}${g.tags.map(t => `<i class="g-tag">${esc(t)}</i>`).join('')}</div></header>
     <div class="g-tabs" role="tablist" aria-label="Guide sections">
@@ -494,6 +494,8 @@ tags: how-to, format
 > Important: **Tabs.** Every line that starts with \`## \` gets its own tab at the top of the guide, named by that heading. Above, the tabs are Unit 1, Unit 2, Unit 3 and Unit 4 because this guide has four \`##\` headings. Make each unit or chapter of your class a \`##\` heading (like \`## Chapter 4: Receivables\`), and put the topics inside it as \`###\` headings, so you get one tab per unit. **All** shows the whole guide at once.
 
 > Note: This sample isn't about any subject. Each section shows one thing a study guide can do and how to write it. Press **Edit** to see the text behind it, or **Export** to save it as a file you can reuse as a template.
+
+> Tip: To have an AI write a guide for you, don't just send it this sample: it shows the format, not how to teach. Open **Import** and use **Copy instructions**, which asks for a guide that teaches the topic from the beginning. For a guide you already have, **Rewrite with AI** does the same.
 
 ## Unit 1 · Getting started
 > Goal: By the end of this unit you can set up a guide: tick off a checklist, split it into units with headings, format text, and write glossary terms.
@@ -667,16 +669,12 @@ Review: Unit 4, Cheat sheet and printing
 `;
 
 /* ---- import dialog ---- */
-function openImport(){
-  gImportFound = [];
-  $('#gImpBody').innerHTML = `<h3 id="gImpTitle">Import study guides</h3>
-    <p class="hint">Markdown (.md), plain text (.txt) or JSON (.json). One file can hold several guides: start each with its own front matter block.</p>
-    <div class="g-imp-row"><label class="small-btn accent g-file">Choose files<input type="file" id="gImpFile" accept=".md,.markdown,.txt,.json,text/markdown,text/plain,application/json" multiple hidden></label><span class="hint">or paste below</span></div>
-    <textarea id="gImpText" placeholder="---\ntitle: Unit 3 review\nclass: Class name\nexam: 2026-11-20\ntags: unit 3\n---\n## Topic one\n- [ ] Something to know\nQ: A question about topic one\nA: Its answer"></textarea>
-    <label class="g-imp-chk"><input type="checkbox" id="gImpReplace" checked> Update guides with the same title and class instead of adding copies</label>
-    <div id="gImpFound" class="g-imp-found"></div>
-    <div class="g-imp-btns"><button class="small-btn" data-gi="cancel">Cancel</button><button class="small-btn accent" data-gi="go" disabled>Import</button></div>
-    <details class="g-help"><summary>The format, for writing guides elsewhere</summary><pre>${esc(`---
+/* ---- asking an AI for a guide ----
+   Guides are often written by an AI. Left to itself, an AI writes a summary for someone who already knows the subject:
+   facts, formulas and tables with nothing explaining them. These instructions ask for a guide that teaches the topic
+   from zero instead. GUIDE_CLAUDE is for a new guide (Import → Copy instructions); guideReteach() wraps an existing
+   guide so an AI can rewrite it the same way (the guide's Rewrite with AI button). */
+const GUIDE_FORMAT = `---
 title: Guide title            (required)
 class: Class name             (optional)
 exam: 2026-11-20              (optional, YYYY-MM-DD)
@@ -723,7 +721,65 @@ quiz: Practice quiz title     (optional: quizzes at the end
 a) choice
 *b) correct choice
 Why: explanation
-Review: what to study if you miss it`)}</pre></details>`;
+Review: what to study if you miss it`;
+const GUIDE_TEACH = `How to write it (this matters most):
+- Teach the topic from zero. Assume I have never studied it and know nothing beyond everyday life. I should be able to learn the subject from this guide alone, not just review it.
+- Start with a "## Start here" unit that teaches the basics everything else builds on (the core vocabulary, the main idea of the subject, and any skill the later units use), even if my class covered them earlier.
+- Order the units so each one builds only on what came before. Never use a term or idea before it has been explained.
+- Give every unit this shape:
+  1. A "> Goal:" line: what I'll be able to do after it, in plain words.
+  2. The big idea in plain language: what this is and what problem it solves or why it exists, in a few sentences, before any rule, formula or table.
+  3. An everyday comparison or a concrete little story that makes it click.
+  4. Every new term defined in plain words the first time it appears (also list it under "## Key terms" as Term :: meaning).
+  5. Then the rules, formulas and tables. Each one gets a sentence saying what it means and when to use it; a table or formula never stands alone.
+  6. A worked example ("+++ steps:") where every step says why, not just what.
+  7. A "> Common mistake:" for the misunderstanding people really have, and how to avoid it.
+  8. Two or three Q: / A: checks that test understanding, not just memory.
+- Explain the reasoning behind each rule, so I could work it out instead of memorizing it. If you give a shortcut or mnemonic, say why it works.
+- Write like a patient tutor talking to me: short sentences, "you", no unexplained jargon, no bare lists of facts. A short paragraph that explains beats a bullet that only states.
+- Say how each new idea connects to ones already taught.
+- If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details.
+- Be complete without padding: explain, don't repeat.`;
+const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
+
+${GUIDE_TEACH}
+
+Format: give me the whole guide as one .md file (or one code block) with nothing else in it, using exactly this format:
+
+${GUIDE_FORMAT}
+
+The guide should be on: `;
+function guideReteach(g){
+  const fm = ['---', `title: ${g.title}`]; if (g.cls) fm.push(`class: ${g.cls}`); if (g.exam) fm.push(`exam: ${g.exam}`); if (g.tags.length) fm.push(`tags: ${g.tags.join(', ')}`); fm.push('---', '');
+  return `Rewrite this study guide from my Focus Desk study app so it actually teaches the topic. Right now it may read like notes for someone who already knows the subject.
+
+Keep its front matter (the block between the --- lines) exactly as it is, so the app updates this guide instead of making a new one. Keep every topic, fact, number and example in it, its checklist, its exam information and its key terms, and keep its ## section names where they still fit. Rebuild everything else following these rules.
+
+${GUIDE_TEACH}
+
+Format: give me the whole rewritten guide as one .md file (or one code block) with nothing else in it, using exactly this format. Leave out practice quizzes: mine stay in the app.
+
+${GUIDE_FORMAT}
+
+Here is the guide:
+
+${fm.join('\n')}${g.body.replace(/\s+$/, '')}
+`;
+}
+const gCopy = (text, msg) => { try { navigator.clipboard.writeText(text).then(() => toast(msg), () => toast("Couldn't copy here.")); } catch(err){ toast("Couldn't copy here."); } };
+
+function openImport(){
+  gImportFound = [];
+  $('#gImpBody').innerHTML = `<h3 id="gImpTitle">Import study guides</h3>
+    <p class="hint">Markdown (.md), plain text (.txt) or JSON (.json). One file can hold several guides: start each with its own front matter block.</p>
+    <div class="g-imp-row"><label class="small-btn accent g-file">Choose files<input type="file" id="gImpFile" accept=".md,.markdown,.txt,.json,text/markdown,text/plain,application/json" multiple hidden></label><span class="hint">or paste below</span></div>
+    <textarea id="gImpText" placeholder="---\ntitle: Unit 3 review\nclass: Class name\nexam: 2026-11-20\ntags: unit 3\n---\n## Topic one\n- [ ] Something to know\nQ: A question about topic one\nA: Its answer"></textarea>
+    <label class="g-imp-chk"><input type="checkbox" id="gImpReplace" checked> Update guides with the same title and class instead of adding copies</label>
+    <div id="gImpFound" class="g-imp-found"></div>
+    <div class="g-imp-btns"><button class="small-btn" data-gi="cancel">Cancel</button><button class="small-btn accent" data-gi="go" disabled>Import</button></div>
+    <details class="g-help" open><summary>Instructions for AI</summary><p>Copy this, add your topic (and attach your slides or notes if you have them), send it to your AI, then import the file it gives you. It asks for a guide that teaches the topic from the beginning, not just notes.</p>
+      <button class="small-btn" data-gi="copy">Copy instructions</button></details>
+    <details class="g-help"><summary>The format, for writing guides elsewhere</summary><pre>${esc(GUIDE_FORMAT)}</pre></details>`;
   $('#gImpModal').hidden = false;
   const show = () => {
     const n = gImportFound.length, btn = $('#gImpModal [data-gi="go"]');
@@ -740,6 +796,7 @@ Review: what to study if you miss it`)}</pre></details>`;
 }
 $('#gImpModal').addEventListener('click', e => {
   if (e.target === $('#gImpModal') || e.target.closest('.x') || e.target.closest('[data-gi="cancel"]')){ $('#gImpModal').hidden = true; return; }
+  if (e.target.closest('[data-gi="copy"]')){ gCopy(GUIDE_CLAUDE, 'Instructions copied. Add your topic and send it to your AI.'); return; }
   if (e.target.closest('[data-gi="go"]')){
     const {added, replaced} = importGuides(gImportFound, $('#gImpReplace').checked);
     $('#gImpModal').hidden = true; gView = gImportFound.length === 1 ? (guideById(gImportFound[0].id) ? gImportFound[0].id : (GUIDES.find(x => x.title === gImportFound[0].title) || {}).id) : null;
@@ -767,6 +824,7 @@ $('#page-guides').addEventListener('click', e => {
   else if (a === 'save') gEditorSave();
   else if (a === 'study' && g) studyGuide(g);
   else if (a === 'fc' && g) fcOpen(g);
+  else if (a === 'reteach' && g) gCopy(guideReteach(g), 'Copied. Send it to your AI, then Import the file it gives you (your quizzes stay).');
   else if (a === 'export' && g){
     const md = guideToMd(g);
     if (window.top !== window){ try { navigator.clipboard.writeText(md).then(() => toast('Guide copied as Markdown.'), () => toast("Couldn't copy here.")); } catch(err){} }
