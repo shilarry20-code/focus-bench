@@ -277,6 +277,10 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
       ${B.kind === 'wild' ? `<button class="mb-act charm" data-gb="charm"${J.bag.charm ? '' : ' disabled'}><b>Bond charm</b><small>${J.bag.charm ? `${J.bag.charm} left · weaker = likelier` : 'None left'}</small></button><button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>` : ''}</div>`);
   }
   // two moves every monster has, built on answering several in a row
+  // every type has its own name for the two chain moves (like each Pokémon type's version of a move); they work the same
+  const CHAIN_N = {fire: ['Flame flurry', 'Kindle'], rock: ['Rock barrage', 'Stone focus'], ice: ['Hail flurry', 'Frost focus'], leaf: ['Leaf storm', 'Sun soak'],
+    spark: ['Chain lightning', 'Charge up'], wind: ['Gust barrage', 'Tailwind'], water: ['Wave barrage', 'Rising tide'], shadow: ['Shadow flurry', 'Gather gloom']};
+  const chainName = (k, t) => CHAIN_N[t][k];
   const CHAIN = [
     {k: 'rush', name: 'Combo rush', fmt: 'chain', tip: 'Answer up to 5 in a row: every right answer adds a harder hit. Stop when you like; a miss breaks the chain and the hits land at half power'},
     {k: 'power', name: 'Power up', fmt: 'chain', tip: 'Answer up to 3 in a row: each right answer makes your next attack 30% stronger (up to +90%). Uses your turn'}];
@@ -285,13 +289,13 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     const t = MB_SP[me().sp].type, mv = mbMoves(t), ev = me().evo, st = stOf(me());
     pan(`${feed()}<div class="mb-moves">${mv.map((x, k) => { const lock = x.focus && B.focus[0] < x.focus, eff = x.pw ? mbEff(x.type, MB_SP[fo().sp].type) : 1;
       return `<button class="mb-mv${x.k === 'sp' ? ' sp' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.k === 'sp' && ev ? ' ★' : ''}</b><span class="mb-fmt">${MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw + (x.k === 'sp' && ev ? 6 : 0)}${eff > 1 ? ' · <em class="sup">super effective</em>' : eff < 1 ? ' · <em class="weak">not very effective</em>' : ''}` : ''}${x.pw && x.fx ? ' · ' : ''}${x.fx ? esc(x.tip) : ''}${lock ? ` · needs a full Focus meter (${B.focus[0]}/3)` : ''}</small></button>`; }).join('')}
-      ${CHAIN.map((x, k) => `<button class="mb-mv chain" data-gb="mv${4 + k}" style="--tc:${MB_TC[t]}"${x.k === 'power' && st.charge >= 3 ? ' disabled' : ''}><b>${x.name}</b><span class="mb-fmt">Answers in a row</span><small>${esc(x.tip)}${x.k === 'power' && st.charge ? ` · charged ×${st.charge} now` : ''}</small></button>`).join('')}</div>
+      ${CHAIN.map((x, k) => `<button class="mb-mv chain" data-gb="mv${4 + k}" style="--tc:${MB_TC[t]}"${x.k === 'power' && st.charge >= 3 ? ' disabled' : ''}><b>${chainName(k, t)}</b><span class="mb-fmt">Answers in a row</span><small>${esc(x.tip)}${x.k === 'power' && st.charge ? ` · charged ×${st.charge} now` : ''}</small></button>`).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>`);
   }
   // a chain: answer one question after another. Combo rush banks a harder hit for each right answer (stop when you like,
   // a miss breaks it and the hits land at half power); Power up stores a charge for your next attack per right answer.
   function chain(k){
-    const c = CHAIN[k], max = c.k === 'rush' ? 5 : 3, t = MB_SP[me().sp].type; let n = 0, last = null;
+    const t = MB_SP[me().sp].type, c = {...CHAIN[k], name: chainName(k, t)}, max = c.k === 'rush' ? 5 : 3; let n = 0, last = null;
     B.busy = true;
     const bank = () => c.k === 'rush' ? `${n} hit${n === 1 ? '' : 's'} banked (power ${RUSH.slice(0, n).reduce((a, b) => a + b, 0)})` : `${n} charge${n === 1 ? '' : 's'} (+${n * 30}%)`;
     const ask = () => {
@@ -302,7 +306,7 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
         else streakUp(false);
         drawBoxes();
         if (!res.ok){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${n ? (c.k === 'rush' ? `The chain breaks! Your ${n} banked hit${n === 1 ? '' : 's'} land at half power.` : `That ends it: you keep ${n} charge${n === 1 ? '' : 's'}.`) : 'The chain breaks before it starts.'}</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">Continue</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: true, res: {fb: res.fb}}); return; }
-        if (n >= max){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">Perfect chain: ${bank()}!</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">${c.k === 'rush' ? 'Unleash it' : 'Power up'}</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); return; }
+        if (n >= max){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">Perfect chain: ${bank()}!</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">${c.k === 'rush' ? 'Unleash it' : c.name}</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); return; }
         S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${bank()}. Keep going for more, or ${c.k === 'rush' ? 'unleash it now' : 'stop here'}?</p><div class="mb-btns"><button class="mb-b" data-gb="chstop">${c.k === 'rush' ? `Unleash ${n} hit${n === 1 ? '' : 's'}` : `Stop at +${n * 30}%`}</button><button class="mb-go1" data-gb="chmore">Keep going</button></div>`;
         R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); R.chainMore = ask;
       }, {tag: c.name});
@@ -378,8 +382,8 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (a.kind === 'charm') return charmThrow(a);
     if (a.kind === 'stunned'){ st.skip = 0; return {line: `${Who(0)} can’t move!`, wait: 700}; }
     if (a.kind === 'chain' && a.sub === 'power'){ if (!a.n) return {line: 'Nothing to power up with.', wait: 700}; st.charge = Math.min(3, st.charge + a.n); fxCast(0, MB_SP[m.sp].type); return {line: `${Who(0)} powers up! Its next attack is <b>+${st.charge * 30}%</b> stronger.`, wait: 1000}; }
-    if (a.kind === 'chain' && a.sub === 'rush'){ if (!a.n) return {line: 'Your Combo rush fizzles.', wait: 700};
-      a = {kind: 'move', mv: {name: `${a.n}-hit Combo rush`, type: MB_SP[m.sp].type, k: 'rush', pw: RUSH.slice(0, a.n).reduce((x, y) => x + y, 0), hits: a.n}, res: {ok: true, fast: false, quality: a.broken ? .5 : 1}}; }
+    if (a.kind === 'chain' && a.sub === 'rush'){ if (!a.n) return {line: `Your ${chainName(0, MB_SP[m.sp].type)} fizzles.`, wait: 700};
+      a = {kind: 'move', mv: {name: `${a.n}-hit ${chainName(0, MB_SP[m.sp].type)}`, type: MB_SP[m.sp].type, k: 'rush', pw: RUSH.slice(0, a.n).reduce((x, y) => x + y, 0), hits: a.n}, res: {ok: true, fast: false, quality: a.broken ? .5 : 1}}; }
     if (st.skip){ st.skip = 0; return {line: `${Who(side)} can’t move!`, wait: 900}; }
     const mv = a.mv, ok = side ? a.ok : a.res.ok;
     if (!ok){ return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800}; }
