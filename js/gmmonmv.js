@@ -1,12 +1,12 @@
 /* ---------- Monster battle, part 3: moves ----------
-   Every type has a library of 10 moves, every line its own signature move (★), and every type one element move that
+   Every type has a library of 10 moves, every line its own signature move (★), and every type one mind move that
    uses your answers in a way no other type does. A monster knows up to 5 moves and learns new ones as it levels up
    (when it already knows 5, you pick one to forget). How you answer depends on the kind of move:
      quick   a true-or-false, and it acts before strikes and techniques
      strike  a normal question (pick one)
      technique  a match, put-in-order, spot-the-wrong-one or build-it question; no damage, an effect instead
      special a build-it question, and it needs a full Focus meter
-     element its own way of answering (see MB_EL)
+     mind    its own way of answering (see MB_EL)
    Each move has its own animation (MB_ANIM) and sound (MB_SND) so no two look or sound the same.
    The learn levels in the plan run to 44 for the longer journey; until the journey is that long they are scaled down
    so the evolution at 16 lands on this game's evolution level (mbLearnLv). */
@@ -18,19 +18,19 @@ const MB_LIB = {
   'Ember snap':   {t: 'fire', k: 'quick', pw: 12, fx: {burnC: .1}, tip: '10% chance to burn', an: ['orb', {sz: .7}], sd: ['whoosh', 'crackle']},
   'Flare dash':   {t: 'fire', k: 'quick', pw: 14, fx: {prio: 1}, tip: 'Goes before other quick moves', an: ['lunge', {trail: 1}], sd: ['dash', 'crackle']},
   'Flame fang':   {t: 'fire', k: 'main', pw: 18, fx: {}, tip: 'A solid hit', an: ['bite', {}], sd: ['crackle', 'crunch']},
-  'Fire spin':    {t: 'fire', k: 'main', pw: 16, fx: {trap: 2}, tip: 'Traps them for 2 turns', an: ['spiral', {}], sd: ['roar', 'crackle']},
+  'Ring of fire':    {t: 'fire', k: 'main', pw: 16, fx: {trap: 2}, tip: 'Traps them for 2 turns', an: ['spiral', {}], sd: ['roar', 'crackle']},
   'Blaze rush':   {t: 'fire', k: 'main', pw: 26, fx: {recoil: .1}, tip: 'You lose a tenth of the damage as recoil', an: ['lunge', {big: 1, trail: 1}], sd: ['dash', 'boom']},
   'Heat up':      {t: 'fire', k: 'util', fmt: 'match', fx: {atkUp: 2}, tip: 'Your next 2 attacks hit 50% harder', an: ['aura', {}], sd: ['rise', 'crackle']},
-  'Smokescreen':  {t: 'fire', k: 'util', fmt: 'spot', fx: {blind: 2}, tip: 'Their next 2 moves may miss', an: ['cloud', {col: '#6b6470'}], sd: ['hiss', null]},
+  'Smoke cloak':  {t: 'fire', k: 'util', fmt: 'spot', fx: {blind: 2}, tip: 'Their next 2 moves may miss', an: ['cloud', {col: '#6b6470'}], sd: ['hiss', null]},
   'Scorch':       {t: 'fire', k: 'util', fmt: 'order', fx: {burn: 3}, tip: 'Burns them for 3 turns', an: ['erupt', {n: 5}], sd: ['roar', 'crackle']},
-  'Inferno':      {t: 'fire', k: 'sp', pw: 32, fx: {burn: 3}, tip: 'Burns them for 3 turns', an: ['rain', {big: 1}], sd: ['roar', 'boom']},
-  'Eruption':     {t: 'fire', k: 'sp', pw: 38, fx: {hpPow: 1}, tip: 'Hits harder the more health you have left', an: ['erupt', {big: 1, n: 7}], sd: ['rumble', 'boom']},
+  'Firestorm':      {t: 'fire', k: 'sp', pw: 32, fx: {burn: 3}, tip: 'Burns them for 3 turns', an: ['rain', {big: 1}], sd: ['roar', 'boom']},
+  'Magma burst':     {t: 'fire', k: 'sp', pw: 38, fx: {hpPow: 1}, tip: 'Hits harder the more health you have left', an: ['erupt', {big: 1, n: 7}], sd: ['rumble', 'boom']},
   // Rock
   'Pebble toss':  {t: 'rock', k: 'quick', pw: 12, fx: {}, tip: 'A quick hit', an: ['orb', {sz: .7, arc: 1}], sd: ['swish', 'thud']},
   'Gravel spray': {t: 'rock', k: 'quick', pw: 6, fx: {hits: 2}, tip: 'Hits twice', an: ['volley', {n: 6, sz: .45}], sd: ['clatter', 'thud']},
-  'Rock smash':   {t: 'rock', k: 'main', pw: 18, fx: {defDown: 2}, tip: 'Lowers their defense for 2 turns', an: ['lunge', {}], sd: ['dash', 'crack']},
+  'Rubble punch':   {t: 'rock', k: 'main', pw: 18, fx: {defDown: 2}, tip: 'Lowers their defense for 2 turns', an: ['lunge', {}], sd: ['dash', 'crack']},
   'Boulder bash': {t: 'rock', k: 'main', pw: 22, fx: {stunC: .2}, tip: '20% chance to stun', an: ['orb', {sz: 1.6, arc: 1, spin: 1}], sd: ['rumble', 'boom']},
-  'Stone edge':   {t: 'rock', k: 'main', pw: 26, fx: {critOk: 1}, tip: 'A critical hit whenever you answer right', an: ['erupt', {n: 3, spike: 1}], sd: ['crack', 'thud']},
+  'Jagged spire':   {t: 'rock', k: 'main', pw: 20, fx: {critOk: 1}, tip: 'A critical hit whenever you answer right', an: ['erupt', {n: 3, spike: 1}], sd: ['crack', 'thud']},
   'Stone wall':   {t: 'rock', k: 'util', fmt: 'order', fx: {guard: 2}, tip: 'Half damage from the next 2 hits', an: ['shield', {wall: 1}], sd: ['rumble', 'thud']},
   'Bedrock':      {t: 'rock', k: 'util', fmt: 'build', fx: {defUp: 1}, tip: 'Raises your defense for the rest of the battle', an: ['aura', {sink: 1}], sd: ['rumble', 'ring']},
   'Spike field':  {t: 'rock', k: 'util', fmt: 'match', fx: {spikes: 1}, tip: 'Whoever they send in next takes damage', an: ['scatter', {}], sd: ['clatter', null]},
@@ -38,42 +38,42 @@ const MB_LIB = {
   'Quake':        {t: 'rock', k: 'sp', pw: 36, fx: {pierce: 1}, tip: 'Breaks through guards and walls', an: ['quake', {}], sd: ['rumble', 'boom']},
   // Ice
   'Frost nip':    {t: 'ice', k: 'quick', pw: 12, fx: {chillC: .1}, tip: '10% chance to chill', an: ['bite', {small: 1}], sd: ['glint', 'crack']},
-  'Ice shard':    {t: 'ice', k: 'quick', pw: 14, fx: {prio: 1}, tip: 'Goes before other quick moves', an: ['orb', {sz: .8, fast: 1}], sd: ['swish', 'crack']},
-  'Ice fang':     {t: 'ice', k: 'main', pw: 18, fx: {freezeC: .1}, tip: '10% chance to freeze', an: ['bite', {}], sd: ['glint', 'crunch']},
+  'Icicle dart':    {t: 'ice', k: 'quick', pw: 14, fx: {prio: 1}, tip: 'Goes before other quick moves', an: ['orb', {sz: .8, fast: 1}], sd: ['swish', 'crack']},
+  'Frost fang':     {t: 'ice', k: 'main', pw: 18, fx: {freezeC: .1}, tip: '10% chance to freeze', an: ['bite', {}], sd: ['glint', 'crunch']},
   'Hail barrage': {t: 'ice', k: 'main', pw: 8, fx: {hits: 3}, tip: 'Hits 3 times', an: ['volley', {n: 3}], sd: ['glint', 'crack']},
   'Glacier crash': {t: 'ice', k: 'main', pw: 28, fx: {last: 1}, tip: 'Always goes last', an: ['rain', {one: 1}], sd: ['howl', 'boom']},
   'Chill':        {t: 'ice', k: 'util', fmt: 'spot', fx: {chill: 2}, tip: 'Their next 2 moves may slip and miss', an: ['curse', {frost: 1}], sd: ['howl', 'glint']},
   'Frost armor':  {t: 'ice', k: 'util', fmt: 'match', fx: {guard: 2, farmor: 2}, tip: 'Half damage from the next 2 hits, and attackers get chilled', an: ['shield', {}], sd: ['glint', 'ring']},
   'Snowfall':     {t: 'ice', k: 'util', fmt: 'order', fx: {wx: 'snow'}, tip: 'Snow for 5 turns: Ice moves hit 20% harder', an: ['weather', {wx: 'snow'}], sd: ['howl', 'chime']},
-  'Blizzard':     {t: 'ice', k: 'sp', pw: 32, fx: {freeze: 1}, tip: 'Freezes them: they lose their next turn', an: ['beam', {big: 1, gust: 1}], sd: ['howl', 'crack']},
+  'Whiteout':     {t: 'ice', k: 'sp', pw: 32, fx: {freeze: 1}, tip: 'Freezes them: they lose their next turn', an: ['beam', {big: 1, gust: 1}], sd: ['howl', 'crack']},
   'Absolute zero': {t: 'ice', k: 'sp', pw: 36, fx: {zero: 1}, tip: 'Freezes for 2 turns if they were already chilled', an: ['freezeover', {}], sd: ['howl', 'crack']},
   // Leaf
   'Leaf flick':   {t: 'leaf', k: 'quick', pw: 12, fx: {}, tip: 'A quick hit', an: ['orb', {sz: .7, spin: 1}], sd: ['swish', 'rustle']},
   'Seed spray':   {t: 'leaf', k: 'quick', pw: 6, fx: {hits: 2}, tip: 'Hits twice', an: ['volley', {n: 5, sz: .4}], sd: ['pluck', 'pop']},
-  'Vine whip':    {t: 'leaf', k: 'main', pw: 18, fx: {}, tip: 'A solid hit', an: ['whip', {}], sd: ['swish', 'crack']},
+  'Vine lash':    {t: 'leaf', k: 'main', pw: 18, fx: {}, tip: 'A solid hit', an: ['whip', {}], sd: ['swish', 'crack']},
   'Leech vine':   {t: 'leaf', k: 'main', pw: 16, fx: {drain: 1}, tip: 'Heals you by half the damage', an: ['drain', {}], sd: ['rustle', 'shimmer']},
-  'Wood hammer':  {t: 'leaf', k: 'main', pw: 26, fx: {recoil: .1}, tip: 'You lose a tenth of the damage as recoil', an: ['lunge', {big: 1}], sd: ['dash', 'thud']},
+  'Log slam':  {t: 'leaf', k: 'main', pw: 26, fx: {recoil: .1}, tip: 'You lose a tenth of the damage as recoil', an: ['lunge', {big: 1}], sd: ['dash', 'thud']},
   'Regrow':       {t: 'leaf', k: 'util', fmt: 'match', fx: {heal: .35}, tip: 'Heals 35% of your health', an: ['heal', {}], sd: ['shimmer', null]},
   'Sleep spores': {t: 'leaf', k: 'util', fmt: 'spot', fx: {sleep: 2}, tip: 'Puts them to sleep until they are hit or 2 turns pass', an: ['cloud', {col: '#c9a0e8', spores: 1}], sd: ['whisper', null]},
   'Root down':    {t: 'leaf', k: 'util', fmt: 'order', fx: {root: 1}, tip: 'Heals 8% every turn, but you can’t switch', an: ['roots', {}], sd: ['rustle', 'shimmer']},
-  'Solar beam':   {t: 'leaf', k: 'sp', pw: 32, fx: {drain: 1}, tip: 'Heals you by half the damage', an: ['beam', {big: 1, sun: 1}], sd: ['rise', 'boom']},
-  'Overgrowth':   {t: 'leaf', k: 'sp', pw: 30, fx: {team: .2}, tip: 'Also heals your whole team 20%', an: ['erupt', {big: 1, n: 6, vines: 1}], sd: ['rustle', 'shimmer']},
+  'Sun ray':   {t: 'leaf', k: 'sp', pw: 32, fx: {drain: 1}, tip: 'Heals you by half the damage', an: ['beam', {big: 1, sun: 1}], sd: ['rise', 'boom']},
+  'Overgrowth':   {t: 'leaf', k: 'sp', pw: 38, fx: {team: .2}, tip: 'Also heals your whole team 20%', an: ['erupt', {big: 1, n: 6, vines: 1}], sd: ['rustle', 'shimmer']},
   // Spark
   'Static zap':   {t: 'spark', k: 'quick', pw: 12, fx: {stunC: .1}, tip: '10% chance to stun', an: ['bolt', {small: 1}], sd: ['zap', null]},
   'Volt dash':    {t: 'spark', k: 'quick', pw: 14, fx: {prio: 1}, tip: 'Goes before other quick moves', an: ['lunge', {trail: 1, zig: 1}], sd: ['zap', 'pop']},
-  'Thunderbolt':  {t: 'spark', k: 'main', pw: 18, fx: {}, tip: 'A solid hit', an: ['bolt', {}], sd: ['zap', 'crack']},
+  'Charge bolt':  {t: 'spark', k: 'main', pw: 18, fx: {}, tip: 'A solid hit', an: ['bolt', {}], sd: ['zap', 'crack']},
   'Arc lash':     {t: 'spark', k: 'main', pw: 18, fx: {ramp: 6}, tip: 'Gains 6 power each time you use it in a row', an: ['beam', {arc: 1}], sd: ['buzz', 'zap']},
-  'Wild charge':  {t: 'spark', k: 'main', pw: 26, fx: {recoil: .1}, tip: 'You lose a tenth of the damage as recoil', an: ['lunge', {big: 1, zig: 1, trail: 1}], sd: ['buzz', 'boom']},
+  'Power surge':  {t: 'spark', k: 'main', pw: 26, fx: {recoil: .1}, tip: 'You lose a tenth of the damage as recoil', an: ['lunge', {big: 1, zig: 1, trail: 1}], sd: ['buzz', 'boom']},
   'Overcharge':   {t: 'spark', k: 'util', fmt: 'build', fx: {focus: 2}, tip: 'Fills your Focus meter by 2', an: ['aura', {sparks: 1}], sd: ['buzz', 'rise']},
   'Magnetize':    {t: 'spark', k: 'util', fmt: 'spot', fx: {magnet: 2}, tip: 'Breaks their guards, and they can’t put up new ones for 2 turns', an: ['curse', {rings: 1}], sd: ['buzz', 'ring']},
   'Static field': {t: 'spark', k: 'util', fmt: 'match', fx: {sfield: 3}, tip: 'For 3 turns, strikes against you may stun the attacker', an: ['shield', {sparks: 1}], sd: ['buzz', 'zap']},
   'Thunderstorm': {t: 'spark', k: 'sp', pw: 32, fx: {stun: 1}, tip: 'Stuns them', an: ['bolt', {big: 1, n: 4}], sd: ['rumble', 'zap']},
   'Megavolt':     {t: 'spark', k: 'sp', pw: 38, fx: {}, tip: 'The biggest Spark hit', an: ['beam', {big: 1, arc: 1}], sd: ['buzz', 'boom']},
   // Wind
-  'Gust':         {t: 'wind', k: 'quick', pw: 12, fx: {}, tip: 'A quick hit', an: ['wave', {gust: 1}], sd: ['whoosh', null]},
+  'Flutter':         {t: 'wind', k: 'quick', pw: 12, fx: {}, tip: 'A quick hit', an: ['wave', {gust: 1}], sd: ['whoosh', null]},
   'Aerial dart':  {t: 'wind', k: 'quick', pw: 14, fx: {prio: 1}, tip: 'Goes before other quick moves', an: ['lunge', {fly: 1}], sd: ['dash', 'swish']},
-  'Air slash':    {t: 'wind', k: 'main', pw: 18, fx: {hiCrit: 1}, tip: 'High chance of a critical hit', an: ['slash', {n: 2}], sd: ['swish', 'swish']},
-  'Twister':      {t: 'wind', k: 'main', pw: 16, fx: {blow: 1}, tip: 'Blows them out: they must switch', an: ['spiral', {tall: 1}], sd: ['howl', null]},
+  'Wind blade':    {t: 'wind', k: 'main', pw: 18, fx: {hiCrit: 1}, tip: 'High chance of a critical hit', an: ['slash', {n: 2}], sd: ['swish', 'swish']},
+  'Dust devil':      {t: 'wind', k: 'main', pw: 16, fx: {blow: 1}, tip: 'Blows them out: they must switch', an: ['spiral', {tall: 1}], sd: ['howl', null]},
   'Gale strike':  {t: 'wind', k: 'main', pw: 26, fx: {}, tip: 'A heavy hit', an: ['slash', {n: 1, big: 1}], sd: ['dash', 'boom']},
   'Slipstream':   {t: 'wind', k: 'util', fmt: 'spot', fx: {tail: 2}, tip: 'Your next 2 right answers are critical hits', an: ['aura', {streaks: 1}], sd: ['whoosh', 'chime']},
   'Updraft':      {t: 'wind', k: 'util', fmt: 'match', fx: {first: 3}, tip: 'You move first for 3 turns', an: ['aura', {lift: 1}], sd: ['rise', 'whoosh']},
@@ -84,9 +84,9 @@ const MB_LIB = {
   'Splash jab':   {t: 'water', k: 'quick', pw: 12, fx: {}, tip: 'A quick hit', an: ['orb', {sz: .75, arc: 1}], sd: ['swish', 'splash']},
   'Bubble burst': {t: 'water', k: 'quick', pw: 10, fx: {soakC: .2}, tip: '20% chance to soak', an: ['volley', {n: 5, sz: .5, bubbles: 1}], sd: ['pop', 'pop']},
   'Water jet':    {t: 'water', k: 'main', pw: 18, fx: {}, tip: 'A solid hit', an: ['beam', {}], sd: ['gush', 'splash']},
-  'Whirlpool':    {t: 'water', k: 'main', pw: 16, fx: {trap: 2}, tip: 'Traps them for 2 turns', an: ['spiral', {flat: 1}], sd: ['gush', null]},
+  'Riptide':    {t: 'water', k: 'main', pw: 16, fx: {trap: 2}, tip: 'Traps them for 2 turns', an: ['spiral', {flat: 1}], sd: ['gush', null]},
   'Aqua crush':   {t: 'water', k: 'main', pw: 24, fx: {defDown: 2}, tip: 'Lowers their defense for 2 turns', an: ['rain', {one: 1}], sd: ['gush', 'boom']},
-  'Soak':         {t: 'water', k: 'util', fmt: 'order', fx: {soak: 2}, tip: 'Their attacks are a third weaker for 2 turns', an: ['rain', {soft: 1}], sd: ['splash', null]},
+  'Drench':         {t: 'water', k: 'util', fmt: 'order', fx: {soak: 2}, tip: 'Their attacks are a third weaker for 2 turns', an: ['rain', {soft: 1}], sd: ['splash', null]},
   'Rainfall':     {t: 'water', k: 'util', fmt: 'match', fx: {wx: 'rain'}, tip: 'Rain for 5 turns: Water moves hit 20% harder', an: ['weather', {wx: 'rain'}], sd: ['gush', 'splash']},
   'Mist veil':    {t: 'water', k: 'util', fmt: 'spot', fx: {mist: 3}, tip: 'Statuses can’t touch your team for 3 turns', an: ['cloud', {col: '#d8f0ff', self: 1}], sd: ['whisper', 'chime']},
   'Tidal wave':   {t: 'water', k: 'sp', pw: 38, fx: {}, tip: 'The biggest Water hit', an: ['wave', {big: 1}], sd: ['gush', 'boom']},
@@ -95,13 +95,13 @@ const MB_LIB = {
   'Shade swipe':  {t: 'shadow', k: 'quick', pw: 12, fx: {}, tip: 'A quick hit', an: ['slash', {n: 1, small: 1}], sd: ['swish', null]},
   'Sneak attack': {t: 'shadow', k: 'quick', pw: 14, fx: {prio: 1}, tip: 'Goes before other quick moves', an: ['blink', {}], sd: ['whisper', 'swish']},
   'Night bite':   {t: 'shadow', k: 'main', pw: 18, fx: {stunC: .1}, tip: '10% chance to stun', an: ['bite', {}], sd: ['drone', 'crunch']},
-  'Shadow claw':  {t: 'shadow', k: 'main', pw: 22, fx: {hiCrit: 1}, tip: 'High chance of a critical hit', an: ['slash', {n: 3}], sd: ['swish', 'swish']},
+  'Night claws':  {t: 'shadow', k: 'main', pw: 22, fx: {hiCrit: 1}, tip: 'High chance of a critical hit', an: ['slash', {n: 3}], sd: ['swish', 'swish']},
   'Dread wave':   {t: 'shadow', k: 'main', pw: 26, fx: {}, tip: 'A heavy hit', an: ['wave', {ring: 1}], sd: ['drone', 'boom']},
-  'Hex':          {t: 'shadow', k: 'util', fmt: 'build', fx: {curse: 3}, tip: 'They lose 7% health every turn for 3 turns', an: ['curse', {}], sd: ['whisper', 'drone']},
-  'Copycat':      {t: 'shadow', k: 'util', fmt: 'spot', fx: {copy: 1}, tip: 'Uses the last move they used, as yours', an: ['aura', {mirror: 1}], sd: ['whisper', 'ring']},
+  'Jinx':          {t: 'shadow', k: 'util', fmt: 'build', fx: {curse: 3}, tip: 'They lose 7% health every turn for 3 turns', an: ['curse', {}], sd: ['whisper', 'drone']},
+  'Mirror trick':      {t: 'shadow', k: 'util', fmt: 'spot', fx: {copy: 1}, tip: 'Uses the last move they used, as yours', an: ['aura', {mirror: 1}], sd: ['whisper', 'ring']},
   'Dread gaze':   {t: 'shadow', k: 'util', fmt: 'match', fx: {gaze: 2}, tip: 'They can’t use techniques for 2 turns', an: ['gaze', {}], sd: ['drone', null]},
   'Eclipse':      {t: 'shadow', k: 'sp', pw: 32, fx: {drain: 1}, tip: 'Heals you by half the damage', an: ['eclipse', {}], sd: ['drone', 'boom']},
-  'Nightmare':    {t: 'shadow', k: 'sp', pw: 34, fx: {night: 1}, tip: 'Double damage if they are asleep, stunned or hexed', an: ['curse', {big: 1, eyes: 1}], sd: ['drone', 'boom']},
+  'Night terror':    {t: 'shadow', k: 'sp', pw: 34, fx: {night: 1}, tip: 'Double damage if they are asleep, stunned or jinxed', an: ['curse', {big: 1, eyes: 1}], sd: ['drone', 'boom']},
   // signature moves (★), one per line
   'Wildfire fang':   {t: 'fire', k: 'main', pw: 26, sig: 1, fx: {burn: 3, onBurn: 1.5}, tip: 'Burns them, and hits 50% harder if they are already burning', an: ['bite', {big: 1, fire: 1}], sd: ['roar', 'crunch']},
   'Landmass':        {t: 'rock', k: 'main', pw: 24, sig: 1, fx: {defPow: 1}, tip: 'Hits harder the higher your defense is', an: ['quake', {lift: 1}], sd: ['rumble', 'boom']},
@@ -110,38 +110,38 @@ const MB_LIB = {
   'Quill storm':     {t: 'spark', k: 'main', pw: 8, sig: 1, fx: {hits: 3, stunEach: .15}, tip: 'Hits 3 times, and each hit may stun', an: ['volley', {n: 3, quills: 1}], sd: ['zap', 'zap']},
   'Storm dive':      {t: 'wind', k: 'main', pw: 28, sig: 1, fx: {tailFirst: 1}, tip: 'Goes first if you have Slipstream', an: ['dive', {}], sd: ['howl', 'boom']},
   'Tidal coil':      {t: 'water', k: 'main', pw: 26, sig: 1, fx: {trap: 3, coil: .1}, tip: 'Traps them, and heals you 10% each turn they stay trapped', an: ['spiral', {flat: 1, coil: 1}], sd: ['gush', 'crunch']},
-  'Moonlit pounce':  {t: 'shadow', k: 'quick', pw: 18, sig: 1, fx: {prio: 1, dark: 1}, tip: 'Goes before other quick moves; a critical hit under the dark skies of Ember Volcano and Storm Peak', an: ['blink', {moon: 1}], sd: ['whisper', 'crunch']},
+  'Moonlit ambush':  {t: 'shadow', k: 'quick', pw: 18, sig: 1, fx: {prio: 1, dark: 1}, tip: 'Goes before other quick moves; a critical hit under the dark skies of Ember Volcano and Storm Peak', an: ['blink', {moon: 1}], sd: ['whisper', 'crunch']},
 };
-// element moves: one per type, each using your answers its own way (the battle runs them: elMove in js/gmmon2.js)
+// mind moves: one per type, each using your answers its own way (the battle runs them: elMove in js/gmmon2.js)
 const MB_EL = {
   fire:   {n: 'Smolder', pw: 0, ask: 'Up to 3 in a row', tip: 'Each right answer in a row puts a burn stack on them (up to 3). Each stack burns 4% of their health every turn for 3 turns', an: ['motes', {}], sd: ['crackle', 'roar']},
   rock:   {n: 'Bulwark', pw: 0, ask: 'Up to 3 in a row', tip: 'Each right answer in a row adds a stone layer, and each layer halves one hit you take', an: ['shield', {wall: 1, layers: 1}], sd: ['thud', 'ring']},
-  ice:    {n: 'Flash freeze', pw: 14, ask: 'Build it, fast', tip: 'Hits for 14. Answer fast enough for a critical hit and they freeze for 2 turns; right but slower, 1 turn', an: ['freezeover', {fast: 1}], sd: ['glint', 'crack']},
+  ice:    {n: 'Flash freeze', pw: 14, ask: 'Build it, fast', tip: 'Answer fast enough for a critical hit and they freeze for 2 turns; right but slower, 1 turn', an: ['freezeover', {fast: 1}], sd: ['glint', 'crack']},
   leaf:   {n: 'Seedbed', pw: 0, ask: 'Pick one', tip: 'Plants seeds: for 5 turns, every right answer you give heals you 6%', an: ['seeds', {}], sd: ['pluck', 'shimmer']},
   spark:  {n: 'Static bank', pw: 0, ask: 'True or false', tip: 'Opens a bank: every right answer on your later moves adds 8 power (up to 48). Use it again to let it all out in one hit; a miss lets out half', an: ['bank', {}], sd: ['buzz', 'boom']},
-  wind:   {n: 'Second wind', pw: 16, ask: 'True or false', tip: 'Hits for 16. A right answer gives you another turn right away (up to 2), and those turns ask a harder way', an: ['lunge', {fly: 1, trail: 1, twice: 1}], sd: ['whoosh', 'swish']},
+  wind:   {n: 'Second wind', pw: 16, ask: 'True or false', tip: 'A right answer gives you another turn right away (up to 2), and those turns ask a harder way', an: ['lunge', {fly: 1, trail: 1, twice: 1}], sd: ['whoosh', 'swish']},
   water:  {n: 'Undertow', pw: 0, ask: '3 questions', tip: 'Always asks 3, and a miss doesn’t stop it: 12 power for each right answer. All 3 right also washes away their boosts and shields', an: ['wave', {pull: 1}], sd: ['gush', 'splash']},
   shadow: {n: 'Soul siphon', pw: 0, ask: 'Pick one', tip: 'Spends your whole streak: 8 power for each right answer in it (up to 40), and heals you half the damage', an: ['drain', {big: 1}], sd: ['drone', 'shimmer']},
 };
 MB_TYPES.forEach(t => { const e = MB_EL[t]; MB_LIB[e.n] = {t, k: 'el', pw: e.pw, fx: {}, tip: e.tip, an: e.an, sd: e.sd, el: t, ask: e.ask}; });
-const MB_KINDN = {quick: 'Quick', main: 'Strike', util: 'Technique', sp: 'Special', el: 'Element'};
-// the plan's learn levels (to 44, for the longer journey) for each line in the game. The element move comes at 19.
+const MB_KINDN = {quick: 'Quick', main: 'Strike', util: 'Technique', sp: 'Special', el: 'Mind'};
+// the plan's learn levels (to 44, for the longer journey) for each line in the game. The mind move comes at 19.
 const MB_LEARN = {
-  ember:  [[1, 'Ember snap'], [1, 'Flame fang'], [5, 'Heat up'], [9, 'Blaze rush'], [13, 'Smokescreen'], [16, 'Flare dash'], [19, 'Smolder'], [22, 'Fire spin'], [26, 'Scorch'], [30, 'Inferno'], [32, 'Wildfire fang'], [38, 'Eruption']],
-  pebble: [[1, 'Pebble toss'], [1, 'Rock smash'], [5, 'Stone wall'], [9, 'Boulder bash'], [13, 'Bedrock'], [16, 'Gravel spray'], [19, 'Bulwark'], [22, 'Stone edge'], [26, 'Spike field'], [30, 'Landslide'], [32, 'Landmass'], [38, 'Quake']],
-  frost:  [[1, 'Frost nip'], [1, 'Ice fang'], [5, 'Chill'], [9, 'Ice shard'], [13, 'Frost armor'], [17, 'Hail barrage'], [19, 'Flash freeze'], [20, 'Frostbite pounce'], [23, 'Glacier crash'], [27, 'Snowfall'], [31, 'Blizzard'], [38, 'Absolute zero']],
-  sprout: [[1, 'Leaf flick'], [1, 'Vine whip'], [5, 'Regrow'], [9, 'Leech vine'], [13, 'Sleep spores'], [16, 'Seed spray'], [19, 'Seedbed'], [22, 'Wood hammer'], [26, 'Root down'], [30, 'Solar beam'], [32, 'Old growth'], [38, 'Overgrowth']],
-  zap:    [[1, 'Static zap'], [1, 'Thunderbolt'], [5, 'Magnetize'], [9, 'Wild charge'], [13, 'Overcharge'], [17, 'Volt dash'], [19, 'Static bank'], [20, 'Quill storm'], [23, 'Arc lash'], [27, 'Static field'], [31, 'Thunderstorm'], [38, 'Megavolt']],
-  puff:   [[1, 'Gust'], [1, 'Air slash'], [5, 'Slipstream'], [9, 'Aerial dart'], [13, 'Updraft'], [16, 'Twister'], [19, 'Second wind'], [22, 'Gale strike'], [26, 'Clear skies'], [30, 'Tornado'], [32, 'Storm dive'], [38, 'Cyclone']],
-  splash: [[1, 'Splash jab'], [1, 'Water jet'], [5, 'Soak'], [9, 'Whirlpool'], [13, 'Mist veil'], [16, 'Bubble burst'], [19, 'Undertow'], [22, 'Aqua crush'], [26, 'Rainfall'], [30, 'Tidal wave'], [32, 'Tidal coil'], [38, 'Maelstrom']],
-  shade:  [[1, 'Shade swipe'], [1, 'Night bite'], [5, 'Copycat'], [9, 'Sneak attack'], [13, 'Hex'], [17, 'Shadow claw'], [19, 'Soul siphon'], [20, 'Moonlit pounce'], [23, 'Dread wave'], [27, 'Dread gaze'], [31, 'Eclipse'], [38, 'Nightmare']],
+  ember:  [[1, 'Ember snap'], [1, 'Flame fang'], [5, 'Heat up'], [9, 'Blaze rush'], [13, 'Smoke cloak'], [16, 'Flare dash'], [19, 'Smolder'], [22, 'Ring of fire'], [26, 'Scorch'], [30, 'Firestorm'], [32, 'Wildfire fang'], [38, 'Magma burst']],
+  pebble: [[1, 'Pebble toss'], [1, 'Rubble punch'], [5, 'Stone wall'], [9, 'Boulder bash'], [13, 'Bedrock'], [16, 'Gravel spray'], [19, 'Bulwark'], [22, 'Jagged spire'], [26, 'Spike field'], [30, 'Landslide'], [32, 'Landmass'], [38, 'Quake']],
+  frost:  [[1, 'Frost nip'], [1, 'Frost fang'], [5, 'Chill'], [9, 'Icicle dart'], [13, 'Frost armor'], [17, 'Hail barrage'], [19, 'Flash freeze'], [20, 'Frostbite pounce'], [23, 'Glacier crash'], [27, 'Snowfall'], [31, 'Whiteout'], [38, 'Absolute zero']],
+  sprout: [[1, 'Leaf flick'], [1, 'Vine lash'], [5, 'Regrow'], [9, 'Leech vine'], [13, 'Sleep spores'], [16, 'Seed spray'], [19, 'Seedbed'], [22, 'Log slam'], [26, 'Root down'], [30, 'Sun ray'], [32, 'Old growth'], [38, 'Overgrowth']],
+  zap:    [[1, 'Static zap'], [1, 'Charge bolt'], [5, 'Magnetize'], [9, 'Power surge'], [13, 'Overcharge'], [17, 'Volt dash'], [19, 'Static bank'], [20, 'Quill storm'], [23, 'Arc lash'], [27, 'Static field'], [31, 'Thunderstorm'], [38, 'Megavolt']],
+  puff:   [[1, 'Flutter'], [1, 'Wind blade'], [5, 'Slipstream'], [9, 'Aerial dart'], [13, 'Updraft'], [16, 'Dust devil'], [19, 'Second wind'], [22, 'Gale strike'], [26, 'Clear skies'], [30, 'Tornado'], [32, 'Storm dive'], [38, 'Cyclone']],
+  splash: [[1, 'Splash jab'], [1, 'Water jet'], [5, 'Drench'], [9, 'Riptide'], [13, 'Mist veil'], [16, 'Bubble burst'], [19, 'Undertow'], [22, 'Aqua crush'], [26, 'Rainfall'], [30, 'Tidal wave'], [32, 'Tidal coil'], [38, 'Maelstrom']],
+  shade:  [[1, 'Shade swipe'], [1, 'Night bite'], [5, 'Mirror trick'], [9, 'Sneak attack'], [13, 'Jinx'], [17, 'Night claws'], [19, 'Soul siphon'], [20, 'Moonlit ambush'], [23, 'Dread wave'], [27, 'Dread gaze'], [31, 'Eclipse'], [38, 'Night terror']],
 };
 const MB_SLOTS = 5;
 // a plan level in this game: 16 (the first evolution) lands on MB_EVO
 const mbLearnLv = L => Math.max(1, Math.round(L * MB_EVO / 16));
 const mbLearnset = sp => (MB_LEARN[sp] || []).map(([L, n]) => [mbLearnLv(L), n]);
 // what a monster knows at its level when nobody has chosen (wild monsters, rivals, saves from before moves could be
-// learned): a mix, newest first: a quick move, two strikes, a technique, and its special or element move, then any others
+// learned): a mix, newest first: a quick move, two strikes, a technique, and its special or mind move, then any others
 function mbDefaultMoves(sp, lv){
   const all = mbLearnset(sp).filter(([l]) => l <= lv).map(x => x[1]).reverse(), out = [];
   const take = (test, n) => all.filter(x => !out.includes(x) && test(MB_LIB[x])).slice(0, n).forEach(x => out.push(x));
@@ -152,7 +152,8 @@ function mbDefaultMoves(sp, lv){
 const mbCanKnow = m => mbLearnset(m.sp).filter(([l]) => l <= m.lv).map(x => x[1]);
 // moves it learns on reaching a level
 const mbNewAt = (sp, lv) => mbLearnset(sp).filter(([l]) => l === lv).map(x => x[1]);
-const mbKnown = m => { if (!m.mv || !m.mv.length) m.mv = mbDefaultMoves(m.sp, m.lv); m.mv = m.mv.filter(n => MB_LIB[n]); if (!m.mv.length) m.mv = mbDefaultMoves(m.sp, Math.max(m.lv, 1)); return m.mv; };
+const MB_RENAMED = {'Fire spin': 'Ring of fire', 'Smokescreen': 'Smoke cloak', 'Inferno': 'Firestorm', 'Eruption': 'Magma burst', 'Rock smash': 'Rubble punch', 'Stone edge': 'Jagged spire', 'Ice fang': 'Frost fang', 'Ice shard': 'Icicle dart', 'Blizzard': 'Whiteout', 'Vine whip': 'Vine lash', 'Wood hammer': 'Log slam', 'Solar beam': 'Sun ray', 'Thunderbolt': 'Charge bolt', 'Wild charge': 'Power surge', 'Gust': 'Flutter', 'Air slash': 'Wind blade', 'Twister': 'Dust devil', 'Whirlpool': 'Riptide', 'Soak': 'Drench', 'Hex': 'Jinx', 'Copycat': 'Mirror trick', 'Shadow claw': 'Night claws', 'Nightmare': 'Night terror', 'Moonlit pounce': 'Moonlit ambush'};
+const mbKnown = m => { if (!m.mv || !m.mv.length) m.mv = mbDefaultMoves(m.sp, m.lv); m.mv = m.mv.map(n => MB_RENAMED[n] || n).filter((n, k, a) => MB_LIB[n] && a.indexOf(n) === k); if (!m.mv.length) m.mv = mbDefaultMoves(m.sp, Math.max(m.lv, 1)); return m.mv; };
 // a move ready for battle: how it's answered, its power
 function mbMove(n){
   const d = MB_LIB[n]; if (!d) return null;
@@ -393,7 +394,7 @@ const MB_ANIM = {
 };
 // play a move's animation and sounds; returns when it lands and ends (ms)
 function mbAnim(L, mvName, c){
-  const d = MB_LIB[mvName] || {}, an = d.an || ['orb', {}], sd = d.sd || ['whoosh', 'thud'], st = MB_ANIM[an[0]] || MB_ANIM.orb;
+  const d = MB_LIB[mvName] || {}, an = d.an || ['orb', {}], sd = d.sd || ['whoosh', 'thud'], st = MB_ANIM[c.style || an[0]] || MB_ANIM.orb;
   const ctx = {...c, o: {...(an[1] || {}), ...(c.o || {})}};
   if (MBA.reduce()){ mbSound(sd[0], c.t); mbSound(sd[1], c.t, 200); return {hit: 200, end: 400}; }
   let r; try { r = st(L, ctx) || {hit: 400, end: 700}; } catch(e){ r = {hit: 400, end: 700}; }

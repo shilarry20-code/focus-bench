@@ -25,7 +25,7 @@ const MB_SP = {
 const MB_SPS = Object.keys(MB_SP);
 const MB_EVO = 5;   // evolves on reaching this level
 
-// moves live in js/gmmonmv.js: every type's library, each line's signature move, the element moves and who learns what
+// moves live in js/gmmonmv.js: every type's library, each line's signature move, the mind moves and who learns what
 const MB_FMTN = {tf: 'True or false', pick: 'Pick one', match: 'Match', order: 'Put in order', spot: 'Spot the wrong one', build: 'Build it'};
 
 // items: in the shop and in your bag
