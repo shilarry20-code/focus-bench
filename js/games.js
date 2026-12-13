@@ -20,6 +20,12 @@ const gmClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 const gmPlain = s => String(s || '').replace(/\{\{|\}\}|==|\*\*|`/g, '').replace(/\$\$/g, '').trim();
 
 /* ---- where the questions come from ---- */
+// A game's picture can be on screen more than once (its section row, the See all box, the start screen). Its gradients
+// are looked up by id, and the browser uses the first element with that id on the page, even one that is hidden, and a
+// gradient inside a hidden card draws nothing (the picture's sky went black). So each copy gets its own ids.
+let gmArtN = 0;
+function gmArt(svg){ const k = '-c' + (++gmArtN); return String(svg || '').replace(/\bid="([^"]+)"/g, `id="$1${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1${k})`).replace(/href="#([^"]+)"/g, `href="#$1${k}"`); }
+
 function gmTerms(g){
   // glossary terms, fill-in-the-blanks and Q:/A: flashcards written in the guide
   try {
@@ -157,7 +163,7 @@ function gmBadge(x){
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
 const gmCardHtml = x => `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}" ${gmCan(x.id) ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}">
-        <span class="gm-art">${x.art}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`;
+        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`;
 // See all: a box with just that section's games
 function gmSecOpen(id){
   const sec = GM_SECS.find(x => x.id === id); if (!sec) return;
@@ -203,7 +209,7 @@ function gmOpenPick(gameId){
   const row = s => `<label class="gm-src"><input type="checkbox" data-gsrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span>${esc(s.title)}</span><small>${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'} · ${esc(s.note)}</small></label>`;
   const quizzes = src.filter(s => s.kind !== 'terms'), terms = src.filter(s => s.kind === 'terms');
   m.innerHTML = `<div class="modal-card gm-pick" role="dialog" aria-modal="true" aria-label="Choose what to play with"><button class="x" data-gm="pickx" aria-label="Close">×</button>
-    <div class="gm-pick-h">${x ? `<span class="gm-pick-art">${x.art}</span>` : ''}<div><b>${x ? esc(x.name) : 'Choose quizzes & terms'}</b><small class="hint">Pick what the questions come from. Mix as many as you like.</small></div></div>
+    <div class="gm-pick-h">${x ? `<span class="gm-pick-art">${gmArt(x.art)}</span>` : ''}<div><b>${x ? esc(x.name) : 'Choose quizzes & terms'}</b><small class="hint">Pick what the questions come from. Mix as many as you like.</small></div></div>
     ${quizzes.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>Practice quizzes</b><button class="link-btn" data-gm="selall" id="gmSelAll">Select all</button></div>${quizzes.map(row).join('')}</div>` : ''}
     ${terms.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>From the guide</b></div>${terms.map(row).join('')}</div>` : ''}
     ${!src.length ? '<p class="hint">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>' : ''}
@@ -310,7 +316,7 @@ function gmSrcHtml(g){
 function gmSetup(g, id, st){
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
-    <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${x.art.replace('<svg', '<svg preserveAspectRatio="none"')}</div>${x.art}</div>
+    <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${gmArt(x.art).replace('<svg', '<svg preserveAspectRatio="none"')}</div>${gmArt(x.art)}</div>
       <div class="gs-body"><h2>${esc(x.name)}</h2><p class="gs-blurb">${esc(x.blurb)}</p>
         <div class="gs-how"><b>How to play</b><span>${gmHow(id)}</span></div>
         ${(GM_XOPT[id] || []).map(([k, lab, opts, def]) => { const cur = GM.opt[id + ':' + k] || def; return `<div class="gs-opt"><b>${lab}</b><div class="gs-lens">${opts.map(([l, v, sm]) => `<button class="gs-len${v === cur ? ' on' : ''}" data-gsx="${k}" data-v="${v}" aria-pressed="${v === cur}"><b>${esc(l)}</b><small>${esc(String(sm != null ? sm : v))}</small></button>`).join('')}</div></div>`; }).join('')}
