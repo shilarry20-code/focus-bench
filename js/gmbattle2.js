@@ -65,8 +65,7 @@ const gbOthers = r => r.ps.filter(p => !p.me);
 const gbTargets = r => gbOthers(r).slice().sort((a, b) => b.pts - a.pts).slice(0, 6);
 const gbRich = r => gbOthers(r).slice().sort((a, b) => b.pts - a.pts)[0];
 
-/* ---- Treasure hunt: a tropical beach. Right answers let you open one of three chests ---- */
-// each chest: its odds, what it does, and how its card looks when it opens
+/* ---- Treasure hunt's chests: what can be buried on the island, how likely each is, and what it does ---- */
 const GB_CHESTS = [
   {w: 30, t: 'gold', ic: 'coins', name: 'Gold!', tone: 'good', f: (r, p) => { const g = gbRand(10, 40) * 5; p.pts += g; return `found <b>${g} gold</b>`; }},
   {w: 12, t: 'big', ic: 'pile', name: 'Jackpot!', tone: 'gold', big: true, f: (r, p) => { const g = gbRand(60, 100) * 5; p.pts += g; return `found a <b>huge pile: ${g} gold</b>!`; }},
@@ -76,26 +75,41 @@ const GB_CHESTS = [
   {w: 6, t: 'swap', ic: 'swap', name: 'Swap!', tone: 'info', big: true, f: (r, p, v) => { v = v || r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts)[0]; const a = p.pts; p.pts = v.pts; v.pts = a; return `<b>swapped gold</b> with ${v.me ? 'you' : esc(v.name)}`; }, pick: true},
   {w: 8, t: 'none', ic: 'empty', name: 'Empty chest', tone: 'info', f: () => 'found <b>an empty chest</b>'}];
 const gbChest = () => { const tot = GB_CHESTS.reduce((n, c) => n + c.w, 0); let x = Math.random() * tot; return GB_CHESTS.find(c => (x -= c.w) < 0) || GB_CHESTS[0]; };
-// a wooden treasure chest: planks, iron bands and corners, a padlock, and a curved lid that swings open on its hinge
-const gbChestSvg = (x, k) => `<g transform="translate(${x} 336)" class="th-chest" data-c="${k}">
-  <ellipse cy="40" rx="78" ry="11" fill="#000" opacity=".16"/>
-  <g class="th-in"><path d="M-56 -26 Q0 -40 56 -26 V-20 H-56Z" fill="#3b200c"/><ellipse class="th-shine" cy="-30" rx="54" ry="18" fill="#ffd34d" opacity="0"/></g>
-  <rect x="-62" y="-26" width="124" height="64" rx="5" fill="#9a5b2a" stroke="#3b200c" stroke-width="4"/>
-  <path d="M-60 -4 H60 M-60 18 H60" stroke="#6e3d18" stroke-width="3"/><path d="M-30 -24 V-4 M14 -4 V18 M-12 18 V36 M36 18 V36" stroke="#6e3d18" stroke-width="2.5"/>
-  ${[-46, 46].map(bx => `<rect x="${bx - 7}" y="-26" width="14" height="64" fill="#c9a24a" stroke="#6b4d12" stroke-width="3"/><circle cx="${bx}" cy="-14" r="2.5" fill="#6b4d12"/><circle cx="${bx}" cy="26" r="2.5" fill="#6b4d12"/>`).join('')}
-  <path d="M-62 26 V38 H-50 M62 26 V38 H50" stroke="#6b4d12" stroke-width="5" fill="none"/>
-  <g class="th-lid">
-    <path d="M-64 -24 V-40 Q-64 -76 0 -76 Q64 -76 64 -40 V-24Z" fill="#b06a32" stroke="#3b200c" stroke-width="4"/>
-    <path d="M-62 -50 Q0 -66 62 -50" stroke="#6e3d18" stroke-width="3" fill="none"/>
-    ${[-46, 46].map(bx => `<path d="M${bx - 7} -24 V-62 Q${bx} -70 ${bx + 7} -63 V-24Z" fill="#c9a24a" stroke="#6b4d12" stroke-width="3"/>`).join('')}
-    <rect x="-66" y="-30" width="132" height="8" rx="3" fill="#c9a24a" stroke="#6b4d12" stroke-width="3"/>
-  </g>
-  <g class="th-padlock"><path d="M-8 -26 V-34 Q-8 -42 0 -42 Q8 -42 8 -34 V-26" stroke="#6b4d12" stroke-width="4" fill="none"/><rect x="-13" y="-28" width="26" height="24" rx="4" fill="#ffd34d" stroke="#6b4d12" stroke-width="3"/><circle cy="-19" r="3.5" fill="#3b200c"/><rect x="-1.5" y="-18" width="3" height="8" fill="#3b200c"/></g>
-  <text class="th-num" y="62" text-anchor="middle" font-family="Fraunces, serif" font-weight="800" font-size="22" fill="#7a4a24">${k + 1}</text>
-  <g transform="translate(-34 -152) scale(.57)"><g class="th-res"></g></g></g>`;
+/* ---- Treasure hunt: everyone digs on the same island. Each hole shows how many steps away the X is, a few holes
+   hide chests (gold, a doubler, a crab, a steal or a swap), and whoever digs up the X takes the big treasure. ---- */
+const GB_TH_C = 8, GB_TH_R = 5;
+const gbThD = (i, j) => Math.abs(i % GB_TH_C - j % GB_TH_C) + Math.abs(Math.floor(i / GB_TH_C) - Math.floor(j / GB_TH_C));
+// a fresh island: one X, five buried chests (never the jackpot pile, that's the X's job), sand everywhere else
+function gbIsland(n){
+  const N = GB_TH_C * GB_TH_R, ids = gmShuffle(Array.from({length: N}, (_, k) => k)), x = ids[0], chests = new Set(ids.slice(1, 6));
+  const pool = GB_CHESTS.filter(c => c.t !== 'big'), tot = pool.reduce((s, c) => s + c.w, 0);
+  const pickC = () => { let v = Math.random() * tot; return pool.find(c => (v -= c.w) < 0) || pool[0]; };
+  return {n, x, clue: null, t: Array.from({length: N}, (_, k) => k === x ? {k: 'x'} : chests.has(k) ? {k: 'chest', c: pickC()} : {k: 'sand'})};
+}
+const gbThClue = c => c.row != null ? `row ${'ABCDE'[c.row]}` : `column ${c.col + 1}`;
+const gbThHot = d => d === 1 ? 'The X is <b>1 step away</b>. Red hot!' : `The X is <b>${d} steps away</b>.${d === 2 ? ' Getting warm.' : d >= 6 ? ' Cold.' : ''}`;
+// dig one spot for a player; returns what they found (and starts a new island when it's the X)
+function gbThDig(r, p, i){
+  const isl = r.isl, t = isl.t[i]; t.dug = true; t.by = p.me ? 'You' : p.name;
+  if (t.k === 'x'){ const g = gbRand(50, 80) * 5 + 50 * Math.min(isl.n - 1, 4); p.pts += g; r.isl = gbIsland(isl.n + 1); return {k: 'x', g, n: isl.n}; }
+  if (t.k === 'sand'){ t.d = gbThD(i, isl.x); p.pts += 10; return {k: 'sand', g: 10, d: t.d}; }
+  return {k: 'chest', c: t.c};
+}
+// the island map: an 8 by 5 grid. Dug holes show their distance (warm colors are close); open spots are buttons when it's your dig
+function gbThMap(r, S, live){
+  const isl = r.isl, c = isl.clue, a = S.querySelector('#gbAns'); if (!a) return;
+  const inClue = i => c && (c.row != null ? Math.floor(i / GB_TH_C) === c.row : i % GB_TH_C === c.col);
+  a.innerHTML = `<div class="th-wrap" id="thMap"><div class="th-head"><b>Island ${isl.n}</b><span>${live ? `${r.digs} dig${r.digs === 1 ? '' : 's'} left` : 'Waiting'}${c ? ` · Map scrap: the X is in ${gbThClue(c)}` : ''}</span></div>
+    <div class="th-grid" style="--cols:${GB_TH_C}">${isl.t.map((t, i) => { const lab = `${'ABCDE'[Math.floor(i / GB_TH_C)]}${i % GB_TH_C + 1}`;
+      if (!t.dug) return `<button class="th-t${inClue(i) ? ' hint' : ''}" ${live ? `data-gb="t${i}"` : 'disabled'} aria-label="Dig at ${lab}"><small>${lab}</small></button>`;
+      const who = t.by === 'You' ? 'you' : esc(t.by);
+      if (t.k === 'sand') return `<span class="th-t dug h${Math.min(t.d, 5)}" title="${lab}, dug by ${who}: ${t.d} steps from the X"><b>${t.d}</b><small>${t.by === 'You' ? 'you' : esc(t.by.slice(0, 6))}</small></span>`;
+      return `<span class="th-t dug ch" title="${lab}, dug by ${who}: a chest">${gmIc(t.c.ic)}<small>${t.by === 'You' ? 'you' : esc(t.by.slice(0, 6))}</small></span>`; }).join('')}</div>
+    <div class="th-key"><span class="th-sw h1"></span>1 step <span class="th-sw h3"></span>3 <span class="th-sw h5"></span>5 or more · Numbers count steps across and up or down to the X.</div></div>`;
+}
 GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
   back: '← Back to the boat', unit: 'gold', winTitle: 'Richest pirate on the island!',
-  tip: 'Answer right to open a chest. It could be gold, a doubler, a thief, or a swap with another player.',
+  tip: 'Answer right to dig on the island. Each hole tells you how many steps away the X is. Find the X for the big treasure.',
   scene: () => { const anim = gbMot(), O = '#3b200c';
     const palm = (x, y, sc, k) => `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M0 0 Q14 -70 -4 -170" stroke="#7a4a24" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M0 0 Q14 -70 -4 -170" stroke="#a06a3a" stroke-width="16" stroke-dasharray="4 14" fill="none"/>
       <g transform="translate(-4 -170)"><g>${anim ? `<animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="${4 + k}s" repeatCount="indefinite"/>` : ''}${[[-80, 10], [-50, -36], [0, -50], [50, -34], [84, 14], [-26, 30], [30, 30]].map(([dx, dy]) => `<path d="M0 0 Q${dx * .5} ${dy - 34} ${dx} ${dy}" stroke="#2f8a3a" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M0 0 Q${dx * .5} ${dy - 34} ${dx} ${dy}" stroke="#5cbf4a" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}<circle cx="-8" cy="8" r="9" fill="#6b4a2a"/><circle cx="8" cy="10" r="9" fill="#5a3a1a"/><circle cx="0" cy="18" r="8" fill="#6b4a2a"/></g></g></g>`;
@@ -118,43 +132,60 @@ GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
     ${crab(360, 300, 0)}${crab(1060, 392, 1)}
     <g fill="#f7b6c8" stroke="#c46a84" stroke-width="2"><path d="M620 396 q10 -14 20 0 q-10 6 -20 0Z"/><path d="M860 290 q8 -12 16 0 q-8 5 -16 0Z"/></g>
     <g transform="translate(140 384)"><path d="M0 0 L8 -10 L4 -2 L14 -6 L6 2 L16 4 L4 4 L6 14 L0 4 L-6 14 L-4 4 L-16 4 L-6 2 L-14 -6 L-4 -2 L-8 -10Z" fill="#f28a2e" stroke="#a04a10" stroke-width="2"/></g>
-    <g id="thChests">${[480, 720, 960].map(gbChestSvg).join('')}</g></svg>`; },
+    </svg>`; },
+  init: r => { r.isl = gbIsland(1); r.rights = 0; r.digs = 0; },
   pick: (r, S, me, done) => {
-    gbPick(S, [0, 1, 2].map(k => `<button class="rc-a gb-pick" data-gb="c${k}"><span class="rc-k">${k + 1}</span><span>Open chest ${k + 1}</span></button>`).join(''));
-    gbFeed(S, '<b>Pick a chest!</b>'); S.querySelectorAll('.th-chest').forEach(c => { c.classList.remove('open', 'bad'); c.querySelector('.th-res').innerHTML = ''; c.classList.add('glow'); });
+    r.rights++;
+    // three right in a row: two digs. Every fourth right answer: a map scrap that tells you the X's row or column
+    let s = 0; for (let k = r.log.length - 1; k >= 0 && r.log[k].ok; k--) s++;
+    r.digs = s && s % 3 === 0 ? 2 : 1;
+    let note = r.digs > 1 ? 'Three in a row: <b>two digs</b>! ' : '';
+    if (r.rights % 4 === 0 && !r.isl.clue){ const x = r.isl.x; r.isl.clue = r.rights % 8 ? {row: Math.floor(x / GB_TH_C)} : {col: x % GB_TH_C}; note += `You found a <b>map scrap</b>: the X is in ${gbThClue(r.isl.clue)}. `; }
+    gbThMap(r, S, true); gbFeed(S, note + '<b>Pick a spot to dig.</b> Each hole tells you how many steps away the X is.');
   },
   act: (r, S, me, a, el, done) => {
-    if (a[0] === 'c'){
-      if (r.opening) return; r.opening = true;
-      const c = gbChest(), ch = S.querySelector(`.th-chest[data-c="${a[1]}"]`);
-      S.querySelectorAll('.th-chest').forEach(x => x.classList.remove('glow')); S.querySelector('#gbAns').innerHTML = '';
-      ch.classList.add('open'); if (c.tone === 'bad' || c.t === 'none') ch.classList.add('bad'); ch.querySelector('.th-res').innerHTML = GM_EV_IC[c.ic];
-      gmLater(() => { r.opening = false;
-        if (c.pick && gbOthers(r).some(p => p.pts > 0)){
-          r.chest = c;
-          gmEvent(S, {icon: c.ic, kicker: `Chest ${+a[1] + 1}`, title: c.name, text: c.t === 'swap' ? 'Trade all your gold with another player.' : 'Take 20% of another player’s gold.', tone: c.tone, ms: 1500, after: () => {
-            gbPick(S, gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="v${p.k}"><span class="rc-k">${c.t === 'swap' ? '⇄' : '✋'}</span><span>${esc(p.name)} · ${Math.round(p.pts)} gold</span></button>`).join(''));
-            gbFeed(S, `<b>${c.t === 'swap' ? 'Swap gold with' : 'Steal 20% from'} who?</b>`); }});
-          return; }
-        const b = me.pts, msg = c.f(r, me), d = Math.round(me.pts - b);
-        gmEvent(S, {icon: c.ic, kicker: `Chest ${+a[1] + 1}`, title: c.name, tone: c.tone, text: c.t === 'none' ? 'Nothing inside but cobwebs.' : c.t === 'lose' ? `It scuttled off with <b>${-d} gold</b>.` : c.t === 'x2' && !d ? 'But you had nothing to double yet.' : c.pick && !d ? 'But nobody has any gold yet.' : `<b>+${d} gold</b>`, ms: 1600});
-        done(`You ${msg}.`);
-      }, 650);
+    if (a[0] === 't'){
+      const i = +a.slice(1), t = r.isl.t[i]; if (r.opening || !t || t.dug || r.digs < 1) return;
+      r.digs--; const res = gbThDig(r, me, i), more = r.digs > 0;
+      if (res.k === 'x'){ r.digs = 0;
+        gmEvent(S, {icon: 'pile', kicker: `Island ${res.n}`, title: 'X marks the spot!', tone: 'gold', text: `You dug up the big treasure: <b>+${res.g} gold</b>. A new island rises from the sea.`, ms: 1900});
+        return done(`You found the X: <b>+${res.g} gold</b>! On to island ${r.isl.n}.`); }
+      if (res.k === 'sand'){ gbThMap(r, S, more); const m = `You dug up <b>${res.g} gold</b>. ${gbThHot(res.d)}`;
+        return more ? gbFeed(S, m + ' <b>Dig once more.</b>') : done(m); }
+      // a chest: open it (steal and swap let you choose who)
+      const c = res.c;
+      if (c.pick && gbOthers(r).some(p => p.pts > 0)){
+        r.chest = c; r.opening = true;
+        gmEvent(S, {icon: c.ic, kicker: 'A buried chest', title: c.name, text: c.t === 'swap' ? 'Trade all your gold with another player.' : 'Take 20% of another player’s gold.', tone: c.tone, ms: 1400, after: () => { r.opening = false;
+          gbPick(S, gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="v${p.k}"><span class="rc-k">${c.t === 'swap' ? '⇄' : '✋'}</span><span>${esc(p.name)} · ${Math.round(p.pts)} gold</span></button>`).join(''));
+          gbFeed(S, `<b>${c.t === 'swap' ? 'Swap gold with' : 'Steal 20% from'} who?</b>`); }});
+        return; }
+      const b = me.pts, msg = c.f(r, me), d = Math.round(me.pts - b);
+      gmEvent(S, {icon: c.ic, kicker: 'A buried chest', title: c.name, tone: c.tone, text: c.t === 'none' ? 'Nothing inside but sand.' : c.t === 'lose' ? `A crab scuttled off with <b>${-d} gold</b>.` : c.t === 'x2' && !d ? 'But you had nothing to double yet.' : c.pick && !d ? 'But nobody has any gold yet.' : `<b>+${d} gold</b>`, ms: 1500});
+      if (more){ gbThMap(r, S, true); gbFeed(S, `You ${msg}. <b>Dig once more.</b>`); } else done(`You ${msg}.`);
     } else if (a[0] === 'v' && r.chest){
       const v = r.ps[+a.slice(1)], c = r.chest, b = me.pts; r.chest = null; const msg = c.f(r, me, v), d = Math.round(me.pts - b);
-      gmEvent(S, {icon: c.ic, title: c.t === 'swap' ? 'Swapped!' : 'Stolen!', tone: d >= 0 ? 'good' : 'bad', text: c.t === 'swap' ? `You traded gold with ${esc(v.name)}: <b>${d >= 0 ? '+' : '−'}${Math.abs(d)} gold</b>.` : `You took <b>${d} gold</b> from ${esc(v.name)}.`, ms: 1600});
-      done(`You ${msg}.`);
+      gmEvent(S, {icon: c.ic, title: c.t === 'swap' ? 'Swapped!' : 'Stolen!', tone: d >= 0 ? 'good' : 'bad', text: c.t === 'swap' ? `You traded gold with ${esc(v.name)}: <b>${d >= 0 ? '+' : '−'}${Math.abs(d)} gold</b>.` : `You took <b>${d} gold</b> from ${esc(v.name)}.`, ms: 1500});
+      if (r.digs > 0){ gbThMap(r, S, true); gbFeed(S, `You ${msg}. <b>Dig once more.</b>`); } else done(`You ${msg}.`);
     }
   },
   botTurn: (r, p, S) => {
-    const c = gbChest(), me = r.ps[0], b = me.pts, msg = `${esc(p.name)} ${c.f(r, p)}.`, d = Math.round(me.pts - b);
-    // it happened to you: a big card. Something big among the others: a banner at the side.
-    if (d) gmEvent(S, {icon: c.ic, kicker: esc(p.name), title: c.t === 'swap' ? 'Swapped with you!' : 'Stole from you!', tone: d > 0 ? 'good' : 'bad', text: c.t === 'swap' ? `${esc(p.name)} traded gold with you: <b>${d > 0 ? '+' : '−'}${Math.abs(d)} gold</b>.` : `${esc(p.name)} took <b>${-d} gold</b> from you.`, ms: 1700});
-    else if (c.big && Math.random() < Math.min(1, 6 / r.ps.length)) gmToast(S, {icon: c.ic, html: msg, tone: c.tone});
+    const me = r.ps[0];
+    // in a big group not everyone digs on the island at once; the rest pick up loose gold on the beach
+    if (Math.random() > Math.min(1, 3 / Math.max(1, r.ps.length - 1))){ p.pts += gbRand(2, 6) * 5; return ''; }
+    const open = r.isl.t.map((t, i) => i).filter(i => !r.isl.t[i].dug);
+    const fit = open.filter(i => r.isl.t.every((t, j) => !t.dug || t.k !== 'sand' || gbThD(i, j) === t.d));
+    const pool = fit.length && Math.random() < .4 ? fit : open, i = pool[Math.floor(Math.random() * pool.length)];
+    const b = me.pts, res = gbThDig(r, p, i), msg = res.k === 'chest' ? `${esc(p.name)} ${res.c.f(r, p)}.` : '', d = Math.round(me.pts - b);
+    if (r.stage === 'pick' && S.querySelector('#thMap')) gbThMap(r, S, r.digs > 0 && !r.chest);
+    if (res.k === 'x'){ gmToast(S, {icon: 'pile', html: `<b>${esc(p.name)}</b> found the X: +${res.g} gold. A new island appears.`, tone: 'gold'}); return `${esc(p.name)} found the X (+${res.g} gold). You’re on island ${r.isl.n} now.`; }
+    if (res.k !== 'chest') return '';
+    const c = res.c;
+    if (d) gmEvent(S, {icon: c.ic, kicker: esc(p.name), title: c.t === 'swap' ? 'Swapped with you!' : 'Stole from you!', tone: d > 0 ? 'good' : 'bad', text: c.t === 'swap' ? `${esc(p.name)} dug up a swap chest and traded gold with you: <b>${d > 0 ? '+' : '−'}${Math.abs(d)} gold</b>.` : `${esc(p.name)} dug up a thief’s chest and took <b>${-d} gold</b> from you.`, ms: 1700});
     return d ? msg : '';
   },
-  fx: (S, msg) => { const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
-  meter: r => `<span>Your gold</span><b class="gb-big">${Math.round(r.ps[0].pts).toLocaleString()}</b>`,
+  fx: (S, msg) => { const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick, .th-t[data-gb]:not(:disabled)')) f.innerHTML = msg; },
+  meter: r => `<span>Your gold</span><b class="gb-big">${Math.round(r.ps[0].pts).toLocaleString()}</b><span>Island ${r.isl.n} · ${r.isl.t.filter(t => t.dug).length} of ${r.isl.t.length} dug</span>`,
 });
 
 /* ---- Code breaker: a hacker's den. Right answers mine coins, or hack another player by guessing their password ---- */
@@ -629,7 +660,7 @@ GB['monster-brawl'] = (() => {
 })();
 
 Object.assign(GM_HOW, {
-  'treasure-hunt': 'Three minutes against three other players. Each right answer lets you open one of three chests: gold, a huge pile, a doubler, a crab that steals from you, a chance to steal 20% from someone, or a swap with another player. Most gold when time runs out wins.',
+  'treasure-hunt': 'Everyone digs on the same island. Each right answer lets you dig one spot (two after three right in a row). Every hole shows how many steps away the X is, so use the numbers, yours and other players’, to close in. Some holes hide chests: gold, a doubler, a crab that steals from you, or a chance to steal from or swap with another player. Whoever digs up the X takes the big treasure and a new island appears. Every fourth right answer finds a map scrap. Most gold when time runs out wins.',
   'code-breaker': 'First pick your secret password, or type your own. A strong one (8 or more characters with a number) is harder to hack. Each right answer lets you mine coins, or hack another player by guessing their password from a short list (four for a strong one); a good guess steals 25% of their coins. They hack too. Most coins when time runs out wins (you always get to finish the question you’re on).',
   'fossil-dig': 'Each right answer lets you dig. Dig fairly, or cheat for double points, but other players inspect digs and catching a cheater costs them 40%. You can inspect them too; a false accusation costs you a little. Most points when time runs out wins.',
   'dungeon-run': 'Each floor, pick one of three doors: a monster, a trap, treasure, a shop, a campfire or a locked vault (one door may be hidden). Right answers hit monsters, disarm traps and open chests; wrong ones let monsters and traps hurt you. Your hearts carry over, so spend gold on potions, shields and keys. Every fifth floor has a boss that gives you an extra heart. How deep can you get?',

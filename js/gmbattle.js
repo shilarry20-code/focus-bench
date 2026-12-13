@@ -357,7 +357,7 @@ GB['monster-battle'] = (() => {
     const r = R, s = r.side[0]; r.stage = 'move';
     S.querySelector('#gbTag').textContent = 'Your move'; S.querySelector('#gbQt').innerHTML = `What should ${GB_MONN[r.mon[0]]} do?`;
     gbPick(S, movesOf(r, 0).map(id => { const m = moveInfo(r, 0, id), off = m.cost > s.en || (id === 'heal' && s.hp >= s.max);
-      return `<button class="rc-a gb-pick${id === 'special' ? ' mb-sp' : ''}" data-gb="v${id}"${off ? ' disabled' : ''}><span class="rc-k">${m.cost ? m.cost + '⚡' : '·'}</span><span>${m.name} <small>${m.tip}</small></span></button>`; }).join(''));
+      return `<button class="rc-a gb-pick${id === 'special' ? ' mb-sp' : ''}" data-gb="v${id}"${off ? ' disabled' : ''}><span class="rc-k">${m.cost ? m.cost + '⚡' : '0⚡'}</span><span>${m.name} <small>${m.tip}</small></span></button>`; }).join(''));
     if (h) gbFeed(S, h);
   }
   // deal damage from side k to the other side, with type, power, guard and shell
@@ -650,7 +650,7 @@ GB['sumo-push'] = (() => {
     r.streak++; r.st[0] = Math.min(ST_MAX, r.st[0] + (r.streak >= 3 ? 2 : 1)); if (r.streak >= 3) r.streak = 0;
     r.stage = 'pick'; draw();
     const h = r.hist.slice(-3), seen = h.length >= 2 ? ` Their last ${h.length} moves: ${h.map(m => m ? MOVES[m].name : 'nothing').join(', ')}.` : '';
-    S.querySelector('#gbAns').innerHTML = ['C', 'G', 'S'].map(k => `<button class="rc-a gb-pick" data-gb="${k}"${MOVES[k].cost > r.st[0] ? ' disabled' : ''}><span class="rc-k">${MOVES[k].cost ? MOVES[k].cost + '⚡' : '·'}</span><span>${MOVES[k].name} <small>${MOVES[k].tip}</small></span></button>`).join('');
+    S.querySelector('#gbAns').innerHTML = ['C', 'G', 'S'].map(k => `<button class="rc-a gb-pick" data-gb="${k}"${MOVES[k].cost > r.st[0] ? ' disabled' : ''}><span class="rc-k">${MOVES[k].cost ? MOVES[k].cost + '⚡' : '0⚡'}</span><span>${MOVES[k].name} <small>${MOVES[k].tip}</small></span></button>`).join('');
     gbFeed(S, gmFeedHtml(r.q, i) + ` Pick your move.${seen}`);
   }
   function act(k){ const r = R; if (r.stage !== 'pick' || !MOVES[k] || MOVES[k].cost > r.st[0]) return; r.stage = 'clash'; clash(k, ''); }
