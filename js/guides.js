@@ -113,6 +113,14 @@ function mdRender(src, opts){
   const st = opts && opts.st ? opts.st : {heads: [], cards: [], qn: 0, cn: 0, head: null, terms: [], noCards: false};
   const prev = MD_ST; MD_ST = st;
   const listRe = /^(\s*)([-*+]|\d+[.)])\s+(\[( |x|X)\]\s+)?(.*)$/;
+  // "Words you'll need" (or Vocabulary / New words / Terms you'll need) followed by a list, glossary lines or a table is
+  // shown in alphabetical order, so a word is quick to find. The label may be bold, a heading or plain, may end in a
+  // colon, and may have one short lead-in sentence between it and the words.
+  const wordsLabel = t => { const x = String(t || '').replace(/^\s*(#{1,5}\s+|>\s*)?/, '').replace(/[*_]/g, '').trim(); return x.length < 70 && /^(the\s+)?(words?\s+you(’|')?(ll|\s+will)\s+need|key\s+words|new\s+(words|terms|vocabulary)|(key\s+)?vocabulary|terms\s+you(’|')?(ll|\s+will)\s+need)\b/i.test(x); };
+  const wordsBefore = at => { let p = at - 1; while (p >= 0 && /^\s*$/.test(L[p])) p--; if (p < 0) return false; if (wordsLabel(L[p])) return true;
+    if (/^\s*([-*+]|\d+[.)]|#|\||>)/.test(L[p]) || p === 0) return false; let q = p - 1; while (q >= 0 && /^\s*$/.test(L[q])) q--; return q >= 0 && wordsLabel(L[q]); };
+  const abcKey = t => String(t).replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').replace(/[*_`=~"“”'‘’(]/g, '').trim().toLowerCase();
+  const abcCmp = (x, y) => x.localeCompare(y, undefined, {numeric: true, sensitivity: 'base'});
   const glossRe = /^\s*([^\s:|>#`@+][^:]{0,80}?)\s+::\s+(.+)$/, tlRe = /^\s*@\s+(.+?)\s+(?:—|–|-|:)\s+(.+)$/, imgRe = /^\s*!\[([^\]]*)\]\(((?:https?:\/\/|assets\/)[^)\s]+)\)\s*$/, foldRe = /^\s*\+\+\+\s*(.*)$/;
   const blockStart = t => /^(#{1,4}\s|\s*```|\s*>|\s*\||\s*Q[:.)]|\s*(---+|\*\*\*+)\s*$|\s*\+\+\+|\s*@\s|\s*\$\$.*\$\$\s*$)/i.test(t) || glossRe.test(t) || imgRe.test(t);
   function parse(i, end){
@@ -165,12 +173,14 @@ function mdRender(src, opts){
       if ((m = line.match(/^\s*\$\$(.+)\$\$\s*$/) || line.match(/^\s*\\\[(.+)\\\]\s*$/))){ out.push(`<div class="g-math">${mdMath(m[1], true)}</div>`); i++; continue; }   // a formula on its own line
       if ((m = line.match(imgRe))){ out.push(`<figure class="g-fig"><img src="${esc(m[2])}" alt="${esc(m[1])}" loading="lazy" onerror="this.parentNode.classList.add('g-broken')">${m[1] ? `<figcaption>${mdInline(m[1])}</figcaption>` : ''}</figure>`); i++; continue; }
       if (glossRe.test(line)){                                                       // glossary: Term :: definition
-        let h = '';
-        while (i < end && (m = L[i].match(glossRe))){
+        let h = ''; const gl = [], abcG = wordsBefore(i);
+        while (i < end && (m = L[i].match(glossRe))){ gl.push(m); i++; }
+        if (abcG) gl.sort((x, y) => abcCmp(abcKey(x[1]), abcKey(y[1])));
+        for (const m of gl){
           const term = m[1].trim(), def = m[2].trim(); let id = '';
           if (!st.noCards){ const n = ++st.cn; st.cards.push({n, q: term, a: def, h: st.head, kind: 'term'}); id = ` id="fc${n}"`; }
           st.terms.push({t: term.replace(/[*_`=~]/g, ''), d: def});
-          h += `<div class="g-gl"${id}><dt>${mdInline(term)}</dt><dd>${mdInline(def)}</dd></div>`; i++;
+          h += `<div class="g-gl"${id}><dt>${mdInline(term)}</dt><dd>${mdInline(def)}</dd></div>`;
         }
         out.push(`<dl class="g-gloss">${h}</dl>`); continue;
       }
@@ -202,18 +212,19 @@ function mdRender(src, opts){
       if (/^\s*\|/.test(line) && i + 1 < end && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])){   // table
         const cells = r => r.trim().replace(/^\||\|$/g, '').replace(/\[\[[^\]]*\]\]/g, x => x.replace(/\|/g, '\u0001')).split('|').map(c => c.trim().replace(/\u0001/g, '|'));   // a | inside [[word|Term]] isn't a column break
         const head = cells(line); i += 2; const rows = [];
+        const abcT = wordsBefore(i - 2);
         while (i < end && /^\s*\|/.test(L[i])) rows.push(cells(L[i++]));
+        if (abcT) rows.sort((x, y) => abcCmp(abcKey(x[0] || ''), abcKey(y[0] || '')));
         out.push(`<div class="g-tbl"><table><thead><tr>${head.map(c => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
         continue;
       }
       if (listRe.test(line)){                                                        // lists and checklists
         // a "Words you'll need" list is shown in alphabetical order, so a word is quick to find
-        let p0 = i - 1; while (p0 >= 0 && /^\s*$/.test(L[p0])) p0--;
-        const abc = p0 >= 0 && /^\s*(#{2,5}\s+)?(\*\*|__)?\s*(words you('|’)ll need|words you will need|vocabulary|new words)\s*:?\s*(\*\*|__)?\s*:?\s*$/i.test(L[p0]);
+        const abc = wordsBefore(i);
         const items = []; let h = '';
         while (i < end && (m = L[i].match(listRe))){
           const st0 = h.length;
-          if (abc && !m[1].replace(/\t/g, '  ').length) items.push({key: m[5].replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').replace(/[*_`=~"“”'‘’(]/g, '').trim().toLowerCase(), h: ''});
+          if (abc && !m[1].replace(/\t/g, '  ').length) items.push({key: abcKey(m[5]), h: ''});
           const ind = Math.min(4, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), ord = /\d/.test(m[2]);
           if (m[3] && !(opts && opts.inner)){
             const on = m[4] !== ' ';
@@ -223,7 +234,7 @@ function mdRender(src, opts){
           while (i < end && /^\s{2,}\S/.test(L[i]) && !listRe.test(L[i])){ h = h.replace(/<\/span><\/(label><\/)?li>$/, ` ${mdInline(L[i].trim())}</span></$1li>`); i++; }
           if (abc){ if (!items.length) items.push({key: '', h: ''}); items[items.length - 1].h += h.slice(st0); }   // sub-points stay with their word
         }
-        if (abc && items.length > 1) h = items.sort((x, y) => x.key.localeCompare(y.key, undefined, {numeric: true, sensitivity: 'base'})).map(x => x.h).join('');
+        if (abc && items.length > 1) h = items.sort((x, y) => abcCmp(x.key, y.key)).map(x => x.h).join('');
         out.push(`<ul class="g-list">${h}</ul>`); continue;
       }
       const buf = [line]; i++;                                                       // paragraph
