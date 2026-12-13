@@ -21,12 +21,20 @@ function gbPointsGame(id, cfg){
     if (cfg.init) cfg.init(r, S);
     gbFrame(st, cfg.scene(r) + '<div id="gbLb"></div>', cfg.back, gbChip(gmClock((r.len || 3) * 60), 'left'));
     S.querySelector('.rc-top').classList.add('has-lb');
-    gbLbDraw(S, r.ps, cfg.unit); ask();
+    gbLbDraw(S, r.ps, cfg.unit);
+    // some games have you set something up first (like your password); the clock waits until you have
+    if (cfg.setup){ r.stage = 'setup'; cfg.setup(r, S); return; }
+    begin();
+  }
+  function begin(){
+    const r = R; r.end = Date.now() + (r.len || 3) * 60000; ask();
     r.ps.forEach(p => { if (!p.me) gmLater(() => bot(p), gmBotDelay(p) + 1200); });
     gmEvery(() => { const R0 = R; if (R0.done) return; const left = Math.max(0, (R0.end - Date.now()) / 1000);
-      S.querySelector('#gbChips').innerHTML = gbChip(gmClock(left), 'left'); if (R0.stage === 'q' && gbTimer(R0, S, 25)) answer(-1); if (!left) finish(); }, 250);
+      if (R0.over) return; S.querySelector('#gbChips').innerHTML = gbChip(gmClock(left), 'left'); if (left) return;
+      // time's up: no cut-off mid-question. Finish the question (and its pick) you're on, then the game ends
+      R0.over = true; if ((R0.stage === 'q' && !R0.locked) || R0.stage === 'pick') S.querySelector('#gbChips').innerHTML = gbChip('Last', 'question'); else finish(); }, 250);
   }
-  function ask(){ const r = R; if (r.done) return; r.stage = 'q'; gbAsk(r, S); gbFeed(S, cfg.tip); if (cfg.meter) gbMeter(S, cfg.meter(r)); }
+  function ask(){ const r = R; if (r.done) return; if (r.over) return finish(); r.stage = 'q'; gbAsk(r, S); gbFeed(S, cfg.tip); if (cfg.meter) gbMeter(S, cfg.meter(r)); }
   function answer(i){
     const r = R; if (r.locked || r.done || r.stage !== 'q') return;
     const ok = gbMark(r, S, i);
@@ -37,11 +45,11 @@ function gbPointsGame(id, cfg){
   // after a pick: redraw, say what happened, and on to the next question
   function done(msg){ const r = R; if (r.done) return; gbLbDraw(S, r.ps, cfg.unit); gbFeed(S, msg); if (cfg.meter) gbMeter(S, cfg.meter(r)); r.stage = 'wait'; gmLater(() => { if (!R.done) ask(); }, 1600); }
   function bot(p){
-    const r = R; if (r.done) return;
+    const r = R; if (r.done || r.over) return; if (!gbPaced(r, p)) return gmLater(() => bot(p), 600);
     if (Math.random() < p.acc){ let msg = cfg.botTurn(r, p, S); if (msg && r.ps.length > 4 && !/\byou\b/i.test(msg)) msg = ''; gbLbDraw(S, r.ps, cfg.unit); if (cfg.meter && r.stage !== 'pick') gbMeter(S, cfg.meter(r)); if (msg && cfg.fx) cfg.fx(S, msg); if (msg && r.stage !== 'pick') { const f = S.querySelector('#gbLog'); if (f) f.innerHTML = msg; } }
     gmLater(() => bot(p), gmBotDelay(p));
   }
-  function act(a, el){ if (R.stage === 'pick' && cfg.act) cfg.act(R, S, me(), a, el, done); }
+  function act(a, el){ if (R.stage === 'setup' && cfg.setupAct){ cfg.setupAct(R, S, me(), a, el, begin); return; } if (R.stage === 'pick' && cfg.act) cfg.act(R, S, me(), a, el, done); }
   function finish(){
     const r = R; if (r.done) return; r.done = true;
     const ord = r.ps.slice().sort((a, b) => b.pts - a.pts), pl = ord.indexOf(me()) + 1;
@@ -150,11 +158,29 @@ GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
 });
 
 /* ---- Code breaker: a hacker's den. Right answers mine coins, or hack another player by guessing their password ---- */
+const gbStrong = w => !!w && w.length >= 8 && /\d/.test(w);
 const GB_PW = ['sunset', 'harbor', 'glacier', 'ripple', 'thunder', 'pebble', 'comet', 'willow', 'saffron', 'atlas', 'kiwi', 'drift', 'canyon', 'ember9', 'nimbus', 'oasis', 'piano', 'rocket', 'sparrow', 'tango', 'bluefish', 'nebula42', 'ember', 'quasar', 'mango', 'pixel', 'lantern', 'zebra7', 'orbit', 'cobalt', 'meadow', 'tundra', 'falcon', 'velvet', 'circuit', 'maple'];
 GB['code-breaker'] = gbPointsGame('code-breaker', {
   back: '> logout', unit: 'coins', winTitle: 'Top hacker!',
   tip: 'Answer right, then mine coins or try to hack another player by guessing their password (it steals 25% of their coins).',
-  init: r => { const pw = gmShuffle(GB_PW); r.ps.forEach((p, k) => { p.pw = pw[k]; }); },
+  // half the other players use a strong password (a word and two digits)
+  init: r => { const pw = gmShuffle(GB_PW.filter(w => !/\d/.test(w))); r.ps.forEach((p, k) => { p.pw = pw[k % pw.length] + (!p.me && Math.random() < .5 ? gbRand(10, 99) : ''); }); },
+  setup: (r, S) => {
+    const used = new Set(r.ps.map(p => p.pw.replace(/\d+$/, ''))), words = gmShuffle(GB_PW.filter(w => !/\d/.test(w) && !used.has(w)));
+    r.pwChoices = [words[0], words[1], words[2] + gbRand(10, 99), words[3] + gbRand(10, 99)];
+    S.querySelector('#gbTag').textContent = 'Before you start'; S.querySelector('#gbQt').textContent = 'Pick your secret password. The other players will try to guess it to steal your coins.';
+    S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${r.pwChoices.map((w, k) => `<button class="rc-a gb-pick" data-gb="p${k}"><span class="rc-k">${gbStrong(w) ? '🔒' : '·'}</span><span>${esc(w)} <small>${gbStrong(w) ? 'strong' : 'weak'}</small></span></button>`).join('')}
+      <div class="cb-own"><input id="cbPwIn" maxlength="12" placeholder="Or type your own" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your own password"><button class="rc-a gb-pick" data-gb="own"><span>Use mine</span></button></div></div>`;
+    const inp = S.querySelector('#cbPwIn'); inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); S.querySelector('[data-gb="own"]').click(); } });
+    gbFeed(S, 'A strong password (8 or more letters and numbers, with at least one number) is much harder to hack.');
+  },
+  setupAct: (r, S, me, a, el, begin) => {
+    let w = a === 'own' ? (S.querySelector('#cbPwIn').value || '').toLowerCase().replace(/[^a-z0-9]/g, '') : r.pwChoices[+a.slice(1)];
+    if (!w || w.length < 3){ gbFeed(S, '<b class="rc-bad">Use at least 3 letters or numbers.</b>'); return; }
+    if (r.ps.some(p => !p.me && p.pw === w)) w += gbRand(1, 9);
+    me.pw = w; const t = S.querySelector('#cbMyPw'); if (t) t.textContent = w; gbMeter(S, '');
+    gbFeed(S, `Your password is <b>${esc(w)}</b>${gbStrong(w) ? ', a strong one' : ''}. Go!`); begin();
+  },
   scene: r => { const anim = gbMot(), M = 'JetBrains Mono, monospace';
     const blink = (d, b) => anim ? `<animate attributeName="opacity" values="1;.2;1" dur="${d}s" begin="${b}s" repeatCount="indefinite"/>` : '';
     const rack = x => `<g transform="translate(${x} 70)"><rect x="0" y="0" width="150" height="300" rx="6" fill="#141a22" stroke="#05070a" stroke-width="4"/>${Array.from({length: 9}, (_, k) => `<rect x="10" y="${12 + k * 31}" width="130" height="24" rx="3" fill="#1e2632" stroke="#0a0e14" stroke-width="2"/><path d="M20 ${18 + k * 31} h60 M20 ${24 + k * 31} h60 M20 ${30 + k * 31} h60" stroke="#0e131a" stroke-width="2"/>${[100, 114, 128].map((lx, j) => `<circle cx="${lx}" cy="${24 + k * 31}" r="3.5" fill="${['#3fff7a', '#ffd34d', '#3fb8ff'][(k + j) % 3]}">${blink(.6 + ((k * 3 + j) % 5) * .35, (k + j) * .2)}</circle>`).join('')}`).join('')}</g>`;
@@ -171,7 +197,7 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
     <rect x="356" y="46" width="728" height="318" rx="18" fill="#1d242e" stroke="#05070a" stroke-width="5"/><rect x="370" y="60" width="700" height="290" rx="10" fill="#0b1a10" stroke="#3fff7a" stroke-width="3"/>
     <g opacity=".12" fill="#3fff7a">${Array.from({length: 24}, (_, k) => `<rect x="372" y="${96 + k * 10.5}" width="696" height="2"/>`).join('')}</g>
     <rect x="370" y="60" width="700" height="34" rx="10" fill="#123020"/><circle cx="396" cy="77" r="7" fill="#e5383b"/><circle cx="418" cy="77" r="7" fill="#ffd34d"/><circle cx="440" cy="77" r="7" fill="#3fbf6a"/><text x="720" y="83" text-anchor="middle" font-family="${M}" font-size="16" fill="#6fdc94">root@den: ~</text>
-    <text x="400" y="140" font-family="${M}" font-size="22" fill="#3fff7a">$ whoami</text><text x="400" y="176" font-family="${M}" font-size="22" fill="#bfffd0">you · password: <tspan fill="#ffd34d">${esc(r.ps[0].pw)}</tspan></text>
+    <text x="400" y="140" font-family="${M}" font-size="22" fill="#3fff7a">$ whoami</text><text x="400" y="176" font-family="${M}" font-size="22" fill="#bfffd0">you · password: <tspan fill="#ffd34d" id="cbMyPw">${esc(r.ps[0].pw)}</tspan></text>
     <text x="400" y="230" font-family="${M}" font-size="22" fill="#3fff7a" id="cbLine">$ mine --coins</text><text x="400" y="266" font-family="${M}" font-size="22" fill="#bfffd0" id="cbOut">waiting for a right answer_</text>
     <rect x="400" y="290" width="14" height="24" fill="#3fff7a">${blink(1, 0)}</rect>
     <g transform="translate(980 290)"><circle r="26" fill="none" stroke="#1f6a3a" stroke-width="4"/><path d="M0 -26 A26 26 0 0 1 26 0" stroke="#3fff7a" stroke-width="4" fill="none">${anim ? '<animateTransform attributeName="transform" type="rotate" values="0;360" dur="2s" repeatCount="indefinite"/>' : ''}</path></g></g>
@@ -180,20 +206,20 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
     <g transform="translate(520 382)"><path d="M0 0 L20 -14 H380 L400 0Z" fill="#2a3340" stroke="#05070a" stroke-width="3"/>${Array.from({length: 3}, (_, row) => Array.from({length: 16}, (_, k) => `<rect x="${30 + k * 21 + row * 5}" y="${-12 + row * 4}" width="16" height="3" fill="#3fff7a" opacity="${.25 + ((k + row) % 3) * .15}"/>`).join('')).join('')}</g>
     <g transform="translate(1000 370)"><rect x="-18" y="-28" width="36" height="40" rx="5" fill="#e5383b" stroke="#05070a" stroke-width="3"/><path d="M18 -18 q14 0 14 12 q0 10 -14 10" stroke="#05070a" stroke-width="5" fill="none"/>${anim ? '<path d="M-6 -34 q-6 -10 0 -20 M6 -34 q-6 -10 0 -20" stroke="#8a96a4" stroke-width="3" fill="none" opacity=".6"><animate attributeName="opacity" values=".6;0;.6" dur="3s" repeatCount="indefinite"/></path>' : ''}</g>
     <g transform="translate(420 372)"><ellipse cx="0" cy="6" rx="24" ry="8" fill="#2a3340"/><path d="M-6 0 Q0 -8 6 0" stroke="#3fb8ff" stroke-width="3" fill="none"/></g></svg>`; },
-  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="mine"><span class="rc-k">$</span><span>Mine coins</span></button>${gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="h${p.k}"><span class="rc-k">⌁</span><span>Hack ${esc(p.name)} · ${Math.round(p.pts)}</span></button>`).join('')}`),
+  pick: (r, S) => gbPick(S, `<button class="rc-a gb-pick" data-gb="mine"><span class="rc-k">$</span><span>Mine coins</span></button>${gbTargets(r).map(p => `<button class="rc-a gb-pick" data-gb="h${p.k}"><span class="rc-k">${gbStrong(p.pw) ? '🔒' : '⌁'}</span><span>Hack ${esc(p.name)} · ${Math.round(p.pts)}${gbStrong(p.pw) ? ' <small>strong</small>' : ''}</span></button>`).join('')}`),
   act: (r, S, me, a, el, done) => {
     const line = S.querySelector('#cbLine'), out = S.querySelector('#cbOut');
     if (a === 'mine'){ const g = gbRand(6, 18) * 5; me.pts += g; line.textContent = '$ mine --coins'; out.textContent = `+${g} coins mined`; done(`You mined <b>${g} coins</b>.`); return; }
-    if (a[0] === 'h'){ const v = r.ps[+a.slice(1)]; r.target = v; const opts = gmShuffle([v.pw, ...gmShuffle(GB_PW.filter(w => w !== v.pw && !r.ps.some(q => q.pw === w))).slice(0, 2)]);
+    if (a[0] === 'h'){ const v = r.ps[+a.slice(1)]; r.target = v; const st = gbStrong(v.pw), base = gmShuffle(GB_PW.filter(w => !/\d/.test(w) && !r.ps.some(q => q.pw.replace(/\d+$/, '') === w))), opts = gmShuffle([v.pw, ...base.slice(0, st ? 3 : 2).map(w => st ? w + gbRand(10, 99) : w)]);
       line.textContent = `$ hack ${v.name}`; out.textContent = 'password? _';
-      gbPick(S, opts.map(w => `<button class="rc-a gb-pick" data-gb="g${w}"><span class="rc-k">?</span><span>${esc(w)}</span></button>`).join('')); gbFeed(S, `<b>Guess ${esc(v.name)}’s password.</b> One of these three is right.`); return; }
+      gbPick(S, opts.map(w => `<button class="rc-a gb-pick" data-gb="g${w}"><span class="rc-k">?</span><span>${esc(w)}</span></button>`).join('')); gbFeed(S, `<b>Guess ${esc(v.name)}’s password.</b> One of these ${opts.length} is right.`); return; }
     if (a[0] === 'g' && r.target){ const v = r.target, ok = a.slice(1) === v.pw; r.target = null;
       if (ok){ const g = Math.round(v.pts * .25); v.pts -= g; me.pts += g; out.textContent = `ACCESS GRANTED · +${g}`; gmEvent(S, {icon: 'unlock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS GRANTED', tone: 'good', text: g ? `You took <b>${g} coins</b> from ${esc(v.name)}.` : `But ${esc(v.name)} has no coins yet.`}); done(`<b>Hacked!</b> You took ${g} coins from ${esc(v.name)}.`); }
       else { out.textContent = 'ACCESS DENIED'; gmEvent(S, {icon: 'lock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS DENIED', tone: 'bad', text: `Wrong password. It was <b>${esc(v.pw)}</b>.`}); done(`<b>Wrong password.</b> ${esc(v.name)}’s defenses held.`); } }
   },
   botTurn: (r, p, S) => {
     // mostly they mine; sometimes they try to hack whoever's ahead (a one-in-three guess)
-    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < .34){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; if (v.me) gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} guessed “${esc(v.pw)}”`, title: 'YOU’VE BEEN HACKED', tone: 'bad', text: `They took <b>${g} coins</b>. Change of plan: hack them back?`, ms: 2000}); else if (Math.random() < Math.min(1, 5 / r.ps.length)) gmToast(S, {icon: 'unlock', html: `${esc(p.name)} hacked ${esc(v.name)} for ${g} coins`, tone: 'info'}); return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
+    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < (gbStrong(v.pw) ? (v.me ? .2 : .25) : .34)){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; if (v.me) gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} guessed “${esc(v.pw)}”`, title: 'YOU’VE BEEN HACKED', tone: 'bad', text: `They took <b>${g} coins</b>. Change of plan: hack them back?`, ms: 2000}); else if (Math.random() < Math.min(1, 5 / r.ps.length)) gmToast(S, {icon: 'unlock', html: `${esc(p.name)} hacked ${esc(v.name)} for ${g} coins`, tone: 'info'}); return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
     p.pts += gbRand(6, 18) * 5; return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
@@ -282,7 +308,7 @@ GB['dungeon-run'] = (() => {
   function start(r, st){
     R = r; S = st; r.hearts = 3; r.floor = 1; r.gold = 0;
     gbFrame(st, scene(), '← Flee the dungeon', ''); draw(); ask();
-    gmEvery(() => { if (!R.done && gbTimer(R, S, 25)) answer(-1); }, 250);
+    gbTimer(r, st, 0);
   }
   function draw(){ const r = R; S.querySelector('#drDepth').textContent = `Floor ${r.floor}`; S.querySelector('#gbChips').innerHTML = gbChip('♥'.repeat(r.hearts) + '♡'.repeat(Math.max(0, 3 - r.hearts)), 'hearts') + gbChip(r.gold, 'gold');
     gbMeter(S, `<span>Deepest so far</span><b class="gb-big">${Math.max(r.floor, (GM.rec['dungeon-run'] || {}).best || 0)}</b>`); }
@@ -461,7 +487,7 @@ GB['monster-brawl'] = (() => {
 
 Object.assign(GM_HOW, {
   'treasure-hunt': 'Three minutes against three other players. Each right answer lets you open one of three chests: gold, a huge pile, a doubler, a crab that steals from you, a chance to steal 20% from someone, or a swap with another player. Most gold when time runs out wins.',
-  'code-breaker': 'Everyone has a secret password (yours is on the screen). Each right answer lets you mine coins, or hack another player by guessing their password from three; a good guess steals 25% of their coins. They hack too. Most coins when time runs out wins.',
+  'code-breaker': 'First pick your secret password, or type your own. A strong one (8 or more characters with a number) is harder to hack. Each right answer lets you mine coins, or hack another player by guessing their password from a short list (four for a strong one); a good guess steals 25% of their coins. They hack too. Most coins when time runs out wins (you always get to finish the question you’re on).',
   'fossil-dig': 'Each right answer lets you dig. Dig fairly, or cheat for double points, but other players inspect digs and catching a cheater costs them 40%. You can inspect them too; a false accusation costs you a little. Most points when time runs out wins.',
   'dungeon-run': 'Every door is a question. Answer right to go deeper (sometimes finding gold or a potion); answer wrong and a trap costs a heart. You have three hearts. How deep can you get?',
   'tower-defense': 'Enemies march along the path in waves. Right answers earn coins (streaks earn more); tap a spot on the map to build a tower, or a tower to upgrade it. Each enemy that gets through costs a life. Survive as many waves as you can.',
