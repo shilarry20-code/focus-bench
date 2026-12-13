@@ -563,8 +563,10 @@ GB['dungeon-run'] = (() => {
 })();
 
 /* =========================================================================================
-   Tower defense: a path through the hills. Right answers pay for towers; tap a spot to build (or upgrade).
-   Enemies march in waves; each one that gets through costs a life. Survive as many waves as you can.
+   Tower defense: a path through the hills. Right answers pay for towers. Tap an empty spot to pick one of four
+   kinds (arrows, frost, cannon, sniper), or a tower to upgrade or sell it. Between waves you get three questions to
+   get ready (or start early for a bonus). Runners and armored brutes join later, and every fifth wave brings a boss.
+   Survive as many waves as you can.
    ========================================================================================= */
 GB['tower-defense'] = (() => {
   let R, S;
@@ -572,9 +574,26 @@ GB['tower-defense'] = (() => {
   const SPOTS = [[160, 210], [400, 220], [520, 60], [760, 230], [830, 386], [1100, 220], [1080, 330], [1310, 140]];
   const plen = (() => { let n = 0; for (let k = 1; k < PATH.length; k++) n += Math.hypot(PATH[k][0] - PATH[k - 1][0], PATH[k][1] - PATH[k - 1][1]); return n; })();
   const at = d => { for (let k = 1; k < PATH.length; k++){ const [x1, y1] = PATH[k - 1], [x2, y2] = PATH[k], l = Math.hypot(x2 - x1, y2 - y1); if (d <= l) return [x1 + (x2 - x1) * d / l, y1 + (y2 - y1) * d / l]; d -= l; } return PATH[PATH.length - 1]; };
-  const COST = [50, 60, 80];
+  // the four kinds of tower: name, cost, range, damage, time between shots, and what it's good at
+  const TT = {
+    arrow: {nm: 'Arrow tower', ic: '➶', cost: 40, rng: 165, dmg: 11, cd: 420, d: 'Fast shots at one enemy. Weak against armor.'},
+    frost: {nm: 'Frost tower', ic: '❄', cost: 50, rng: 135, dmg: 3, cd: 900, d: 'Slows every enemy in range.'},
+    cannon: {nm: 'Cannon', ic: '●', cost: 70, rng: 150, dmg: 22, cd: 1300, d: 'Blasts a whole group at once.'},
+    sniper: {nm: 'Sniper tower', ic: '◎', cost: 80, rng: 470, dmg: 46, cd: 1900, d: 'Reaches almost anywhere and hits the toughest enemy.'},
+  };
+  const KINDS = Object.keys(TT), PREP = 3, MAXLV = 3;
+  const upCost = t => Math.round(TT[t.k].cost * (t.lv === 1 ? 1.5 : 2.2));
+  const stat = t => { const b = TT[t.k], i = t.lv - 1; return {rng: b.rng + (t.k === 'sniper' ? 0 : i * 18), dmg: b.dmg * [1, 1.6, 2.4][i], cd: b.cd * [1, .88, .76][i], slow: [1500, 2100, 2800][i]}; };
+  // enemies: grunts, fast runners (from wave 3), armored brutes (from wave 4) and a boss every fifth wave
+  const EN = {
+    grunt: {hp: 1, sp: 1, c: '#a05cd6', bounty: 3, lives: 1},
+    runner: {hp: .55, sp: 1.85, c: '#ff8f3d', bounty: 3, lives: 1},
+    brute: {hp: 2.6, sp: .68, c: '#5a6472', bounty: 6, lives: 2, armor: true},
+    boss: {hp: 14, sp: .55, c: '#6b3fa0', bounty: 60, lives: 5, boss: true},
+  };
+  function mk(k, w, d){ const t = EN[k], hp = Math.round((24 + w * 12) * Math.pow(1.14, w - 1) * t.hp); return {k, d: d || 0, hp, max: hp, sp: (1.25 + w * .05 + Math.random() * .25) * t.sp, slowT: 0}; }
   function start(r, st){
-    R = r; S = st; r.coins = 60; r.lives = 10; r.wave = 0; r.en = []; r.towers = SPOTS.map(() => 0); r.shots = []; r.nextWave = Date.now() + 4000; r.spawn = 0;
+    R = r; S = st; r.coins = 70; r.lives = 12; r.wave = 0; r.en = []; r.towers = SPOTS.map(() => null); r.fx = []; r.phase = 'prep'; r.prep = PREP; r.sel = -1; r.q2 = []; r.kills = 0; r.bosses = 0; r.barH = '';
     const anim = gbMot(), O = '#2b3a1d', pd = PATH.map(([x, y], k) => (k ? 'L' : 'M') + x + ' ' + y).join(' ');
     const tree = (x, y, sc, k) => `<g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="26" rx="34" ry="8" fill="#000" opacity=".15"/><rect x="-6" y="0" width="12" height="28" fill="#7a4a24" stroke="#3b200c" stroke-width="2.5"/><g>${anim ? `<animateTransform attributeName="transform" type="rotate" values="-2 0 20;2 0 20;-2 0 20" dur="${3.5 + k * .4}s" repeatCount="indefinite"/>` : ''}<circle cx="-16" cy="-8" r="22" fill="#3f9a4a" stroke="${O}" stroke-width="3"/><circle cx="16" cy="-8" r="22" fill="#3f9a4a" stroke="${O}" stroke-width="3"/><circle cx="0" cy="-26" r="26" fill="#4cab55" stroke="${O}" stroke-width="3"/><circle cx="-8" cy="-34" r="8" fill="#7ad06a" opacity=".7"/>${k % 2 ? '<circle cx="12" cy="-14" r="4" fill="#e5383b"/><circle cx="-14" cy="-4" r="4" fill="#e5383b"/>' : ''}</g></g>`;
     const rock = (x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M-22 10 L-16 -10 L0 -16 L18 -8 L24 10Z" fill="#9aa3ad" stroke="#4a525c" stroke-width="3" stroke-linejoin="round"/><path d="M-10 -8 L2 -12 L10 -4" stroke="#c3cad2" stroke-width="3" fill="none"/></g>`;
@@ -591,48 +610,117 @@ GB['tower-defense'] = (() => {
       <g transform="translate(1400 262) scale(.85)"><ellipse cx="0" cy="14" rx="60" ry="10" fill="#000" opacity=".18"/><rect x="-44" y="-56" width="88" height="70" fill="#b8bec6" stroke="#4a525c" stroke-width="4"/>${[-44, -22, 0, 22].map(x => `<rect x="${x}" y="-68" width="14" height="14" fill="#b8bec6" stroke="#4a525c" stroke-width="3"/>`).join('')}<path d="M-12 14 V-14 Q0 -28 12 -14 V14Z" fill="#6b4a2a" stroke="#3b200c" stroke-width="3"/><path d="M-44 -30 H44 M-44 -6 H-14 M14 -6 H44" stroke="#9aa3ad" stroke-width="2"/>
         <rect x="12" y="-92" width="28" height="106" fill="#c8ced6" stroke="#4a525c" stroke-width="4"/><path d="M6 -92 L26 -122 L46 -92Z" fill="#2f7de1" stroke="#12264f" stroke-width="3"/><rect x="22" y="-70" width="8" height="16" rx="4" fill="#1b1d24"/>
         <path d="M26 -122 V-150" stroke="#4a525c" stroke-width="3"/><path d="M26 -150 L-2 -142 L26 -134Z" fill="#e5383b">${anim ? '<animateTransform attributeName="transform" type="skewY" values="0;-8;0" dur="1.4s" repeatCount="indefinite"/>' : ''}</path></g>
-      <g id="tdSpots">${SPOTS.map(([x, y], k) => `<g class="td-spot" data-gb="s${k}" transform="translate(${x} ${y})"><circle r="30" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/><text y="8" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">+</text></g>`).join('')}</g>
-      <g id="tdEn"></g><g id="tdShots"></g></svg>`, '← Leave the hills', '');
+      <g id="tdRange"></g>
+      <g id="tdSpots">${SPOTS.map(([x, y], k) => `<g class="td-spot" data-gb="s${k}" transform="translate(${x} ${y})"></g>`).join('')}</g>
+      <g id="tdEn"></g><g id="tdShots"></g></svg><div class="td-bar" id="tdBar"></div>`, '← Leave the hills', '');
     draw(); ask();
     gmEvery(tick, 50);
+  }
+  // one tower, drawn by kind, with its level on a badge
+  function towerSvg(t){
+    const O = '#3a4256', base = `<ellipse cx="0" cy="22" rx="30" ry="7" fill="rgba(0,0,0,.2)"/>`;
+    const badge = `<circle cx="-16" cy="14" r="9" fill="#fff" stroke="${O}" stroke-width="2"/><text x="-16" y="19" text-anchor="middle" font-size="13" font-weight="800" fill="#1b1d24">${t.lv}</text>`;
+    const up = t.lv < MAXLV && R.coins >= upCost(t) ? '<circle cx="22" cy="-44" r="10" fill="#3fbf6a"/><text x="22" y="-39" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">↑</text>' : '';
+    const tops = {
+      arrow: `<path d="M-20 22 L-18 -22 H18 L20 22Z" fill="#b8a888" stroke="${O}" stroke-width="3.5"/><path d="M-19 0 H19 M-18 -12 H18 M-8 -22 V-12 M8 -12 V0" stroke="${O}" stroke-width="1.5" opacity=".5"/><path d="M-24 -22 H24 V-32 H16 V-26 H8 V-32 H-8 V-26 H-16 V-32 H-24Z" fill="#9a8a6a" stroke="${O}" stroke-width="3"/><rect x="-4" y="-6" width="8" height="18" rx="4" fill="#1b1d24"/><path d="M0 -32 V-52" stroke="${O}" stroke-width="3"/><path d="M0 -52 L18 -46 L0 -40Z" fill="#3fbf6a" stroke="${O}" stroke-width="1.5"/>`,
+      frost: `<path d="M-20 22 L-18 -18 H18 L20 22Z" fill="#a9c8e0" stroke="${O}" stroke-width="3.5"/><path d="M-19 2 H19 M-18 -8 H18" stroke="#6a8aa6" stroke-width="1.5"/><path d="M-22 -18 H22 L16 -26 H-16Z" fill="#8ab0cc" stroke="${O}" stroke-width="3"/><path d="M0 -62 L13 -40 L0 -26 L-13 -40Z" fill="#8ee0ff" stroke="#2a5a7a" stroke-width="3"/><path d="M0 -56 L5 -42" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`,
+      cannon: `<path d="M-24 22 L-21 -4 H21 L24 22Z" fill="#6a6f7a" stroke="${O}" stroke-width="3.5"/><path d="M-22 8 H22" stroke="#4a4f5a" stroke-width="2"/><g transform="rotate(-28 0 -10)"><rect x="-2" y="-18" width="34" height="14" rx="6" fill="#2b2f38" stroke="#12141a" stroke-width="2.5"/><rect x="28" y="-19" width="6" height="16" rx="2" fill="#4a4f5a"/></g><circle cy="-10" r="13" fill="#3a3f4a" stroke="#12141a" stroke-width="3"/><circle cx="-4" cy="-14" r="3" fill="#fff" opacity=".35"/>`,
+      sniper: `<path d="M-13 22 L-10 -46 H10 L13 22Z" fill="#c8b48a" stroke="${O}" stroke-width="3.5"/><path d="M-12 0 H12 M-11 -24 H11" stroke="${O}" stroke-width="1.5" opacity=".5"/><path d="M-18 -46 H18 V-54 H-18Z" fill="#9a8a6a" stroke="${O}" stroke-width="3"/><path d="M-6 -58 H14" stroke="#1b1d24" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="-58" r="4" fill="#e5383b"/>`,
+    };
+    return base + tops[t.k] + badge + up;
   }
   function draw(){
     const r = R;
     S.querySelector('#gbChips').innerHTML = gbChip(r.coins, 'coins') + gbChip(Math.max(0, r.lives), 'lives') + gbChip(r.wave, 'wave');
-    r.towers.forEach((lv, k) => { const g = S.querySelector(`.td-spot[data-gb="s${k}"]`), cost = COST[lv];
-      g.innerHTML = lv ? `<circle r="${150 + lv * 20}" fill="rgba(255,255,255,.06)"/><ellipse cx="0" cy="22" rx="30" ry="7" fill="rgba(0,0,0,.2)"/><path d="M-20 22 L-18 -22 H18 L20 22Z" fill="${['', '#b8a888', '#a8b0ba', '#e9d27a'][lv]}" stroke="#3a4256" stroke-width="3.5"/><path d="M-19 0 H19 M-18 -12 H18 M-8 -22 V-12 M8 -12 V0 M-6 0 V12 M10 0 V12" stroke="#3a4256" stroke-width="1.5" opacity=".5"/><path d="M-24 -22 H24 V-32 H16 V-26 H8 V-32 H-8 V-26 H-16 V-32 H-24Z" fill="${['', '#9a8a6a', '#8a929c', '#c9a43a'][lv]}" stroke="#3a4256" stroke-width="3"/><rect x="-4" y="-6" width="8" height="18" rx="4" fill="#1b1d24"/><path d="M0 -32 V-52" stroke="#3a4256" stroke-width="3"/><path d="M0 -52 L18 -46 L0 -40Z" fill="${['', '#3fbf6a', '#2f7de1', '#e5383b'][lv]}" stroke="#3a4256" stroke-width="1.5"/><circle cx="-12" cy="14" r="9" fill="#fff" stroke="#3a4256" stroke-width="2"/><text x="-12" y="19" text-anchor="middle" font-size="13" font-weight="800" fill="#1b1d24">${lv}</text>${cost && r.coins >= cost ? '<circle cx="24" cy="-40" r="10" fill="#3fbf6a"/><text x="24" y="-35" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">↑</text>' : ''}`
-        : `<circle r="30" fill="rgba(255,255,255,${r.coins >= cost ? .55 : .25})" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/><text y="8" text-anchor="middle" font-size="${r.coins >= cost ? 15 : 24}" font-weight="800" fill="#2b4a1d">${r.coins >= cost ? cost : '+'}</text>`;
-      g.classList.toggle('can', !!cost && r.coins >= cost); });
-    gbMeter(S, `<span>Tap a spot on the map to build a tower (${COST[0]} coins), tap a tower to upgrade it.</span>`);
+    const cheap = Math.min(...KINDS.map(k => TT[k].cost));
+    r.towers.forEach((t, k) => { const g = S.querySelector(`.td-spot[data-gb="s${k}"]`), sel = r.sel === k;
+      g.innerHTML = (sel ? '<circle r="40" fill="none" stroke="#ffd34d" stroke-width="5"/>' : '') + (t ? towerSvg(t)
+        : `<circle r="30" fill="rgba(255,255,255,${r.coins >= cheap ? .55 : .25})" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/><text y="9" text-anchor="middle" font-size="26" font-weight="800" fill="#2b4a1d">+</text>`);
+      g.classList.toggle('can', !t && r.coins >= cheap && !sel); });
+    const t = r.towers[r.sel], [sx, sy] = SPOTS[r.sel] || [];
+    S.querySelector('#tdRange').innerHTML = t ? `<circle cx="${sx}" cy="${sy}" r="${stat(t).rng}" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="3" stroke-dasharray="10 8"/>` : '';
+    bar(); meter();
   }
-  function ask(){ const r = R; if (r.done) return; gbAsk(r, S); gbFeed(S, 'Right answers earn coins (more for streaks). Build towers on the map to stop the enemies.'); }
+  // the strip under the map: what you can build or do right now
+  function bar(){
+    const r = R; let h;
+    const btn = (gb, ic, title, sub, on, cls) => `<button class="td-b${cls ? ' ' + cls : ''}" data-gb="${gb}"${on ? '' : ' disabled'}><span class="td-ic">${ic}</span><span><b>${title}</b><small>${sub}</small></span></button>`;
+    if (r.sel >= 0 && !r.towers[r.sel]){
+      h = `<span class="td-lab">Build here</span>${KINDS.map(k => btn('b' + k, TT[k].ic, `${TT[k].nm} · ${TT[k].cost}`, TT[k].d, r.coins >= TT[k].cost)).join('')}${btn('x', '✕', 'Cancel', '', true, 'td-x')}`;
+    } else if (r.sel >= 0){
+      const t = r.towers[r.sel], refund = Math.floor(t.spent * .6);
+      h = `<span class="td-lab">${TT[t.k].nm} · level ${t.lv}</span>${t.lv < MAXLV ? btn('up', '↑', `Upgrade · ${upCost(t)}`, `Level ${t.lv + 1}: more damage${t.k === 'sniper' ? '' : ' and range'}`, r.coins >= upCost(t)) : btn('up', '★', 'Top level', 'Fully upgraded', false)}${btn('sell', '$', `Sell · +${refund}`, 'Get some coins back', true)}${btn('x', '✕', 'Done', '', true, 'td-x')}`;
+    } else if (r.phase === 'prep'){
+      h = `<span class="td-lab">${r.wave ? `Wave ${r.wave} cleared. ` : ''}Get ready: ${r.prep} question${r.prep === 1 ? '' : 's'} before wave ${r.wave + 1}${(r.wave + 1) % 5 ? '' : ' (a boss!)'}</span>${btn('go', '▶', 'Start the wave now', `+${r.prep * 10} coins for starting early`, true, 'td-go')}`;
+    } else h = `<span class="td-lab">Tap a spot on the map to build, or a tower to upgrade it.</span>`;
+    if (h !== r.barH){ r.barH = h; S.querySelector('#tdBar').innerHTML = h; }
+  }
+  function meter(){
+    const r = R, left = r.en.length + r.q2.length;
+    gbMeter(S, r.phase === 'prep' ? `<span>${r.wave ? 'Between waves' : 'Before the first wave'}</span><b>${r.prep} to go</b>` : `<span>Wave ${r.wave}${r.boss ? ' · boss' : ''}</span><b>${left} enem${left === 1 ? 'y' : 'ies'} left</b>`);
+  }
+  function ask(){ const r = R; if (r.done) return; gbAsk(r, S); gbFeed(S, r.phase === 'prep' ? 'Right answers earn coins. Build towers before the wave comes.' : 'Right answers earn coins (more for streaks). Build towers to stop the enemies.'); }
   function answer(i){
     const r = R; if (r.locked || r.done) return;
     const ok = gbMark(r, S, i);
-    if (ok){ r.streak = (r.streak || 0) + 1; const g = 30 + Math.min(4, r.streak - 1) * 10; r.coins += g; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ` <b>+${g} coins.</b>`); gmLater(ask, 900); }
+    if (ok){ r.streak = (r.streak || 0) + 1; const g = 20 + Math.min(4, r.streak - 1) * 5; r.coins += g; gbFeed(S, gmFeedHtml(r.q, i) + ` <b>+${g} coins.</b>`); gmLater(ask, 900); }
     else { r.streak = 0; gbFeed(S, gmFeedHtml(r.q, i)); gbNext(S); }
+    if (r.phase === 'prep' && --r.prep <= 0) startWave(); else draw();
   }
-  function act(a){ const r = R; if (r.done || a[0] !== 's') return; const k = +a.slice(1), lv = r.towers[k], cost = COST[lv]; if (cost == null || r.coins < cost) return; r.coins -= cost; r.towers[k]++; draw(); }
+  function startWave(){
+    const r = R; if (r.done || r.phase !== 'prep') return;
+    r.wave++; r.phase = 'wave'; const w = r.wave, n = 5 + w * 2; r.boss = w % 5 === 0;
+    r.q2 = Array.from({length: n}, (_, k) => w >= 4 && k % 4 === 3 ? 'brute' : w >= 3 && k % 3 === 2 ? 'runner' : 'grunt');
+    if (r.boss) r.q2.push('boss');
+    r.gap = 0; draw();
+    if (r.boss) gmEvent(S, {icon: 'skull', kicker: `Wave ${w}`, title: 'A boss is coming!', tone: 'bad', text: `The troll king marches with ${n} enemies. It costs 5 lives if it gets through, and calls for help when it’s hurt.`, ms: 2200});
+    else gmToast(S, {icon: 'flag', tone: 'info', html: `<b>Wave ${w}</b> · ${n} enemies${w === 3 ? '. Fast runners join in!' : w === 4 ? '. Armored brutes join in! Arrows barely scratch them.' : ''}`});
+  }
+  function hit(e, dmg, kind){ e.hp -= kind === 'arrow' && EN[e.k].armor ? dmg * .4 : dmg; }
   function tick(){
     const r = R; if (r.done) return; const now = Date.now();
-    // waves: more enemies, tougher, a little faster
-    if (!r.en.length && r.spawn <= 0 && now > r.nextWave){ r.wave++; r.spawn = 4 + r.wave * 2; r.gap = now; draw(); gmEvent(S, r.wave % 5 === 0 ? {icon: 'skull', kicker: 'Big wave', title: `Wave ${r.wave}`, tone: 'bad', text: `${r.spawn} tough enemies incoming!`, ms: 1300} : {icon: 'flag', kicker: 'Incoming', title: `Wave ${r.wave}`, tone: 'info', text: `${r.spawn} enemies on the path.`, ms: 1100}); }
-    if (r.spawn > 0 && now - r.gap > Math.max(350, 1000 - r.wave * 40)){ r.spawn--; r.gap = now; const hp = 30 + r.wave * 14; r.en.push({d: 0, hp, max: hp, sp: 1.3 + r.wave * .06 + Math.random() * .3, big: r.wave % 5 === 0 && r.spawn === 0}); if (r.en[r.en.length - 1].big){ const e = r.en[r.en.length - 1]; e.hp = e.max = hp * 6; e.sp *= .7; } if (!r.spawn) r.nextWave = now + 6000; }
-    r.en.forEach(e => e.d += e.sp * 1.25);
-    const gone = r.en.filter(e => e.d >= plen); if (gone.length){ r.lives -= gone.reduce((n, e) => n + (e.big ? 3 : 1), 0); r.en = r.en.filter(e => e.d < plen); draw(); if (r.lives <= 0){ finish(); return; } }
-    // towers fire at the enemy furthest along within range
-    r.shots = r.shots.filter(s => now - s.t < 120);
-    r.towers.forEach((lv, k) => { if (!lv) return; const [tx, ty] = SPOTS[k], range = 150 + lv * 20; r.tc = r.tc || {}; if (now - (r.tc[k] || 0) < 700 - lv * 120) return;
-      const tgt = r.en.filter(e => { const [x, y] = at(e.d); return Math.hypot(x - tx, y - ty) < range; }).sort((a, b) => b.d - a.d)[0]; if (!tgt) return;
-      r.tc[k] = now; tgt.hp -= 10 + lv * 9; const [x, y] = at(tgt.d); r.shots.push({x1: tx, y1: ty - 30, x2: x, y2: y, t: now}); });
-    const before = r.en.length; r.en = r.en.filter(e => e.hp > 0); if (r.en.length < before){ r.coins += (before - r.en.length) * 3; if (Math.random() < .3) draw(); }
-    S.querySelector('#tdEn').innerHTML = r.en.map(e => { const [x, y] = at(e.d), s = e.big ? 1.8 : 1; return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="12" rx="16" ry="5" fill="rgba(0,0,0,.2)"/><path d="M-16 10 Q-18 -16 0 -16 Q18 -16 16 10 Q8 14 0 10 Q-8 14 -16 10Z" fill="${e.big ? '#6b3fa0' : '#a05cd6'}" stroke="#3a2050" stroke-width="3"/><ellipse cx="-6" cy="-9" rx="4" ry="2.5" fill="#fff" opacity=".5"/><circle cx="-5" cy="-2" r="3.5" fill="#fff"/><circle cx="5" cy="-2" r="3.5" fill="#fff"/><circle cx="-4" cy="-1" r="1.6" fill="#1b1d24"/><circle cx="6" cy="-1" r="1.6" fill="#1b1d24"/>${e.big ? '<path d="M-10 -14 L-14 -24 L-4 -16 M10 -14 L14 -24 L4 -16" fill="#ffd34d" stroke="#3a2050" stroke-width="2"/>' : ''}<rect x="-16" y="-26" width="32" height="5" fill="#3a2050"/><rect x="-16" y="-26" width="${32 * e.hp / e.max}" height="5" fill="#3fbf6a"/></g>`; }).join('');
-    S.querySelector('#tdShots').innerHTML = r.shots.map(s => `<path d="M${s.x1} ${s.y1} L${s.x2} ${s.y2}" stroke="#ffd34d" stroke-width="5" stroke-linecap="round"/>`).join('');
+    if (r.phase === 'wave' && r.q2.length && now - r.gap > Math.max(380, 950 - r.wave * 35)){ r.gap = now; r.en.push(mk(r.q2.shift(), r.wave)); }
+    r.en.forEach(e => { e.d += e.sp * 1.8 * (e.slowT > now ? .45 : 1); });
+    // the boss calls for help once it's down to half health
+    r.en.filter(e => e.k === 'boss' && !e.called && e.hp < e.max / 2).forEach(e => { e.called = true; for (let k = 1; k <= 4; k++) r.en.push(mk('grunt', r.wave, Math.max(0, e.d - k * 34))); gmToast(S, {icon: 'alert', tone: 'bad', html: 'The troll king calls for help! <b>4 more enemies.</b>'}); });
+    const gone = r.en.filter(e => e.d >= plen);
+    if (gone.length){ r.lives -= gone.reduce((n, e) => n + EN[e.k].lives, 0); r.en = r.en.filter(e => e.d < plen); draw(); if (r.lives <= 0){ finish(); return; } }
+    // towers fire
+    r.fx = r.fx.filter(f => now - f.t < (f.k === 'cannon' ? 260 : f.k === 'frost' ? 320 : 130));
+    r.towers.forEach((t, k) => { if (!t) return; const s = stat(t); if (now - (t.last || 0) < s.cd) return; const [tx, ty] = SPOTS[k];
+      const inR = r.en.filter(e => { const [x, y] = at(e.d); return Math.hypot(x - tx, y - ty) < s.rng; }); if (!inR.length) return; t.last = now;
+      if (t.k === 'frost'){ inR.forEach(e => { hit(e, s.dmg, 'frost'); e.slowT = now + s.slow; }); r.fx.push({k: 'frost', x: tx, y: ty, rr: s.rng, t: now}); return; }
+      const tgt = t.k === 'sniper' ? inR.sort((a, b) => b.hp - a.hp)[0] : inR.sort((a, b) => b.d - a.d)[0], [x, y] = at(tgt.d);
+      if (t.k === 'cannon'){ r.en.forEach(e => { const [ex, ey] = at(e.d); if (Math.hypot(ex - x, ey - y) < 75) hit(e, s.dmg, 'cannon'); }); r.fx.push({k: 'cannon', x1: tx, y1: ty - 14, x, y, t: now}); }
+      else { hit(tgt, s.dmg, t.k); r.fx.push({k: t.k, x1: tx, y1: ty - (t.k === 'sniper' ? 58 : 30), x, y, t: now}); } });
+    const dead = r.en.filter(e => e.hp <= 0);
+    if (dead.length){ r.en = r.en.filter(e => e.hp > 0); r.kills += dead.length; r.coins += dead.reduce((n, e) => n + EN[e.k].bounty, 0);
+      if (dead.some(e => e.k === 'boss')){ r.bosses++; gmToast(S, {icon: 'sword', tone: 'good', html: '<b>The troll king is down!</b> +60 coins.'}); }
+      draw(); }
+    if (r.phase === 'wave' && !r.q2.length && !r.en.length){ const b = 15 + r.wave * 3; r.coins += b; r.phase = 'prep'; r.prep = PREP; r.boss = false; draw();
+      gmToast(S, {icon: 'shield', tone: 'good', html: `<b>Wave ${r.wave} cleared!</b> +${b} coins. You have ${PREP} questions to get ready.`}); }
+    else if (Math.floor(now / 500) !== r.m5){ r.m5 = Math.floor(now / 500); meter(); bar(); }
+    S.querySelector('#tdEn').innerHTML = r.en.map(e => { const [x, y] = at(e.d), T = EN[e.k], s = T.boss ? 2.3 : e.k === 'brute' ? 1.35 : e.k === 'runner' ? .85 : 1, cold = e.slowT > now;
+      return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="12" rx="16" ry="5" fill="rgba(0,0,0,.2)"/>${cold ? '<circle r="22" fill="#9fdcff" opacity=".45"/>' : ''}<path d="M-16 10 Q-18 -16 0 -16 Q18 -16 16 10 Q8 14 0 10 Q-8 14 -16 10Z" fill="${T.c}" stroke="${cold ? '#2a6a9a' : '#3a2050'}" stroke-width="3"/>${T.armor ? '<path d="M-14 -4 Q0 -14 14 -4 V4 Q0 -4 -14 4Z" fill="#9aa3ad" stroke="#3a2050" stroke-width="2"/>' : ''}<ellipse cx="-6" cy="-9" rx="4" ry="2.5" fill="#fff" opacity=".5"/><circle cx="-5" cy="-2" r="3.5" fill="#fff"/><circle cx="5" cy="-2" r="3.5" fill="#fff"/><circle cx="-4" cy="-1" r="1.6" fill="#1b1d24"/><circle cx="6" cy="-1" r="1.6" fill="#1b1d24"/>${T.boss ? '<path d="M-10 -15 L-12 -26 L-5 -20 L0 -28 L5 -20 L12 -26 L10 -15Z" fill="#ffd34d" stroke="#3a2050" stroke-width="2"/>' : ''}${e.k === 'runner' ? '<path d="M-22 -2 H-30 M-22 4 H-28" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : ''}<rect x="-16" y="-${T.boss ? 34 : 26}" width="32" height="5" fill="#3a2050"/><rect x="-16" y="-${T.boss ? 34 : 26}" width="${Math.max(0, 32 * e.hp / e.max)}" height="5" fill="${T.boss ? '#e5383b' : '#3fbf6a'}"/></g>`; }).join('');
+    S.querySelector('#tdShots').innerHTML = r.fx.map(f => f.k === 'frost' ? `<circle cx="${f.x}" cy="${f.y}" r="${f.rr * Math.min(1, (now - f.t) / 300)}" fill="rgba(159,220,255,.18)" stroke="#9fdcff" stroke-width="4"/>`
+      : f.k === 'cannon' ? `<path d="M${f.x1} ${f.y1} L${f.x} ${f.y}" stroke="#2b2f38" stroke-width="4" stroke-dasharray="6 10"/><circle cx="${f.x}" cy="${f.y}" r="${30 + (now - f.t) / 6}" fill="#ff9a3d" opacity="${Math.max(0, .7 - (now - f.t) / 380)}"/>`
+      : `<path d="M${f.x1} ${f.y1} L${f.x} ${f.y}" stroke="${f.k === 'sniper' ? '#e5383b' : '#ffd34d'}" stroke-width="${f.k === 'sniper' ? 3 : 5}" stroke-linecap="round"/>`).join('');
+  }
+  function act(a){
+    const r = R; if (r.done) return;
+    if (/^s\d$/.test(a)){ const k = +a.slice(1); r.sel = r.sel === k ? -1 : k; draw(); return; }
+    if (a === 'x'){ r.sel = -1; draw(); return; }
+    if (a === 'go'){ if (r.phase !== 'prep') return; const b = r.prep * 10; r.coins += b; r.sel = -1; startWave(); return; }
+    const t = r.towers[r.sel];
+    if (a[0] === 'b' && r.sel >= 0 && !t){ const k = a.slice(1), c = (TT[k] || {}).cost; if (!c || r.coins < c) return; r.coins -= c; r.towers[r.sel] = {k, lv: 1, spent: c, last: 0}; r.sel = -1; draw(); return; }
+    if (a === 'up' && t && t.lv < MAXLV){ const c = upCost(t); if (r.coins < c) return; r.coins -= c; t.spent += c; t.lv++; draw(); return; }
+    if (a === 'sell' && t){ r.coins += Math.floor(t.spent * .6); r.towers[r.sel] = null; r.sel = -1; draw(); }
   }
   function finish(){
     const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['tower-defense'] || {}).best || 0, w = Math.max(0, r.wave - 1);
     gmRec('tower-defense', x => { x.best = Math.max(x.best || 0, w); });
-    gbResult(S, r, {medal: w, cls: w > prev ? 'p1' : '', title: w > prev ? 'A new record!' : `You held off ${w} wave${w === 1 ? '' : 's'}.`, sub: `${r.towers.filter(Boolean).length} towers · ${r.log.filter(l => l.ok).length} right out of ${r.log.length} · your best: ${Math.max(prev, w)} waves`, again: 'Defend again'});
+    const kinds = [...new Set(r.towers.filter(Boolean).map(t => TT[t.k].nm.toLowerCase()))];
+    gbResult(S, r, {medal: w, cls: w > prev ? 'p1' : '', title: w > prev ? 'A new record!' : `You held off ${w} wave${w === 1 ? '' : 's'}.`, sub: `${r.kills} enemies stopped${r.bosses ? ` · ${r.bosses} boss${r.bosses === 1 ? '' : 'es'} beaten` : ''} · ${r.towers.filter(Boolean).length} towers${kinds.length ? ` (${kinds.join(', ')})` : ''} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length} · your best: ${Math.max(prev, w)} waves`, again: 'Defend again'});
   }
   return {start, answer, act, next: ask};
 })();
@@ -718,6 +806,6 @@ Object.assign(GM_HOW, {
   'code-breaker': 'First pick your secret password, or type your own. A strong one (8 or more characters with a number) is harder to hack. Each right answer lets you mine coins, or hack another player by guessing their password from a short list (four for a strong one); a good guess steals 25% of their coins. They hack too. Most coins when time runs out wins (you always get to finish the question you’re on).',
   'fossil-dig': 'Dig up dinosaur skeletons one bone at a time. Each right answer lets you brush a layer off a bone (safe but slow), swing the pickaxe to free it at once (deeper bones crack more often, and a cracked bone is worth half), or glue a crack. Three right in a row gives steady hands: your next swing can’t crack. Finished skeletons go to the museum for a bonus, twice as big with no cracks, and the first player to bring in each kind of dinosaur gets 50 more. Most points when time runs out wins.',
   'dungeon-run': 'Each floor, pick one of three doors: a monster, a trap, treasure, a shop, a campfire or a locked vault (one door may be hidden). Right answers hit monsters, disarm traps and open chests; wrong ones let monsters and traps hurt you. Your hearts carry over, so spend gold on potions, shields and keys. Every fifth floor has a boss that gives you an extra heart. How deep can you get?',
-  'tower-defense': 'Enemies march along the path in waves. Right answers earn coins (streaks earn more); tap a spot on the map to build a tower, or a tower to upgrade it. Each enemy that gets through costs a life. Survive as many waves as you can.',
+  'tower-defense': 'Enemies march along the path in waves. Right answers earn coins (streaks earn more). Tap an empty spot on the map to build one of four towers: arrows hit fast, frost slows everything near it, cannons blast groups, and snipers reach almost anywhere. Tap a tower to upgrade or sell it. Between waves you get three questions to get ready, or start early for bonus coins. Fast runners and armored brutes join later, and every fifth wave brings a troll king. Each enemy that gets through costs lives. Survive as many waves as you can.',
   'monster-brawl': 'Monsters swarm from every side and your hero fights back on their own. Each right answer lets you pick a power-up: more damage, faster swings, longer reach, a potion, more health or a spinning shield. Survive as long as you can.'});
 ['treasure-hunt', 'code-breaker', 'fossil-dig', 'dungeon-run', 'tower-defense', 'monster-brawl'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });

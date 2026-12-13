@@ -96,6 +96,14 @@ button.th-t:disabled{cursor:default}
 .td-map .td-spot{cursor:pointer}.td-spot.can>circle:first-child{animation:thGlow 1.2s infinite}
 #mbHero.hit{animation:mbHit .3s}@keyframes mbHit{50%{filter:brightness(2) saturate(0)}}
 .gm-tower-defense .rc-meter{flex:1 1 100%}
+.td-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#2f5a24;color:#fff;min-height:58px}
+.td-lab{font-weight:700;font-size:14px;margin-right:4px}
+.td-b{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 12px 6px 8px;border-radius:12px;border:2px solid #1d3a16;background:#f6efd9;color:#1b1d24;cursor:pointer;font:inherit;max-width:240px;animation:gmPop .2s ease-out}
+.td-b b{display:block;font-size:13px}.td-b small{display:block;font-size:11px;opacity:.7;line-height:1.25}
+.td-b:hover:not(:disabled){background:#fff;transform:translateY(-1px)}.td-b:disabled{opacity:.5;cursor:not-allowed}
+.td-ic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2f5a24;color:#fff;font-size:16px;flex:none}
+.td-go{background:#ffd34d}.td-x{padding:6px 10px}.td-x small{display:none}
+@media (max-width:640px){.td-bar{padding:8px}.td-b{max-width:none;flex:1 1 46%}.td-lab{flex:1 1 100%;font-size:13px}}
 
 /* Treasure hunt: a tropical beach */
 .gm-treasure-hunt{--bg:#f3d9a4;--tx:#3a2410;--board:#a8723f;--board-bd:#6b4220;--board-tx:#fff7e8;--board-h:#ffe6c2;--board-font:'Patrick Hand',cursive;--board-size:26px;
