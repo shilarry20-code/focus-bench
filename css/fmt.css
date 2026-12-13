@@ -1,0 +1,60 @@
+/* ---------- Games: ways to answer (js/gmfmt.js) ----------
+   Uses the game's panel variables (--board, --tile, --key...) so each game's theme carries over. */
+.gf{display:flex;flex-direction:column;gap:12px}
+.gf-box{background:var(--board,#fffdf5);color:var(--board-tx,#1b1d24);border:4px solid var(--board-bd,#2b2f3a);border-radius:12px;padding:14px 18px 16px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.gf-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gf-fmt{font-size:12px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:3px 10px;background:#2b2f3a;color:#fff}
+.gf-fmt.gf-tf{background:#2f7de1}.gf-fmt.gf-match{background:#7b4fd6}.gf-fmt.gf-order{background:#d07a12}.gf-fmt.gf-build{background:#1f9a6b}.gf-fmt.gf-spot{background:#c0392b}
+.gf-tag{font-size:12px;font-weight:700;opacity:.7}
+.gf-q{margin:0;font-family:var(--board-font,inherit);font-size:var(--board-size,20px);line-height:1.3}
+.gf-q small{font-size:.7em;opacity:.7}
+.gf-arrow{display:block;margin-top:8px;font-size:.92em}
+.gf-stmt{font-size:19px;line-height:1.4;background:rgba(0,0,0,.04);border-left:5px solid #2f7de1;border-radius:8px;padding:10px 14px}
+.gf-ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gf-ch.one{grid-template-columns:minmax(0,1fr)}
+.gf-a{display:flex;align-items:center;gap:12px;text-align:left;background:var(--tile,#fff);color:var(--tile-tx,#1b1d24);border:3px solid var(--tile-bd,#2b2f3a);border-radius:var(--tile-r,10px);padding:10px 14px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;transition:transform .1s}
+.gf-a:hover:not(:disabled){transform:translateY(-2px)}
+.gf-k{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:var(--key-r,8px);background:var(--key,#2b2f3a);color:var(--key-tx,#fff);font-weight:800;font-size:14px}
+.gf-t .gf-k{background:#2f9e5a}.gf-f .gf-k{background:#c0392b}
+.gf-a.right,.gf-m.done,.gf-screen.right,.gf-slot.right{background:#dcf7d2;border-color:#3f8f3a;color:#16331a}
+.gf-a.wrong,.gf-m.bad,.gf-screen.wrong,.gf-slot.wrong{background:#ffe0d8;border-color:#c0392b;color:#4a1410}
+.gf-a:disabled{cursor:default}
+/* match */
+.gf-mt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.gf-col{display:flex;flex-direction:column;gap:8px}
+.gf-m{font:inherit;font-size:15px;font-weight:700;text-align:left;line-height:1.3;background:var(--tile,#fff);color:var(--tile-tx,#1b1d24);border:3px solid var(--tile-bd,#2b2f3a);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:48px}
+.gf-m.on{outline:4px solid #7b4fd6;outline-offset:1px}
+.gf-m.done{cursor:default}
+.gf-m.bad{animation:gfShake .4s}
+@keyframes gfShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.gf-note{margin:0;font-size:14px;opacity:.85}
+/* order */
+.gf-slots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.gf-slots li{display:flex;align-items:center;gap:10px;min-height:48px;border:3px dashed rgba(0,0,0,.25);border-radius:10px;padding:4px 8px}
+.gf-slots li.on{border-style:solid;border-color:var(--tile-bd,#2b2f3a)}
+.gf-slots li.ok{border-color:#3f8f3a;background:#dcf7d2}.gf-slots li.bad{border-color:#c0392b;background:#ffe0d8}
+.gf-slots i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:#d07a12;color:#fff}
+.gf-slots span{opacity:.5;font-size:14px}
+.gf-card{font:inherit;font-size:15px;font-weight:700;text-align:left;background:var(--tile,#fff);color:var(--tile-tx,#1b1d24);border:2px solid var(--tile-bd,#2b2f3a);border-radius:8px;padding:8px 12px;cursor:pointer;flex:1}
+.gf-slots li.ok .gf-card,.gf-slots li.bad .gf-card{background:transparent;border-color:transparent;color:#1b1d24}
+.gf-tray{display:flex;flex-wrap:wrap;gap:8px}
+.gf-tray .gf-card{flex:1 1 220px}
+.gf-go{align-self:flex-end;font:inherit;font-weight:800;font-size:16px;background:#1f9a6b;color:#fff;border:0;border-radius:10px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #136246}
+/* build: letters */
+.gf-word{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.gf-word i{font-style:normal}.gf-word .gap{width:18px}.gf-word .fix{display:grid;place-items:center;width:22px;font-weight:800;font-size:22px}
+.gf-slot{width:44px;height:52px;border:3px solid var(--tile-bd,#2b2f3a);border-radius:8px;background:rgba(255,255,255,.6);font:inherit;font-weight:800;font-size:22px;color:#1b1d24;cursor:pointer;border-bottom-width:6px}
+.gf-slot:not(.on){background:rgba(0,0,0,.05);border-style:dashed;border-bottom-width:3px}
+.gf-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.gf-tile{width:48px;height:52px;border-radius:9px;border:0;background:#f6d77a;color:#3a2a10;font:inherit;font-weight:800;font-size:22px;cursor:pointer;box-shadow:0 5px 0 #b48a2a;transition:transform .1s}
+.gf-tile:hover:not(:disabled){transform:translateY(-2px)}
+.gf-tile.used{opacity:.25;box-shadow:none}
+/* build: numbers */
+.gf-num{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:14px;align-items:start}
+.gf-screen{font-family:ui-monospace,Menlo,monospace;font-size:30px;font-weight:700;text-align:right;background:#1d2a22;color:#c9ffd9;border:3px solid #2b2f3a;border-radius:10px;padding:14px 16px;min-height:68px;overflow-wrap:anywhere}
+.gf-screen span{font-size:16px;opacity:.55;font-family:inherit}
+.gf-screen.right{background:#1f6a3a;color:#fff}.gf-screen.wrong{background:#7a2318;color:#fff}
+.gf-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.gf-key{min-height:48px;border-radius:9px;border:2px solid #2b2f3a;background:#fff;color:#1b1d24;font:inherit;font-weight:800;font-size:20px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.gf-key.wide{grid-column:span 2;font-size:15px}.gf-key.go{background:#1f9a6b;color:#fff;font-size:15px}
+@media (max-width:640px){.gf-ch{grid-template-columns:minmax(0,1fr)}.gf-mt{gap:8px}.gf-m{font-size:13px;padding:8px}.gf-num{grid-template-columns:minmax(0,1fr)}.gf-slot{width:36px;height:46px;font-size:19px}.gf-tile{width:42px;height:46px;font-size:19px}.gf-q{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.gf-m.bad{animation:none}}
