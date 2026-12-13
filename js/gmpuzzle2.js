@@ -441,7 +441,7 @@ GB['sort-it'] = (() => {
     if (gs.length < 2){ gzNone(S, 'Sort it'); S.querySelector('#gbMain h2').textContent = 'Nothing to sort yet'; S.querySelector('#gbMain p').textContent = 'Sort it needs at least two groups: guide sections with glossary terms in them, or two or more quizzes. Pick more on the start screen.'; r.done = true; return; }
     r.gs = gs; r.items = gmShuffle(gs.flatMap((x, k) => x.items.map(it => ({...it, k})))).slice(0, r.len || 16); r.ii = -1; r.right = 0; r.speed = 9;
     S.querySelector('#gbMain').innerHTML = `<div class="so-chute"><div class="so-env" id="soEnv"></div></div><div class="so-bins" style="--n:${gs.length}">${gs.map((x, k) => `<button class="so-bin" data-gb="b${k}"><span class="so-slot"></span><b>${esc(x.g)}</b><small>${k + 1}</small></button>`).join('')}</div>
-      <div class="rc-foot"><div class="rc-meter" id="gbMeter"></div><div class="rc-feed" id="gbFeed">Tap the slot (or press its number) before the envelope reaches the bottom.</div></div>`;
+      <div class="rc-foot"><div class="rc-meter" id="gbMeter"></div><div class="rc-feed" id="gbFeed">Tap the right slot before the envelope reaches the bottom.</div></div>`;
     next();
     gmEvery(() => { const r = R; if (r.done || r.stage !== 'fall') return; const f = (Date.now() - r.at) / 1000 / r.speed; const e = S.querySelector('#soEnv'); if (e) e.style.setProperty('--f', Math.min(1, f)); if (f >= 1) drop(null); }, 50);
   }
@@ -462,7 +462,6 @@ GB['sort-it'] = (() => {
     gmLater(() => { S.querySelectorAll('.so-bin').forEach(x => x.classList.remove('right', 'wrong')); next(); }, ok ? 650 : 2000);
   }
   function act(a){ if (R.done || R.stage !== 'fall' || a[0] !== 'b') return; drop(+a.slice(1)); }
-  document.addEventListener('keydown', e => { if (!GMR || GMR.id !== 'sort-it' || !R || R.done || !R.gs || e.target.closest('input, textarea, .calc')) return; const n = +e.key; if (n >= 1 && n <= R.gs.length){ e.preventDefault(); act('b' + (n - 1)); } }, true);
   function finish(){
     const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['sort-it'] || {}).best || 0;
     gmRec('sort-it', x => { x.best = Math.max(x.best || 0, r.right); });
@@ -547,6 +546,6 @@ Object.assign(GM_HOW, {
   'bingo': 'Your card is full of answers. The caller reads a question: tap its answer if it’s on your card, or press Not on my card. A wrong tap costs you the call. Three other players have cards too. First to a full line (across, down or diagonal) wins.',
   'factory': 'Right answers earn cash. Spend it on workers, who earn money every second, or level up the ones you have. Watch out for glitches: outages, raccoons and lunch breaks (and the odd rush order). Make as much as you can before the shift ends.',
   'crossword': 'A crossword built from your terms and short answers; the meanings are the clues. Tap a square or a clue, then type (or use the keys). Tap the same square again, or press space, to switch between across and down. A word turns green when it’s right. Stuck? Reveal a letter.',
-  'sort-it': 'Envelopes slide down the chute, each with a term or answer on it. Drop it in the right slot (the guide section or quiz it comes from) by tapping it or pressing its number, before it reaches the bottom. They come faster as you go.',
+  'sort-it': 'Envelopes slide down the chute, each with a term or answer on it. Drop it in the right slot (the guide section or quiz it comes from) by tapping it, before it reaches the bottom. They come faster as you go.',
   'fill-the-timeline': 'Index cards with steps or events are pinned in a jumble. Tap them in order to pin them on the timeline, then check. Uses this guide’s step-by-step blocks, timelines (@ lines) and numbered lists, so it doesn’t need the quizzes ticked below.'});
 ['board-game', 'kingdom', 'bingo', 'factory', 'crossword', 'sort-it', 'fill-the-timeline'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });

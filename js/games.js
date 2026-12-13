@@ -346,10 +346,9 @@ document.addEventListener('keydown', e => {
   // keys typed into the calculator belong to it
   if (e.target.closest && e.target.closest('.calc')) return;
   if (e.key === 'Escape'){ if (document.querySelector('.calc:not([hidden])')) return; e.preventDefault(); gmEnd(); return; }
-  // 1–4 or A–D answer, Enter goes on
-  const st = $('#gmStage'), k = e.key.toLowerCase(), i = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
-  if (i >= 0 && !e.target.closest('input, textarea')){ const b = st.querySelectorAll('[data-gans]:not([disabled])')[i]; if (b){ e.preventDefault(); b.click(); } }
-  else if (e.key === 'Enter'){ const n = st.querySelector('[data-gnext]'); if (n){ e.preventDefault(); n.click(); } }
+  // answers are clicked or tapped, never typed; Enter only goes on
+  const st = $('#gmStage');
+  if (e.key === 'Enter'){ const n = st.querySelector('[data-gnext]'); if (n){ e.preventDefault(); n.click(); } }
 });
 document.addEventListener('click', e => {
   if (!e.target.closest('#gmStage')) return;
