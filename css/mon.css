@@ -4,6 +4,8 @@
 .gm-monster-battle.mb-r2{background:linear-gradient(#3a2e2c,#221a1a)}
 .gm-monster-battle.mb-r3{background:linear-gradient(#5a6478,#3c4252)}
 .gm-monster-battle .mb-top .rc-scene{max-height:440px}
+/* room below the last buttons so the floating sound and calculator buttons never cover them */
+.gm-monster-battle{padding-bottom:84px}
 /* panels: cream cards with a dark game border, like a handheld RPG */
 .mb-pan{display:flex;flex-direction:column;gap:12px;color:#1b1d24}
 .mb-card{background:#fffdf5;border:4px solid #2b2f3a;border-radius:14px;padding:14px 18px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #e2d6b8,0 6px 0 #1b2230}
@@ -70,8 +72,9 @@
 @keyframes mbDot{50%{transform:translateY(-6px);opacity:.5}}
 .mb-fb{margin-top:8px}.mb-fb:empty{display:none}.mb-out{font-weight:700}
 /* health boxes on the scene: foe top-left, yours bottom-right */
-.gb-mb-box.mb-box.them{left:3%;right:auto;top:16%}
-.gb-mb-box.mb-box.you{right:3%;left:auto;bottom:8%}
+/* each health box sits beside its own monster: theirs top right (by theirs), yours bottom left (by yours) */
+.gb-mb-box.mb-box.them{right:3%;left:auto;top:18%;bottom:auto}
+.gb-mb-box.mb-box.you{left:3%;right:auto;bottom:6%;top:auto}
 .mb-pips{display:flex;gap:4px;align-items:center;margin-top:2px}.mb-pips i{width:11px;height:11px;border-radius:50%;background:#e5383b;border:2px solid #2b2f3a}.mb-pips i.out{background:#9a9a9a}.mb-pips i.on{outline:2px solid #ffb400}
 .mb-focus{display:inline-flex;align-items:center;gap:3px;margin-left:10px;font-size:11px;font-weight:800}.mb-focus i{width:14px;height:8px;border-radius:3px;background:#d9dee8;border:1.5px solid #2b2f3a}.mb-focus i.on{background:#ffb400}
 /* results */
@@ -118,3 +121,10 @@
 .mb-mapwrap{overflow-x:auto;scrollbar-width:thin}
 @media (max-width:640px){.mb-mapwrap .mb-map{width:860px;max-width:none;max-height:none}.mb-top .mb-arena{aspect-ratio:900/420}.mb-moves{grid-template-columns:minmax(0,1fr)}.mb-card{padding:12px}.mb-card h2{font-size:22px}.mb-tm .gb-hp{width:90px}.mb-maphead{flex-wrap:wrap}.gb-mb-box.mb-box{position:static;margin:6px 10px 0}}
 @media (prefers-reduced-motion:reduce){.mb-idle,.mb-leaf,.mb-wave,.mb-ember,.mb-rain,.mb-ring,.mb-spark,.mb-wisp,.mb-wind,.mb-spin{animation:none}.mb-bolt{display:none}}
+
+/* streaks and chains */
+.mb-streak{margin-left:8px;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff7a1c,#e5383b);border-radius:999px;padding:2px 8px;animation:gmPop .3s}
+.mb-chg{color:#b06a00}
+.mb-mv.chain{background:linear-gradient(135deg,#fff 55%,#ffe9d6);border-style:dashed}
+.mb-chainbar{display:flex;gap:6px;justify-content:center}.mb-chainbar i{width:42px;height:10px;border-radius:6px;background:rgba(0,0,0,.18);border:2px solid #2b2f3a}
+.mb-chainbar i.on{background:#ffb400}.mb-chainbar i.now{background:#fff;animation:mbRing 1s infinite}
