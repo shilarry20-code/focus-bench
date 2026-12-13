@@ -50,7 +50,7 @@
 .jb-studio{display:flex;justify-content:center}
 .jb-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:6px;background:#000;padding:8px;border-radius:6px;width:min(980px,100%);box-shadow:0 0 40px rgba(26,42,138,.6)}
 .jb-h{background:#0a1a6b;color:#fff;font-family:'Archivo Black',sans-serif;font-size:13px;text-transform:uppercase;text-align:center;padding:10px 6px;display:grid;place-items:center;min-height:52px;line-height:1.15}
-.jb-sq{background:#0a1a6b;border:0;color:#ffd34d;font-family:'Archivo Black',sans-serif;font-size:26px;padding:12px 0;text-shadow:2px 2px 0 #000;cursor:default}
+.jb-sq{height:64px;display:grid;place-items:center;background:#0a1a6b;border:0;color:#ffd34d;font-family:'Archivo Black',sans-serif;font-size:26px;padding:0;text-shadow:2px 2px 0 #000;cursor:default}
 .jb-sq.pick{cursor:pointer}.jb-sq.pick:hover{background:#1a2a8a}.jb-sq.gone{background:#071245}
 .jb-pods{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .jb-pod{display:flex;align-items:center;gap:8px;background:linear-gradient(#5a3a1a,#3a2410);color:#fff;border-radius:10px 10px 4px 4px;padding:8px 14px;border-top:4px solid transparent;min-width:180px}
@@ -58,3 +58,4 @@
 .jb-pod b{flex:1}.jb-score{font-family:'Archivo Black',sans-serif;background:#0a1a6b;color:#fff;padding:2px 10px;border-radius:4px}.jb-score.neg{color:#ff8a8a}
 .gm-jeopardy-board .rc-podium li,.gm-jeopardy-board .rc-paper{background:#0a1a6b}.gm-jeopardy-board .rc-paper .gm-rev{color:#ffd34d}
 .gm-stage .rc-meter:empty{display:none}
+@media (max-width:700px){.jb-sq{height:48px;font-size:18px}}
