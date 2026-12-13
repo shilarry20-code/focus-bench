@@ -13,21 +13,19 @@ const rcLanes = (n, a, b) => n === 2 ? [a + (b - a) * .28, a + (b - a) * .72] : 
 
 /* ---- racers ---- */
 const RC_SPR = {
-  // a go-kart from the side: big treaded rear tire, small front tire, a nose cone with a number plate, side pod,
-  // rear spoiler and exhaust, and a driver in a striped helmet with a visor
-  kart: c => `<g><ellipse cx="0" cy="22" rx="52" ry="6" fill="#000" opacity=".28"/>
-    <path d="M-50 -8 H-36 V-2 H-50Z" fill="#2b2f3a"/><path d="M-54 -20 H-34 V-14 H-54Z" fill="${c}" stroke="#1b1d24" stroke-width="2"/><path d="M-46 -14 V-4" stroke="#1b1d24" stroke-width="3"/>
-    <path d="M-44 4 Q-42 -6 -30 -8 H18 Q34 -8 44 0 Q50 4 48 8 H-40Z" fill="${c}" stroke="#1b1d24" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M-40 8 H48 Q46 12 40 12 H-36Z" fill="#000" opacity=".25"/><path d="M-30 -2 H16" stroke="#fff" stroke-width="3" opacity=".55"/>
-    <rect x="22" y="-6" width="16" height="11" rx="3" fill="#fff" stroke="#1b1d24" stroke-width="1.5"/>
-    <path d="M-50 2 q-8 0 -10 -4" stroke="#8a8f99" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <path d="M6 -10 L14 -22" stroke="#1b1d24" stroke-width="3" stroke-linecap="round"/><ellipse cx="15" cy="-23" rx="3" ry="6" fill="#1b1d24" transform="rotate(30 15 -23)"/>
-    <path d="M-14 -8 Q-12 -20 -2 -22 L8 -12" fill="#2b4a8a" stroke="#1b1d24" stroke-width="2"/>
-    <circle cx="-8" cy="-32" r="12" fill="${c}" stroke="#1b1d24" stroke-width="2.5"/><path d="M-19 -30 Q-8 -46 3 -34" stroke="#fff" stroke-width="3.5" fill="none"/><path d="M-1 -36 Q8 -34 7 -26 L-2 -26Z" fill="#2b3a5a" stroke="#1b1d24" stroke-width="2"/><path d="M1 -34 l3 4" stroke="#9fd6ff" stroke-width="2" stroke-linecap="round"/>
-    <g class="rc-wheel"><circle cx="-30" cy="12" r="12" fill="#15171c"/>${[0, 45, 90, 135].map(a => `<path d="M-30 1 v4" stroke="#3a3f4a" stroke-width="3" transform="rotate(${a} -30 12)"/><path d="M-30 19 v4" stroke="#3a3f4a" stroke-width="3" transform="rotate(${a} -30 12)"/>`).join('')}<circle cx="-30" cy="12" r="5" fill="#c9ccd2" stroke="#5b616b" stroke-width="1.5"/></g>
-    <g class="rc-wheel"><circle cx="30" cy="14" r="9" fill="#15171c"/><circle cx="30" cy="14" r="3.5" fill="#c9ccd2" stroke="#5b616b" stroke-width="1.5"/></g></g>`,
-  // a rocket: shaded body with rivets, a striped nose cone, a porthole with a glint, outlined fins, a nozzle and a
-  // layered flame
+  // a go-kart from the side: a low rounded tub with a nose and a number, a seat, the engine and exhaust at the back,
+  // and a driver (body in a racing suit, arms on the wheel, a helmet with a visor) sitting in it, on two exposed wheels
+  kart: c => `<g><ellipse cx="0" cy="24" rx="50" ry="5" fill="#000" opacity=".28"/>
+    <rect x="-44" y="-8" width="18" height="14" rx="3" fill="#5b616b" stroke="#1b1d24" stroke-width="2"/><path d="M-44 -2 h-8 q-4 0 -4 -4" stroke="#8a8f99" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M-30 -10 V-26 Q-30 -30 -26 -30 H-22 V-10Z" fill="#2b2f3a" stroke="#1b1d24" stroke-width="2"/>
+    <path d="M-18 -6 Q-18 -22 -8 -24 Q2 -24 4 -12 L16 -12 L16 -6Z" fill="#2b4a8a" stroke="#1b1d24" stroke-width="2" stroke-linejoin="round"/><path d="M-4 -16 L14 -12" stroke="#2b4a8a" stroke-width="6" stroke-linecap="round"/><path d="M-4 -16 L14 -12" stroke="#1b1d24" stroke-width="1" opacity=".3"/>
+    <path d="M16 -20 L20 -6" stroke="#1b1d24" stroke-width="3" stroke-linecap="round"/><ellipse cx="15" cy="-20" rx="2.5" ry="6" fill="#1b1d24" transform="rotate(18 15 -20)"/><circle cx="14" cy="-13" r="3" fill="#f2c9a0" stroke="#1b1d24" stroke-width="1.2"/>
+    <circle cx="-8" cy="-30" r="11" fill="${c}" stroke="#1b1d24" stroke-width="2.5"/><path d="M-18 -33 Q-8 -44 2 -36" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-2 -34 Q6 -33 5 -25 L-3 -25Z" fill="#1f2a44" stroke="#1b1d24" stroke-width="1.8" stroke-linejoin="round"/><path d="M0 -32 l3 3" stroke="#9fd6ff" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M-42 6 Q-42 -6 -30 -8 H20 Q36 -8 46 2 Q48 6 44 10 H-38 Q-42 10 -42 6Z" fill="${c}" stroke="#1b1d24" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-38 10 H44 Q40 14 34 14 H-34Z" fill="#000" opacity=".22"/><path d="M-30 -3 H20" stroke="#fff" stroke-width="2.5" opacity=".6" stroke-linecap="round"/>
+    <circle cx="32" cy="1" r="6.5" fill="#fff" stroke="#1b1d24" stroke-width="1.5"/>
+    <g><circle cx="-28" cy="13" r="12" fill="#15171c" stroke="#000" stroke-width="1"/><circle cx="-28" cy="13" r="8" fill="none" stroke="#3a3f4a" stroke-width="2" stroke-dasharray="3 3"/><circle cx="-28" cy="13" r="4.5" fill="#c9ccd2" stroke="#5b616b" stroke-width="1.5"/></g>
+    <g><circle cx="30" cy="15" r="9" fill="#15171c" stroke="#000" stroke-width="1"/><circle cx="30" cy="15" r="3.5" fill="#c9ccd2" stroke="#5b616b" stroke-width="1.5"/></g></g>`,
   rocket: c => `<g><g class="rc-flame"><path d="M-12 36 Q-8 64 0 80 Q8 64 12 36Z" fill="#ff6a3d"/><path d="M-8 36 Q-4 56 0 66 Q4 56 8 36Z" fill="#ffb347"/><path d="M-4 36 Q0 50 4 36Z" fill="#fff3b0"/></g>
     <path d="M-10 30 H10 L13 40 H-13Z" fill="#5b616b" stroke="#2b2f3a" stroke-width="2"/>
     <path d="M-14 4 L-32 30 L-30 38 L-13 30Z" fill="${c}" stroke="#2b2f3a" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 4 L32 30 L30 38 L13 30Z" fill="${c}" stroke="#2b2f3a" stroke-width="2.5" stroke-linejoin="round"/>
@@ -70,7 +68,7 @@ const RC_SCENE = {
       ${[0, 1, 2].map(rr => `<rect x="${x0 + 6}" y="${60 + rr * 20}" width="508" height="5" fill="#4a5266"/>`).join('')}
       ${Array.from({length: 39}, (_, k) => { const cx = x0 + 18 + (k % 13) * 40 + (Math.floor(k / 13) % 2) * 10, cy = 58 + Math.floor(k / 13) * 20; return `<g><path d="M${cx - 8} ${cy + 10} Q${cx} ${cy} ${cx + 8} ${cy + 10}Z" fill="${['#ff7a45', '#2f7de1', '#ffd34d', '#e5383b', '#7dc36b', '#b9a7ff', '#fff'][k % 7]}"/><circle cx="${cx}" cy="${cy - 1}" r="5" fill="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}"/>${k % 6 === 2 ? `<path d="M${cx + 5} ${cy - 2} V${cy - 18}" stroke="#2b2f3a" stroke-width="1.5"/><path d="M${cx + 5} ${cy - 18} h12 l-3 4 l3 4 h-12z" fill="${['#ffd34d', '#e5383b', '#2f7de1'][k % 3]}"/>` : ''}</g>`; }).join('')}</g>`).join('')}
     <rect y="126" width="1440" height="24" fill="url(#krGrass)"/>
-    ${[[600, 'ZOOM'], [720, 'TURBO'], [460, 'GRIP'], [1000, 'FUEL+']].map(([x, t], k) => `<g transform="translate(${x} 128)"><rect width="104" height="20" rx="3" fill="${['#ffd34d', '#2f7de1', '#e5383b', '#1b1d24'][k]}" stroke="#1b1d24" stroke-width="2"/><text x="52" y="15" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="13" fill="${k === 3 ? '#ffd34d' : '#fff'}">${t}</text></g>`).join('')}
+    
     <rect y="150" width="1440" height="16" fill="url(#rcCurb)"/><rect y="404" width="1440" height="16" fill="url(#rcCurb)"/>
     <rect y="166" width="1440" height="238" fill="url(#krAsph)"/>
     <g stroke="#23262e" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round"><path d="M420 ${L[1] + 10} Q520 ${L[1] + 4} 640 ${L[1] + 14}"/><path d="M430 ${L[1] + 22} Q530 ${L[1] + 16} 650 ${L[1] + 26}"/><path d="M900 ${L[2] + 12} Q1000 ${L[2] + 2} 1100 ${L[2] + 8}"/><path d="M910 ${L[2] + 24} Q1010 ${L[2] + 14} 1110 ${L[2] + 20}"/></g>
@@ -83,7 +81,7 @@ const RC_SCENE = {
     ${[[24, 146], [1410, 146], [1410, 418], [24, 418]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 1, 2].map(k => `<ellipse cx="0" cy="${-k * 9}" rx="18" ry="7" fill="#15171c" stroke="#3a3f4a" stroke-width="2"/><ellipse cx="0" cy="${-k * 9}" rx="7" ry="2.5" fill="#3a3f4a"/>`).join('')}<path d="M-18 -9 H18" stroke="${['#e5383b', '#fff', '#e5383b', '#fff'][0]}" stroke-width="2" opacity=".6"/></g>`).join('')}`,
   // deep space above a launch site: a nebula, scattered twinkling stars, a ringed planet at the orbit line, a moon,
   // a satellite, and four launch pads with gantry towers at the bottom
-  rocket: () => `<defs><radialGradient id="rcSpace" cx=".5" cy=".05" r=".9"><stop offset="0" stop-color="#3b2a7a"/><stop offset=".5" stop-color="#1a1650"/><stop offset="1" stop-color="#0b0e2a"/></radialGradient>
+  rocket: (L) => `<defs><radialGradient id="rcSpace" cx=".5" cy=".05" r=".9"><stop offset="0" stop-color="#3b2a7a"/><stop offset=".5" stop-color="#1a1650"/><stop offset="1" stop-color="#0b0e2a"/></radialGradient>
       <radialGradient id="rcNeb1"><stop offset="0" stop-color="#ff5ab4" stop-opacity=".35"/><stop offset="1" stop-color="#ff5ab4" stop-opacity="0"/></radialGradient><radialGradient id="rcNeb2"><stop offset="0" stop-color="#3dd6ff" stop-opacity=".28"/><stop offset="1" stop-color="#3dd6ff" stop-opacity="0"/></radialGradient>
       <radialGradient id="rcPlanet" cx=".35" cy=".35"><stop offset="0" stop-color="#ffc08a"/><stop offset=".7" stop-color="#e07a3a"/><stop offset="1" stop-color="#a84a1a"/></radialGradient></defs>
     <rect width="1440" height="560" fill="url(#rcSpace)"/><ellipse cx="240" cy="220" rx="320" ry="160" fill="url(#rcNeb1)"/><ellipse cx="1220" cy="320" rx="300" ry="170" fill="url(#rcNeb2)"/>${rcStars(130)}
@@ -92,7 +90,7 @@ const RC_SCENE = {
     <g transform="translate(160 290)"><circle r="30" fill="#c9ccd2"/><circle r="30" fill="none" stroke="#9aa3ad" stroke-width="3"/><circle cx="-10" cy="-8" r="7" fill="#aab1bb"/><circle cx="10" cy="10" r="5" fill="#aab1bb"/><circle cx="12" cy="-12" r="3" fill="#aab1bb"/><path d="M-30 0 A30 30 0 0 0 30 0 A22 30 0 0 1 -30 0Z" fill="#000" opacity=".15"/></g>
     <g transform="translate(1290 210) rotate(-20)" class="rc-sat"><rect x="-10" y="-8" width="20" height="16" rx="2" fill="#e9edf3" stroke="#3b3f48" stroke-width="2"/><rect x="-44" y="-6" width="30" height="12" fill="#2f54d6" stroke="#3b3f48" stroke-width="2"/><rect x="14" y="-6" width="30" height="12" fill="#2f54d6" stroke="#3b3f48" stroke-width="2"/><path d="M-44 0 H44 M-29 -6 V6 M29 -6 V6" stroke="#5ad1ff" stroke-width="1"/><path d="M0 -8 V-16" stroke="#3b3f48" stroke-width="2"/><circle cy="-17" r="2.5" fill="#e5383b"/></g>
     <path d="M0 510 Q720 490 1440 510 V560 H0Z" fill="#2b3147"/><path d="M0 510 Q720 490 1440 510" stroke="#4a5677" stroke-width="3" fill="none"/>
-    ${[490, 655, 820, 985].map(x => `<g transform="translate(${x} 0)"><rect x="-44" y="506" width="88" height="14" rx="3" fill="#4a5677" stroke="#1b1d2a" stroke-width="2"/><path d="M-36 520 V540 M36 520 V540" stroke="#1b1d2a" stroke-width="5"/><g stroke="#e5383b" stroke-width="3" fill="none"><path d="M54 506 V420 M70 506 V420"/>${[440, 460, 480, 500].map(y => `<path d="M54 ${y} L70 ${y - 16}"/>`).join('')}</g><path d="M54 426 H30" stroke="#e5383b" stroke-width="3"/><circle cx="62" cy="416" r="3" fill="#ffd34d"/><ellipse cx="0" cy="512" rx="54" ry="8" fill="#fff" opacity=".12"/></g>`).join('')}`,
+    ${L.map(x => `<g transform="translate(${x} 0)"><rect x="-44" y="506" width="88" height="14" rx="3" fill="#4a5677" stroke="#1b1d2a" stroke-width="2"/><path d="M-36 520 V540 M36 520 V540" stroke="#1b1d2a" stroke-width="5"/><g stroke="#e5383b" stroke-width="3" fill="none"><path d="M54 506 V420 M70 506 V420"/>${[440, 460, 480, 500].map(y => `<path d="M54 ${y} L70 ${y - 16}"/>`).join('')}</g><path d="M54 426 H30" stroke="#e5383b" stroke-width="3"/><circle cx="62" cy="416" r="3" fill="#ffd34d"/><ellipse cx="0" cy="512" rx="54" ry="8" fill="#fff" opacity=".12"/></g>`).join('')}`,
   // a vegetable garden: picket fence, flowers and toadstools, soil lanes divided by grass edging, pebbles, a watering
   // can at the start, butterflies, and a lettuce at the end of each lane behind a ribbon finish
   snail: (L) => `<defs><linearGradient id="snSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fdcff"/><stop offset="1" stop-color="#e3f6ff"/></linearGradient>
