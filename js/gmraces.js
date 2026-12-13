@@ -315,7 +315,7 @@ function gmRaceGame(id){
     r.ps.forEach(p => { if (!p.me) gmLater(() => botTurn(p), gmBotDelay(p) * (C.slow || 1) + 700); });
     ask(); draw();
     gmEvery(tick, 250);
-    if (flight) gmEvery(fly, 100);
+    if (flight){ gmEvery(fly, 100); requestAnimationFrame(ppFrame); }
   }
   const tagPos = i => { const L = lanes()[i]; return C.axis === 'x' || flight ? `top:${L / VB[1] * 100}%` : `left:${L / VB[0] * 100}%`; };
   function sprite(p, i){
@@ -390,15 +390,31 @@ function gmRaceGame(id){
     const r = R0; if (r.done) return;
     const now = Date.now(), t = (now - r.t0) / 1000;
     r.ps.forEach(p => { if (p.alt > 0){ p.dist += .1 * (1 + p.alt * .12); if (!p.sink || now > p.sink){ if (p.sink) p.alt = Math.max(0, p.alt - 1); p.sink = now + 6000; } } });
+    r.flyT = now;
     if (t >= r.len || r.ps.every(p => p.alt <= 0)) { finish(); return; }
     draw();
+  }
+  // planes: the camera and the planes move every screen frame (the race itself only updates 10 times a second), so the
+  // city glides past instead of stepping. Each plane's distance is carried forward from the last update at its
+  // current speed and eased, and height changes glide too.
+  function ppFrame(){
+    const r = R0; if (!r || r.done || !ST.isConnected) return;
+    const now = Date.now(), dt = Math.min(.1, (now - (r.flyT || now)) / 1000);
+    const ease = (p, k, v) => { p[k] = p[k] == null || Math.abs(v - p[k]) > 400 ? v : p[k] + (v - p[k]) * .18; return p[k]; };
+    r.ps.forEach(p => ease(p, 'vd', p.dist + (p.alt > 0 ? (1 + p.alt * .12) * dt : 0)));
+    const md = me().vd, d = md * PP_PX, set = (sel, f) => { const e = ST.querySelector(sel); if (e) e.setAttribute('transform', `translate(${(-((d * f) % 1440)).toFixed(2)} 0)`); };
+    set('#ppFar', .25); set('#ppNear', .55); const fl = ST.querySelector('#ppFlags'); if (fl) fl.setAttribute('transform', `translate(${(460 - d).toFixed(2)} 0)`);
+    r.ps.forEach((p, i) => {
+      const g = ST.querySelector(`.rc-r[data-r="${i}"]`); if (!g) return;
+      const x = p.me ? 460 : Math.max(70, Math.min(1370, 460 + (p.vd - md) * PP_PX)), y = ease(p, 'vy', 380 - p.alt * 36);
+      g.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+    });
+    requestAnimationFrame(ppFrame);
   }
   const order = () => R0.ps.slice().sort(flight ? (a, b) => b.dist - a.dist : (a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.pos - a.pos || (a.me ? -1 : b.me ? 1 : 0)));
   const place = () => order().indexOf(me()) + 1;
   function draw(){
     const r = R0, now = Date.now();
-    if (flight){ const d = me().dist * PP_PX, set = (sel, f) => { const e = ST.querySelector(sel); if (e) e.setAttribute('transform', `translate(${-((d * f) % 1440)} 0)`); };
-      set('#ppFar', .25); set('#ppNear', .55); const fl = ST.querySelector('#ppFlags'); if (fl) fl.setAttribute('transform', `translate(${460 - d} 0)`); }
     r.ps.forEach((p, i) => {
       const g = ST.querySelector(`.rc-r[data-r="${i}"]`); if (!g) return;
       let x, y, flip = false;
@@ -407,7 +423,7 @@ function gmRaceGame(id){
       if (flight){ const me0 = me(), dx = (p.dist - me0.dist) * PP_PX; x = p.me ? 460 : Math.max(70, Math.min(1370, 460 + dx)); y = 380 - p.alt * 36;
         g.classList.toggle('off', !p.me && (460 + dx < 70 || 460 + dx > 1370)); g.dataset.gap = !p.me ? `${dx > 0 ? '+' : '−'}${Math.abs(p.dist - me0.dist).toFixed(0)} m` : ''; }
       else [x, y, flip] = spot(p, r.len);
-      g.style.transform = `translate(${x}px, ${y}px)`;
+      if (!flight) g.style.transform = `translate(${x}px, ${y}px)`;
       g.firstElementChild.style.transform = flip ? 'scaleX(-1)' : '';
       g.classList.toggle('lock', !!(p.lock && now < p.lock)); g.classList.toggle('nap', !!(p.nap && now < p.nap)); g.classList.toggle('down', flight && p.alt <= 0);
       if (C.sp === 'train'){ const n = Math.min(14, p.pos), have = g.querySelectorAll('.rc-car').length; if (have !== n) g.firstElementChild.innerHTML = rcEngine(RC_COLS[i]) + Array.from({length: n}, (_, k) => `<g class="rc-car">${rcTrainCar(RC_COLS[i], k)}</g>`).join(''); }
