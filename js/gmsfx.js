@@ -1,5 +1,5 @@
 /* ---------- Games: sound effects ----------
-   All made on the fly with the Web Audio API (no files): a ding for a right answer and a buzz for a wrong one, plus a
+   All made on the fly with the Web Audio API (no files; the crowd cheer is worked out sample by sample, see gsCheerMake): a ding for a right answer and a buzz for a wrong one, plus a
    sound that fits each game (a splash in Boat race, an engine in Kart race, a pop in Bubble pop, a laser in Space
    shooter…), a jingle when a game starts, sounds for event cards and banners, and a fanfare (or a softer tune) on the
    results. There's a speaker button in the corner of every game to turn them off; the choice is remembered. */
@@ -20,10 +20,66 @@ function gsNoise(at, dur, vol, freq, q, type = 'bandpass', f2){ const A = gsCtx(
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * GSFX.vol, t + Math.min(.04, dur / 3)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .05); }
 
+// the crowd cheer: worked out sample by sample once (two takes, so it doesn't sound the same every time) and then
+// replayed. ~40 people shouting "yeaah!" (a buzzing voice through two mouth-shape resonances that slide from "ee" to
+// "ah", with breath, pitch wobble and each voice's own rise and fall), ~30 people clapping at their own pace, a roar
+// underneath and a whistle or two, all spread left to right. It swells in and fades out over about two seconds.
+const GS_CHEER = [];
+function gsCheerMake(A){
+  const sr = A.sampleRate, len = 2.3, n = Math.floor(sr * len), L = new Float32Array(n), R = new Float32Array(n), rnd = (a, b) => a + Math.random() * (b - a);
+  const add = (i, v, pan) => { L[i] += v * (1 - pan); R[i] += v * pan; };
+  // a resonance (a two-pole filter) as a little object, so a frequency can change as it goes
+  const res = () => { let y1 = 0, y2 = 0; return (x, f, bw) => { const r = Math.exp(-Math.PI * bw / sr), a1 = -2 * r * Math.cos(2 * Math.PI * f / sr), a2 = r * r, y = (1 - r) * x - a1 * y1 - a2 * y2; y2 = y1; y1 = y; return y; }; };
+  // voices
+  for (let v = 0; v < 40; v++){
+    const hi = Math.random() < .45, f0 = hi ? rnd(210, 330) : rnd(110, 190), t0 = rnd(0, .4), att = rnd(.08, .25), dur = rnd(1.1, 1.8), pan = rnd(.15, .85);
+    const lift = rnd(1.15, 1.45), vib = rnd(4.5, 7), vd = rnd(.015, .035), vol = rnd(.5, 1) * (hi ? .8 : 1), r1 = res(), r2 = res(), r3 = res();
+    const F1a = hi ? 450 : 380, F1b = hi ? 900 : 760, F2a = hi ? 2400 : 2100, F2b = hi ? 1500 : 1250;
+    let ph = 0, lp = 0;
+    const i0 = Math.floor(t0 * sr), i1 = Math.min(n, i0 + Math.floor(dur * sr));
+    for (let i = i0; i < i1; i++){
+      const t = (i - i0) / sr, u = t / dur;
+      // pitch: jumps up on the shout, settles a bit, wobbles
+      const f = f0 * (1 + (lift - 1) * Math.min(1, t / .18) - (lift - 1) * .4 * Math.max(0, u - .3)) * (1 + vd * Math.sin(2 * Math.PI * vib * t)) * (1 + .01 * (Math.random() - .5));
+      ph += f / sr; if (ph >= 1) ph -= 1;
+      lp += .35 * ((2 * ph - 1) - lp);                       // a softened buzz
+      const src = lp + .25 * (Math.random() * 2 - 1);          // plus breath
+      const m = Math.min(1, t / .22);                          // "ee" → "ah"
+      const y = r1(src, F1a + (F1b - F1a) * m, 90) * 1.0 + r2(src, F2a + (F2b - F2a) * m, 130) * .55 + r3(src, 2900, 250) * .25;
+      const env = Math.min(1, t / att) * (u > .55 ? Math.pow(1 - (u - .55) / .45, 1.6) : 1);
+      add(i, y * env * vol * 2.2, pan);
+    }
+  }
+  // clapping
+  for (let c = 0; c < 32; c++){
+    const rate = rnd(3.2, 5.2), pan = rnd(.05, .95), fc = rnd(900, 2200), vol = rnd(.4, 1), start = rnd(.05, .35), stop = rnd(1.4, 2.1), r = res();
+    for (let t = start; t < stop; t += 1 / rate * rnd(.85, 1.15)){
+      const i0 = Math.floor(t * sr), m = Math.floor(.03 * sr), fade = t > stop - .5 ? (stop - t) / .5 : 1;
+      for (let k = 0; k < m && i0 + k < n; k++){ const e = Math.exp(-k / (sr * .0045)); add(i0 + k, r((Math.random() * 2 - 1) * e, fc, 900) * 6 * vol * fade, pan); }
+    }
+  }
+  // the roar underneath, and whistles
+  { let a = 0, b = 0; for (let i = 0; i < n; i++){ const t = i / sr, env = Math.min(1, t / .35) * (t > 1.2 ? Math.max(0, 1 - (t - 1.2) / 1.1) : 1), x = Math.random() * 2 - 1; a += .08 * (x - a); b += .02 * (x - b); add(i, (a - b) * 1.6 * env, .5); } }
+  for (let w = 0, nw = 1 + (Math.random() < .6); w < nw; w++){
+    const t0 = rnd(.25, .7), dur = rnd(.5, .8), f0 = rnd(2100, 2700), pan = rnd(.2, .8), up = Math.random() < .5; let ph = 0;
+    for (let i = Math.floor(t0 * sr), e = Math.min(n, i + Math.floor(dur * sr)), s0 = i; i < e; i++){
+      const t = (i - s0) / sr, u = t / dur, f = f0 * (up ? (u < .3 ? .7 + u : 1) : 1 + .04 * Math.sin(2 * Math.PI * 6 * t)); ph += f / sr;
+      add(i, Math.sin(2 * Math.PI * ph) * .12 * Math.min(1, t / .04) * Math.min(1, (dur - t) / .1), pan); }
+  }
+  let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+  const b = A.createBuffer(2, n, sr), k = .9 / (pk || 1); b.getChannelData(0).set(L.map(x => x * k)); b.getChannelData(1).set(R.map(x => x * k)); return b;
+}
+function gsCrowd(){ const A = gsCtx(); if (!A) return;
+  while (GS_CHEER.length < 2) GS_CHEER.push(gsCheerMake(A));
+  const s = A.createBufferSource(), g = A.createGain(); s.buffer = GS_CHEER[Math.random() * 2 | 0]; s.playbackRate.value = .96 + Math.random() * .08;
+  g.gain.value = .5 * GSFX.vol; s.connect(g); g.connect(master); s.start(A.currentTime + .01); }
+// make the cheers ahead of time (when a game starts) so the first one doesn't lag
+function gsCrowdPrep(){ const A = gsCtx(); if (!A || GS_CHEER.length >= 2) return; [300, 900].forEach(ms => setTimeout(() => { try { if (GS_CHEER.length < 2) GS_CHEER.push(gsCheerMake(A)); } catch(e){} }, ms)); }
+
 const GS = {
   right: () => { gsTone(880, 'triangle', 0, .12, .35); gsTone(1318, 'triangle', .08, .22, .3); },
   wrong: () => { gsTone(196, 'sawtooth', 0, .22, .16, 150); gsTone(185, 'square', .02, .2, .08, 140); },
-  start: () => { [523, 659, 784, 1046].forEach((f, k) => gsTone(f, 'triangle', k * .09, .18, .28)); },
+  start: () => { [523, 659, 784, 1046].forEach((f, k) => gsTone(f, 'triangle', k * .09, .18, .28)); gsCrowdPrep(); },
   win: () => { [523, 659, 784].forEach((f, k) => gsTone(f, 'triangle', k * .12, .2, .3)); gsTone(1046, 'triangle', .38, .5, .32); gsTone(1318, 'sine', .38, .5, .18); gsNoise(.35, .9, .18, 2500, .6); },
   ok: () => { [523, 659, 784].forEach((f, k) => gsTone(f, 'sine', k * .12, .25, .25)); },
   lose: () => { [392, 330, 262].forEach((f, k) => gsTone(f, 'sine', k * .16, .3, .22)); },
@@ -40,17 +96,7 @@ const GS = {
   choo: () => { gsTone(587, 'sine', 0, .35, .18); gsTone(740, 'sine', 0, .35, .12); gsNoise(0, .3, .1, 1500, .5); },
   burner: () => gsNoise(0, .55, .3, 500, .4, 'lowpass', 1800),
   slurp: () => gsTone(300, 'sine', 0, .2, .22, 520),
-  crowd: () => { const A = gsCtx(); if (!A) return;
-    // a dozen voices going "woo!" at different pitches, each through a vowel-ish filter
-    for (let k = 0; k < 12; k++){ const t = A.currentTime + .01 + Math.random() * .25, f0 = 180 + Math.random() * 260, o = A.createOscillator(), v = A.createOscillator(), vg = A.createGain(), fl = A.createBiquadFilter(), g = A.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.7, t + .35); o.frequency.exponentialRampToValueAtTime(f0 * 1.2, t + .9);
-      v.frequency.value = 5 + Math.random() * 3; vg.gain.value = f0 * .03; v.connect(vg); vg.connect(o.frequency);
-      fl.type = 'bandpass'; fl.frequency.value = 700 + Math.random() * 500; fl.Q.value = 3;
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05 * GSFX.vol, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .95);
-      o.connect(fl); fl.connect(g); g.connect(master); o.start(t); v.start(t); o.stop(t + 1); v.stop(t + 1); }
-    // and clapping: lots of short bright bursts
-    for (let k = 0; k < 26; k++) gsNoise(Math.random() * 1.1, .03, .16, 1800 + Math.random() * 1500, 1.4);
-    gsNoise(0, 1.1, .08, 1000, .5); },
+  crowd: () => gsCrowd(),
   pop: () => { gsTone(900, 'sine', 0, .08, .35, 300); gsNoise(0, .05, .2, 3000, 1); },
   bonk: () => { gsTone(160, 'sine', 0, .14, .4, 70); gsNoise(0, .06, .25, 900, 1.5); },
   laser: () => { gsTone(1800, 'square', 0, .18, .12, 200); gsNoise(.1, .3, .2, 400, .6, 'lowpass', 100); },
