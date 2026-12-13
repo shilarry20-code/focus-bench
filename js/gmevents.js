@@ -45,6 +45,7 @@ function gmEvShow(S){
   let L = S.querySelector('.gm-ev-layer'); if (!L){ L = document.createElement('div'); L.className = 'gm-ev-layer'; S.appendChild(L); }
   L.innerHTML = `<div class="gm-ev ${o.tone || 'gold'}" role="alert"><div class="gm-ev-rays"></div><div class="gm-ev-card">${o.icon ? `<div class="gm-ev-ic">${o.icon.startsWith('<') ? o.icon : gmIc(o.icon)}</div>` : ''}${o.kicker ? `<div class="gm-ev-k">${o.kicker}</div>` : ''}<h3 class="gm-ev-t">${o.title}</h3>${o.text ? `<p class="gm-ev-x">${o.text}</p>` : ''}<small class="gm-ev-skip">tap to continue</small></div></div>`;
   L.classList.add('on');
+  if (typeof gsPlay === 'function') gsPlay({good: 'evGood', bad: 'evBad', info: 'evInfo'}[o.tone] || 'evGold');
   let gone = false;
   const close = () => { if (gone) return; gone = true; L.classList.remove('on'); L.onclick = null;
     setTimeout(() => { if (GMR !== r) return; if (!L.classList.contains('on')) L.innerHTML = ''; if (o.after) o.after(); gmEvShow(S); }, 220); };
@@ -57,6 +58,6 @@ function gmToast(S, o){
   const r = GMR; if (!r || !S) return; const now = Date.now(); if (r.toastAt && now - r.toastAt < 900) return; r.toastAt = now;
   let T = S.querySelector('.gm-toasts'); if (!T){ T = document.createElement('div'); T.className = 'gm-toasts'; S.appendChild(T); }
   const el = document.createElement('div'); el.className = `gm-toast ${o.tone || 'info'}`; el.innerHTML = `<span class="gm-toast-ic">${gmIc(o.icon)}</span><span>${o.html}</span>`;
-  T.prepend(el); while (T.children.length > 3) T.lastChild.remove();
+  T.prepend(el); if (typeof gsPlay === 'function') gsPlay('toast'); while (T.children.length > 3) T.lastChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3400);
 }
