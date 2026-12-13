@@ -121,6 +121,8 @@ function calcShow(){
   out.classList.toggle('err', !!e && !/^Finish/.test(e)); out.disabled = v == null;
   CALC.expr = calcIn.value;
   calcDraw();
+  // a fraction makes the line taller: keep the line you're typing and its answer in view
+  const sc = $('#calcScreen'); if (sc) sc.scrollTop = sc.scrollHeight;
 }
 // redraw the formatted line and put the cursor (or selection) in it
 function calcDraw(){
