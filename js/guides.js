@@ -81,7 +81,9 @@ function mdInline(t){
        // $x^2$ style, only when it really looks like math (a \command, ^ or _), so prices like $100 stay prices
        .replace(/(^|[^\w$\\])\$(?=\S)([^$\n]*?[\\^_][^$\n]*?)(?<=\S)\$(?![\d\w])/g, (_, pre, m) => pre + put(mdMath(m)))
        .replace(/!\[([^\]]*)\]\(((?:https?:\/\/|assets\/)[^)\s]+)\)/g, (_, a, u) => put(`<img class="g-img-in" src="${esc(u)}" alt="${esc(a)}" loading="lazy">`))
-       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`));
+       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`))
+       // [[word|Term (meaning)]] points a word at one glossary entry; [[word|-]] means "everyday meaning here, no definition"
+       .replace(/\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]/g, (_, w, t) => { t = (t || '').trim(); return put(t === '-' ? `<span class="g-noterm">${esc(w)}</span>` : `<span class="g-tlink" data-term="${esc(t || w)}">${esc(w)}</span>`); });
   s = esc(s);
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<b>$1</b>')
        .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<i>$2</i>').replace(/(^|[^_\w])_(?!\s)(.+?)_(?!\w)/g, '$1<i>$2</i>')
@@ -198,7 +200,7 @@ function mdRender(src, opts){
         continue;
       }
       if (/^\s*\|/.test(line) && i + 1 < end && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])){   // table
-        const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const cells = r => r.trim().replace(/^\||\|$/g, '').replace(/\[\[[^\]]*\]\]/g, x => x.replace(/\|/g, '\u0001')).split('|').map(c => c.trim().replace(/\u0001/g, '|'));   // a | inside [[word|Term]] isn't a column break
         const head = cells(line); i += 2; const rows = [];
         while (i < end && /^\s*\|/.test(L[i])) rows.push(cells(L[i++]));
         out.push(`<div class="g-tbl"><table><thead><tr>${head.map(c => `<th>${mdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
@@ -395,7 +397,7 @@ function fitGuideSide(){
 }
 addEventListener('scroll', fitGuideSide, {passive: true}); addEventListener('resize', fitGuideSide);
 const MD_HELP = `<details class="g-help"><summary>Formatting help</summary><div><code># Heading</code> <code>**bold**</code> <code>*italic*</code> <code>==highlight==</code> <code>- bullet</code> <code>1. numbered</code> <code>- [ ] checklist item</code> <code>&gt; tip box</code> <code>\`code\`</code> <code>| table | row |</code><br>Flashcards: a line starting <code>Q:</code> followed by a line starting <code>A:</code>. The answer stays hidden until clicked.
-  <br>Fill in the blank: <code>{{answer}}</code> · Glossary: <code>Term :: meaning</code> · Formula: <code>$$\\frac{a}{b}$$</code> (also <code>x^2</code>, <code>\\sqrt{x}</code>, <code>\\alpha</code>) · Image: <code>![caption](https://…)</code>
+  <br>Fill in the blank: <code>{{answer}}</code> · Glossary: <code>Term :: meaning</code> (a word used in another sense: <code>[[credit|-]]</code>; a word with two meanings: <code>Credit (borrowing) :: …</code> and <code>[[credit|Credit (borrowing)]]</code>) · Formula: <code>$$\\frac{a}{b}$$</code> (also <code>x^2</code>, <code>\\sqrt{x}</code>, <code>\\alpha</code>) · Image: <code>![caption](https://…)</code>
   <br>Callouts: <code>&gt; Goal:</code> (at the top of each unit) <code>&gt; Tip:</code> <code>&gt; Common mistake:</code> <code>&gt; Example:</code> <code>&gt; Definition:</code> <code>&gt; Exam tip:</code> <code>&gt; Mnemonic:</code> <code>&gt; Remember:</code> · Timeline: <code>@ 1914 — event</code>
   <br>Blocks that end with a line of <code>+++</code>: <code>+++ Title</code> (fold) · <code>+++ steps: Title</code> then numbered steps · <code>+++ match: Title</code> then <code>left = right</code> lines · <code>+++ order: Title</code> then lines in the right order
   <br>Diagram: <code>\`\`\`flow</code>, then lines like <code>Step one -&gt; Step two -&gt; Result</code>, then <code>\`\`\`</code>. Blanks and glossary terms become flashcards too.</div></details>`;
@@ -691,6 +693,9 @@ Q: Flashcard question
 A: Its answer
 Fill in the {{blank}}           (hidden until clicked; also a flashcard)
 Term :: definition              (glossary; hover the term anywhere)
+Term (meaning) :: definition    (one meaning of a word that has several)
+[[word|Term (meaning)]]         (this use means that entry)
+[[word|-]]                      (everyday meaning here: no hover)
 $$A = \\frac{b}{c}$$              (formula: \\frac \\sqrt ^ _ \\alpha \\times …)
 > Goal: (put one at the top of each unit: what you should be able to do after it)
 > Tip: / Common mistake: / Example: / Definition: / Exam tip: / Mnemonic: / Remember:
@@ -732,6 +737,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
   2. The big idea in plain language: what this is and what problem it solves or why it exists, in a few sentences, before any rule, formula or table.
   3. An everyday comparison or a concrete little story that makes it click.
   4. Every new term explained in plain words before it is used, with a quick example (also list it under "## Key terms" as Term :: meaning). Assume I don't know any word specific to the subject.
+     Every key term gets a hover definition wherever that word appears, matched by spelling, so a hover can show the wrong meaning. When a key-term word is used in a different sense (like "credit" meaning a company's reputation for paying, when Credit is defined as the right side of a journal entry), write that use as [[credit|-]] so it has no hover. If the subject really uses a word in two meanings, give each its own key term with the meaning in brackets (Credit (journal entry) :: … and Credit (borrowing) :: …) and write every use of the word as [[credit|Credit (journal entry)]] or [[credit|Credit (borrowing)]].
   5. Then the rules, formulas and tables. Each one gets a sentence saying what it means and when to use it; a table or formula never stands alone.
   6. A worked example ("+++ steps:") where every step says why, not just what.
   7. A "> Common mistake:" for the misunderstanding people really have, and how to avoid it.

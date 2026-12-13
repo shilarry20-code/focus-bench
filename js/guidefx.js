@@ -43,26 +43,38 @@ function gCheck(box, act){
   }
 }
 
-/* ---- glossary terms: wherever a term shows up in the guide, hover or tap it for its definition ---- */
+/* ---- glossary terms: wherever a term shows up in the guide, hover or tap it for its definition ----
+   Matching is by spelling, so a word can only be linked automatically when the guide gives it one meaning. A term can
+   carry its meaning in brackets ("Credit (journal entry)"): the bracket part is dropped when matching, and the hover
+   names it. When two entries share a word ("Credit (journal entry)", "Credit (borrowing)"), that word is never linked
+   automatically; the guide marks each use: [[credit|Credit (borrowing)]]. [[word|-]] marks an everyday use: no hover. */
 function gTerms(root, terms){
   if (!root || !terms || !terms.length) return;
-  const uniq = [...new Map(terms.filter(t => t.t.length > 1).map(t => [t.t.toLowerCase(), t])).values()].sort((a, b) => b.t.length - a.t.length);
-  if (!uniq.length) return;
-  const re = new RegExp(`(^|[^\\w])(${uniq.map(t => t.t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w])`, 'i');
-  const skip = 'dl.g-gloss, code, pre, a, button, h2, h3, h4, h5, .g-term, summary .qa-q, select, option, .g-math, .g-mathi, figcaption, .g-flow, .g-check, .g-cs';
+  const all = [...new Map(terms.filter(t => t.t.length > 1).map(t => [t.t.toLowerCase(), t])).values()];
+  if (!all.length) return;
+  const base = t => t.t.replace(/\s*\([^)]*\)\s*$/, '').trim() || t.t;
+  const def = t => (base(t) !== t.t ? t.t + ': ' : '') + t.d.replace(/[*_`=~]|\{\{|\}\}|\$\$|\[\[|\]\]/g, '');
+  const byKey = new Map(); all.forEach(t => [t.t, base(t)].forEach(k => { const l = byKey.get(k.toLowerCase()) || new Set(); l.add(t); byKey.set(k.toLowerCase(), l); }));
+  const mark = (el, t, text) => { el.className = 'g-term'; el.tabIndex = 0; el.dataset.def = def(t); el.setAttribute('aria-label', `${text}: ${el.dataset.def}`); };
+  // words the guide points at a meaning itself
+  root.querySelectorAll('.g-tlink').forEach(el => { const l = byKey.get(el.dataset.term.toLowerCase()); if (l && l.size === 1) mark(el, [...l][0], el.textContent); else el.className = 'g-noterm'; });
+  // everything else: only words with one meaning in this guide
+  const keys = [...byKey].filter(([, l]) => l.size === 1).map(([k]) => k).filter(k => k.length > 1).sort((a, b) => b.length - a.length);
+  if (!keys.length) return;
+  const re = new RegExp(`(^|[^\\w])(${keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w])`, 'i');
+  const skip = 'dl.g-gloss, code, pre, a, button, h2, h3, h4, h5, .g-term, .g-noterm, summary .qa-q, select, option, .g-math, .g-mathi, figcaption, .g-flow, .g-check, .g-cs';
   // once per section: each term is marked the first time it shows up after a heading
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {acceptNode: n => n.nodeType === 1 ? (/^H[2-5]$/.test(n.tagName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) : n.parentElement.closest(skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
   const nodes = []; let sec = {}; while (walker.nextNode()){ const c = walker.currentNode; if (c.nodeType === 1) sec = {}; else nodes.push([c, sec]); }
   nodes.forEach(([node, secObj]) => {
     let n = node, m;
     while (n && (m = n.nodeValue.match(re))){
-      const t = uniq.find(x => x.t.toLowerCase() === m[2].toLowerCase()), key = t.t.toLowerCase();
-      // once per paragraph, list item or cell, so a guide doesn't turn into a wall of underlines
+      const t = [...byKey.get(m[2].toLowerCase())][0], key = t.t.toLowerCase();
       const seen = secObj.s || (secObj.s = new Set());
       if (seen.has(key)){ const at = m.index + m[1].length + m[2].length; n = at < n.nodeValue.length ? n.splitText(at) : null; continue; }
       seen.add(key);
       const at = m.index + m[1].length, mid = n.splitText(at), rest = mid.splitText(m[2].length);
-      const sp = document.createElement('span'); sp.className = 'g-term'; sp.tabIndex = 0; sp.dataset.def = t.d.replace(/[*_`=~]|\{\{|\}\}|\$\$/g, ''); sp.textContent = mid.nodeValue; sp.setAttribute('aria-label', `${mid.nodeValue}: ${sp.dataset.def}`);
+      const sp = document.createElement('span'); sp.textContent = mid.nodeValue; mark(sp, t, mid.nodeValue);
       mid.replaceWith(sp); n = rest;
     }
   });
@@ -116,7 +128,7 @@ function cheatPage(g){
     if (!/==.+?==|\{\{.+?\}\}/.test(line)) return;
     let fact;
     if (/^\s*\|/.test(line)){                                  // a table row: its first cell, then the marked cell
-      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()).filter(Boolean);
+      const cells = line.trim().replace(/^\||\|$/g, '').replace(/\[\[[^\]]*\]\]/g, x => x.replace(/\|/g, '\u0001')).split('|').map(c => c.trim().replace(/\u0001/g, '|')).filter(Boolean);
       const hit = cells.findIndex(c => /==.+?==|\{\{.+?\}\}/.test(c));
       fact = hit > 0 ? cells[0].replace(/==/g, '') + ': ' + cells[hit] : cells.slice(0, 2).join(': ');
       fact = clip(fact, 90);
