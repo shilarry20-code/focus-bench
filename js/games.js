@@ -334,6 +334,8 @@ function gmLater(fn, ms){ const r = GMR, t = setTimeout(() => { if (GMR === r) f
 // you answered: keep a log for the results and count it toward the quiz question
 function gmRecord(q, pick){
   const ok = pick === q.ok; GMR.log.push({q, pick, ok});
+  // a right answer: the crowd and the world react (fans jump, flags wave)
+  if (ok){ const st = document.getElementById('gmStage'); if (st){ st.classList.remove('cheer'); void st.offsetWidth; st.classList.add('cheer'); clearTimeout(gmRecord.t); gmRecord.t = setTimeout(() => st.classList.remove('cheer'), 1400); } }
   if (q.src) try { recordAnswer(q.src, ok); } catch(e){}
   return ok;
 }
@@ -442,7 +444,7 @@ const gmBoat = (() => {
         <radialGradient id="btSun"><stop offset=".55" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>
       <rect width="1440" height="420" fill="url(#btSky)"/><circle cx="1180" cy="78" r="80" fill="url(#btSun)"/><circle cx="1180" cy="78" r="38" fill="#fff3c0"/>
       ${[[250, 62, 1], [880, 92, .8], [560, 40, .6]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="gm-bt-cloud"><ellipse cx="0" cy="8" rx="78" ry="16" fill="#dcefff"/><ellipse cx="-30" cy="0" rx="36" ry="20" fill="#fff"/><ellipse cx="14" cy="-8" rx="40" ry="26" fill="#fff"/><ellipse cx="50" cy="2" rx="28" ry="16" fill="#fff"/></g></g>`).join('')}
-      <g stroke="#2a3a5a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M640 120 q7 -7 14 0 q7 -7 14 0"/><path d="M700 104 q5 -5 10 0 q5 -5 10 0"/><path d="M420 132 q6 -6 12 0 q6 -6 12 0"/></g>
+      <g class="rc-birds"><g stroke="#2a3a5a" stroke-width="2.5" fill="none" stroke-linecap="round"><path class="rc-wing" d="M640 120 q7 -7 14 0 q7 -7 14 0"/><path class="rc-wing" style="animation-delay:-.2s" d="M700 104 q5 -5 10 0 q5 -5 10 0"/><path class="rc-wing" style="animation-delay:-.4s" d="M420 132 q6 -6 12 0 q6 -6 12 0"/></g></g>
       <path d="M0 132 Q120 96 240 118 Q360 84 520 112 Q680 92 820 116 Q980 80 1140 110 Q1300 90 1440 108 V172 H0Z" fill="#a8cfe0" opacity=".8"/>
       <path d="M0 146 Q140 114 300 134 Q440 112 600 140 Q760 122 900 142 Q1060 112 1220 136 Q1340 120 1440 128 V172 H0Z" fill="#8cc79a"/>
       <path d="M0 158 Q130 136 270 150 Q420 136 580 156 Q740 146 900 158 Q1060 140 1220 154 Q1340 146 1440 150 V172 H0Z" fill="#5fae7a"/>
