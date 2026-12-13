@@ -278,7 +278,7 @@ function gmPlay(g, id, st, replay){
 }
 /* ---- a game's start screen, in the game's own look: what it is, how to play, its options, and what to play with ---- */
 const GM_HOW = {
-  'boat-race': 'Each right answer paddles you forward. Three right in a row and a wave carries you one extra. Every question has a 20-second wind timer. First across the line wins.',
+  'boat-race': 'Each right answer paddles you forward. Three right in a row and a wave carries you one extra. There’s no timer: take your time. First across the line wins.',
   'match': 'Tap a card, then the card that goes with it: a term and its meaning, or a question and its answer. A wrong pair adds 2 seconds. Try to beat your best time.',
   'tug-of-war': 'You and another player answer at the same time. Each right answer pulls the flag a step your way; theirs pull it back. Drag it over your line to win, or have it on your side when the 2:30 runs out.',
 };
@@ -337,7 +337,7 @@ function gmLater(fn, ms){ const r = GMR, t = setTimeout(() => { if (GMR === r) f
 function gmRecord(q, pick){
   const ok = pick === q.ok; GMR.log.push({q, pick, ok});
   // a right answer: the crowd and the world react (fans jump, flags wave)
-  if (ok){ const st = document.getElementById('gmStage'); if (st){ st.classList.remove('cheer'); void st.offsetWidth; st.classList.add('cheer'); clearTimeout(gmRecord.t); gmRecord.t = setTimeout(() => st.classList.remove('cheer'), 1400); } }
+  if (ok){ const st = document.getElementById('gmStage'); if (st){ st.classList.remove('cheer'); void st.offsetWidth; st.classList.add('cheer'); clearTimeout(gmRecord.t); gmRecord.t = setTimeout(() => st.classList.remove('cheer'), 1700); } }
   if (q.src) try { recordAnswer(q.src, ok); } catch(e){}
   if (typeof gsAnswer === 'function') gsAnswer(ok);
   return ok;
@@ -481,7 +481,7 @@ const gmBoat = (() => {
         <div class="gm-bt-tags">${r.ps.map((p, i) => `<span class="gm-bt-tag${p.me ? ' me' : ''}" style="top:${(LANE_Y[i] + 4) / 4.2}%;--c:${p.me ? COLS[1] : 'rgba(10,40,90,.75)'};--t:${TAGC[i]}">${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</span>`).join('')}</div>
       </div>
       <div class="gm-bt-main"><div class="gm-bt-sign"><div class="gm-bt-posts"><i></i><i></i></div>
-          <div class="gm-bt-board"><div class="gm-bt-bh"><span id="gbTag"></span><span class="gm-wind">WIND <span id="gbWind"></span> <b id="gbSec"></b></span></div><p id="gbQ"></p></div></div>
+          <div class="gm-bt-board"><div class="gm-bt-bh"><span id="gbTag"></span><span class="gm-wind" hidden><span id="gbWind"></span><b id="gbSec"></b></span></div><p id="gbQ"></p></div></div>
         <div class="gm-bt-ans" id="gbAns"></div>
         <div class="gm-bt-foot"><div class="gm-bt-wave" id="gbWave"></div><div class="gm-bt-msg" id="gbMsg"><svg viewBox="0 0 24 40" width="16" height="28" aria-hidden="true"><rect x="8" y="0" width="8" height="6" rx="1" fill="#a8723f"/><path d="M8 6 h8 v6 q6 4 6 12 v12 q0 4 -4 4 h-12 q-4 0 -4 -4 v-12 q0 -8 6 -12z" fill="#7dd3c7" opacity=".9"/><rect x="6" y="20" width="12" height="10" rx="1" fill="#fbf4e4"/></svg><span id="gbFeed">First to ${r.len} wins. Three right in a row and a wave carries you further.</span></div></div>
       </div>`;
@@ -499,10 +499,7 @@ const gmBoat = (() => {
   }
   function tick(){
     const r = R0; if (!r || r.done || r.locked) return;
-    const left = Math.max(0, WIND - (Date.now() - r.qAt) / 1000);
-    ST.querySelector('#gbSec').textContent = Math.ceil(left) + 's';
-    ST.querySelector('#gbWind').innerHTML = Array.from({length: 5}, (_, k) => `<i class="${left > k * WIND / 5 ? 'on' : ''}"></i>`).join('');
-    if (left <= 0) answer(-1);
+    // no question timer in races: take your time
   }
   function move(p, ok){
     if (p.fin) return;

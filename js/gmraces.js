@@ -113,12 +113,12 @@ const RC_SCENE = {
       <pattern id="krAsph" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#3b3f4a"/><circle cx="8" cy="12" r="1.2" fill="#4a4f5c"/><circle cx="38" cy="30" r="1" fill="#2f333c"/><circle cx="22" cy="48" r="1.3" fill="#4a4f5c"/><circle cx="52" cy="8" r="1" fill="#2f333c"/></pattern>
       <pattern id="krGrass" width="80" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#74bd5f"/><rect x="40" width="40" height="40" fill="#68b154"/></pattern></defs>
     <rect width="1440" height="420" fill="url(#krSky)"/>
-    ${rcClouds([[330, 22, .6], [1000, 18, .5]])}${rcFlock(560, 30, -6)}
+    ${rcClouds([[330, 22, .6], [1000, 18, .5]])}
     <g fill="#a9c6dc">${[[600, 70, 40], [650, 50, 30], [690, 86, 50], [750, 40, 36], [800, 64, 44], [850, 78, 30]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${130 - y}"/>`).join('')}</g>
     ${[40, 880].map(x0 => `<g><rect x="${x0}" y="50" width="520" height="76" fill="#5b6478" stroke="#2b2f3a" stroke-width="3"/><path d="M${x0 - 10} 50 L${x0 + 20} 22 H${x0 + 500} L${x0 + 530} 50Z" fill="#e5383b" stroke="#2b2f3a" stroke-width="3"/><path d="M${x0 + 20} 22 V50 M${x0 + 500} 22 V50" stroke="#2b2f3a" stroke-width="2"/>${Array.from({length: 13}, (_, k) => `<path d="M${x0 + 30 + k * 40} 24 l-14 26" stroke="#fff" stroke-width="10" opacity=".35"/>`).join('')}
       ${[0, 1, 2].map(rr => `<rect x="${x0 + 6}" y="${60 + rr * 20}" width="508" height="5" fill="#4a5266"/>`).join('')}
-      ${Array.from({length: 39}, (_, k) => { const cx = x0 + 18 + (k % 13) * 40 + (Math.floor(k / 13) % 2) * 10, cy = 58 + Math.floor(k / 13) * 20; return `<g class="rc-fan" style="animation-delay:${(k % 5) * .07}s"><path d="M${cx - 8} ${cy + 10} Q${cx} ${cy} ${cx + 8} ${cy + 10}Z" fill="${['#ff7a45', '#2f7de1', '#ffd34d', '#e5383b', '#7dc36b', '#b9a7ff', '#fff'][k % 7]}"/><circle cx="${cx}" cy="${cy - 1}" r="5" fill="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}"/>${k % 6 === 2 ? `<path d="M${cx + 5} ${cy - 2} V${cy - 18}" stroke="#2b2f3a" stroke-width="1.5"/><path class="rc-flag" d="M${cx + 5} ${cy - 18} h12 l-3 4 l3 4 h-12z" fill="${['#ffd34d', '#e5383b', '#2f7de1'][k % 3]}"/>` : ''}</g>`; }).join('')}</g>`).join('')}
-    <rect y="126" width="1440" height="24" fill="url(#krGrass)"/>
+      ${Array.from({length: 39}, (_, k) => { const cx = x0 + 18 + (k % 13) * 40 + (Math.floor(k / 13) % 2) * 10, cy = 58 + Math.floor(k / 13) * 20; return `<g class="rc-fan" style="animation-delay:${(k % 5) * .07}s"><path d="M${cx - 8} ${cy + 10} Q${cx} ${cy} ${cx + 8} ${cy + 10}Z" fill="${['#ff7a45', '#2f7de1', '#ffd34d', '#e5383b', '#7dc36b', '#b9a7ff', '#fff'][k % 7]}"/><circle cx="${cx}" cy="${cy - 1}" r="5" fill="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}"/><path class="rc-arms" d="M${cx - 6} ${cy + 6} l-5 -12 M${cx + 6} ${cy + 6} l5 -12" stroke="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}" stroke-width="3" stroke-linecap="round"/>${k % 6 === 2 ? `<path d="M${cx + 5} ${cy - 2} V${cy - 18}" stroke="#2b2f3a" stroke-width="1.5"/><path class="rc-flag" d="M${cx + 5} ${cy - 18} h12 l-3 4 l3 4 h-12z" fill="${['#ffd34d', '#e5383b', '#2f7de1'][k % 3]}"/>` : ''}</g>`; }).join('')}</g>`).join('')}
+    <rect y="126" width="1440" height="24" fill="url(#krGrass)"/>${rcFlock(560, 14, -6)}
     
     <rect y="150" width="1440" height="16" fill="url(#rcCurb)"/><rect y="404" width="1440" height="16" fill="url(#rcCurb)"/>
     <rect y="166" width="1440" height="238" fill="url(#krAsph)"/>
@@ -135,7 +135,7 @@ const RC_SCENE = {
   rocket: (L) => `<defs><radialGradient id="rcSpace" cx=".5" cy=".05" r=".9"><stop offset="0" stop-color="#3b2a7a"/><stop offset=".5" stop-color="#1a1650"/><stop offset="1" stop-color="#0b0e2a"/></radialGradient>
       <radialGradient id="rcNeb1"><stop offset="0" stop-color="#ff5ab4" stop-opacity=".35"/><stop offset="1" stop-color="#ff5ab4" stop-opacity="0"/></radialGradient><radialGradient id="rcNeb2"><stop offset="0" stop-color="#3dd6ff" stop-opacity=".28"/><stop offset="1" stop-color="#3dd6ff" stop-opacity="0"/></radialGradient>
       <radialGradient id="rcPlanet" cx=".35" cy=".35"><stop offset="0" stop-color="#ffc08a"/><stop offset=".7" stop-color="#e07a3a"/><stop offset="1" stop-color="#a84a1a"/></radialGradient></defs>
-    <rect width="1440" height="560" fill="url(#rcSpace)"/><ellipse cx="240" cy="220" rx="320" ry="160" fill="url(#rcNeb1)"/><ellipse cx="1220" cy="320" rx="300" ry="170" fill="url(#rcNeb2)"/>${rcStars(130)}<g class="rc-shoot"><path d="M0 0 L-90 -30" stroke="url(#rcShoot)" stroke-width="3" stroke-linecap="round"/><circle r="3" fill="#fff"/></g><defs><linearGradient id="rcShoot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+    <rect width="1440" height="560" fill="url(#rcSpace)"/><ellipse cx="240" cy="220" rx="320" ry="160" fill="url(#rcNeb1)"/><ellipse cx="1220" cy="320" rx="300" ry="170" fill="url(#rcNeb2)"/>${rcStars(130)}<g class="rc-shoot"><path d="M0 0 L130 -46" stroke="url(#rcShoot)" stroke-width="3" stroke-linecap="round"/><circle r="3.2" fill="#fff"/><circle r="7" fill="#fff" opacity=".25"/></g><defs><linearGradient id="rcShoot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
     <g transform="translate(720 -30)"><ellipse rx="210" ry="36" fill="none" stroke="#f3c98a" stroke-width="10" transform="rotate(-8)" opacity=".5"/><circle r="120" fill="url(#rcPlanet)"/><path d="M-116 -14 Q0 24 116 -14" stroke="#c7603a" stroke-width="12" fill="none" opacity=".7"/><path d="M-110 30 Q0 58 110 30" stroke="#f1b07e" stroke-width="9" fill="none" opacity=".8"/><circle cx="-40" cy="-60" r="14" fill="#f1b07e" opacity=".6"/><path d="M-200 30 Q0 70 200 -30" stroke="#f3c98a" stroke-width="10" fill="none" transform="rotate(-8)"/></g>
     <path d="M300 120 H1100" stroke="#ffd9a8" stroke-width="3" stroke-dasharray="10 10" opacity=".7"/><rect x="1108" y="104" width="78" height="28" rx="14" fill="#ffd9a8" opacity=".15" stroke="#ffd9a8" stroke-width="2"/><text x="1147" y="124" text-anchor="middle" fill="#ffd9a8" font-size="16" font-weight="800" font-family="Orbitron, monospace">ORBIT</text>
     <g transform="translate(160 290)"><circle r="30" fill="#c9ccd2"/><circle r="30" fill="none" stroke="#9aa3ad" stroke-width="3"/><circle cx="-10" cy="-8" r="7" fill="#aab1bb"/><circle cx="10" cy="10" r="5" fill="#aab1bb"/><circle cx="12" cy="-12" r="3" fill="#aab1bb"/><path d="M-30 0 A30 30 0 0 0 30 0 A22 30 0 0 1 -30 0Z" fill="#000" opacity=".15"/></g>
@@ -164,7 +164,7 @@ const RC_SCENE = {
     <g transform="translate(200 0)"><rect x="0" y="54" width="1040" height="80" fill="#efe6d0" stroke="#8a6a3a" stroke-width="3"/><path d="M-20 54 L20 26 H1020 L1060 54Z" fill="#2f5a3a" stroke="#1b2a1a" stroke-width="3"/>${Array.from({length: 26}, (_, k) => `<path d="M${30 + k * 40} 28 V54" stroke="#e9e2d0" stroke-width="3"/>`).join('')}
       <g transform="translate(520 10)"><rect x="-30" y="0" width="60" height="44" fill="#efe6d0" stroke="#8a6a3a" stroke-width="3"/><path d="M-36 2 L0 -20 L36 2Z" fill="#2f5a3a" stroke="#1b2a1a" stroke-width="3"/><circle cy="22" r="15" fill="#fff" stroke="#1b1d24" stroke-width="2.5"/><path d="M0 22 V12 M0 22 L7 25" stroke="#1b1d24" stroke-width="2.5" stroke-linecap="round"/><path d="M0 -20 V-36" stroke="#1b1d24" stroke-width="2"/><path class="rc-flag" d="M0 -36 L18 -31 L0 -26Z" fill="#e5383b"/></g>
       ${[0, 1, 2].map(rr => `<rect x="6" y="${66 + rr * 22}" width="1028" height="5" fill="#d8ccb0"/>`).join('')}
-      ${Array.from({length: 78}, (_, k) => { const cx = 18 + (k % 26) * 40 + (Math.floor(k / 26) % 2) * 12, cy = 64 + Math.floor(k / 26) * 22; return `<g class="rc-fan" style="animation-delay:${(k % 5) * .07}s"><path d="M${cx - 8} ${cy + 10} Q${cx} ${cy} ${cx + 8} ${cy + 10}Z" fill="${['#ff7a45', '#2f7de1', '#ffd34d', '#e5383b', '#7dc36b', '#b9a7ff', '#fff'][k % 7]}"/><circle cx="${cx}" cy="${cy - 1}" r="5" fill="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}"/>${k % 9 === 4 ? `<path d="M${cx - 9} ${cy - 3} Q${cx} ${cy - 14} ${cx + 9} ${cy - 3}Z" fill="${['#ff8fb1', '#ffd34d', '#fff'][k % 3]}" stroke="#1b1d24" stroke-width="1"/>` : ''}</g>`; }).join('')}</g>
+      ${Array.from({length: 78}, (_, k) => { const cx = 18 + (k % 26) * 40 + (Math.floor(k / 26) % 2) * 12, cy = 64 + Math.floor(k / 26) * 22; return `<g class="rc-fan" style="animation-delay:${(k % 5) * .07}s"><path d="M${cx - 8} ${cy + 10} Q${cx} ${cy} ${cx + 8} ${cy + 10}Z" fill="${['#ff7a45', '#2f7de1', '#ffd34d', '#e5383b', '#7dc36b', '#b9a7ff', '#fff'][k % 7]}"/><circle cx="${cx}" cy="${cy - 1}" r="5" fill="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}"/><path class="rc-arms" d="M${cx - 6} ${cy + 6} l-5 -12 M${cx + 6} ${cy + 6} l5 -12" stroke="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k % 4]}" stroke-width="3" stroke-linecap="round"/>${k % 9 === 4 ? `<path d="M${cx - 9} ${cy - 3} Q${cx} ${cy - 14} ${cx + 9} ${cy - 3}Z" fill="${['#ff8fb1', '#ffd34d', '#fff'][k % 3]}" stroke="#1b1d24" stroke-width="1"/>` : ''}</g>`; }).join('')}</g>
     <rect y="134" width="1440" height="26" fill="#4f9c3a"/>
     <g>${Array.from({length: 37}, (_, k) => `<rect x="${k * 40}" y="140" width="6" height="20" fill="#fff" stroke="#c9ccd2"/>`).join('')}<rect y="142" width="1440" height="5" fill="#fff"/></g>
     <rect y="160" width="1440" height="248" fill="url(#hdTurf)"/>${L.slice(1).map((y, k) => `<path d="M0 ${(L[k] + y) / 2} H1440" stroke="#fff" stroke-width="2" opacity=".45" stroke-dasharray="40 14"/>`).join('')}
@@ -244,29 +244,29 @@ function rcHurdles(len){ const out = []; for (let k = 4; k < len; k += 4) out.pu
 
 /* ---- the races ---- */
 const RC = {
-  'kart-race': {sp: 'kart', axis: 'x', wind: 12, back: '← Pit lane', unit: 'laps', streak: null,
+  'kart-race': {sp: 'kart', axis: 'x', wind: 0, back: '← Pit lane', unit: 'laps', streak: null,
     board: 'Pit board', tip: 'Answer fast to floor it (under 5 seconds counts double). A wrong answer spins you out for 2 seconds.',
     step: (p, ok, t) => ok ? (t < 5 ? {d: 2, note: 'Floored it!'} : {d: 1}) : {d: 0, lock: 2000, note: 'Spun out!'}},
-  'rocket-race': {sp: 'rocket', axis: 'up', wind: 20, back: '← Abort mission', board: 'Mission control', streakName: 'afterburner', boost: true,
+  'rocket-race': {sp: 'rocket', axis: 'up', wind: 0, back: '← Abort mission', board: 'Mission control', streakName: 'afterburner', boost: true,
     tip: 'Each right answer adds fuel. Three in a row fires the afterburner for an extra boost.'},
   'snail-race': {sp: 'snail', axis: 'x', wind: 0, slow: 1.6, back: '← Back to the garden', board: 'Garden sign', streak: null,
     tip: 'No timer. Take your time: every right answer is one slow, steady slide.'},
-  'horse-derby': {sp: 'horse', axis: 'x', wind: 18, back: '← Leave the stands', board: 'Race card', streak: null,
+  'horse-derby': {sp: 'horse', axis: 'x', wind: 0, back: '← Leave the stands', board: 'Race card', streak: null,
     tip: 'Each right answer gallops you ahead. Hurdles need two right in a row to clear.',
     step: (p, ok, t, len) => { if (!ok) return {d: 0}; const next = p.pos + 1; if (next % 4 === 0 && next < len && p.streak < 2) return {d: 0, note: 'Refused the hurdle! Get two in a row to jump it.'}; return {d: 1, note: next % 4 === 0 && next < len ? 'Cleared the hurdle!' : ''}; }},
-  'train-race': {sp: 'train', axis: 'x', wind: 20, back: '← Leave the station', board: 'Departures', streak: null,
+  'train-race': {sp: 'train', axis: 'x', wind: 0, back: '← Leave the station', board: 'Departures', streak: null,
     tip: 'Every right answer hooks another car onto your train and pulls it forward. First to the station wins.'},
-  'balloon-race': {sp: 'balloon', axis: 'up', wind: 18, back: '← Land the balloon', board: 'Flight log', streak: null,
+  'balloon-race': {sp: 'balloon', axis: 'up', wind: 0, back: '← Land the balloon', board: 'Flight log', streak: null,
     tip: 'Right answers fire the burner and lift you higher. Wrong ones let a little air out.',
     step: (p, ok) => ok ? {d: 1} : {d: p.pos > 0 ? -1 : 0, note: p.pos > 0 ? 'Lost some air.' : ''}},
-  'swim-relay': {sp: 'swim', axis: 'x', wind: 18, back: '← Out of the pool', board: 'Scoreboard', streak: null, lapLen: 5,
+  'swim-relay': {sp: 'swim', axis: 'x', wind: 0, back: '← Out of the pool', board: 'Scoreboard', streak: null, lapLen: 5,
     tip: 'Five right answers is one lap. First swimmer to finish four laps wins.'},
-  'ski-slalom': {sp: 'ski', axis: 'down', wind: 15, back: '← Back to the lodge', board: 'Gate card', streak: null,
+  'ski-slalom': {sp: 'ski', axis: 'down', wind: 0, back: '← Back to the lodge', board: 'Gate card', streak: null,
     tip: 'Each right answer takes you through a gate. Miss one and you go the long way round (3 seconds).',
     step: (p, ok) => ok ? {d: 1} : {d: 0, lock: 3000, note: 'Missed the gate! The long way round…'}},
-  'paper-planes': {sp: 'plane', axis: 'flight', wind: 15, back: '← Pick up your plane', board: 'Flight notes', streak: null,
+  'paper-planes': {sp: 'plane', axis: 'flight', wind: 0, back: '← Pick up your plane', board: 'Flight notes', streak: null,
     tip: 'Right answers catch an updraft, wrong ones send you down, and every plane sinks a little as it flies. Longest flight wins.'},
-  'turtle-vs-hare': {sp: 'turtle', axis: 'x', wind: 20, back: '← Close the book', board: 'Storybook', bots: 1, streakName: 'nap',
+  'turtle-vs-hare': {sp: 'turtle', axis: 'x', wind: 0, back: '← Close the book', board: 'Storybook', bots: 1, streakName: 'nap',
     tip: 'You’re the turtle. The hare is fast, but every 3 right answers in a row send it to sleep for 9 seconds. Slow and steady wins the race.'},
 };
 // race lengths (the number of steps to the line)
@@ -327,7 +327,7 @@ function gmRaceGame(id){
     const r = R0; if (!r || r.done) return;
     const m = me();
     if (m.lock && Date.now() < m.lock){ ST.querySelector('#rcTimer').textContent = `${Math.ceil((m.lock - Date.now()) / 1000)}s`; return; }
-    if (r.locked || !C.wind){ if (!C.wind) ST.querySelector('#rcTimer').textContent = 'No timer'; return; }
+    if (r.locked || !C.wind){ if (!C.wind) ST.querySelector('#rcTimer').textContent = ''; return; }
     const left = Math.max(0, C.wind - (Date.now() - r.qAt) / 1000);
     ST.querySelector('#rcTimer').innerHTML = `<i style="--w:${left / C.wind * 100}%"></i>${Math.ceil(left)}s`;
     if (left <= 0) answer(-1);
