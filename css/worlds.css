@@ -101,6 +101,8 @@
 .gm-ski-slalom .rc-a{border-radius:8px 8px 8px 22px;border:2px solid #bcd0e0;box-shadow:0 5px 0 #bcd0e0}
 /* Paper planes: the city at dusk fades into the paper */
 .gm-paper-planes{background:linear-gradient(#a993c0 0,#d8c6dc 80px,#f6e3c7 260px)}
+/* Group race: the red track carries on under the board, lane lines and all */
+.gm-group-race{background:#a93d2a repeating-linear-gradient(transparent 0 70px,rgba(255,255,255,.16) 70px 73px)}
 /* Turtle vs hare: the storybook meadow */
 .gm-turtle-vs-hare{background:linear-gradient(#bfe8a0,#a7d887 120px,#e9dcc0 340px)}
 /* Boat race: the harbor water continues */

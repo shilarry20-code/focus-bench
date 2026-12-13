@@ -269,7 +269,7 @@ addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(g
 let GMR = null;      // the game being played
 function gmStart(g, id, replay){
   gmEnd(true);
-  const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id + (id === 'group-race' ? ' gm-kart-race' : ''); st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
+  const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
   // the calculator works in every game: a button in the corner (or Alt+C)
   if (typeof gsButton === 'function') gsButton();

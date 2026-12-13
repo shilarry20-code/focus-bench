@@ -1,5 +1,5 @@
 /* ---------- Races: shared layout; each race sets its own look with the variables below ---------- */
-:where(.gm-boat-race,.gm-match,.gm-tug-of-war,.gm-kart-race,.gm-rocket-race,.gm-snail-race,.gm-horse-derby,.gm-train-race,.gm-balloon-race,.gm-swim-relay,.gm-ski-slalom,.gm-paper-planes,.gm-turtle-vs-hare,.gm-showdown,.gm-monster-battle,.gm-penalty-shootout,.gm-sumo-push,.gm-pirate-battle,.gm-snowball-fight,.gm-treasure-hunt,.gm-code-breaker,.gm-fossil-dig,.gm-dungeon-run,.gm-tower-defense,.gm-monster-brawl,.gm-word-scramble,.gm-flower-hangman,.gm-tic-tac-toe,.gm-connect-four,.gm-jeopardy-board,.gm-board-game,.gm-kingdom,.gm-bingo,.gm-factory,.gm-crossword,.gm-sort-it,.gm-fill-the-timeline,.gm-whack-a-mole,.gm-bubble-pop,.gm-space-shooter,.gm-fruit-slice,.gm-snake,.gm-falling,.gm-tower,.gm-fishing-frenzy,.gm-caf-rush,.gm-brick-breaker,.gm-stacker,.gm-basketball,.gm-speed-round,.gm-classic,.gm-quiz-show,.gm-battle-royale,.gm-daily-challenge){
+:where(.gm-boat-race,.gm-match,.gm-tug-of-war,.gm-kart-race,.gm-rocket-race,.gm-snail-race,.gm-horse-derby,.gm-train-race,.gm-balloon-race,.gm-swim-relay,.gm-ski-slalom,.gm-paper-planes,.gm-turtle-vs-hare,.gm-group-race,.gm-showdown,.gm-monster-battle,.gm-penalty-shootout,.gm-sumo-push,.gm-pirate-battle,.gm-snowball-fight,.gm-treasure-hunt,.gm-code-breaker,.gm-fossil-dig,.gm-dungeon-run,.gm-tower-defense,.gm-monster-brawl,.gm-word-scramble,.gm-flower-hangman,.gm-tic-tac-toe,.gm-connect-four,.gm-jeopardy-board,.gm-board-game,.gm-kingdom,.gm-bingo,.gm-factory,.gm-crossword,.gm-sort-it,.gm-fill-the-timeline,.gm-whack-a-mole,.gm-bubble-pop,.gm-space-shooter,.gm-fruit-slice,.gm-snake,.gm-falling,.gm-tower,.gm-fishing-frenzy,.gm-caf-rush,.gm-brick-breaker,.gm-stacker,.gm-basketball,.gm-speed-round,.gm-classic,.gm-quiz-show,.gm-battle-royale,.gm-daily-challenge){
   --bg:#0f5bbd;--tx:#fff;--board:#a8723f;--board-bd:#6b4220;--board-tx:#fff7e8;--board-h:#ffe6c2;--board-font:'Patrick Hand',cursive;--board-size:27px;
   --tile:#fbf4e4;--tile-bd:#c9a46a;--tile-tx:#2b2015;--key:#e5383b;--key-tx:#fff;--key-r:50%;--tile-r:16px;
   --btn:#c98a4b;--btn-tx:#3a2414;--btn-bd:#7a4a24;--pill:rgba(8,40,95,.55);--pill-tx:#dbeeff;--on:#ffd34d;--go:#ff7a45;--go-tx:#2a1206;--card:#fbf4e4;--card-tx:#2b2015;--card-bd:#6b4220;--head:'Baloo 2',var(--f-round);
@@ -112,6 +112,11 @@
 .gm-turtle-vs-hare{--bg:#e9dcc0;--tx:#3b2a1a;--board:#fbf3e0;--board-bd:#8a6a3a;--board-tx:#3b2a1a;--board-h:#62a33f;--board-font:Fraunces,serif;--board-size:25px;
   --tile:#fffaf0;--tile-bd:#c9b48a;--tile-tx:#3b2a1a;--key:#62a33f;--key-tx:#fff;--key-r:50% 50% 50% 8px;--tile-r:14px;--btn:#62a33f;--btn-tx:#fff;--btn-bd:#3d6b2a;--pill:#7a5a3a;--pill-tx:#fbf3e0;--on:#9fe37a;--card:#fbf3e0;--card-tx:#3b2a1a;--card-bd:#8a6a3a;--go:#62a33f;--go-tx:#fff;--head:Fraunces,serif}
 .gm-turtle-vs-hare .rc-board{border-radius:4px 18px 18px 4px;box-shadow:inset 12px 0 0 #e6d6b4,0 8px 0 rgba(0,0,0,.15)}
+/* Group race: a stadium track. A scoreboard for the question, answer tiles like race bibs */
+.gm-group-race{--bg:#a93d2a;--tx:#fff;--board:#101826;--board-bd:#1d3f7a;--board-tx:#fff;--board-h:#ffb547;--board-font:'Archivo Black',sans-serif;--board-size:21px;
+  --tile:#fff;--tile-bd:#1d3f7a;--tile-tx:#1b1d24;--key:#1d3f7a;--key-tx:#fff;--key-r:6px;--tile-r:10px;--btn:#1d3f7a;--btn-tx:#fff;--btn-bd:#0e2350;--pill:rgba(16,24,38,.7);--pill-tx:#fff;--on:#ffb547;--card:#fff;--card-tx:#1b1d24;--card-bd:#1d3f7a;--go:#ffb547;--go-tx:#1b1d24;--head:'Archivo Black',sans-serif}
+.gm-group-race .rc-board{box-shadow:0 0 0 4px #ffb547,0 10px 0 rgba(0,0,0,.25)}
+.gm-group-race .rc-a{border-top:6px solid #e5383b}
 @media (max-width:640px){
   .rc-top{display:flex;flex-direction:column}
   .rc-hud{position:static;order:-1;padding:8px 10px;background:var(--bg)}
@@ -134,6 +139,9 @@
 .rc-leg{transform-box:fill-box;transform-origin:30% 0;animation:rcLeg .42s ease-in-out infinite alternate}.rc-leg.b{animation-delay:-.42s}@keyframes rcLeg{from{transform:rotate(-18deg)}to{transform:rotate(16deg)}}
 .rc-gallop{animation:rcGallop .42s ease-in-out infinite alternate}@keyframes rcGallop{to{transform:translateY(-3px) rotate(-1.5deg)}}
 .rc-r.lock .rc-leg,.rc-r.lock .rc-gallop{animation-play-state:paused}
+.rc-rl,.rc-ra{transform-box:fill-box;transform-origin:50% 0;animation:rcRun .3s ease-in-out infinite alternate}.rc-rl.b{animation-delay:-.3s}.rc-ra.a{animation-name:rcPump;animation-delay:-.3s}.rc-ra.b{animation-name:rcPump}
+@keyframes rcRun{from{transform:rotate(-38deg)}to{transform:rotate(34deg)}}@keyframes rcPump{from{transform:rotate(-40deg)}to{transform:rotate(50deg)}}
+.rc-bob{animation:rcBob .15s ease-in-out infinite alternate}@keyframes rcBob{to{transform:translateY(-3px)}}
 .rc-lamp{animation:rcLamp 2.4s steps(1) infinite}@keyframes rcLamp{50%{opacity:.35}}
 .rc-flag{transform-box:fill-box;transform-origin:left center;animation:rcFlag .6s ease-in-out infinite alternate}@keyframes rcFlag{to{transform:scaleX(.7) skewY(8deg)}}
 .rc-sway{animation:rcSway 3s ease-in-out infinite alternate;transform-origin:0 0}@keyframes rcSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
