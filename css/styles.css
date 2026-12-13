@@ -3834,6 +3834,9 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .calc-disp .c{display:inline-block;position:relative;min-height:1em}
 .calc-disp .c.op{padding:0 .12em}
 .calc-disp .c.hide,.calc-disp .c.end{width:0}
+/* the invisible cursor spot at the start of a fraction sits on top of it instead of taking a line of space above the
+   numerator (that extra space made the fraction bar sit below the middle of the line) */
+.calc-disp .frac{position:relative}.calc-disp .frac>.c.hide{position:absolute;left:0;top:15%;height:70%;min-height:0}
 .calc-disp .c.ph{width:.55em;height:.8em;border:1px dashed var(--muted);border-radius:2px;vertical-align:middle;opacity:.7;margin:0 1px}
 .calc-disp sup .c.ph{height:.7em}
 .calc-disp.focus .c.cur::before{content:'';position:absolute;left:-1px;top:.12em;bottom:.08em;width:2px;background:var(--accent);animation:calcBlink 1.05s steps(1) infinite}
