@@ -77,6 +77,8 @@
 .th-res{transform-box:fill-box;transform-origin:50% 100%}@keyframes thRes{from{opacity:0;transform:translateY(90px) scale(.1)}}
 .dr-flame{animation:drFl .3s infinite alternate}@keyframes drFl{to{transform:scaleY(.85)}}
 .dr-wipe{animation:drWipe .9s forwards}@keyframes drWipe{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.dr-ic{display:inline-grid;place-items:center;padding:0!important;background:transparent!important}.dr-ic svg{width:30px;height:30px}
+.dr-inv{display:inline-flex;align-items:center;gap:1px;margin:0 3px}.dr-inv svg{width:16px;height:16px}
 .dr-hurt{animation:drHurt .6s forwards}@keyframes drHurt{0%{opacity:.5}100%{opacity:0}}
 .td-map .td-spot{cursor:pointer}.td-spot.can>circle:first-child{animation:thGlow 1.2s infinite}
 #mbHero.hit{animation:mbHit .3s}@keyframes mbHit{50%{filter:brightness(2) saturate(0)}}

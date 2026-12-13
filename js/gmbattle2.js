@@ -159,15 +159,21 @@ GB['treasure-hunt'] = gbPointsGame('treasure-hunt', {
 
 /* ---- Code breaker: a hacker's den. Right answers mine coins, or hack another player by guessing their password ---- */
 const gbStrong = w => !!w && w.length >= 8 && /\d/.test(w);
+// a fresh password no one else in the game is using: a plain word, or a long word with two digits (strong)
+function gbNewPw(r, strong){ const used = new Set(r.ps.map(p => (p.pw || '').replace(/\d+$/, ''))), pool = gmShuffle(GB_PW.filter(w => !/\d/.test(w) && !used.has(w) && (!strong || w.length >= 6))); return pool[0] + (strong ? gbRand(10, 99) : ''); }
+// the list a hacker picks from: the real password and look-alikes of the same shape (four for a strong one)
+function gbLineup(r, pw){ const dig = /\d/.test(pw), long = pw.replace(/\d+$/, '').length >= 6, used = new Set(r.ps.map(p => (p.pw || '').replace(/\d+$/, ''))),
+  base = gmShuffle(GB_PW.filter(w => !/\d/.test(w) && !used.has(w) && (!long || w.length >= 6))); return gmShuffle([pw, ...base.slice(0, gbStrong(pw) ? 3 : 2).map(w => dig ? w + gbRand(10, 99) : w)]); }
 const GB_PW = ['sunset', 'harbor', 'glacier', 'ripple', 'thunder', 'pebble', 'comet', 'willow', 'saffron', 'atlas', 'kiwi', 'drift', 'canyon', 'ember9', 'nimbus', 'oasis', 'piano', 'rocket', 'sparrow', 'tango', 'bluefish', 'nebula42', 'ember', 'quasar', 'mango', 'pixel', 'lantern', 'zebra7', 'orbit', 'cobalt', 'meadow', 'tundra', 'falcon', 'velvet', 'circuit', 'maple'];
 GB['code-breaker'] = gbPointsGame('code-breaker', {
   back: '> logout', unit: 'coins', winTitle: 'Top hacker!',
   tip: 'Answer right, then mine coins or try to hack another player by guessing their password (it steals 25% of their coins).',
   // half the other players use a strong password (a word and two digits)
-  init: r => { const pw = gmShuffle(GB_PW.filter(w => !/\d/.test(w))); r.ps.forEach((p, k) => { p.pw = pw[k % pw.length] + (!p.me && Math.random() < .5 ? gbRand(10, 99) : ''); }); },
+  init: r => { r.ps.forEach(p => { p.pw = gbNewPw(r, !p.me && Math.random() < .5); }); r.lineups = {}; },
   setup: (r, S) => {
     const used = new Set(r.ps.map(p => p.pw.replace(/\d+$/, ''))), words = gmShuffle(GB_PW.filter(w => !/\d/.test(w) && !used.has(w)));
-    r.pwChoices = [words[0], words[1], words[2] + gbRand(10, 99), words[3] + gbRand(10, 99)];
+    const longw = words.filter(w => w.length >= 6), shortw = words.filter(w => w.length < 6 || !longw.slice(0, 2).includes(w));
+    r.pwChoices = [shortw[0], shortw[1], longw[0] + gbRand(10, 99), longw[1] + gbRand(10, 99)];
     S.querySelector('#gbTag').textContent = 'Before you start'; S.querySelector('#gbQt').textContent = 'Pick your secret password. The other players will try to guess it to steal your coins.';
     S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${r.pwChoices.map((w, k) => `<button class="rc-a gb-pick" data-gb="p${k}"><span class="rc-k">${gbStrong(w) ? '🔒' : '·'}</span><span>${esc(w)} <small>${gbStrong(w) ? 'strong' : 'weak'}</small></span></button>`).join('')}
       <div class="cb-own"><input id="cbPwIn" maxlength="12" placeholder="Or type your own" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your own password"><button class="rc-a gb-pick" data-gb="own"><span>Use mine</span></button></div></div>`;
@@ -210,16 +216,18 @@ GB['code-breaker'] = gbPointsGame('code-breaker', {
   act: (r, S, me, a, el, done) => {
     const line = S.querySelector('#cbLine'), out = S.querySelector('#cbOut');
     if (a === 'mine'){ const g = gbRand(6, 18) * 5; me.pts += g; line.textContent = '$ mine --coins'; out.textContent = `+${g} coins mined`; done(`You mined <b>${g} coins</b>.`); return; }
-    if (a[0] === 'h'){ const v = r.ps[+a.slice(1)]; r.target = v; const st = gbStrong(v.pw), base = gmShuffle(GB_PW.filter(w => !/\d/.test(w) && !r.ps.some(q => q.pw.replace(/\d+$/, '') === w))), opts = gmShuffle([v.pw, ...base.slice(0, st ? 3 : 2).map(w => st ? w + gbRand(10, 99) : w)]);
+    if (a[0] === 'h'){ const v = r.ps[+a.slice(1)]; r.target = v; const opts = r.lineups[v.k] = r.lineups[v.k] || gbLineup(r, v.pw);
       line.textContent = `$ hack ${v.name}`; out.textContent = 'password? _';
-      gbPick(S, opts.map(w => `<button class="rc-a gb-pick" data-gb="g${w}"><span class="rc-k">?</span><span>${esc(w)}</span></button>`).join('')); gbFeed(S, `<b>Guess ${esc(v.name)}’s password.</b> One of these ${opts.length} is right.`); return; }
+      gbPick(S, opts.map(w => `<button class="rc-a gb-pick" data-gb="g${w}"><span class="rc-k">?</span><span>${esc(w)}</span></button>`).join('')); gbFeed(S, `<b>Guess ${esc(v.name)}’s password.</b> ${opts.length > 1 ? `One of these ${opts.length} is right.` : 'Only one is left, so it has to be this one.'}${opts.length < (gbStrong(v.pw) ? 4 : 3) ? ' (Your wrong guesses are crossed off.)' : ''}`); return; }
     if (a[0] === 'g' && r.target){ const v = r.target, ok = a.slice(1) === v.pw; r.target = null;
+      // a cracked password gets changed; a wrong guess is crossed off for next time
+      if (ok){ v.pw = gbNewPw(r, gbStrong(v.pw)); delete r.lineups[v.k]; } else if (r.lineups[v.k]) r.lineups[v.k] = r.lineups[v.k].filter(w => w !== a.slice(1));
       if (ok){ const g = Math.round(v.pts * .25); v.pts -= g; me.pts += g; out.textContent = `ACCESS GRANTED · +${g}`; gmEvent(S, {icon: 'unlock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS GRANTED', tone: 'good', text: g ? `You took <b>${g} coins</b> from ${esc(v.name)}.` : `But ${esc(v.name)} has no coins yet.`}); done(`<b>Hacked!</b> You took ${g} coins from ${esc(v.name)}.`); }
-      else { out.textContent = 'ACCESS DENIED'; gmEvent(S, {icon: 'lock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS DENIED', tone: 'bad', text: `Wrong password. It was <b>${esc(v.pw)}</b>.`}); done(`<b>Wrong password.</b> ${esc(v.name)}’s defenses held.`); } }
+      else { out.textContent = 'ACCESS DENIED'; gmEvent(S, {icon: 'lock', kicker: `hack ${esc(v.name)}`, title: 'ACCESS DENIED', tone: 'bad', text: `That wasn’t it. Next time you hack ${esc(v.name)}, it’s crossed off the list.`}); done(`<b>Wrong password.</b> ${esc(v.name)}’s defenses held, but you’ve narrowed it down.`); } }
   },
   botTurn: (r, p, S) => {
     // mostly they mine; sometimes they try to hack whoever's ahead (a one-in-three guess)
-    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < (gbStrong(v.pw) ? (v.me ? .2 : .25) : .34)){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; if (v.me) gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} guessed “${esc(v.pw)}”`, title: 'YOU’VE BEEN HACKED', tone: 'bad', text: `They took <b>${g} coins</b>. Change of plan: hack them back?`, ms: 2000}); else if (Math.random() < Math.min(1, 5 / r.ps.length)) gmToast(S, {icon: 'unlock', html: `${esc(p.name)} hacked ${esc(v.name)} for ${g} coins`, tone: 'info'}); return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
+    if (Math.random() < .3){ const pool = r.ps.filter(q => q !== p).sort((a, b) => b.pts - a.pts), v = Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]; if (v.pts > 0){ if (Math.random() < (gbStrong(v.pw) ? (v.me ? .2 : .25) : .34)){ const g = Math.round(v.pts * .25); v.pts -= g; p.pts += g; if (!v.me){ v.pw = gbNewPw(r, gbStrong(v.pw)); delete r.lineups[v.k]; } if (v.me) gmEvent(S, {icon: 'alert', kicker: `${esc(p.name)} guessed “${esc(v.pw)}”`, title: 'YOU’VE BEEN HACKED', tone: 'bad', text: `They took <b>${g} coins</b>. Change of plan: hack them back?`, ms: 2000}); else if (Math.random() < Math.min(1, 5 / r.ps.length)) gmToast(S, {icon: 'unlock', html: `${esc(p.name)} hacked ${esc(v.name)} for ${g} coins`, tone: 'info'}); return `<b class="${v.me ? 'rc-bad' : ''}">${esc(p.name)} hacked ${v.me ? 'you' : esc(v.name)} for ${g} coins!</b>`; } return `${esc(p.name)} tried to hack ${v.me ? 'you' : esc(v.name)} and failed.`; } }
     p.pts += gbRand(6, 18) * 5; return '';
   },
   fx: (S, msg) => { if (!msg) return; const f = S.querySelector('#gbFeed'); if (f && !S.querySelector('.gb-pick')) f.innerHTML = msg; },
@@ -273,8 +281,9 @@ GB['fossil-dig'] = gbPointsGame('fossil-dig', {
 ['treasure-hunt', 'code-breaker', 'fossil-dig'].forEach(id => { GM_LEN[id] = [['2 min', 2], ['3 min', 3], ['5 min', 5]]; GM_XOPT[id] = [['n', 'Players', [['Small group', 4], ['Group', 10], ['Class', 20], ['Big class', 30]], 4]]; });
 
 /* =========================================================================================
-   Dungeon run: a torch-lit dungeon. Every door is a question. Right: go deeper (sometimes finding gold or a potion).
-   Wrong: lose a heart. Three hearts. How deep can you get?
+   Dungeon run: a torch-lit dungeon. Each floor you pick a door: a monster, a trap, treasure, a shop, a campfire or a
+   locked vault (one door may be hidden). Right answers win fights, disarm traps and open chests; your hearts carry
+   over, gold buys potions, shields and keys, and every fifth floor has a boss. How deep can you get?
    ========================================================================================= */
 GB['dungeon-run'] = (() => {
   let R, S;
@@ -288,7 +297,7 @@ GB['dungeon-run'] = (() => {
       ${[-150, -86, -26].map(y => `<rect x="-82" y="${y}" width="164" height="14" fill="#3a3a44" stroke="${O}" stroke-width="2.5"/>${[-66, -22, 22, 66].map(sx => `<circle cx="${sx}" cy="${y + 7}" r="3.5" fill="#8a8a96"/>`).join('')}`).join('')}
       <circle cx="50" cy="-110" r="15" fill="none" stroke="${G}" stroke-width="5"/><circle cx="50" cy="-124" r="5" fill="${G}" stroke="#6b4d12" stroke-width="2"/>
       <path d="M-50 -116 a7 7 0 1 1 6 0 l3 16 h-12Z" fill="#1a1208"/>
-      <g transform="translate(0 -244)"><path d="M-28 -24 H28 L34 0 L28 24 H-28 L-34 0Z" fill="#3a3a44" stroke="${O}" stroke-width="3"/><path d="M0 -14 L12 0 L0 14 L-12 0Z" fill="${['#e2574c', '#5aa9e6', '#6cc46a'][k]}" stroke="${O}" stroke-width="3"/></g></g>`;
+      <g transform="translate(0 -244)"><circle r="31" fill="#3a3a44" stroke="${O}" stroke-width="3"/><circle r="25" fill="#26242e"/><g id="drDI${k}"></g></g></g>`;
     const eyes = (x, y, d) => !anim ? '' : `<g transform="translate(${x} ${y})"><g fill="#ff4a3a">${anim ? `<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.5;.55;.85;.9;1" dur="${d}s" repeatCount="indefinite"/>` : ''}<ellipse cx="-8" cy="0" rx="4" ry="2.5"/><ellipse cx="8" cy="0" rx="4" ry="2.5"/></g></g>`;
     return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="drDark" cx=".5" cy=".45" r=".7"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs><rect width="1440" height="420" fill="#1b1a22"/>
     <g stroke="${O}" stroke-width="3">${Array.from({length: 60}, (_, k) => `<rect x="${(k % 12) * 120 + (Math.floor(k / 12) % 2 ? 60 : 0) - 60}" y="${Math.floor(k / 12) * 66}" width="120" height="66" rx="6" fill="${['#2f2d3a', '#2b2a35', '#34313f', '#292733'][(k * 7) % 4]}"/>`).join('')}</g>
@@ -298,40 +307,174 @@ GB['dungeon-run'] = (() => {
     ${torch(300)}${torch(1140)}
     ${eyes(80, 220, 7)}${eyes(1370, 250, 9)}
     <path d="M0 362 H1440 V420 H0Z" fill="#23212c"/><g stroke="${O}" stroke-width="3" fill="none">${Array.from({length: 13}, (_, k) => `<path d="M${k * 120 - 40} 362 L${k * 130 - 120} 420"/>`).join('')}<path d="M0 362 H1440 M0 392 H1440"/></g>
-    <g id="drDoors">${[480, 720, 960].map(door).join('')}</g>
+    <g id="drDoors">${[480, 720, 960].map(door).join('')}</g><g id="drRoom"></g>
     <g transform="translate(200 360)"><ellipse cx="0" cy="2" rx="40" ry="6" fill="#000" opacity=".3"/><path d="M-28 0 Q-34 -40 0 -44 Q34 -40 28 0Z" fill="#7a4a24" stroke="${O}" stroke-width="3"/><path d="M-30 -14 H30 M-30 -32 H30" stroke="#4a4a55" stroke-width="4"/></g>
     <g transform="translate(1250 352)"><ellipse cx="0" cy="10" rx="34" ry="6" fill="#000" opacity=".3"/><path d="M-20 4 Q-24 -26 0 -28 Q24 -26 20 4 L12 2 V10 H-12 V2Z" fill="#e8e2d0" stroke="${O}" stroke-width="3"/><circle cx="-8" cy="-10" r="6" fill="${O}"/><circle cx="8" cy="-10" r="6" fill="${O}"/><path d="M-2 0 L0 -6 L2 0Z" fill="${O}"/><path d="M30 8 l26 -4 M34 2 l4 8 M50 0 l4 8" stroke="#e8e2d0" stroke-width="5" stroke-linecap="round"/></g>
     <g transform="translate(1180 384)"><circle cx="0" cy="0" r="6" fill="#ffd34d" stroke="#8a6a12" stroke-width="2"/><circle cx="12" cy="2" r="6" fill="#ffd34d" stroke="#8a6a12" stroke-width="2"/><circle cx="6" cy="-8" r="6" fill="#ffd34d" stroke="#8a6a12" stroke-width="2"/></g>
     <rect width="1440" height="420" fill="url(#drDark)" pointer-events="none"/>
     <g transform="translate(720 44)"><path d="M-96 -26 H96 L108 0 L96 26 H-96 L-108 0Z" fill="#3a3a44" stroke="${O}" stroke-width="4"/><circle cx="-90" cy="0" r="4" fill="#8a8a96"/><circle cx="90" cy="0" r="4" fill="#8a8a96"/></g>
     <text id="drDepth" x="720" y="56" text-anchor="middle" font-family="Fraunces, serif" font-weight="800" font-size="32" fill="#e8d9b0">Floor 1</text><g id="drFx"></g></svg>`; };
+  // the rooms behind the doors: what you see on the door, and the line under it
+  const ROOMS = {
+    fight: {ic: 'sword', name: 'Monster', hint: 'Beat it for gold'},
+    trap: {ic: 'trap', name: 'Trap', hint: 'Disarm it for gold'},
+    treasure: {ic: 'pile', name: 'Treasure', hint: 'Gold, maybe a key'},
+    shop: {ic: 'coins', name: 'Shop', hint: 'Spend your gold'},
+    rest: {ic: 'heart', name: 'Campfire', hint: 'Get your hearts back'},
+    vault: {ic: 'lock', name: 'Locked vault', hint: 'Needs a key. Big loot'},
+    boss: {ic: 'skull', name: 'Boss', hint: 'Guards the stairs'},
+    mystery: {ic: 'alert', name: '???', hint: 'Could be anything'},
+  };
+  const PRICE = {potion: 30, shield: 40, key: 25};
+  const O = '#0d0c12';
+  // the monsters, standing on the floor at (0, 0)
+  const FOES = {
+    slime: {name: 'Slime', art: `<ellipse cx="0" cy="4" rx="92" ry="12" fill="#000" opacity=".35"/><path d="M-82 0 Q-94 -92 0 -112 Q94 -92 82 0Z" fill="#5fd06a" stroke="${O}" stroke-width="5"/><path d="M-50 -62 Q-40 -92 -10 -98" stroke="#c8ffd0" stroke-width="8" fill="none" stroke-linecap="round" opacity=".6"/><ellipse cx="-24" cy="-52" rx="10" ry="14" fill="${O}"/><ellipse cx="24" cy="-52" rx="10" ry="14" fill="${O}"/><circle cx="-21" cy="-57" r="3.5" fill="#fff"/><circle cx="27" cy="-57" r="3.5" fill="#fff"/><path d="M-20 -22 Q0 -8 20 -22" stroke="${O}" stroke-width="5" fill="none" stroke-linecap="round"/>`},
+    bat: {name: 'Cave bat', art: `<ellipse cx="0" cy="4" rx="54" ry="8" fill="#000" opacity=".3"/><g transform="translate(0 -132)"><path id="drWing" d="M-22 -8 Q-64 -54 -128 -32 Q-104 -10 -114 12 Q-84 0 -72 22 Q-52 2 -22 12Z" fill="#6a3db8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M-22 -8 Q-64 -54 -128 -32 Q-104 -10 -114 12 Q-84 0 -72 22 Q-52 2 -22 12Z" transform="scale(-1 1)" fill="#6a3db8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M-22 -26 L-30 -54 L-6 -32Z M22 -26 L30 -54 L6 -32Z" fill="#7a4ac8" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><ellipse rx="32" ry="36" fill="#7a4ac8" stroke="${O}" stroke-width="5"/><circle cx="-12" cy="-6" r="7" fill="#ffe27a" stroke="${O}" stroke-width="2"/><circle cx="12" cy="-6" r="7" fill="#ffe27a" stroke="${O}" stroke-width="2"/><circle cx="-11" cy="-5" r="3" fill="${O}"/><circle cx="13" cy="-5" r="3" fill="${O}"/><path d="M-10 12 L-6 24 L-2 12 M2 12 L6 24 L10 12" fill="#fff" stroke="${O}" stroke-width="2" stroke-linejoin="round"/></g>`},
+    skeleton: {name: 'Skeleton', art: `<ellipse cx="0" cy="4" rx="60" ry="9" fill="#000" opacity=".35"/><path d="M-14 -70 L-22 0 M14 -70 L22 0" stroke="#e8e2d0" stroke-width="10" stroke-linecap="round"/><path d="M-30 -2 h18 M12 -2 h18" stroke="#e8e2d0" stroke-width="9" stroke-linecap="round"/><path d="M0 -150 V-66" stroke="#e8e2d0" stroke-width="9"/><g fill="none" stroke="#e8e2d0" stroke-width="7" stroke-linecap="round"><path d="M-24 -136 Q0 -128 24 -136 M-26 -118 Q0 -110 26 -118 M-22 -100 Q0 -92 22 -100"/></g><path d="M-26 -140 L-48 -96 L-40 -64 M26 -140 L54 -110" stroke="#e8e2d0" stroke-width="9" stroke-linecap="round" fill="none"/><g transform="translate(58 -112) rotate(-35)"><rect x="-4" y="-70" width="8" height="70" fill="#c9ccd2" stroke="${O}" stroke-width="3"/><path d="M-14 0 H14" stroke="#7a4a24" stroke-width="8" stroke-linecap="round"/><path d="M0 4 v12" stroke="#7a4a24" stroke-width="6"/></g><g transform="translate(0 -176)"><path d="M0 -34 Q34 -34 34 -4 Q34 12 22 18 V30 H-22 V18 Q-34 12 -34 -4 Q-34 -34 0 -34Z" fill="#f4f0e6" stroke="${O}" stroke-width="5"/><circle cx="-13" cy="-4" r="9" fill="${O}"/><circle cx="13" cy="-4" r="9" fill="${O}"/><circle cx="-13" cy="-4" r="3" fill="#ff4a3a"/><circle cx="13" cy="-4" r="3" fill="#ff4a3a"/><path d="M-12 22 V30 M0 22 V30 M12 22 V30" stroke="${O}" stroke-width="3"/></g>`},
+    goblin: {name: 'Goblin', art: `<ellipse cx="0" cy="4" rx="64" ry="9" fill="#000" opacity=".35"/><path d="M-16 -40 L-20 0 M16 -40 L20 0" stroke="#3f7a2e" stroke-width="14" stroke-linecap="round"/><path d="M-36 -2 h20 M16 -2 h20" stroke="#5a3a1a" stroke-width="12" stroke-linecap="round"/><path d="M-36 -110 Q0 -122 36 -110 L30 -36 H-30Z" fill="#8a5a2a" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M-30 -52 H30" stroke="#5a3a1a" stroke-width="6"/><path d="M34 -100 L66 -70" stroke="#3f7a2e" stroke-width="14" stroke-linecap="round"/><g transform="translate(70 -70) rotate(30)"><path d="M-8 -6 L-12 -76 Q0 -92 12 -76 L8 -6Z" fill="#7a4a24" stroke="${O}" stroke-width="4"/><circle cx="-6" cy="-60" r="3" fill="${O}"/><circle cx="5" cy="-44" r="3" fill="${O}"/></g><path d="M-34 -100 L-56 -66" stroke="#3f7a2e" stroke-width="14" stroke-linecap="round"/><g transform="translate(0 -150)"><path d="M-36 -10 L-80 -34 L-44 8Z M36 -10 L80 -34 L44 8Z" fill="#6cc46a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><ellipse rx="42" ry="38" fill="#6cc46a" stroke="${O}" stroke-width="5"/><path d="M-26 -10 L-8 -4 M26 -10 L8 -4" stroke="${O}" stroke-width="5" stroke-linecap="round"/><circle cx="-15" cy="4" r="6" fill="#ffe27a" stroke="${O}" stroke-width="2"/><circle cx="15" cy="4" r="6" fill="#ffe27a" stroke="${O}" stroke-width="2"/><path d="M-16 22 Q0 32 16 22" stroke="${O}" stroke-width="4" fill="none"/><path d="M-10 24 l3 -7 l3 8 M4 25 l3 -8 l3 7" fill="#fff" stroke="${O}" stroke-width="1.5"/></g>`},
+    golem: {name: 'Stone golem', boss: true, art: `<ellipse cx="0" cy="6" rx="130" ry="14" fill="#000" opacity=".4"/><rect x="-62" y="-60" width="48" height="62" rx="12" fill="#6e6a7a" stroke="${O}" stroke-width="5"/><rect x="14" y="-60" width="48" height="62" rx="12" fill="#6e6a7a" stroke="${O}" stroke-width="5"/><path d="M-96 -200 Q0 -232 96 -200 L84 -56 Q0 -40 -84 -56Z" fill="#8a8698" stroke="${O}" stroke-width="6" stroke-linejoin="round"/><path d="M-60 -170 l20 30 -16 26 M40 -180 l-12 28 20 22 M-10 -120 l14 20" stroke="#5a5666" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="0" cy="-130" r="20" fill="#2a2834" stroke="${O}" stroke-width="4"/><path d="M0 -144 L10 -130 L0 -116 L-10 -130Z" fill="#ff9a3d"/><rect x="-148" y="-204" width="56" height="120" rx="22" fill="#7a7688" stroke="${O}" stroke-width="5"/><rect x="92" y="-204" width="56" height="120" rx="22" fill="#7a7688" stroke="${O}" stroke-width="5"/><rect x="-156" y="-96" width="72" height="56" rx="18" fill="#8a8698" stroke="${O}" stroke-width="5"/><rect x="84" y="-96" width="72" height="56" rx="18" fill="#8a8698" stroke="${O}" stroke-width="5"/><g transform="translate(0 -250)"><rect x="-56" y="-44" width="112" height="84" rx="20" fill="#9a96a8" stroke="${O}" stroke-width="6"/><path d="M-40 -6 H-10 M10 -6 H40" stroke="#2a2834" stroke-width="16" stroke-linecap="round"/><path d="M-36 -6 H-14 M14 -6 H36" stroke="#ff9a3d" stroke-width="8" stroke-linecap="round"/><path d="M-26 22 H26" stroke="#2a2834" stroke-width="6" stroke-linecap="round"/></g>`},
+  };
+  const small = k => `<g transform="translate(-20 -20) scale(.333)">${GM_EV_IC[k] || ''}</g>`;
+  const icB = k => `<span class="rc-k dr-ic">${gmIc(k)}</span>`;
+  // a floor's doors: a boss every fifth floor, otherwise three different rooms (one of them maybe hidden)
+  function makeFloor(r){
+    r.hidden = -1; if (r.floor % 5 === 0) return ['boss'];
+    const w = {fight: 5, trap: 2, treasure: 2, shop: r.lastShop >= r.floor - 1 ? 0 : 1.2, rest: r.hp < r.max ? 1.4 : .5, vault: r.floor >= 3 ? 1 : 0}, out = [];
+    while (out.length < 3){ const pool = Object.keys(w).filter(k => w[k] && !out.includes(k)), tot = pool.reduce((n, k) => n + w[k], 0); let x = Math.random() * tot; const k = pool.find(k => (x -= w[k]) < 0) || pool[0]; out.push(k); }
+    if (!out.some(k => k === 'fight' || k === 'trap' || k === 'treasure')) out[0] = 'fight';
+    const doors = gmShuffle(out), can = [0, 1, 2].filter(k => doors[k] !== 'vault');
+    if (Math.random() < .4) r.hidden = can[gbRand(0, can.length - 1)];
+    return doors;
+  }
   function start(r, st){
-    R = r; S = st; r.hearts = 3; r.floor = 1; r.gold = 0;
-    gbFrame(st, scene(), '← Flee the dungeon', ''); draw(); ask();
-    gbTimer(r, st, 0);
+    R = r; S = st; Object.assign(r, {hp: 3, max: 3, floor: 1, gold: 0, inv: {potion: 1, shield: 0, key: 0}, streak: 0, kills: 0, stage: 'path'});
+    gbFrame(st, scene(), '← Flee the dungeon', ''); draw(); path();
   }
-  function draw(){ const r = R; S.querySelector('#drDepth').textContent = `Floor ${r.floor}`; S.querySelector('#gbChips').innerHTML = gbChip('♥'.repeat(r.hearts) + '♡'.repeat(Math.max(0, 3 - r.hearts)), 'hearts') + gbChip(r.gold, 'gold');
-    gbMeter(S, `<span>Deepest so far</span><b class="gb-big">${Math.max(r.floor, (GM.rec['dungeon-run'] || {}).best || 0)}</b>`); }
-  function ask(){ const r = R; if (r.done) return; gbAsk(r, S); gbFeed(S, 'Answer right to open the door and go deeper. A wrong answer costs a heart.'); }
+  function draw(){
+    const r = R; S.querySelector('#drDepth').textContent = `Floor ${r.floor}`;
+    const inv = ['potion', 'shield', 'key'].map(k => `<span class="dr-inv">${gmIc(k === 'key' ? 'unlock' : k)}${r.inv[k]}</span>`).join('');
+    S.querySelector('#gbChips').innerHTML = gbChip('♥'.repeat(Math.max(0, r.hp)) + '♡'.repeat(Math.max(0, r.max - r.hp)), 'hearts') + gbChip(r.gold, 'gold') + gbChip(inv, 'bag');
+    gbMeter(S, `<span>Deepest so far</span><b class="gb-big">${Math.max(r.floor, (GM.rec['dungeon-run'] || {}).best || 0)}</b>${r.room && r.room.foe ? `<span>${esc(r.room.foe.name)}</span>${gbBar(r.room.foe.hp, r.room.foe.max, '#e5383b')}` : ''}`);
+  }
+  // the item buttons you can use between questions
+  const itemBtns = () => R.inv.potion && R.hp < R.max ? `<button class="rc-a gb-pick dr-use" data-gb="potion">${icB('potion')}<span>Drink a potion <small>+1 heart (${R.inv.potion} left)</small></span></button>` : '';
+  // pick a door
+  function path(){
+    const r = R; if (r.done) return; r.doors = makeFloor(r); showPath();
+  }
+  function showPath(){
+    const r = R; r.stage = 'path'; r.room = null;
+    S.querySelector('#drDoors').style.display = ''; S.querySelector('#drRoom').innerHTML = '';
+    [0, 1, 2].forEach(k => { const d = r.doors.length === 1 ? (k === 1 ? 'boss' : null) : r.doors[k], g = S.querySelector('#drDI' + k); g.innerHTML = d ? small(k === r.hidden ? 'alert' : ROOMS[d].ic) : ''; g.parentNode.parentNode.style.opacity = d ? '' : '.35'; });
+    S.querySelector('#gbTag').textContent = `Floor ${r.floor}`;
+    S.querySelector('#gbQt').textContent = r.doors.length === 1 ? 'A huge door blocks the stairs. Something big is behind it.' : 'Pick a door.';
+    S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${r.doors.map((d, k) => { const hid = k === r.hidden, x = ROOMS[hid ? 'mystery' : d], lock = d === 'vault' && !r.inv.key && !hid;
+      return `<button class="rc-a gb-pick" data-gb="d${k}"${lock ? ' disabled' : ''}>${icB(x.ic)}<span>${x.name} <small>${lock ? 'You need a key' : x.hint}</small></span></button>`; }).join('')}${itemBtns()}</div>`;
+    gbFeed(S, r.floor === 1 ? 'Every room is different. Right answers win fights, disarm traps and open chests. Every fifth floor has a boss.' : `Floor ${r.floor}. Choose carefully: your hearts carry over.`);
+    draw();
+  }
+  function enter(d){
+    const r = R; if (d === 'vault' && !r.inv.key){ r.stage = 'path'; return path(); }
+    S.querySelector('#drFx').innerHTML = '<rect class="dr-wipe" width="1440" height="420" fill="#000"/>';
+    r.room = {type: d}; r.stage = 'room';
+    gmLater(() => {
+      if (R.done) return; S.querySelector('#drDoors').style.display = 'none';
+      if (d === 'fight' || d === 'boss'){
+        const kinds = r.floor < 3 ? ['slime', 'bat'] : r.floor < 7 ? ['slime', 'bat', 'goblin', 'skeleton'] : ['bat', 'goblin', 'skeleton'], k = d === 'boss' ? 'golem' : kinds[gbRand(0, kinds.length - 1)], f = FOES[k];
+        const max = d === 'boss' ? 3 + Math.floor(r.floor / 5) : 2 + Math.floor(r.floor / 6);
+        r.room.foe = {k, name: f.name, hp: max, max, boss: !!f.boss, turn: 0};
+        S.querySelector('#drRoom').innerHTML = `<g transform="translate(720 372)"><g id="drFoe">${gbMot() ? '<animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur="1.6s" repeatCount="indefinite"/>' : ''}${f.art}</g></g>`;
+        gmEvent(S, {icon: d === 'boss' ? 'skull' : 'sword', kicker: `Floor ${r.floor}`, title: d === 'boss' ? `Boss: ${f.name}!` : `A ${f.name.toLowerCase()}!`, tone: d === 'boss' ? 'bad' : 'info', text: `It takes <b>${max} hits</b>. ${d === 'boss' ? 'Every third turn it charges for 2 damage.' : 'Each wrong answer lets it hit you.'}`, ms: 1500});
+        draw(); fightQ();
+      } else if (d === 'shop') shop();
+      else if (d === 'rest') rest();
+      else {
+        S.querySelector('#drRoom').innerHTML = `<g transform="translate(720 250) scale(1.4)">${small(ROOMS[d].ic)}</g>`;
+        r.stage = d; ask(d === 'trap' ? 'A pressure plate clicks. Answer right to disarm the trap.' : d === 'treasure' ? 'A chest! Answer right to pick the lock.' : 'You turn the key. Answer right to crack the vault’s inner lock.');
+        if (d === 'vault'){ r.inv.key--; draw(); }
+      }
+    }, 450);
+  }
+  function ask(tip){ const r = R; if (r.done) return; gbAsk(r, S); gbFeed(S, tip); if (itemBtns()) S.querySelector('#gbAns').insertAdjacentHTML('beforeend', `<div class="gb-picks">${itemBtns()}</div>`); }
+  function fightQ(){ const f = R.room.foe, charge = f.boss && f.turn % 3 === 2; R.stage = 'fight'; ask(charge ? `<b class="rc-bad">The ${esc(f.name.toLowerCase())} is charging up!</b> A wrong answer now costs 2 hearts.` : `Answer right to hit the ${esc(f.name.toLowerCase())}. Three right in a row is a critical hit.`); }
+  // you take a hit (a shield blocks it)
+  function hurt(n, why){
+    const r = R; if (r.inv.shield){ r.inv.shield--; gmEvent(S, {icon: 'shield', title: 'Blocked!', tone: 'good', text: `Your shield took the hit. <b>${r.inv.shield}</b> left.`, ms: 1200}); draw(); return false; }
+    r.hp -= n; S.querySelector('#drFx').innerHTML = '<rect class="dr-hurt" width="1440" height="420" fill="#e5383b"/>'; draw();
+    gmEvent(S, r.hp > 0 ? {icon: 'broken', title: why, tone: 'bad', text: `You lose ${n === 1 ? 'a heart' : n + ' hearts'}. <b>${r.hp}</b> left.`, ms: 1300} : {icon: 'broken', title: 'Last heart gone', tone: 'bad', ms: 1300});
+    return true;
+  }
+  const pop = (txt, c) => { S.querySelector('#drFx').innerHTML = `<g class="gb-pop" transform="translate(720 120)"><text text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="44" fill="${c}" stroke="${O}" stroke-width="2">${txt}</text></g>`; };
   function answer(i){
-    const r = R; if (r.locked || r.done) return;
-    const ok = gbMark(r, S, i), fx = S.querySelector('#drFx');
-    if (ok){ r.floor++; let found = '';
-      const x = Math.random(); if (x < .22){ const g = gbRand(5, 20) * 5; r.gold += g; found = ` You found <b>${g} gold</b>!`; gmEvent(S, {icon: 'coins', kicker: `Floor ${r.floor}`, title: 'Treasure!', tone: 'good', text: `<b>+${g} gold</b>`, ms: 1300}); } else if (x < .3 && r.hearts < 3){ r.hearts++; found = ' You found a <b>potion: +1 heart</b>!'; gmEvent(S, {icon: 'potion', kicker: `Floor ${r.floor}`, title: 'Potion!', tone: 'good', text: '<b>+1 heart</b>', ms: 1300}); }
-      else if (r.floor % 10 === 0) gmEvent(S, {icon: 'flag', title: `Floor ${r.floor}!`, tone: 'gold', text: 'Deeper than most adventurers go.', ms: 1300});
-      fx.innerHTML = '<rect class="dr-wipe" width="1440" height="420" fill="#000"/>'; draw();
-      gbFeed(S, gmFeedHtml(r.q, i) + ` The door opens: floor ${r.floor}.${found}`); gmLater(ask, 1300); }
-    else { r.hearts--; draw(); fx.innerHTML = '<rect class="dr-hurt" width="1440" height="420" fill="#e5383b"/>';
-      gmEvent(S, r.hearts > 0 ? {icon: 'trap', title: 'A trap!', tone: 'bad', text: `You lose a heart. <b>${r.hearts}</b> left.`, ms: 1300} : {icon: 'broken', title: 'Last heart gone', tone: 'bad', ms: 1300});
-      gbFeed(S, gmFeedHtml(r.q, i) + (r.hearts > 0 ? ' A trap! You lose a heart.' : ' A trap! That was your last heart.'));
-      if (r.hearts <= 0){ gmLater(finish, 1500); return; } gbNext(S, 'Try the next door →'); }
+    const r = R; if (r.locked || r.done || !['fight', 'trap', 'treasure', 'vault', 'study'].includes(r.stage)) return;
+    const ok = gbMark(r, S, i), st = r.stage; S.querySelectorAll('.dr-use').forEach(b => b.remove());
+    r.streak = ok ? r.streak + 1 : 0;
+    let note = '', cont;
+    if (st === 'fight'){
+      const f = r.room.foe, charge = f.boss && f.turn % 3 === 2; f.turn++;
+      if (ok){ const crit = r.streak >= 3; if (crit) r.streak = 0; const d = crit ? 2 : 1; f.hp -= d; pop(crit ? `CRIT -${d}` : `-${d}`, crit ? '#ffd34d' : '#fff'); draw();
+        if (crit) gmEvent(S, {icon: 'burst', kicker: 'Three in a row', title: 'Critical hit!', tone: 'gold', text: 'Double damage.', ms: 1100});
+        if (f.hp <= 0){ const g = f.boss ? 60 + r.floor * 4 : gbRand(4, 8) * 5 + r.floor * 2; r.gold += g; r.kills++; S.querySelector('#drRoom').innerHTML = '';
+          if (f.boss){ r.max = Math.min(6, r.max + 1); r.hp = Math.min(r.max, r.hp + 1); gmEvent(S, {icon: 'flag', kicker: `Floor ${r.floor}`, title: 'Boss beaten!', tone: 'gold', text: `<b>+${g} gold</b> and <b>+1 max heart</b>.`, ms: 1700}); }
+          else if (Math.random() < .2){ r.inv.key++; gmEvent(S, {icon: 'unlock', title: 'It dropped a key!', tone: 'good', text: `<b>+${g} gold</b> too.`, ms: 1300}); }
+          draw(); note = ` <b class="rc-good">You beat the ${esc(f.name.toLowerCase())}!</b> +${g} gold.`; cont = down; }
+        else { note = ` You hit it. ${f.hp} to go.`; cont = fightQ; } }
+      else { note = ' It hits you!'; if (!hurt(charge ? 2 : 1, charge ? 'Crushing charge!' : `The ${f.name.toLowerCase()} hits you`)) note = ' Your shield blocks its attack.'; cont = fightQ; }
+    } else if (st === 'trap'){
+      if (ok){ const g = gbRand(2, 5) * 5; r.gold += g; note = ` You disarm the trap and find <b>${g} gold</b> in it.`; }
+      else { note = ' The trap goes off!'; if (!hurt(1, 'A trap!')) note = ' The trap goes off, but your shield blocks it.'; }
+      cont = down;
+    } else if (st === 'treasure'){
+      const g = ok ? gbRand(4, 12) * 5 : gbRand(1, 3) * 5; r.gold += g; const key = ok && Math.random() < .35; if (key) r.inv.key++;
+      note = ok ? ` The lock clicks open: <b>${g} gold</b>${key ? ' and a <b>key</b>' : ''}!` : ` The lock jams. You shake <b>${g} gold</b> loose through a crack.`;
+      gmEvent(S, {icon: ok ? 'pile' : 'coins', title: ok ? 'Treasure!' : 'Jammed', tone: ok ? 'good' : 'info', text: `<b>+${g} gold</b>${key ? ' and a key' : ''}`, ms: 1200}); cont = down;
+    } else if (st === 'vault'){
+      const g = ok ? gbRand(16, 30) * 5 : gbRand(6, 10) * 5, item = ok ? ['potion', 'shield'][gbRand(0, 1)] : null; r.gold += g; if (item) r.inv[item]++;
+      note = ok ? ` The vault swings open: <b>${g} gold</b> and a <b>${item}</b>!` : ` You only get the outer shelf open: <b>${g} gold</b>.`;
+      gmEvent(S, {icon: 'pile', title: ok ? 'The vault is yours!' : 'Half the vault', tone: ok ? 'gold' : 'info', text: `<b>+${g} gold</b>${item ? ` and a ${item}` : ''}`, ms: 1400}); cont = down;
+    } else if (st === 'study'){
+      if (ok){ const h = Math.min(2, r.max - r.hp); r.hp += h; r.gold += 20; note = ` Time well spent: <b>+${h} heart${h === 1 ? '' : 's'}</b> and 20 gold.`; } else { note = ' You doze off. You still get some rest: +1 heart.'; r.hp = Math.min(r.max, r.hp + 1); }
+      cont = down;
+    }
+    draw(); gbFeed(S, gmFeedHtml(r.q, i) + note); r.stage = 'wait';
+    if (r.hp <= 0){ gmLater(finish, 1500); return; }
+    r.cont = cont; if (ok && !gmEvBusy()) gmLater(() => { if (R.cont === cont && !R.done){ R.cont = null; cont(); } }, 1500); else gbNext(S, cont === down ? 'Onward →' : 'Next question →');
   }
+  // down the stairs to the next floor
+  function down(){ const r = R; if (r.done) return; r.floor++; if (r.floor % 10 === 0) gmEvent(S, {icon: 'flag', title: `Floor ${r.floor}!`, tone: 'gold', text: 'Deeper than most adventurers go.', ms: 1300}); S.querySelector('#drFx').innerHTML = '<rect class="dr-wipe" width="1440" height="420" fill="#000"/>'; gmLater(path, 350); }
+  function shop(){
+    const r = R; r.stage = 'shop'; r.lastShop = r.floor; S.querySelector('#drRoom').innerHTML = `<g transform="translate(720 250) scale(1.4)">${small('coins')}</g>`;
+    S.querySelector('#gbTag').textContent = 'Shop'; S.querySelector('#gbQt').textContent = 'A hooded merchant opens a sack. “See anything you like?”';
+    S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${[['potion', 'potion', 'Potion', '+1 heart when you drink it'], ['shield', 'shield', 'Shield', 'Blocks one hit'], ['key', 'unlock', 'Key', 'Opens a locked vault']].map(([k, ic, n, h]) => `<button class="rc-a gb-pick" data-gb="buy:${k}"${r.gold < PRICE[k] ? ' disabled' : ''}>${icB(ic)}<span>${n} · ${PRICE[k]} gold <small>${h}</small></span></button>`).join('')}<button class="rc-a gb-pick" data-gb="leave">${icB('flag')}<span>Leave the shop</span></button></div>`;
+    gbFeed(S, `You have <b>${r.gold} gold</b>.`); draw();
+  }
+  function rest(){
+    const r = R; r.stage = 'rest'; S.querySelector('#drRoom').innerHTML = `<g transform="translate(720 250) scale(1.4)">${small('heart')}</g>`;
+    S.querySelector('#gbTag').textContent = 'Campfire'; S.querySelector('#gbQt').textContent = 'A warm fire in a quiet room. How do you spend the time?';
+    S.querySelector('#gbAns').innerHTML = `<div class="gb-picks"><button class="rc-a gb-pick" data-gb="rest">${icB('heart')}<span>Rest <small>+1 heart</small></span></button><button class="rc-a gb-pick" data-gb="study">${icB('look')}<span>Study by the fire <small>Answer right: +2 hearts and 20 gold</small></span></button></div>`;
+    gbFeed(S, r.hp >= r.max ? 'Your hearts are full, but studying still pays 20 gold.' : `You have ${r.hp} of ${r.max} hearts.`); draw();
+  }
+  function act(a){
+    const r = R; if (r.done) return;
+    if (a === 'potion'){ if (!r.inv.potion || r.hp >= r.max) return; r.inv.potion--; r.hp++; draw(); gmEvent(S, {icon: 'potion', title: 'Glug glug', tone: 'good', text: '<b>+1 heart</b>', ms: 1000}); S.querySelectorAll('.dr-use').forEach(b => b.remove()); if (r.stage === 'path') showPath(); return; }
+    if (r.stage === 'path' && a[0] === 'd'){ const k = +a.slice(1), d = r.doors[k]; if (d == null) return; enter(d); return; }
+    if (r.stage === 'shop'){
+      if (a === 'leave'){ down(); return; }
+      const k = a.slice(4); if (PRICE[k] && r.gold >= PRICE[k]){ r.gold -= PRICE[k]; r.inv[k]++; gbFeed(S, `You bought a <b>${k}</b>.`); shop(); gbFeed(S, `You bought a <b>${k}</b>. You have <b>${r.gold} gold</b> left.`); } return;
+    }
+    if (r.stage === 'rest'){
+      if (a === 'rest'){ r.hp = Math.min(r.max, r.hp + 1); draw(); gbFeed(S, 'You wake up rested: +1 heart.'); r.stage = 'wait'; r.cont = down; gbNext(S, 'Onward →'); S.querySelectorAll('.gb-picks').forEach(b => b.remove()); return; }
+      if (a === 'study'){ r.stage = 'study'; ask('Answer right to heal 2 hearts and earn 20 gold.'); }
+    }
+  }
+  function next(){ const r = R, c = r.cont; r.cont = null; if (c) c(); }
   function finish(){
     const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['dungeon-run'] || {}).best || 0;
-    gmRec('dungeon-run', x => { x.best = Math.max(x.best || 0, r.floor); });
-    gbResult(S, r, {medal: r.floor, cls: r.floor > prev ? 'p1' : '', title: r.floor > prev ? 'A new deepest run!' : `You reached floor ${r.floor}.`, sub: `${r.gold} gold · ${r.log.filter(l => l.ok).length} right out of ${r.log.length} · your best: floor ${Math.max(prev, r.floor)}`, again: 'Enter again'});
+    gmRec('dungeon-run', x => { x.best = Math.max(x.best || 0, r.floor); x.gold = Math.max(x.gold || 0, r.gold); });
+    gbResult(S, r, {medal: r.floor, cls: r.floor > prev ? 'p1' : '', title: r.floor > prev ? 'A new deepest run!' : `You reached floor ${r.floor}.`, sub: `${r.gold} gold · ${r.kills} monster${r.kills === 1 ? '' : 's'} beaten · ${r.log.filter(l => l.ok).length} right out of ${r.log.length} · your best: floor ${Math.max(prev, r.floor)}`, again: 'Enter again'});
   }
-  return {start, answer, next: ask};
+  return {start, answer, act, next};
 })();
 
 /* =========================================================================================
@@ -489,7 +632,7 @@ Object.assign(GM_HOW, {
   'treasure-hunt': 'Three minutes against three other players. Each right answer lets you open one of three chests: gold, a huge pile, a doubler, a crab that steals from you, a chance to steal 20% from someone, or a swap with another player. Most gold when time runs out wins.',
   'code-breaker': 'First pick your secret password, or type your own. A strong one (8 or more characters with a number) is harder to hack. Each right answer lets you mine coins, or hack another player by guessing their password from a short list (four for a strong one); a good guess steals 25% of their coins. They hack too. Most coins when time runs out wins (you always get to finish the question you’re on).',
   'fossil-dig': 'Each right answer lets you dig. Dig fairly, or cheat for double points, but other players inspect digs and catching a cheater costs them 40%. You can inspect them too; a false accusation costs you a little. Most points when time runs out wins.',
-  'dungeon-run': 'Every door is a question. Answer right to go deeper (sometimes finding gold or a potion); answer wrong and a trap costs a heart. You have three hearts. How deep can you get?',
+  'dungeon-run': 'Each floor, pick one of three doors: a monster, a trap, treasure, a shop, a campfire or a locked vault (one door may be hidden). Right answers hit monsters, disarm traps and open chests; wrong ones let monsters and traps hurt you. Your hearts carry over, so spend gold on potions, shields and keys. Every fifth floor has a boss that gives you an extra heart. How deep can you get?',
   'tower-defense': 'Enemies march along the path in waves. Right answers earn coins (streaks earn more); tap a spot on the map to build a tower, or a tower to upgrade it. Each enemy that gets through costs a life. Survive as many waves as you can.',
   'monster-brawl': 'Monsters swarm from every side and your hero fights back on their own. Each right answer lets you pick a power-up: more damage, faster swings, longer reach, a potion, more health or a spinning shield. Survive as long as you can.'});
 ['treasure-hunt', 'code-breaker', 'fossil-dig', 'dungeon-run', 'tower-defense', 'monster-brawl'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
