@@ -12,6 +12,10 @@
 /* Quiz show: a TV studio */
 .gm-quiz-show{--bg:#0c1430;--board:#14204a;--board-bd:#ffd34d;--board-tx:#fff;--board-h:#ffd34d;--board-font:Lexend,sans-serif;--board-size:22px;--tile:#14204a;--tile-bd:#2f54d6;--tile-tx:#fff;--key:#ffd34d;--key-tx:#0c1430;--btn:#14204a;--btn-tx:#ffd34d;--btn-bd:#ffd34d;--pill:#14204a;--pill-tx:#ffd34d;--on:#ffd34d;--card:#14204a;--card-tx:#fff;--card-bd:#2f54d6;--go:#ffd34d;--go-tx:#0c1430;--head:'Archivo Black',sans-serif;--ev-bg:#14204a;--ev-tx:#fff;background:#0c1430}
 .qs-pod .qs-light{animation:qsBlink 1.2s infinite alternate}.qs-pod.out{opacity:.3}.qs-pod.out .qs-light{fill:#555;animation:none}@keyframes qsBlink{to{opacity:.4}}
+.qs-life{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}.qs-life>span{font-weight:800;margin-right:4px}
+.qs-lb{font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;border:2px solid #ffd34d;background:#1c2a70;color:#ffd34d;cursor:pointer}.qs-lb:hover:not(:disabled){background:#ffd34d;color:#1c2a70}.qs-lb:disabled{opacity:.55;cursor:default}.qs-lb.used{text-decoration:line-through;opacity:.35}
+.rc-a.qs-gone{opacity:.2}.gm-quiz-show .rc-a{position:relative}.qs-aud{position:absolute;left:8px;right:8px;bottom:4px;height:6px;border-radius:3px;background:rgba(0,0,0,.12)}.qs-aud i{display:block;height:100%;border-radius:3px;background:#ffd34d}.qs-aud em{position:absolute;right:0;top:-16px;font-size:11px;font-style:normal;font-weight:800}
+.gm-quiz-show .rd-pod small.qs-pts{color:inherit}
 /* Battle royale: an island with a closing storm */
 .gm-battle-royale{--bg:#1f5f8a;--board:#fff;--board-bd:#7a3df0;--board-tx:#1b1d24;--board-h:#7a3df0;--board-font:Lexend,sans-serif;--board-size:22px;--tile:#fff;--tile-bd:#c9b8ff;--tile-tx:#1b1d24;--key:#7a3df0;--key-tx:#fff;--btn:#fff;--btn-tx:#7a3df0;--btn-bd:#7a3df0;--pill:#2a1446;--pill-tx:#fff;--on:#ffd34d;--card:#fff;--card-tx:#1b1d24;--card-bd:#c9b8ff;--go:#7a3df0;--go-tx:#fff;--head:'Archivo Black',sans-serif;--ev-bg:#fff;background:#1f5f8a}
 /* Daily challenge */
