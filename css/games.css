@@ -379,3 +379,4 @@ body.gm-on{overflow:hidden}
 .gm-bt-cloud{animation:btCloud 40s linear infinite alternate}@keyframes btCloud{to{transform:translateX(60px)}}
 .gm-bt-beam{animation:btBeam 3s ease-in-out infinite}@keyframes btBeam{50%{opacity:.12}}
 .gm-bt-glints{animation:btGlint 2.4s ease-in-out infinite alternate}@keyframes btGlint{to{opacity:.15;transform:translateX(8px)}}
+.gm-sfxbtn{right:74px}.gm-sfxbtn[aria-pressed=false]{color:#9aa3ad}

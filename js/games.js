@@ -262,6 +262,7 @@ function gmStart(g, id, replay){
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id + (id === 'group-race' ? ' gm-kart-race' : ''); st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
   // the calculator works in every game: a button in the corner (or Alt+C)
+  if (typeof gsButton === 'function') gsButton();
   if (typeof calcToggle === 'function' && !$('#gmCalc')) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn" id="gmCalc" title="Calculator (Alt+C)" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M8.5 18h1M12 18h1M15.5 14.5V18"/></svg></button>');
   GMR = {id, gid: g.id, pool: [], next: 0, log: [], timers: [], t0: Date.now(), done: false, len: 0};
   // every game opens on its own start screen (chess has its own); Play again goes straight in
@@ -272,6 +273,7 @@ function gmPlay(g, id, st, replay){
   if (pool.length < 4 && id !== 'chess' && id !== 'fill-the-timeline'){ gmSetup(g, id, st); return; }
   Object.assign(GMR, {pool, next: 0, log: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)});
   GMR.replay = !!replay;
+  if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); gsPlay('start'); }
   GM_PLAYS[id]().start(GMR, st);
 }
 /* ---- a game's start screen, in the game's own look: what it is, how to play, its options, and what to play with ---- */
@@ -337,13 +339,14 @@ function gmRecord(q, pick){
   // a right answer: the crowd and the world react (fans jump, flags wave)
   if (ok){ const st = document.getElementById('gmStage'); if (st){ st.classList.remove('cheer'); void st.offsetWidth; st.classList.add('cheer'); clearTimeout(gmRecord.t); gmRecord.t = setTimeout(() => st.classList.remove('cheer'), 1400); } }
   if (q.src) try { recordAnswer(q.src, ok); } catch(e){}
+  if (typeof gsAnswer === 'function') gsAnswer(ok);
   return ok;
 }
 function gmEnd(silent){
   const r = GMR; if (!r) return;
   r.timers.forEach(f => f()); GMR = null;
   if (r.log.some(l => l.q.src)) try { saveGuides(); } catch(e){}
-  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on'); const cb = $('#gmCalc'); if (cb) cb.remove();
+  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on'); const cb = $('#gmCalc'); if (cb) cb.remove(); const sb = $('#gmSfx'); if (sb) sb.remove(); if (r.sfx) r.sfx.disconnect();
   if (!silent && gView && typeof renderGuides === 'function') renderGuides();
 }
 function gmRec(id, fn){ const r = GM.rec[id] || (GM.rec[id] = {plays: 0}); r.plays++; fn(r); gmSave(); }
