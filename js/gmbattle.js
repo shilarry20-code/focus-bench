@@ -269,8 +269,8 @@ GB['monster-battle'] = (() => {
       <path d="M0 200 Q360 170 720 196 T1440 190 V420 H0Z" fill="url(#mbFld)"/>
       <path d="M0 260 Q720 230 1440 262" stroke="#fff" stroke-width="5" fill="none" opacity=".5"/><ellipse cx="720" cy="300" rx="120" ry="26" fill="none" stroke="#fff" stroke-width="5" opacity=".5"/>
       <g fill="#5aa03c">${Array.from({length: 30}, (_, k) => `<path d="M${(k * 173) % 1440} ${226 + (k * 61) % 190} q3 -10 6 0 q3 -12 6 0"/>`).join('')}</g>
-      ${pad(1040, 212, 190, 40)}${pad(400, 362, 220, 46)}
-      <g transform="translate(1040 160) scale(1.1)"><g>${bob(2.4, 0)}<g id="mbB"><g class="gb-mon">${GB_MON[b](GB_MONC[b])}</g></g></g></g><g transform="translate(400 300) scale(1.4) scale(-1 1)"><g>${bob(2.8, 1)}<g id="mbA"><g class="gb-mon">${GB_MON[a](GB_MONC[a])}</g></g></g></g><g id="mbFx"></g></svg>
+      ${pad(1000, 252, 180, 38)}${pad(400, 362, 220, 46)}
+      <g transform="translate(1000 202) scale(1.02)"><g>${bob(2.4, 0)}<g id="mbB"><g class="gb-mon">${GB_MON[b](GB_MONC[b])}</g></g></g></g><g transform="translate(400 300) scale(1.4) scale(-1 1)"><g>${bob(2.8, 1)}<g id="mbA"><g class="gb-mon">${GB_MON[a](GB_MONC[a])}</g></g></g></g><g id="mbFx"></g></svg>
       <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ${GB_MONN[b]}</b><span id="mbHpB"></span></div><div class="gb-mb-box you"><b>Your ${GB_MONN[a]}</b><span id="mbHpA"></span></div>`, '← Run away', '', gmVs(r.op));
     draw(); gbAsk(r, st); gbFeed(st, `Right answers attack. Three in a row is a special attack for double damage.`);
     gmLater(opTurn, gmBotDelay(r.op) + 1500);
@@ -284,7 +284,7 @@ GB['monster-battle'] = (() => {
   function hit(who, dmg, special){
     const r = R, el = S.querySelector(who ? '#mbB .gb-mon' : '#mbA .gb-mon'), fx = S.querySelector('#mbFx');
     r.hp[who] -= dmg; el.classList.remove('hit'); void el.getBoundingClientRect(); el.classList.add('hit');
-    const [x, y] = who ? [1040, 90] : [400, 220];
+    const [x, y] = who ? [1120, 150] : [400, 220];
     fx.innerHTML = `<g class="gb-pop" transform="translate(${x} ${y})"><path d="M0 -40 L12 -12 L42 -10 L18 8 L26 38 L0 20 L-26 38 L-18 8 L-42 -10 L-12 -12Z" fill="${special ? '#ffd34d' : '#fff'}" stroke="#e5383b" stroke-width="4"/><text y="8" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="22" fill="#b3362f">-${dmg}</text></g>`;
     draw();
     if (r.hp[who] <= 0) gmLater(() => finish(who === 1), 900);
@@ -523,7 +523,7 @@ GB['pirate-battle'] = (() => {
       <path d="M900 250 Q960 212 1010 230 Q1040 200 1080 236 Q1120 226 1160 250Z" fill="#6a5a6a" opacity=".55"/>
       <rect y="248" width="1440" height="172" fill="url(#pbSea)"/><path d="M640 252 H800 L780 300 H660Z" fill="#ffd38a" opacity=".3"/>
       ${swell(262, '#3a86b4', .5, 0)}
-      <g transform="translate(330 250)"><g>${rock(4.2, 0)}<g id="pbA" class="gb-ship">${ship('#8a5a32', '#fbf4e4', false, 'blue')}</g></g></g><g transform="translate(1110 250)"><g>${rock(4.8, 1.6)}<g id="pbB" class="gb-ship">${ship('#3a2a1a', '#3a3a42', true, 'skull')}</g></g></g>
+      <g transform="translate(330 262) scale(.8)"><g>${rock(4.2, 0)}<g id="pbA" class="gb-ship">${ship('#8a5a32', '#fbf4e4', false, 'blue')}</g></g></g><g transform="translate(1110 262) scale(.8)"><g>${rock(4.8, 1.6)}<g id="pbB" class="gb-ship">${ship('#3a2a1a', '#3a3a42', true, 'skull')}</g></g></g>
       ${swell(300, '#1e5f8a', .85, 1)}${swell(340, '#174d72', .9, 2)}
       <g stroke="#bfe3ff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round">${Array.from({length: 12}, (_, k) => `<path d="M${(k * 233) % 1400 + 20} ${330 + (k * 41) % 80} q14 -6 28 0"/>`).join('')}</g><g id="pbFx"></g></svg>
       <div class="gb-mb-box them pbt"><b>${esc(r.op.name)}’s ship</b><span id="pbHB"></span></div><div class="gb-mb-box you pb"><b>Your ship</b><span id="pbHA"></span></div>`, '← Abandon ship', '', gmVs(r.op));
@@ -595,7 +595,7 @@ GB['snowball-fight'] = (() => {
       <g fill="none" stroke="#c9dcec" stroke-width="3" stroke-linecap="round"><path d="M200 260 q30 -6 60 0 M960 300 q40 -6 80 0 M1000 380 q30 -4 60 0 M300 390 q40 -6 80 0"/></g>
       ${flakes(30, 14, 3, .7)}
       ${r.ps.map(fort).join('')}<g id="sbFx"></g></svg>
-      <div class="sb-tags">${r.ps.map((p, k) => `<button class="sb-tag" data-gb="t${k}" style="left:${POS[k][0] / 14.4}%;top:${(POS[k][1] + 52) / 4.2}%" ${p.me ? 'disabled' : ''}><b>${p.me ? 'You' : esc(p.name)}</b><span class="sb-hp" id="sbH${k}"></span></button>`).join('')}</div>`, '← Head inside');
+      <div class="sb-tags">${r.ps.map((p, k) => `<button class="sb-tag" data-gb="t${k}" style="left:${(POS[k][0] + (k ? 0 : 170)) / 14.4}%;top:${(POS[k][1] + (k ? 52 : -30)) / 4.2}%" ${p.me ? 'disabled' : ''}><b>${p.me ? 'You' : esc(p.name)}</b><span class="sb-hp" id="sbH${k}"></span></button>`).join('')}</div>`, '← Head inside');
     draw(); gbAsk(r, st); gbFeed(st, 'Right answers make snowballs. Then tap another player’s fort to throw one. Three hits and you’re out.');
     r.ps.forEach(p => { if (!p.me) gmLater(() => botTurn(p), gmBotDelay(p) + 1200); });
     gmEvery(() => { if (gbTimer(R, S, 18)) answer(-1); }, 250);
