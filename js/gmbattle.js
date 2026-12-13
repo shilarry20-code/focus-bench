@@ -201,8 +201,10 @@ GB.showdown = (() => {
 })();
 
 /* =========================================================================================
-   Monster battle: an arena. Your monster against another player's. Right answers attack; three in a row is a
-   special attack for double damage. They attack whenever they answer right. First to knock the other out wins.
+   Monster battle: an arena. They send out a monster; you pick yours (Fire beats Leaf beats Water beats Fire; Rock is
+   tough). Each right answer gives energy and a move: Strike, Guard, Heal or your monster's own special (3 energy:
+   a burn, a tidal wave, a vine wrap or a rockslide). Every 4 right answers your monster levels up and learns a move
+   you choose. They play at your pace. First to knock the other out wins.
    ========================================================================================= */
 // the four monsters, drawn facing right at about 140 x 140 around (0, 0); feet sit near y = 44
 const GB_MON = [
@@ -257,10 +259,33 @@ const GB_MON = [
 const GB_MONC = ['#ff7a45', '#3b9be8', '#8fd36a', '#b8a99a'], GB_MONN = ['Emberclaw', 'Splashlet', 'Leafhop', 'Pebblor'];
 GB['monster-battle'] = (() => {
   let R, S;
-  const HP = 100;
+  // types: fire beats leaf, leaf beats water, water beats fire; rock is tough (more health) and neutral
+  const TYPE = ['fire', 'water', 'leaf', 'rock'], TNAME = {fire: 'Fire', water: 'Water', leaf: 'Leaf', rock: 'Rock'};
+  const BEATS = {fire: 'leaf', leaf: 'water', water: 'fire'};
+  const mult = (a, d) => BEATS[TYPE[a]] === TYPE[d] ? 1.5 : BEATS[TYPE[d]] === TYPE[a] ? .67 : 1;
+  const maxHp = k => TYPE[k] === 'rock' ? 120 : 100;
+  // each monster's own special move (costs 3 energy)
+  const SPECIAL = [
+    {name: 'Flame burst', tip: 'Big fire hit, and burns them for 3 turns', lo: 20, hi: 26, fx: 'burn'},
+    {name: 'Tidal wave', tip: 'The biggest hit there is', lo: 28, hi: 34},
+    {name: 'Vine wrap', tip: 'Hits, and ties them up so their next move fails', lo: 15, hi: 19, fx: 'wrap'},
+    {name: 'Rockslide', tip: 'Big hit, and you guard against the next one', lo: 20, hi: 24, fx: 'guard'}];
+  // moves you can learn when your monster levels up
+  const LEARN = {
+    drain: {name: 'Drain bite', tip: 'Hit for 10 to 14 and heal half of it', cost: 0},
+    power: {name: 'Power up', tip: 'Your next attack does double damage', cost: 0},
+    shell: {name: 'Shell up', tip: 'Block the whole next hit', cost: 1},
+    double: {name: 'Double hit', tip: 'Two quick hits of 7 to 10', cost: 1},
+    focus: {name: 'Focus', tip: 'Gain 2 energy', cost: 0}};
+  const BASE = {
+    strike: {name: 'Strike', tip: 'Hit for 12 to 16', cost: 0},
+    guard: {name: 'Guard', tip: 'Take half damage from the next hit, and gain 1 extra energy', cost: 0},
+    heal: {name: 'Heal', tip: 'Get 22 health back', cost: 2}};
+  const LV_EVERY = 4, E_MAX = 4;
+  const side = (r, k) => r.side[k], nm = (r, k) => k ? `${esc(r.op.name)}’s ${GB_MONN[r.mon[1]]}` : `Your ${GB_MONN[r.mon[0]]}`;
   function start(r, st){
-    R = r; S = st; r.op = gmBots(1)[0]; r.hp = [HP, HP]; r.streak = 0;
-    const a = gbRand(0, 3); let b = gbRand(0, 3); if (b === a) b = (a + 1) % 4; r.mon = [a, b];
+    R = r; S = st; r.op = gmBots(1)[0]; r.stage = 'pick'; r.turnOk = false;
+    const b = gbRand(0, 3); let a = (b + 1 + gbRand(0, 2)) % 4; r.mon = [a, b];
     const anim = gbMot(), bob = (d, b) => anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="${d}s" begin="-${b}s" repeatCount="indefinite"/>` : '';
     const pad = (x, y, rx, ry) => `<g transform="translate(${x} ${y})"><ellipse cy="10" rx="${rx + 10}" ry="${ry + 8}" fill="#6b5a48"/><ellipse cy="4" rx="${rx + 10}" ry="${ry + 6}" fill="#a8957c" stroke="#5a4a38" stroke-width="4"/>${Array.from({length: 14}, (_, k) => { const t = k / 14 * Math.PI * 2; return `<path d="M${((rx + 4) * Math.cos(t)).toFixed(0)} ${(4 + (ry + 2) * Math.sin(t)).toFixed(0)} l${(8 * Math.cos(t)).toFixed(0)} ${(5 * Math.sin(t)).toFixed(0)}" stroke="#5a4a38" stroke-width="3"/>`; }).join('')}<ellipse rx="${rx}" ry="${ry}" fill="#7cc35a" stroke="#4f9a3a" stroke-width="4"/><ellipse cx="${-rx * .3}" cy="${-ry * .25}" rx="${rx * .45}" ry="${ry * .35}" fill="#93d870" opacity=".7"/><path d="M${-rx * .5} ${ry * .3} q4 -10 8 0 M${rx * .4} ${-ry * .2} q4 -10 8 0 M${rx * .1} ${ry * .5} q4 -10 8 0" stroke="#4f9a3a" stroke-width="3" fill="none"/></g>`;
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="mbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc3ff"/><stop offset="1" stop-color="#e3f6ff"/></linearGradient><linearGradient id="mbFld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6de7a"/><stop offset="1" stop-color="#6fbf4f"/></linearGradient></defs>
@@ -274,41 +299,159 @@ GB['monster-battle'] = (() => {
       <g fill="#5aa03c">${Array.from({length: 30}, (_, k) => `<path d="M${(k * 173) % 1440} ${226 + (k * 61) % 190} q3 -10 6 0 q3 -12 6 0"/>`).join('')}</g>
       ${pad(1000, 252, 180, 38)}${pad(400, 362, 220, 46)}
       <g transform="translate(1000 202) scale(1.02)"><g>${bob(2.4, 0)}<g id="mbB"><g class="gb-mon">${GB_MON[b](GB_MONC[b])}</g></g></g></g><g transform="translate(400 300) scale(1.4) scale(-1 1)"><g>${bob(2.8, 1)}<g id="mbA"><g class="gb-mon">${GB_MON[a](GB_MONC[a])}</g></g></g></g><g id="mbFx"></g></svg>
-      <div class="gb-mb-box them"><b>${esc(r.op.name)}’s ${GB_MONN[b]}</b><span id="mbHpB"></span></div><div class="gb-mb-box you"><b>Your ${GB_MONN[a]}</b><span id="mbHpA"></span></div>`, '← Run away', '', gmVs(r.op));
-    draw(); gbAsk(r, st); gbFeed(st, `Right answers attack. Three in a row is a special attack for double damage.`);
-    gmLater(opTurn, gmBotDelay(r.op) + 1500);
-    gbTimer(r, st, 0);
+      <div class="gb-mb-box them"><b id="mbNmB"></b><span id="mbHpB"></span><em class="mb-say" id="mbSayB"></em></div><div class="gb-mb-box you"><b id="mbNmA"></b><span id="mbHpA"></span><em class="mb-say" id="mbSayA"></em></div>`, '← Run away', '', gmVs(r.op));
+    r.side = [0, 1].map(k => ({hp: maxHp(r.mon[k]), max: maxHp(r.mon[k]), en: 0, lv: 1, xp: 0, moves: [], guard: 0, shell: 0, power: 0, burn: 0, wrap: 0, heals: 0}));
+    draw(); pickScreen();
   }
-  function draw(){ const r = R;
-    S.querySelector('#mbHpA').innerHTML = `${gbBar(r.hp[0], HP, r.hp[0] > 30 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, r.hp[0])} / ${HP}</small>`;
-    S.querySelector('#mbHpB').innerHTML = `${gbBar(r.hp[1], HP, r.hp[1] > 30 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, r.hp[1])} / ${HP}</small>`;
-    gmVsSet(0, `<b>${Math.max(0, r.hp[0])}</b> HP`); gmVsSet(1, `<b>${Math.max(0, r.hp[1])}</b> HP`);
-    gbMeter(S, `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < r.streak ? 'on' : ''}"></i>`).join('')}</span><span>${r.streak >= 2 ? 'Next right answer is a special!' : `${3 - r.streak} more for a special`}</span>`); }
-  function hit(who, dmg, special){
-    const r = R, el = S.querySelector(who ? '#mbB .gb-mon' : '#mbA .gb-mon'), fx = S.querySelector('#mbFx');
-    r.hp[who] -= dmg; el.classList.remove('hit'); void el.getBoundingClientRect(); el.classList.add('hit');
-    const [x, y] = who ? [1120, 150] : [400, 220];
-    fx.innerHTML = `<g class="gb-pop" transform="translate(${x} ${y})"><path d="M0 -40 L12 -12 L42 -10 L18 8 L26 38 L0 20 L-26 38 L-18 8 L-42 -10 L-12 -12Z" fill="${special ? '#ffd34d' : '#fff'}" stroke="#e5383b" stroke-width="4"/><text y="8" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="22" fill="#b3362f">-${dmg}</text></g>`;
-    draw();
-    if (r.hp[who] <= 0) gmLater(() => finish(who === 1), 900);
+  // before the fight: they show their monster, you pick yours (type matters)
+  function pickScreen(){
+    const r = R, b = r.mon[1];
+    S.querySelector('#gbTag').textContent = 'Choose your monster';
+    S.querySelector('#gbQt').innerHTML = `${esc(r.op.name)} sends out <b>${GB_MONN[b]}</b> (${TNAME[TYPE[b]]}). Pick yours.`;
+    gbPick(S, [0, 1, 2, 3].filter(k => k !== b).map(k => { const m = mult(k, b), w = mult(b, k);
+      const note = m > 1 ? 'strong against it' : m < 1 ? 'weak against it' : TYPE[k] === 'rock' ? 'tough: 120 health' : 'even match';
+      return `<button class="rc-a gb-pick" data-gb="m${k}"><span class="rc-k" style="background:${GB_MONC[k]}">${TNAME[TYPE[k]][0]}</span><span>${GB_MONN[k]} <small>${TNAME[TYPE[k]]} · ${note}${w > 1 && m <= 1 ? ', takes extra damage' : ''}</small></span></button>`; }).join(''));
+    gbFeed(S, `Fire beats Leaf, Leaf beats Water, Water beats Fire. Rock is tough but has no strengths. Each monster has its own special move.`);
+    gbMeter(S, '');
   }
+  function choose(k){
+    const r = R; if (r.stage !== 'pick') return; r.mon[0] = k; r.side[0] = {...r.side[0], hp: maxHp(k), max: maxHp(k)};
+    S.querySelector('#mbA').innerHTML = `<g class="gb-mon">${GB_MON[k](GB_MONC[k])}</g>`;
+    r.stage = 'q'; draw(); gbTimer(r, S, 0); ask();
+    gbFeed(S, `Go, ${GB_MONN[k]}! Answer right to make a move, then ${esc(r.op.name)} takes a turn. ${mult(k, r.mon[1]) > 1 ? 'Your hits do extra damage to theirs.' : ''}`);
+  }
+  const movesOf = (r, k) => ['strike', 'guard', 'heal', ...r.side[k].moves, 'special'];
+  const moveInfo = (r, k, id) => id === 'special' ? {name: SPECIAL[r.mon[k]].name, tip: SPECIAL[r.mon[k]].tip, cost: 3} : BASE[id] || LEARN[id];
+  function draw(){
+    const r = R;
+    [0, 1].forEach(k => { const s = r.side[k], id = k ? 'B' : 'A';
+      const tags = [s.guard ? 'guarding' : '', s.shell ? 'shelled' : '', s.power ? 'powered up' : '', s.burn ? `burning ${s.burn}` : '', s.wrap ? 'tied up' : ''].filter(Boolean);
+      S.querySelector('#mbNm' + id).innerHTML = `${k ? esc(r.op.name) + '’s ' : 'Your '}${GB_MONN[r.mon[k]]} <small>Lv ${s.lv} · ${TNAME[TYPE[r.mon[k]]]}</small>`;
+      S.querySelector('#mbHp' + id).innerHTML = `${gbBar(s.hp, s.max, s.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, s.hp)} / ${s.max} · ⚡${s.en}${tags.length ? ' · ' + tags.join(', ') : ''}</small>`;
+      gmVsSet(k, `<b>${Math.max(0, s.hp)}</b> HP`); });
+    const s = r.side[0];
+    if (r.stage !== 'pick') gbMeter(S, `<span class="rc-bars">${Array.from({length: E_MAX}, (_, k) => `<i class="${k < s.en ? 'on' : ''}"></i>`).join('')}</span><span>Energy ${s.en} of ${E_MAX} · ${LV_EVERY - s.xp % LV_EVERY} right to level ${s.lv + 1}</span>`);
+  }
+  function ask(){ const r = R; if (r.done) return; r.stage = 'q'; gbAsk(r, S); draw(); }
   function answer(i){
-    const r = R; if (r.locked || r.done) return;
-    const ok = gbMark(r, S, i);
-    if (ok){ r.streak++; const sp = r.streak >= 3, d = gbRand(14, 22) * (sp ? 2 : 1); if (sp){ r.streak = 0; gmEvent(S, {icon: 'burst', kicker: 'Three in a row', title: 'Special attack!', tone: 'gold', text: `Double damage: <b>${d}</b>`, ms: 1200}); } hit(1, d, sp); gbFeed(S, `${sp ? '<b class="rc-good">Special attack!</b> ' : ''}${gmFeedHtml(r.q, i)} Your ${GB_MONN[r.mon[0]]} hits for ${d}.`); if (!r.done && r.hp[1] > 0) gmLater(() => gbAsk(R, S), 1100); }
-    else { r.streak = 0; draw(); gbFeed(S, gmFeedHtml(r.q, i) + ' Your attack missed.'); gbNext(S); }
+    const r = R; if (r.locked || r.done || r.stage !== 'q') return;
+    const ok = gbMark(r, S, i), s = r.side[0];
+    if (!ok){ gbFeed(S, gmFeedHtml(r.q, i) + ` ${GB_MONN[r.mon[0]]} waits for your call. No move this turn.`); say(0, 'No move this turn.'); r.opDue = true; gmLater(opTurn, 1200); gbNext(S); return; }
+    s.en = Math.min(E_MAX, s.en + 1); s.xp++;
+    if (s.xp % LV_EVERY === 0){ levelUp(0, i); return; }
+    moveMenu(gmFeedHtml(r.q, i));
   }
+  // your level-up: more health, and choose one of two new moves
+  function levelUp(k, i){
+    const r = R, s = r.side[k]; s.lv++; s.max += 10; s.hp = Math.min(s.max, s.hp + 10);
+    const opts = gmShuffle(Object.keys(LEARN).filter(m => !s.moves.includes(m))).slice(0, 2);
+    if (k){ if (opts.length && s.moves.length < 3) s.moves.push(opts[0]); draw(); return; }
+    draw(); gmEvent(S, {icon: 'flag', kicker: 'Level up', title: `${GB_MONN[r.mon[0]]} reached level ${s.lv}!`, tone: 'gold', text: `+10 max health${opts.length && s.moves.length < 3 ? ', and a new move to learn' : ''}.`, ms: 1400});
+    if (!opts.length || s.moves.length >= 3){ moveMenu(gmFeedHtml(r.q, i)); return; }
+    r.stage = 'learn';
+    S.querySelector('#gbTag').textContent = 'Level up'; S.querySelector('#gbQt').innerHTML = `${GB_MONN[r.mon[0]]} can learn a new move. Pick one.`;
+    gbPick(S, opts.map(m => `<button class="rc-a gb-pick" data-gb="l${m}"><span class="rc-k">+</span><span>${LEARN[m].name} <small>${LEARN[m].tip}${LEARN[m].cost ? ` · ${LEARN[m].cost}⚡` : ''}</small></span></button>`).join(''));
+    gbFeed(S, gmFeedHtml(r.q, i) + ' Then you make your move.');
+  }
+  function moveMenu(h){
+    const r = R, s = r.side[0]; r.stage = 'move';
+    S.querySelector('#gbTag').textContent = 'Your move'; S.querySelector('#gbQt').innerHTML = `What should ${GB_MONN[r.mon[0]]} do?`;
+    gbPick(S, movesOf(r, 0).map(id => { const m = moveInfo(r, 0, id), off = m.cost > s.en || (id === 'heal' && s.hp >= s.max);
+      return `<button class="rc-a gb-pick${id === 'special' ? ' mb-sp' : ''}" data-gb="v${id}"${off ? ' disabled' : ''}><span class="rc-k">${m.cost ? m.cost + '⚡' : '·'}</span><span>${m.name} <small>${m.tip}</small></span></button>`; }).join(''));
+    if (h) gbFeed(S, h);
+  }
+  // deal damage from side k to the other side, with type, power, guard and shell
+  function dmg(k, base, opt){
+    const r = R, a = r.side[k], d = r.side[1 - k];
+    let n = Math.round(base * mult(r.mon[k], r.mon[1 - k]));
+    if (a.power && !(opt && opt.keepPower)){ n *= 2; a.power = 0; }
+    let note = '';
+    if (d.shell){ d.shell = 0; note = ' Blocked by Shell up!'; n = 0; }
+    else if (d.guard){ d.guard = 0; n = Math.round(n / 2); note = ' Guard took half.'; }
+    if (n) hit(1 - k, n, opt && opt.big);
+    return {n, note, eff: mult(r.mon[k], r.mon[1 - k])};
+  }
+  const effTxt = e => e > 1 ? ' It’s super effective!' : e < 1 ? ' It’s not very effective.' : '';
+  // side k uses move id; returns the line to show
+  function use(k, id){
+    const r = R, s = r.side[k], o = r.side[1 - k], who = nm(r, k), m = moveInfo(r, k, id);
+    s.en -= m.cost || 0;
+    if (id === 'strike'){ const x = dmg(k, gbRand(12, 16)); return `${who} strikes for ${x.n}.${effTxt(x.eff)}${x.note}`; }
+    if (id === 'guard'){ s.guard = 1; s.en = Math.min(E_MAX, s.en + 1); return `${who} guards, and gains 1 energy.`; }
+    if (id === 'heal'){ const h = Math.min(22, s.max - s.hp); s.hp += h; s.heals++; return `${who} heals ${h}.`; }
+    if (id === 'drain'){ const x = dmg(k, gbRand(10, 14)), h = Math.min(Math.round(x.n / 2), s.max - s.hp); s.hp += h; return `${who} bites for ${x.n}${h ? ` and heals ${h}` : ''}.${effTxt(x.eff)}${x.note}`; }
+    if (id === 'power'){ s.power = 1; return `${who} powers up. Its next attack does double!`; }
+    if (id === 'shell'){ s.shell = 1; return `${who} shells up and will block the next hit.`; }
+    if (id === 'focus'){ s.en = Math.min(E_MAX, s.en + 2); return `${who} focuses and gains 2 energy.`; }
+    if (id === 'double'){ const x1 = dmg(k, gbRand(7, 10), {keepPower: true}), x2 = R.side[1 - k].hp > 0 ? dmg(k, gbRand(7, 10)) : {n: 0, note: ''}; return `${who} hits twice for ${x1.n + x2.n}.${effTxt(x1.eff)}${x1.note}${x2.note}`; }
+    if (id === 'special'){ const sp = SPECIAL[r.mon[k]], x = dmg(k, gbRand(sp.lo, sp.hi), {big: true});
+      let fx = '';
+      if (sp.fx === 'burn' && o.hp > 0){ o.burn = 3; fx = ' They’re burning!'; }
+      if (sp.fx === 'wrap' && o.hp > 0){ o.wrap = 1; fx = ' They’re tied up!'; }
+      if (sp.fx === 'guard'){ s.guard = 1; fx = ' A rock wall goes up to guard.'; }
+      return `<b>${sp.name}!</b> ${who} hits for ${x.n}.${effTxt(x.eff)}${x.note}${fx}`; }
+    return '';
+  }
+  // start of a side's move: burns hurt, and a tied-up monster loses its move
+  function upkeep(k){
+    const r = R, s = r.side[k]; let h = '';
+    if (s.burn){ s.burn--; hit(k, 5); h += `${nm(r, k)} takes 5 from its burn. `; if (s.hp <= 0) return {h, stop: true}; }
+    if (s.wrap){ s.wrap = 0; draw(); return {h: h + `${nm(r, k)} is tied up in vines and can’t move!`, stop: true}; }
+    return {h, stop: false};
+  }
+  function act(a){
+    const r = R; if (r.done) return;
+    if (a[0] === 'm'){ choose(+a.slice(1)); return; }
+    if (a[0] === 'l' && r.stage === 'learn'){ const id = a.slice(1); if (!LEARN[id]) return; r.side[0].moves.push(id); moveMenu(`${GB_MONN[r.mon[0]]} learned <b>${LEARN[id].name}</b>!`); return; }
+    if (a[0] === 'v' && r.stage === 'move'){
+      const id = a.slice(1), m = moveInfo(r, 0, id); if (!m || (m.cost || 0) > r.side[0].en) return;
+      r.stage = 'busy'; const u = upkeep(0); let h = u.h;
+      if (!u.stop) h += use(0, id);
+      draw(); gbFeed(S, h); say(0, h);
+      if (!r.done && !r.ending){ r.opDue = true; gmLater(() => { opTurn(); if (!r.done && !r.ending) gmLater(ask, 1400); }, 1300); }
+    }
+  }
+  // the last move each side made, under its health box
+  function say(k, h){ const e = S.querySelector(k ? '#mbSayB' : '#mbSayA'); if (!e) return; e.innerHTML = h; e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }
+  function hit(k, n, big){
+    const r = R, el = S.querySelector(k ? '#mbB .gb-mon' : '#mbA .gb-mon'), fx = S.querySelector('#mbFx');
+    r.side[k].hp -= n; if (el){ el.classList.remove('hit'); void el.getBoundingClientRect(); el.classList.add('hit'); }
+    const [x, y] = k ? [1120, 150] : [400, 220];
+    if (fx) fx.innerHTML = `<g class="gb-pop" transform="translate(${x} ${y})"><path d="M0 -40 L12 -12 L42 -10 L18 8 L26 38 L0 20 L-26 38 L-18 8 L-42 -10 L-12 -12Z" fill="${big ? '#ffd34d' : '#fff'}" stroke="#e5383b" stroke-width="4"/><text y="8" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="22" fill="#b3362f">-${n}</text></g>`;
+    draw();
+    if (r.side[k].hp <= 0 && !r.ending){ r.ending = true; gmLater(() => finish(k === 1), 1100); }
+  }
+  // the other player takes one turn after each of yours: a right answer gives them energy and a move
   function opTurn(){
-    const r = R; if (r.done) return; if (!gbPaced(r, r.op)) return gmLater(opTurn, 600);
-    if (Math.random() < r.op.acc){ const d = gbRand(12, 20); hit(0, d); gbFeed(S, `<b class="rc-bad">${esc(r.op.name)}’s ${GB_MONN[r.mon[1]]} attacks for ${d}!</b>`); }
-    if (!r.done && r.hp[0] > 0) gmLater(opTurn, gmBotDelay(r.op) * 1.2);
+    const r = R; if (r.done || r.ending || !r.opDue) return; r.opDue = false;
+    if (Math.random() >= Math.min(.8, r.op.acc)){ say(1, `${esc(r.op.name)} missed their question. No move.`); return; }
+    {
+      const s = r.side[1], me = r.side[0]; s.en = Math.min(E_MAX, s.en + 1); s.xp++;
+      if (s.xp % LV_EVERY === 0) levelUp(1);
+      const u = upkeep(1); let h = u.h; r.lastOp = '';
+      if (!u.stop){
+        const can = id => (moveInfo(r, 1, id).cost || 0) <= s.en, has = id => s.moves.includes(id) && can(id);
+        let id = 'strike';
+        if (s.hp < s.max * .35 && can('heal') && s.heals < 3) id = 'heal';
+        else if (can('special') && !me.shell) id = 'special';
+        else if (has('shell') && s.hp < s.max * .5 && !s.shell) id = 'shell';
+        else if (has('power') && !s.power && Math.random() < .5) id = 'power';
+        else if (has('focus') && s.en < 2 && Math.random() < .4) id = 'focus';
+        else if (has('double') && Math.random() < .5) id = 'double';
+        else if (has('drain') && s.hp < s.max * .8) id = 'drain';
+        else if (!s.guard && Math.random() < .2) id = 'guard';
+        h += use(1, id); r.lastOp = id;
+      }
+      draw(); if (h) say(1, h);
+      if (h && r.lastOp === 'special') gmEvent(S, {icon: 'burst', kicker: `${esc(r.op.name)}’s special`, title: SPECIAL[r.mon[1]].name + '!', tone: 'bad', text: h.replace(/<b>[^<]*<\/b>\s*/, ''), ms: 1500});
+    }
   }
   function finish(won){
     const r = R; if (r.done) return; r.done = true;
-    gmRec('monster-battle', x => { if (won) x.wins = (x.wins || 0) + 1; });
-    gbResult(S, r, {medal: won ? '★' : '2', cls: won ? 'p1' : 'p2', title: won ? `Your ${GB_MONN[r.mon[0]]} wins!` : `${esc(r.op.name)}’s ${GB_MONN[r.mon[1]]} wins.`, sub: `${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, again: 'Battle again'});
+    gmRec('monster-battle', x => { if (won) x.wins = (x.wins || 0) + 1; x.best = Math.max(x.best || 0, r.side[0].lv); });
+    gbResult(S, r, {medal: won ? '★' : '2', cls: won ? 'p1' : 'p2', title: won ? `Your ${GB_MONN[r.mon[0]]} wins!` : `${esc(r.op.name)}’s ${GB_MONN[r.mon[1]]} wins.`, sub: `Your monster reached level ${r.side[0].lv} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, again: 'Battle again'});
   }
-  return {start, answer, next: () => gbAsk(R, S)};
+  return {start, answer, act, next: () => { if (R.opDue) opTurn(); if (!R.done && !R.ending) ask(); }};
 })();
 
 /* =========================================================================================
@@ -654,7 +797,7 @@ GB['snowball-fight'] = (() => {
 
 Object.assign(GM_HOW, {
   'showdown': 'You and another player get the same question. Whoever buzzes in first with the right answer takes the round. If they get it wrong, it’s your chance. First to the target number of rounds wins.',
-  'monster-battle': 'You each get a monster with 100 health. Every right answer attacks; three right in a row is a special attack for double damage. They attack whenever they answer right. Knock out their monster first.',
+  'monster-battle': 'The other player sends out a monster, and you pick yours: Fire beats Leaf, Leaf beats Water, Water beats Fire, and Rock has extra health. Each right answer gives you energy and a move: Strike, Guard, Heal (2 energy) or your monster’s own special (3 energy). Every 4 right answers your monster levels up and you pick a new move to learn. Wrong answers lose your move. Knock out their monster first.',
   'penalty-shootout': 'Five kicks each, then sudden death. On your kick, answer right to shoot, then pick a corner. The keeper guesses, and starts reading your favorite corner, so mix up your shots. On their kick, answer right to get a dive, then guess where they’ll shoot.',
   'sumo-push': 'Each right answer pushes the other player a step toward the edge; three in a row is a giant shove. Their right answers push you back. Push them out of the ring to win. There’s no clock, so take your time on hard questions.',
   'pirate-battle': 'Each right answer fires your cannons; three in a row is a full broadside for double damage. They fire back whenever they answer right. Sink their ship first.',
