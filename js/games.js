@@ -420,16 +420,40 @@ function gmFeedHtml(q, pick){
 const gmBoat = (() => {
   const COLS = ['#ffd34d', '#ff7a45', '#7dc36b', '#c4b8ff'], TAGC = ['#ffe48a', '#2a1206', '#c8f2c0', '#e4ddff'], LANE_Y = [180, 240, 300, 358];
   const X0 = 190, X1 = 1236, WIND = 20;
-  const boat = (c, i) => `<g class="gm-bt" data-lane="${i}" style="transform: translate(${X0}px, ${LANE_Y[i]}px)"><path d="M-50 40 q10 -6 20 0 q10 6 20 0" class="gm-wake" stroke="#fff" stroke-width="3" fill="none" opacity="0"/><path d="M0 30 H86 L72 50 H12Z" fill="${c}"/><rect x="40" y="-6" width="4" height="38" fill="#fff"/><path d="M44 -4 L72 24 H44Z" fill="#fff"/></g>`;
+  // a little racing sailboat: hull with a stripe and portholes, a wooden mast, a billowing mainsail with its lane
+  // number, a jib and a pennant, sitting on its own reflection
+  const SHADE = ['#c99a12', '#c8481a', '#4c8f3f', '#8a7ad6'];
+  const boat = (c, i) => `<g class="gm-bt" data-lane="${i}" style="transform: translate(${X0}px, ${LANE_Y[i]}px)"><g class="gm-bt-bob" style="animation-delay:${-i * .7}s">
+    <path d="M-50 40 q10 -6 20 0 q10 6 20 0" class="gm-wake" stroke="#fff" stroke-width="3" fill="none" opacity="0"/>
+    <ellipse cx="44" cy="54" rx="50" ry="5" fill="#062a6e" opacity=".35"/>
+    <path d="M44 -24 V30" stroke="#6b4220" stroke-width="4.5" stroke-linecap="round"/><path d="M44 -24 V30" stroke="#a8723f" stroke-width="2"/>
+    <path d="M46 -24 L62 -20 L46 -16Z" fill="${c}" stroke="#1b2a4a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M48 -19 Q82 0 84 24 H48Z" fill="#fff" stroke="#1b2a4a" stroke-width="2.5" stroke-linejoin="round"/><path d="M48 -10 Q72 4 76 24 H66 Q64 8 48 -2Z" fill="#dfe8f5"/><path d="M48 4 Q66 10 70 24 M48 13 Q60 16 62 24" stroke="#c4d2e6" stroke-width="1.5" fill="none"/>
+    <circle cx="66" cy="12" r="7.5" fill="${c}" stroke="#1b2a4a" stroke-width="1.5"/><text x="66" y="16" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="10" fill="#1b2a4a">${i + 1}</text>
+    <path d="M41 -14 Q18 6 10 25 H41Z" fill="#f4f7fc" stroke="#1b2a4a" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-6 28 H94 Q90 44 76 51 H14 Q0 45 -6 28Z" fill="${c}" stroke="#1b2a4a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M2 41 Q8 48 14 51 H76 Q86 47 89 41Z" fill="${SHADE[i]}"/><path d="M-2 35 H91" stroke="#fff" stroke-width="3"/>
+    ${[24, 40, 56].map(x => `<circle cx="${x}" cy="42" r="2.6" fill="#1b2a4a"/><circle cx="${x - .8}" cy="41.2" r=".9" fill="#fff"/>`).join('')}
+    <path d="M-4 28 H93" stroke="#1b2a4a" stroke-width="1.5" opacity=".5"/><path d="M90 30 q8 4 10 12" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9"/></g></g>`;
+  // the harbor: sky, hills with a little town, a lighthouse, buoy ropes between the lanes, a start dock and a finish arch
   const scene = () => `<svg class="gm-sea" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="1440" height="420" fill="#8fd3ff"/><circle cx="1210" cy="86" r="46" fill="#ffe27a"/>
-      <g fill="#fff"><ellipse cx="260" cy="70" rx="80" ry="20"/><ellipse cx="320" cy="58" rx="50" ry="18"/><ellipse cx="900" cy="96" rx="70" ry="16"/><ellipse cx="950" cy="84" rx="44" ry="15"/></g>
-      <path d="M0 168 Q120 130 240 160 T520 156 L520 172 H0Z" fill="#5fae7a"/><path d="M1020 172 Q1120 120 1240 150 T1440 140 V172Z" fill="#4f9c6a"/>
-      <g transform="translate(1300 52)"><rect x="-10" y="20" width="20" height="100" fill="#fff"/><rect x="-10" y="40" width="20" height="14" fill="#e5383b"/><rect x="-10" y="76" width="20" height="14" fill="#e5383b"/><rect x="-14" y="6" width="28" height="16" rx="2" fill="#2a2f3b"/><path d="M14 12 L120 -6 L120 30 Z" fill="#ffe27a" opacity=".45"/></g>
-      <rect y="172" width="1440" height="248" fill="#1e6fd9"/>
-      <g stroke="#fff" stroke-width="3"><path d="M0 228 H1440" stroke-dasharray="2 34"/><path d="M0 288 H1440" stroke-dasharray="2 34"/><path d="M0 347 H1440" stroke-dasharray="2 34"/></g>
-      <path d="M172 172 V420" stroke="#fff" stroke-width="4" stroke-dasharray="10 8" opacity=".8"/><g transform="translate(1330 172)"><rect width="20" height="248" fill="#fff"/>${Array.from({length: 13}, (_, k) => `<rect x="${k % 2 ? 0 : 10}" y="${k * 20}" width="10" height="20" fill="#15171c"/>`).join('')}</g>
-      <g stroke="#bfe0ff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"><path d="M200 200 q12 -7 24 0"/><path d="M560 262 q12 -7 24 0"/><path d="M380 330 q12 -7 24 0"/><path d="M980 210 q12 -7 24 0"/><path d="M1120 390 q12 -7 24 0"/></g>
+      <defs><linearGradient id="btSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb8f5"/><stop offset="1" stop-color="#c8ecff"/></linearGradient>
+        <linearGradient id="btSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a8fe8"/><stop offset=".25" stop-color="#1e6fd9"/><stop offset="1" stop-color="#1450b8"/></linearGradient>
+        <radialGradient id="btSun"><stop offset=".55" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1440" height="420" fill="url(#btSky)"/><circle cx="1180" cy="78" r="80" fill="url(#btSun)"/><circle cx="1180" cy="78" r="38" fill="#fff3c0"/>
+      ${[[250, 62, 1], [880, 92, .8], [560, 40, .6]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="gm-bt-cloud"><ellipse cx="0" cy="8" rx="78" ry="16" fill="#dcefff"/><ellipse cx="-30" cy="0" rx="36" ry="20" fill="#fff"/><ellipse cx="14" cy="-8" rx="40" ry="26" fill="#fff"/><ellipse cx="50" cy="2" rx="28" ry="16" fill="#fff"/></g></g>`).join('')}
+      <g stroke="#2a3a5a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M640 120 q7 -7 14 0 q7 -7 14 0"/><path d="M700 104 q5 -5 10 0 q5 -5 10 0"/><path d="M420 132 q6 -6 12 0 q6 -6 12 0"/></g>
+      <path d="M0 150 Q150 104 300 136 Q420 112 560 150 V172 H0Z" fill="#8cc79a"/><path d="M0 162 Q120 132 260 150 T520 158 V172 H0Z" fill="#5fae7a"/>
+      ${[[60, '#e5383b'], [92, '#ffd34d'], [126, '#3d7bf0'], [160, '#fff'], [196, '#ff7a45'], [232, '#7dc36b']].map(([x, c], k) => `<g transform="translate(${x} ${150 - (k % 2) * 6})"><rect x="0" y="-2" width="26" height="22" fill="${c}" stroke="#2a3a5a" stroke-width="1.5"/><path d="M-3 -1 L13 -14 L29 -1Z" fill="${['#8a3a2a', '#2a3a5a', '#8a3a2a'][k % 3]}"/><rect x="9" y="8" width="7" height="12" fill="#2a3a5a"/></g>`).join('')}
+      <path d="M980 172 Q1080 118 1200 146 Q1320 120 1440 132 V172Z" fill="#7ab88a"/><path d="M1020 172 Q1120 136 1240 154 T1440 150 V172Z" fill="#4f9c6a"/>
+      <g transform="translate(1300 40)"><path d="M-16 132 L-10 22 H10 L16 132Z" fill="#fff" stroke="#2a3a5a" stroke-width="2"/><path d="M-14 58 L-12 44 H12 L14 58Z M-13 98 L-12 84 H12 L13 98Z" fill="#e5383b"/><rect x="-18" y="14" width="36" height="8" fill="#2a3a5a"/><rect x="-11" y="-6" width="22" height="20" fill="#ffe9a0" stroke="#2a3a5a" stroke-width="2"/><path d="M-14 -6 L0 -20 L14 -6Z" fill="#e5383b" stroke="#2a3a5a" stroke-width="2"/><path class="gm-bt-beam" d="M11 4 L140 -26 L140 34Z" fill="#fff3c0" opacity=".45"/></g>
+      <rect y="172" width="1440" height="248" fill="url(#btSea)"/><path d="M0 172 H1440" stroke="#bfe6ff" stroke-width="3" opacity=".7"/>
+      <g class="gm-bt-glints" fill="#fff" opacity=".6">${Array.from({length: 16}, (_, k) => `<rect x="${(k * 397) % 1400 + 20}" y="${180 + (k * 131) % 230}" width="${10 + k % 3 * 6}" height="2.5" rx="1"/>`).join('')}</g>
+      ${[210, 270, 329].map(y => `<path d="M172 ${y} H1330" stroke="#fff" stroke-width="1.5" opacity=".5"/>${Array.from({length: 24}, (_, k) => `<circle cx="${190 + k * 48}" cy="${y}" r="4.5" fill="${k % 2 ? '#fff' : '#e5383b'}" stroke="#1b2a4a" stroke-width="1"/>`).join('')}`).join('')}
+      <g><rect x="150" y="172" width="22" height="248" fill="#a8723f" stroke="#6b4220" stroke-width="3"/>${[172, 220, 268, 316, 364].map(y => `<path d="M150 ${y + 24} H172" stroke="#6b4220" stroke-width="2"/>`).join('')}<path d="M174 172 V420" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".8"/></g>
+      <g transform="translate(1330 0)"><rect x="-6" y="120" width="12" height="300" fill="#e9edf3" stroke="#2a3a5a" stroke-width="2"/><rect x="26" y="120" width="12" height="300" fill="#e9edf3" stroke="#2a3a5a" stroke-width="2"/>
+        <rect x="-14" y="112" width="60" height="34" rx="4" fill="#fff" stroke="#2a3a5a" stroke-width="2.5"/>${Array.from({length: 12}, (_, k) => `<rect x="${-11 + (k % 6) * 9}" y="${115 + Math.floor(k / 6) * 14}" width="9" height="14" fill="${(k + Math.floor(k / 6)) % 2 ? '#15171c' : '#fff'}"/>`).join('')}
+        <path d="M6 172 V420" stroke="#fff" stroke-width="8"/>${Array.from({length: 13}, (_, k) => `<rect x="${k % 2 ? 2 : 10}" y="${172 + k * 20}" width="8" height="20" fill="#15171c"/>`).join('')}</g>
       ${COLS.map(boat).join('')}</svg>`;
   let R0, ST;
   function start(r, st){
