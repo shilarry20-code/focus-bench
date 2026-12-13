@@ -309,7 +309,7 @@ function gmSrcHtml(g){
 function gmSetup(g, id, st){
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
-    <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${x.art.replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</div>${x.art}</div>
+    <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${x.art.replace('<svg', '<svg preserveAspectRatio="none"')}</div>${x.art}</div>
       <div class="gs-body"><h2>${esc(x.name)}</h2><p class="gs-blurb">${esc(x.blurb)}</p>
         <div class="gs-how"><b>How to play</b><span>${gmHow(id)}</span></div>
         ${(GM_XOPT[id] || []).map(([k, lab, opts, def]) => { const cur = GM.opt[id + ':' + k] || def; return `<div class="gs-opt"><b>${lab}</b><div class="gs-lens">${opts.map(([l, v, sm]) => `<button class="gs-len${v === cur ? ' on' : ''}" data-gsx="${k}" data-v="${v}" aria-pressed="${v === cur}"><b>${esc(l)}</b><small>${esc(String(sm != null ? sm : v))}</small></button>`).join('')}</div></div>`; }).join('')}
