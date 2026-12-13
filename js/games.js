@@ -309,7 +309,7 @@ function gmSrcHtml(g){
 function gmSetup(g, id, st){
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
-    <div class="gs-card"><div class="gs-art">${x.art}</div>
+    <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${x.art.replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</div>${x.art}</div>
       <div class="gs-body"><h2>${esc(x.name)}</h2><p class="gs-blurb">${esc(x.blurb)}</p>
         <div class="gs-how"><b>How to play</b><span>${gmHow(id)}</span></div>
         ${(GM_XOPT[id] || []).map(([k, lab, opts, def]) => { const cur = GM.opt[id + ':' + k] || def; return `<div class="gs-opt"><b>${lab}</b><div class="gs-lens">${opts.map(([l, v, sm]) => `<button class="gs-len${v === cur ? ' on' : ''}" data-gsx="${k}" data-v="${v}" aria-pressed="${v === cur}"><b>${esc(l)}</b><small>${esc(String(sm != null ? sm : v))}</small></button>`).join('')}</div></div>`; }).join('')}
@@ -731,18 +731,21 @@ const gmTug = (() => {
   };
   // the stands behind the field: three rows of fans, some waving team flags
   const crowd = anim => {
-    let s = 7, out = '';
+    let s = 7;
+    const grp = ['', '', '', ''];
     const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
     const shirts = ['#ffd34d', '#ff8fb1', '#7ad1a8', '#fff', '#9b7bff', '#ff9a3c', '#8fd0ff', '#2f7de1', '#e5383b'];
     [[92, 22], [112, 25], [132, 28]].forEach(([y, gap], row) => {
       for (let x = 8 + row * 9; x < 1200; x += gap + rnd() * 6){
         const sk = TW_SK[Math.floor(rnd() * TW_SK.length)], sh = shirts[Math.floor(rnd() * shirts.length)], hr = TW_HAIR[Math.floor(rnd() * TW_HAIR.length)], r = 8 + row * 1.2;
         const flag = rnd() < .14 ? (x < 600 ? TW_TEAM.you.c : TW_TEAM.them.c) : '';
-        const bob = anim && rnd() < .35 ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="${(0.6 + rnd() * .6).toFixed(2)}s" begin="-${rnd().toFixed(2)}s" repeatCount="indefinite"/>` : '';
-        out += `<g transform="translate(${x.toFixed(0)} ${y})"><g>${bob}${flag ? `<path d="M${r} -${r + 2} V-${r * 3.4}" stroke="${TW_O}" stroke-width="1.6"/><path d="M${r} -${r * 3.4} l16 5 -16 5z" fill="${flag}" stroke="${TW_O}" stroke-width="1"/>` : ''}<path d="M-${r * 1.15} ${r * 1.6} Q-${r * 1.15} ${r * .2} 0 ${r * .2} Q${r * 1.15} ${r * .2} ${r * 1.15} ${r * 1.6}Z" fill="${sh}" stroke="${TW_O}" stroke-width="1.4"/><circle cy="-${r * .45}" r="${r * .75}" fill="${sk}" stroke="${TW_O}" stroke-width="1.4"/><path d="M-${r * .75} -${r * .5} Q-${r * .7} -${r * 1.35} 0 -${r * 1.25} Q${r * .7} -${r * 1.35} ${r * .75} -${r * .5} Q0 -${r * .9} -${r * .75} -${r * .5}Z" fill="${hr}"/></g></g>`;
+        const bob = anim && rnd() < .35 ? 1 + Math.floor(rnd() * 3) : 0;
+        grp[bob] += `<g transform="translate(${x.toFixed(0)} ${y})"><g>${flag ? `<path d="M${r} -${r + 2} V-${r * 3.4}" stroke="${TW_O}" stroke-width="1.6"/><path d="M${r} -${r * 3.4} l16 5 -16 5z" fill="${flag}" stroke="${TW_O}" stroke-width="1"/>` : ''}<path d="M-${r * 1.15} ${r * 1.6} Q-${r * 1.15} ${r * .2} 0 ${r * .2} Q${r * 1.15} ${r * .2} ${r * 1.15} ${r * 1.6}Z" fill="${sh}" stroke="${TW_O}" stroke-width="1.4"/><circle cy="-${r * .45}" r="${r * .75}" fill="${sk}" stroke="${TW_O}" stroke-width="1.4"/><path d="M-${r * .75} -${r * .5} Q-${r * .7} -${r * 1.35} 0 -${r * 1.25} Q${r * .7} -${r * 1.35} ${r * .75} -${r * .5} Q0 -${r * .9} -${r * .75} -${r * .5}Z" fill="${hr}"/></g></g>`;
       }
     });
-    return out;
+    // fans bob in three groups (one animation each) instead of one animation per fan, which kept the page busy
+    const bobs = [0, ['.7', '0'], ['.85', '-.3'], ['1', '-.6']];
+    return `<g class="gm-tw-crowd">${grp[0]}${[1, 2, 3].map(k => grp[k] ? `<g>${anim ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="${bobs[k][0]}s" begin="${bobs[k][1]}s" repeatCount="indefinite"/>` : ''}${grp[k]}</g>` : '').join('')}</g>`;
   };
   // a string of little flags across the top of the stands
   const bunting = () => {
@@ -810,7 +813,7 @@ const gmTug = (() => {
   function pull(d){
     const r = R0; if (r.done) return;
     const was = r.pos; r.pos = Math.max(-r.len, Math.min(r.len, r.pos + d)); draw();
-    if (r.pos !== was){ const g = ST.querySelector('#gtwTeam'); g.classList.remove('kick-you', 'kick-them'); void g.getBoundingClientRect(); g.classList.add(d < 0 ? 'kick-you' : 'kick-them'); }
+    if (r.pos !== was){ const g = ST.querySelector('#gtwTeam'); g.classList.remove('kick-you', 'kick-them'); void g.getBoundingClientRect(); g.classList.add(d < 0 ? 'kick-you' : 'kick-them'); const cw = ST.querySelector('.gm-tw-crowd'); if (cw){ cw.classList.remove('cheer'); void cw.getBoundingClientRect(); cw.classList.add('cheer'); } }
     if (Math.abs(r.pos) >= r.len || (r.sudden && r.pos !== 0)) gmLater(() => finish(r.pos < 0), 700);
   }
   function opTurn(){
