@@ -725,12 +725,13 @@ Review: what to study if you miss it`;
 const GUIDE_TEACH = `How to write it (this matters most):
 - Teach the topic from zero. Assume I have never studied it and know nothing beyond everyday life. I should be able to learn the subject from this guide alone, not just review it.
 - Start with a "## Start here" unit that teaches the basics everything else builds on (the core vocabulary, the main idea of the subject, and any skill the later units use), even if my class covered them earlier.
-- Order the units so each one builds only on what came before. Never use a term or idea before it has been explained.
+- Order the units so each one builds only on what came before. If a topic depends on an idea from a later chapter or an appendix (for example, a formula taught at the end of the course), teach that idea first, even if it means changing the order of the course materials.
+- Never use a term, abbreviation or symbol before you have explained it in plain words, and that includes the Goal line and table headings. Spell out every abbreviation the first time (and say what it means, not just what the letters stand for). Before a unit uses vocabulary, give a short "Words you'll need" part that explains each new term with a quick example. If an earlier unit already taught it, remind me in a few words where it is used again.
 - Give every unit this shape:
   1. A "> Goal:" line: what I'll be able to do after it, in plain words.
   2. The big idea in plain language: what this is and what problem it solves or why it exists, in a few sentences, before any rule, formula or table.
   3. An everyday comparison or a concrete little story that makes it click.
-  4. Every new term defined in plain words the first time it appears (also list it under "## Key terms" as Term :: meaning).
+  4. Every new term explained in plain words before it is used, with a quick example (also list it under "## Key terms" as Term :: meaning). Assume I don't know any word specific to the subject.
   5. Then the rules, formulas and tables. Each one gets a sentence saying what it means and when to use it; a table or formula never stands alone.
   6. A worked example ("+++ steps:") where every step says why, not just what.
   7. A "> Common mistake:" for the misunderstanding people really have, and how to avoid it.
