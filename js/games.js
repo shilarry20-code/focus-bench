@@ -578,6 +578,27 @@ const gmBoat = (() => {
 const gmMatch = (() => {
   const PINS = ['#e5383b', '#2f7de1', '#f2b705', '#3aa655', '#a05cd6'];
   let R0, ST;
+  // things on the desk around the board (only on wide screens): a mug of cocoa, sticky notes, pencils, an eraser, paper clips
+  const O = '#3b2a1a';
+  const DESK = () => {
+    const anim = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const steam = (x, d) => `<path d="M${x} 40 q-8 -10 0 -20 q8 -10 0 -20" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0">${anim ? `<animate attributeName="opacity" values="0;.6;0" dur="3s" begin="${d}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -8" dur="3s" begin="${d}s" repeatCount="indefinite"/>` : ''}</path>`;
+    const mug = `<svg class="gm-mt-prop mug" viewBox="0 0 160 150" aria-hidden="true"><ellipse cx="70" cy="138" rx="56" ry="9" fill="#000" opacity=".22"/>${steam(56, 0)}${steam(76, 1.1)}${steam(94, 2.1)}
+      <path d="M118 66 q30 0 30 28 q0 28 -34 26" stroke="${O}" stroke-width="16" fill="none"/><path d="M118 66 q30 0 30 28 q0 28 -34 26" stroke="#e5383b" stroke-width="10" fill="none"/>
+      <path d="M22 50 H120 L114 126 Q113 136 102 136 H40 Q29 136 28 126Z" fill="#e5383b" stroke="${O}" stroke-width="3"/><ellipse cx="71" cy="50" rx="49" ry="12" fill="#c92d30" stroke="${O}" stroke-width="3"/><ellipse cx="71" cy="52" rx="42" ry="8" fill="#6b3a1e"/><ellipse cx="62" cy="51" rx="12" ry="3" fill="#a8693f"/>
+      <path d="M40 70 V118" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M58 88 l8 -14 8 14 -8 14z" fill="#ffd34d" stroke="${O}" stroke-width="2" stroke-linejoin="round"/><path d="M80 88 l6 -10 6 10 -6 10z" fill="#fff" stroke="${O}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    const notes = `<svg class="gm-mt-prop notes" viewBox="0 0 150 150" aria-hidden="true"><rect x="22" y="26" width="104" height="104" rx="3" fill="#000" opacity=".2" transform="rotate(-4 74 78) translate(4 6)"/>
+      <rect x="22" y="26" width="104" height="104" rx="3" fill="#f7d54a" stroke="${O}" stroke-width="2" transform="rotate(8 74 78)"/><rect x="22" y="26" width="104" height="104" rx="3" fill="#ff9fc2" stroke="${O}" stroke-width="2" transform="rotate(3 74 78)"/>
+      <g transform="rotate(-4 74 78)"><rect x="22" y="26" width="104" height="104" rx="3" fill="#fff27a" stroke="${O}" stroke-width="2"/><rect x="22" y="26" width="104" height="16" fill="#f2e05a"/>
+        <path d="M52 66 l6 12 13 2 -10 9 3 13 -12 -7 -12 7 3 -13 -10 -9 13 -2z" fill="none" stroke="#2f7de1" stroke-width="3" stroke-linejoin="round"/><circle cx="96" cy="82" r="15" fill="none" stroke="#e5383b" stroke-width="3"/><circle cx="91" cy="79" r="2" fill="#e5383b"/><circle cx="101" cy="79" r="2" fill="#e5383b"/><path d="M89 88 q7 6 14 0" stroke="#e5383b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M40 114 q14 -6 28 0 t28 0" stroke="#3aa655" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>`;
+    const pencil = (c, y, r) => `<g transform="translate(75 ${y}) rotate(${r})"><rect x="-58" y="-8" width="96" height="16" fill="${c}" stroke="${O}" stroke-width="2.4"/><path d="M-58 -3 H38 M-58 3 H38" stroke="#000" opacity=".15" stroke-width="2"/><rect x="-72" y="-8" width="14" height="16" rx="3" fill="#ff9fc2" stroke="${O}" stroke-width="2.4"/><rect x="-60" y="-8" width="6" height="16" fill="#c9ccd4" stroke="${O}" stroke-width="2"/><path d="M38 -8 L60 0 L38 8Z" fill="#f3d3a0" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M53 -2.5 L60 0 L53 2.5Z" fill="${O}"/></g>`;
+    const pens = `<svg class="gm-mt-prop pens" viewBox="0 0 150 150" aria-hidden="true"><ellipse cx="75" cy="110" rx="62" ry="10" fill="#000" opacity=".18"/>${pencil('#ffd34d', 56, -24)}${pencil('#3aa655', 82, -12)}
+      <g transform="translate(72 118) rotate(10)"><rect x="-26" y="-12" width="52" height="24" rx="5" fill="#ff8fb1" stroke="${O}" stroke-width="2.4"/><rect x="-26" y="-12" width="20" height="24" rx="5" fill="#8fd0ff" stroke="${O}" stroke-width="2.4"/></g></svg>`;
+    const clip = (x, y, r, c) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M-6 -22 V14 a8 8 0 0 0 16 0 V-18 a5 5 0 0 0 -10 0 V10" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    const clips = `<svg class="gm-mt-prop clips" viewBox="0 0 150 150" aria-hidden="true">${clip(44, 60, 20, '#2f7de1')}${clip(84, 72, -35, '#e5383b')}${clip(66, 104, 70, '#c9ccd4')}${clip(104, 108, 5, '#ffd34d')}</svg>`;
+    return `<div class="gm-mt-desk" aria-hidden="true">${mug}${notes}${pens}${clips}</div>`;
+  };
   function start(r, st){
     R0 = r; ST = st;
     // pairs: a term and its meaning, or a question and its right answer, kept short enough for a card
@@ -589,16 +610,35 @@ const gmMatch = (() => {
     r.pairs = picked.map((q, k) => ({k, q, l: q.pairL || q.q, rt: q.pairR || q.ch[q.ok], miss: 0, done: false}));
     r.cards = gmShuffle(r.pairs.flatMap(p => [{p: p.k, side: 'l'}, {p: p.k, side: 'r'}])).map((c, i) => ({...c, i, tilt: (Math.random() * 5 - 2.5).toFixed(1), pin: PINS[i % PINS.length]}));
     r.pen = 0; r.sel = null; r.wrong = 0;
-    st.innerHTML = `<div class="gm-mt-wrap"><div class="gm-mt-head">
+    st.innerHTML = `<div class="gm-mt-wrap">${DESK()}<div class="gm-mt-head">
         <button class="gm-mt-tag" data-gx="leave">← Pack up</button>
         <div class="gm-mt-title"><b>Match</b><small>Pair each card with its partner</small></div>
         <div class="gm-mt-clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="#fff" stroke="#3b2a1a" stroke-width="2"/><path d="M12 13V9M12 13l3 2" stroke="#3b2a1a" stroke-width="2" stroke-linecap="round"/><rect x="10" y="2" width="4" height="3" rx="1" fill="#3b2a1a"/></svg><b id="gmtT">0:00</b><small id="gmtPen"></small></div>
-        <div class="gm-mt-left"><b id="gmtLeft">${r.len}</b><small>pairs left</small></div></div>
+        <div class="gm-mt-left"><div class="gm-mt-pile" id="gmtPile" title="Matched pairs"></div><b id="gmtLeft">${r.len}</b><small>pairs left</small></div></div>
       <div class="gm-mt-board" id="gmtBoard">${r.cards.map(c => {
         const p = r.pairs[c.p], txt = c.side === 'l' ? p.l : p.rt;
         return `<button class="gm-mt-card ${c.side === 'l' ? 'term' : 'mean'}" data-gcard="${c.i}" style="--tilt:${c.tilt}deg;--pin:${c.pin}"><i class="gm-pin"></i><span>${qInline(txt)}</span></button>`; }).join('')}</div>
       <p class="gm-mt-note" id="gmtNote">Tap a card, then the card that goes with it. A wrong pair adds 2 seconds.</p></div>`;
     gmEvery(clock, 200);
+  }
+  // a matched pair flies off the board onto the pile of matched cards by the clock
+  function fly(els){
+    const pile = ST.querySelector('#gmtPile'), stage = document.getElementById('gmStage'); if (!pile || !stage) return;
+    const add = () => { if (pile.isConnected) pile.insertAdjacentHTML('beforeend', `<i style="--r:${(Math.random() * 16 - 8).toFixed(0)}deg"></i>`); };
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ add(); return; }
+    const t = pile.getBoundingClientRect();
+    els.forEach((el, n) => {
+      const b = el.getBoundingClientRect(), c = el.cloneNode(true);
+      c.removeAttribute('data-gcard'); c.classList.remove('sel', 'shake'); c.classList.add('gm-mt-fly'); c.disabled = true; c.tabIndex = -1;
+      Object.assign(c.style, {left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px'});
+      stage.appendChild(c);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        c.style.transform = `translate(${(t.left + t.width / 2 - b.left - b.width / 2).toFixed(0)}px, ${(t.top + t.height / 2 - b.top - b.height / 2).toFixed(0)}px) scale(${Math.min(.3, 52 / b.width).toFixed(2)}) rotate(${n ? 9 : -7}deg)`;
+        c.style.opacity = '.35';
+      }));
+      setTimeout(() => { c.remove(); if (n) add(); }, 620 + n * 90);
+      if (n) c.style.transitionDelay = '.09s';
+    });
   }
   const secs = () => (Date.now() - R0.t0) / 1000 + R0.pen;
   function clock(){ if (!R0.done) ST.querySelector('#gmtT').textContent = gmClock(secs()); }
@@ -618,7 +658,7 @@ const gmMatch = (() => {
     }
     p = r.pairs[c.p];
     if (a.p === c.p && a.side !== c.side){
-      p.done = true; [el, ael].forEach(x => { x.classList.add('got'); x.disabled = true; });
+      p.done = true; fly([ael, el]); [el, ael].forEach(x => { x.classList.add('got'); x.disabled = true; });
       if (p.q.src) gmRecord(p.q, p.miss ? -1 : p.q.ok); else r.log.push({q: p.q, pick: p.miss ? -1 : p.q.ok, ok: !p.miss});
       const left = r.pairs.filter(x => !x.done).length; ST.querySelector('#gmtLeft').textContent = left;
       if (!left) gmLater(finish, 600);

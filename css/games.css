@@ -121,8 +121,12 @@ body.gm-on{overflow:hidden}
   .gm-bt-main{margin-top:-22px}}
 
 /* ---------- Match: a cork board of index cards ---------- */
-.gm-match{background:#7a4b26;color:#2a1c10;font-family:Figtree,Inter,system-ui,sans-serif}
-.gm-mt-wrap{max-width:1100px;margin:0 auto;padding:18px 18px 30px;display:flex;flex-direction:column;gap:14px}
+.gm-match{color:#2a1c10;font-family:Figtree,Inter,system-ui,sans-serif;background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 220px),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 9px,rgba(0,0,0,.035) 9px 23px,transparent 23px 41px),linear-gradient(170deg,#8a5a31,#6f4424 60%,#5e391e);background-attachment:fixed}
+.gm-mt-wrap{position:relative;max-width:1100px;margin:0 auto;padding:18px 18px 30px;display:flex;flex-direction:column;gap:14px}
+.gm-mt-desk{display:none}
+.gm-mt-prop{position:absolute;width:150px;height:150px;pointer-events:none}
+.gm-mt-prop.mug{left:-176px;top:96px}.gm-mt-prop.notes{left:-172px;top:330px;transform:rotate(-6deg)}.gm-mt-prop.pens{right:-178px;top:120px}.gm-mt-prop.clips{right:-166px;top:360px}
+@media (min-width:1460px){.gm-mt-desk{display:block}}
 .gm-mt-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .gm-mt-tag{background:#f6e7b4;color:#4a3214;border:0;border-radius:4px;padding:8px 14px 8px 20px;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.25);clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%)}
 .gm-mt-title{flex:1;color:#fbeed8}
@@ -130,16 +134,22 @@ body.gm-on{overflow:hidden}
 .gm-mt-title small{color:#e2c9a3}
 .gm-mt-clock,.gm-mt-left{display:flex;align-items:center;gap:8px;background:#fffbea;border-radius:3px;padding:8px 14px;box-shadow:0 4px 0 rgba(0,0,0,.25);transform:rotate(-1.5deg)}
 .gm-mt-left{transform:rotate(1.5deg);background:#d9f0ff}
+.gm-mt-pile{position:relative;width:46px;height:34px;margin-right:4px;border-radius:4px;background:#8b5a2b;box-shadow:inset 0 -4px 0 #5c3a1a,0 2px 0 rgba(0,0,0,.2)}
+.gm-mt-pile i{position:absolute;left:7px;bottom:6px;width:32px;height:20px;border-radius:1px;background:#fffdf6 linear-gradient(#f0a3a3,#f0a3a3) 0 5px/100% 1.5px no-repeat;box-shadow:0 1px 2px rgba(0,0,0,.35);transform:rotate(var(--r))}
+.gm-mt-pile i:nth-child(n+2){bottom:8px}.gm-mt-pile i:nth-child(n+4){bottom:10px}.gm-mt-pile i:nth-child(n+6){bottom:12px}.gm-mt-pile i:nth-child(n+8){bottom:14px}
+.gm-mt-pile i:last-child{animation:gmMtLand .25s ease-out}
+@keyframes gmMtLand{0%{transform:rotate(var(--r)) translateY(-6px) scale(1.15)}100%{transform:rotate(var(--r))}}
+.gm-mt-fly{position:fixed!important;z-index:20;margin:0;pointer-events:none;transition:transform .55s cubic-bezier(.45,0,.2,1),opacity .55s ease-in!important}
 .gm-mt-clock svg{width:24px;height:24px}
 .gm-mt-clock b,.gm-mt-left b{font-family:'Patrick Hand','Caveat',cursive;font-size:26px;line-height:1}
 .gm-mt-clock small{color:#c0392b;font-weight:800}
 .gm-mt-board,.gm-mt-res{border:14px solid #8b5a2b;border-radius:10px;box-shadow:inset 0 0 0 3px #5c3a1a,0 10px 24px rgba(0,0,0,.35);
   background:#c89058 radial-gradient(circle at 20% 30%,rgba(0,0,0,.08) 1px,transparent 2px) 0 0/9px 9px,#c89058;background-color:#c89058}
 .gm-mt-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;padding:22px}
-.gm-mt-card{position:relative;min-height:118px;text-align:left;border:0;border-radius:2px;padding:24px 14px 12px;font-size:15px;line-height:1.38;color:#24303f;box-shadow:0 5px 10px rgba(0,0,0,.25);transform:rotate(var(--tilt));transition:transform .15s,box-shadow .15s,opacity .4s;
-  background:#fffdf6 repeating-linear-gradient(180deg,transparent 0 21px,#bcd7ee 21px 22px);background-position:0 13px}
-.gm-mt-card::before{content:'';position:absolute;left:0;right:0;top:20px;height:2px;background:#f0a3a3}
-.gm-mt-card.term{font-weight:800;font-family:'Patrick Hand','Caveat',cursive;font-size:20px}
+.gm-mt-card{position:relative;display:flex;flex-direction:column;justify-content:flex-start;min-height:118px;text-align:left;border:0;border-radius:2px;padding:25px 14px 12px;font-size:15px;line-height:22px;color:#24303f;box-shadow:0 5px 10px rgba(0,0,0,.25);transform:rotate(var(--tilt));transition:transform .15s,box-shadow .15s,opacity .4s;
+  background:#fffdf6 repeating-linear-gradient(180deg,transparent 0 21px,#bcd7ee 21px 22px);background-position:0 3px}
+.gm-mt-card::before{content:'';position:absolute;left:0;right:0;top:22px;height:2px;background:#f0a3a3}
+.gm-mt-card.term{font-weight:800;font-family:'Patrick Hand','Caveat',cursive;font-size:20px;line-height:22px}
 .gm-mt-card:hover:not(:disabled){transform:rotate(0) translateY(-3px);box-shadow:0 10px 16px rgba(0,0,0,.3)}
 .gm-mt-card.sel{transform:rotate(0) scale(1.04);box-shadow:0 0 0 4px #2f7de1,0 12px 18px rgba(0,0,0,.3)}
 .gm-mt-card.got{opacity:0;transform:rotate(0) scale(.85);pointer-events:none}
@@ -205,7 +215,7 @@ body.gm-on{overflow:hidden}
   .gm-tw-names{position:static;padding:10px 12px 0;background:#3b7f27}.gm-tw-names>span{font-size:12px}
   .gm-tw-meter{top:calc(clamp(220px,26vw,340px) - 26px)}.gm-tw-meter i{width:9px;height:9px}.gm-tw-main{padding-top:14px}}
 @media (max-width:640px){.gm-mt-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border-width:10px}
-  .gm-mt-card{min-height:92px;font-size:13px;padding:20px 10px 10px}.gm-mt-card.term{font-size:16px}
+  .gm-mt-card{min-height:92px;font-size:13px;padding:25px 10px 10px}.gm-mt-card.term{font-size:16px}
   .gm-mt-wrap{padding:12px 10px 24px}.gm-mt-title b{font-size:22px}.gm-mt-big{font-size:56px}}
 
 /* ---------- Chess: the chess club (green felt, wooden board, parchment score sheets) ---------- */
