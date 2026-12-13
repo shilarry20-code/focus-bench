@@ -85,10 +85,12 @@ function gmPool(g, keys){
 /* ---- the other players: real players from the app, near your rating ---- */
 function gmBots(n){
   const me = (typeof R !== 'undefined' && R && R.mmr) || 1000, out = [], seen = new Set();
-  for (let t = 0; out.length < n && t < 6000; t++){
-    const i = Math.floor(Math.random() * ROSTER_N); if (seen.has(i)) continue;
+  // a game can name exactly who plays (a group race): those first, in order, then players near your rating
+  const only = (GMR && GMR.only) || [];
+  for (let t = 0; out.length < n && t < 6000 + only.length; t++){
+    const i = t < only.length ? only[t] : Math.floor(Math.random() * ROSTER_N); if (seen.has(i)) continue;
     const r = typeof BS !== 'undefined' && BS ? botRating(i) : 1000;
-    if (t < 5000 && Math.abs(r - me) > 260) continue;
+    if (t >= only.length && t < 5000 && Math.abs(r - me) > 260) continue;
     seen.add(i); const b = BOTS[i]; if (!b) continue;
     // stronger players are right more often and answer faster
     const k = Math.max(0, Math.min(1, (r - 500) / 3500));
@@ -117,7 +119,7 @@ const gmAv = p => p.me ? myAvatar('gm-av') : avatar(p.b, 'gm-av');
 /* ---- the Games tab ---- */
 function gamesPage(g){
   const src = gmSources(g), sel = gmSel(g), pool = src.length ? gmPool(g, sel).length : 0;
-  const counts = {all: GM_LIST.length, vs: GM_LIST.filter(x => !x.solo).length, solo: GM_LIST.filter(x => x.solo).length, ready: Object.keys(GM_PLAYS).length};
+  const counts = {all: GM_LIST.filter(x => x.sec !== 'daily').length, vs: GM_LIST.filter(x => !x.solo && x.sec !== 'daily').length, solo: GM_LIST.filter(x => x.solo).length, ready: Object.keys(GM_PLAYS).length};
   GM_SECS.forEach(s => counts[s.id] = GM_LIST.filter(x => x.sec === s.id).length);
   const opt = (v, l) => `<option value="${v}" ${GMF.f === v ? 'selected' : ''}>${l} (${counts[v]})</option>`;
   return `<div class="gm-page">
@@ -125,6 +127,7 @@ function gamesPage(g){
       <button class="small-btn accent" data-gm="pick">Choose quizzes &amp; terms</button></div>
     ${src.length ? `<div class="gm-with"><span class="gm-with-h">Playing with</span>${!sel.length ? '<span class="gm-with-none">Nothing picked yet. Press <b>Choose quizzes &amp; terms</b>.</span>' : ''}${src.filter(s => sel.includes(s.key)).map(s => `<span class="gm-chip ${s.kind}">${esc(s.title)} · ${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'}</span>`).join('')}<span class="gm-with-n">${pool} question${pool === 1 ? '' : 's'} and terms ready</span></div>`
       : `<div class="card g-empty"><b>Nothing to play with yet</b><p>Games use this guide’s practice quizzes, and its glossary terms and flashcards (lines like <code>Term :: meaning</code>, or <code>Q:</code> and <code>A:</code>). Import a quiz in Practice quizzes, or add at least 4 terms to the guide.</p></div>`}
+    ${src.length && sel.length && typeof dcBanner === 'function' ? dcBanner(g) : ''}
     <div class="gm-tools"><label class="gm-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gmSearch" type="search" placeholder="Search games" aria-label="Search games" value="${esc(GMF.q)}"></label>
       <label class="gm-show">Show <select id="gmShow" aria-label="Filter games">${opt('all', 'All games')}<option value="ready" ${GMF.f === 'ready' ? 'selected' : ''}>Ready to play (${counts.ready})</option><optgroup label="Type">${GM_SECS.map(s => opt(s.id, s.name)).join('')}</optgroup><optgroup label="Players">${opt('vs', 'Against other players')}${opt('solo', 'Solo')}</optgroup></select></label>
       <span class="g-bar-sp"></span><button class="gm-rand" data-gm="rand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg>Random game</button></div>
@@ -235,7 +238,8 @@ $('#page-guides').addEventListener('click', e => {
   const a = b.dataset.gm;
   if (a === 'pick') gmOpenPick(null);
   else if (a === 'more') gmSecOpen(b.dataset.s);
-  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
+  else if (a === 'daily'){ const g = guideById(gView); if (g) gmStart(g, 'daily-challenge', true); }
+  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge'), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
 $('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
 $('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
@@ -255,7 +259,7 @@ addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(g
 let GMR = null;      // the game being played
 function gmStart(g, id, replay){
   gmEnd(true);
-  const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
+  const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id + (id === 'group-race' ? ' gm-kart-race' : ''); st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
   // the calculator works in every game: a button in the corner (or Alt+C)
   if (typeof calcToggle === 'function' && !$('#gmCalc')) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn" id="gmCalc" title="Calculator (Alt+C)" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M8.5 18h1M12 18h1M15.5 14.5V18"/></svg></button>');
@@ -296,10 +300,10 @@ function gmSetup(g, id, st){
     <div class="gs-card"><div class="gs-art">${x.art}</div>
       <div class="gs-body"><h2>${esc(x.name)}</h2><p class="gs-blurb">${esc(x.blurb)}</p>
         <div class="gs-how"><b>How to play</b><span>${gmHow(id)}</span></div>
-        ${(GM_XOPT[id] || []).map(([k, lab, opts, def]) => { const cur = GM.opt[id + ':' + k] || def; return `<div class="gs-opt"><b>${lab}</b><div class="gs-lens">${opts.map(([l, v]) => `<button class="gs-len${v === cur ? ' on' : ''}" data-gsx="${k}" data-v="${v}" aria-pressed="${v === cur}"><b>${esc(l)}</b><small>${v}</small></button>`).join('')}</div></div>`; }).join('')}
+        ${(GM_XOPT[id] || []).map(([k, lab, opts, def]) => { const cur = GM.opt[id + ':' + k] || def; return `<div class="gs-opt"><b>${lab}</b><div class="gs-lens">${opts.map(([l, v, sm]) => `<button class="gs-len${v === cur ? ' on' : ''}" data-gsx="${k}" data-v="${v}" aria-pressed="${v === cur}"><b>${esc(l)}</b><small>${esc(String(sm != null ? sm : v))}</small></button>`).join('')}</div></div>`; }).join('')}
         ${lens ? `<div class="gs-opt"><b>${gmLenLabel(id)}</b><div class="gs-lens">${lens.map(([l, v]) => `<button class="gs-len${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><b>${esc(l.replace(/ · .*/, ''))}</b><small>${v}</small></button>`).join('')}</div></div>` : ''}
         <div class="gs-opt" id="gsSrc">${gmSrcHtml(g)}</div>
-        <div class="gs-foot"><span class="gs-who">${foes ? `You’ll play ${foes === 1 ? 'another player' : `${foes} other players`} near your rating.` : 'Solo: just you against the clock and your best.'}${rec && rec.plays ? ` · Played ${rec.plays} time${rec.plays === 1 ? '' : 's'}` : ''}</span><span class="g-bar-sp"></span><small class="gs-n" id="gsN"></small><button class="rc-go gs-go" data-gsgo>${x.sec === 'races' ? 'Start race' : 'Start'}</button></div>
+        <div class="gs-foot"><span class="gs-who">${id === 'group-race' ? 'You’ll race 3 people from the group (or people you follow).' : foes ? `You’ll play ${foes === 1 ? 'another player' : `${foes} other players`} near your rating.` : 'Solo: just you against the clock and your best.'}${rec && rec.plays ? ` · Played ${rec.plays} time${rec.plays === 1 ? '' : 's'}` : ''}</span><span class="g-bar-sp"></span><small class="gs-n" id="gsN"></small><button class="rc-go gs-go" data-gsgo>${x.sec === 'races' ? 'Start race' : 'Start'}</button></div>
       </div></div></div>`;
   gmSetupCount();
 }
@@ -317,7 +321,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   if (!GMR || !e.target.closest('#gmStage')) return;
   const g = guideById(GMR.gid), st = $('#gmStage');
-  const xo = e.target.closest('[data-gsx]'); if (xo){ GM.opt[GMR.id + ':' + xo.dataset.gsx] = +xo.dataset.v; gmSave(); st.querySelectorAll(`[data-gsx="${xo.dataset.gsx}"]`).forEach(b => { const on = b === xo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gmSetup(g, GMR.id, st); return; }
+  const xo = e.target.closest('[data-gsx]'); if (xo){ GM.opt[GMR.id + ':' + xo.dataset.gsx] = isNaN(+xo.dataset.v) ? xo.dataset.v : +xo.dataset.v; gmSave(); st.querySelectorAll(`[data-gsx="${xo.dataset.gsx}"]`).forEach(b => { const on = b === xo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gmSetup(g, GMR.id, st); return; }
   const l = e.target.closest('[data-gslen]'); if (l){ GM.opt[GMR.id] = +l.dataset.gslen; gmSave(); st.querySelectorAll('[data-gslen]').forEach(b => { const on = b === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
   if (e.target.closest('[data-gsall]')){ const src = gmSources(g), qs = src.filter(s => s.kind === 'quiz').map(s => s.key), sel = gmSel(g), all = qs.every(k => sel.includes(k));
     GM.sel[g.id] = all ? sel.filter(k => !qs.includes(k) && k !== 'miss') : [...new Set(sel.concat(qs))]; gmSave(); $('#gsSrc').innerHTML = gmSrcHtml(g); gmSetupCount(); return; }
