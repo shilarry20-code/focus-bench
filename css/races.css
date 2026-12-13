@@ -152,3 +152,8 @@
 .paper-planes-off{}
 .gm-paper-planes .rc-r{transition:none;will-change:transform}
 .gm-paper-planes .rc-r.off .rc-in{opacity:.55;transform:scale(.6)}
+
+/* turtle vs hare: the sun and windmill turn; the hare's eyes close and its legs stop while it naps */
+.rc-spin{animation:rcTurn 40s linear infinite}@keyframes rcTurn{to{transform:rotate(360deg)}}
+.rc-shut{display:none}.rc-r.nap .rc-shut{display:inline}.rc-r.nap .rc-open{display:none}
+.rc-r.nap .rc-leg,.rc-r.nap .rc-gallop{animation-play-state:paused}
