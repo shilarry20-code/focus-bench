@@ -123,3 +123,5 @@
 .rc-tw{animation:rcTw 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes rcTw{50%{opacity:.25;transform:scale(.6)}}
 .rc-sat{animation:rcSat 9s ease-in-out infinite alternate}@keyframes rcSat{to{transform:translate(1250px,190px) rotate(-10deg)}}
 .rc-fly{animation:rcFly 3s ease-in-out infinite alternate}@keyframes rcFly{50%{transform:translate(40px,-12px) scaleX(.6)}to{transform:translate(90px,6px)}}
+.rc-puff{animation:rcPuff 1.4s ease-out infinite;transform-box:fill-box;transform-origin:bottom}@keyframes rcPuff{from{transform:translate(4px,8px) scale(.6);opacity:.2}50%{opacity:1}to{transform:translate(-14px,-8px) scale(1.2);opacity:0}}
+.rc-burn{animation:rcBurn .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}@keyframes rcBurn{to{transform:scaleY(1.5)}}
