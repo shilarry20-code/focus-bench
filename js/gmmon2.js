@@ -3,10 +3,13 @@
    branching trail of stops: wild monsters (recruit them with a Bond charm), rival trainers (real players near your
    rating, with teams), camps, shops, events, and a boss at the end. Your team's health carries between stops, and the
    whole journey is saved per guide ('fb.mon').
-   Battles: pick a move, then answer to land it. The move decides how you answer (js/gmfmt.js): a quick move is a
-   true-or-false, the main move a normal question, the type move a match / order / spot / build, the special (needs a
-   full Focus meter) a build-it. A wrong answer fizzles the move; a fast right answer is a critical hit. Teams of up to
-   three, switching, eight types, statuses, items, levels, and evolution at level 5. */
+   Battles: each monster fights with up to 5 moves it has learned (js/gmmonmv.js has every move, how each animates and
+   sounds, and who learns what at which level). Pick a move, then answer to land it; the kind of move decides how you
+   answer (js/gmfmt.js): a quick move is a true-or-false and goes first, a strike a normal question, a technique a match
+   / order / spot / build, a special (needs a full Focus meter) a build-it, and each type's element move uses your
+   answers its own way. A wrong answer fizzles the move; a fast right answer is a critical hit; right answers in a row
+   make attacks 5% stronger each, up to 25%. Teams of up to three, switching, eight types, statuses, weather, items,
+   levels, and evolution at level 5. */
 
 GB['monster-battle'] = (() => {
   let R, S, J, B;
@@ -21,7 +24,7 @@ GB['monster-battle'] = (() => {
   const alive = m => m && m.hp > 0;
   const lvAdd = () => (J.ng || 0) * 6;      // a second journey is tougher
   function mkMon(sp, lv, own){
-    const m = {id: own ? 'm' + (J.nextId = (J.nextId || 1) + 1) : 'f' + Math.random().toString(36).slice(2, 8), sp, lv, xp: 0, evo: lv >= MB_EVO ? 1 : 0};
+    const m = {id: own ? 'm' + (J.nextId = (J.nextId || 1) + 1) : 'f' + Math.random().toString(36).slice(2, 8), sp, lv, xp: 0, evo: lv >= MB_EVO ? 1 : 0, mv: mbDefaultMoves(sp, lv)};
     m.hp = mbStats(m).max; return m;
   }
   function addMon(m){ J.mons.push(m); J.seen[m.sp] = 1; if (J.team.length < 3) J.team.push(m.id); }
@@ -72,7 +75,7 @@ GB['monster-battle'] = (() => {
     frame(`<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0)}${st.map((sp, k) => `<g transform="translate(${420 + k * 300} 250)"><ellipse cy="64" rx="92" ry="20" fill="#c9b48a" stroke="#7a6440" stroke-width="5"/><ellipse cy="58" rx="92" ry="20" fill="#e8d9b0" stroke="#7a6440" stroke-width="5"/><g transform="scale(1.15) scale(-1 1)">${mbArt(sp, 0, {d: -k * .4})}</g></g>`).join('')}</svg>`);
     pan(`<div class="mb-card"><h2>Choose your first monster</h2><p>It’ll travel with you across four regions. You’ll meet and recruit more along the way.</p>
       <div class="mb-start">${st.map(sp => { const s = MB_SP[sp]; return `<button class="mb-pickm" data-gb="st${sp}">${mbThumb({sp, evo: 0}, 76)}<span><b>${s.n[0]}</b> ${mbTypeChip(s.type)}<small>${esc(s.about)}</small><small class="mb-sw">Strong against ${MB_STRONG[s.type].map(t => MB_TN[t]).join(' and ')} · weak against ${mbWeakTo(s.type).map(t => MB_TN[t]).join(' and ')}</small></span></button>`; }).join('')}</div>
-      <details class="mb-how"><summary>How battles work</summary><p>Pick a move, then answer to land it. Each move asks in its own way: a <b>quick move</b> is a true-or-false, the <b>main move</b> a normal question, the <b>type move</b> a match, order, spot-the-wrong-one or build question, and the <b>special</b> (needs a full Focus meter) asks you to build the answer. A wrong answer and the move fizzles. A fast right answer is a <b>critical hit</b>. Every right answer fills your Focus meter.</p><p>Every type is strong against two others and weak against two. Super-effective hits do 50% more.</p></details></div>`);
+      <details class="mb-how"><summary>How battles work</summary><p>Each monster fights with up to 5 moves and learns new ones as it levels up. Pick a move, then answer to land it. Each kind of move asks in its own way: a <b>quick move</b> is a true-or-false and goes first, a <b>strike</b> is a normal question, a <b>technique</b> is a match, order, spot-the-wrong-one or build question, and a <b>special</b> (needs a full Focus meter) asks you to build the answer. Every type also has an <b>element move</b> that uses your answers in its own way. A wrong answer and the move fizzles. A fast right answer is a <b>critical hit</b>. Every right answer fills your Focus meter, and right answers in a row make your attacks 5% stronger each, up to 25%.</p><p>Every type is strong against two others and weak against two. Super-effective hits do 50% more.</p></details></div>`);
   }
 
   /* ---- the map ---- */
@@ -111,6 +114,7 @@ GB['monster-battle'] = (() => {
   }
   function mapScreen(msg){
     B = null; if (!team().some(alive)){ J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
+    if (J.learnQ && J.learnQ.length){ learnScreen(msg); return; }
     frame(mapScene());
     const nx = nexts(), mw = S.querySelector('#mbMapW'); if (mw && mw.scrollWidth > mw.clientWidth) mw.scrollLeft = Math.max(0, J.map[J.row][J.at].x / 1440 * mw.scrollWidth - mw.clientWidth / 3);
     pan(`<div class="mb-card mb-maphead"><div><h2>${esc(reg().n)}</h2><p>${esc(reg().sky)}. ${J.row === 0 ? 'Pick where to go first.' : 'Pick your next stop.'}</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
@@ -130,12 +134,30 @@ GB['monster-battle'] = (() => {
   /* ---- team and collection ---- */
   function teamScreen(sel){
     const others = J.mons.filter(m => !J.team.includes(m.id));
-    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = mbMoves(sp.type); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChip(sp.type)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${!m.evo ? ` · evolves at level ${MB_EVO}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP · attack ${Math.round(s.atk)} · defense ${Math.round(s.def)} · speed ${Math.round(s.spd)}</small><small class="mb-mvl">${mv.map(x => `${esc(x.name)} <i>(${MB_FMTN[x.fmt]})</i>`).join(' · ')}</small></div>`; };
+    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChip(sp.type)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${!m.evo ? ` · evolves at level ${MB_EVO}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP · attack ${Math.round(s.atk)} · defense ${Math.round(s.def)} · speed ${Math.round(s.spd)}</small><small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small></div>`; };
     pan(`<div class="mb-card"><h2>Your team</h2><p>Up to three travel with you and fight; the first one leads. ${others.length ? 'Tap a monster in your collection to bring it onto the team.' : 'Recruit wild monsters with a Bond charm to grow your collection.'}</p>
-      <div class="mb-list">${team().map((m, k) => `<div class="mb-row">${card(m)}<div class="mb-rb">${k ? `<button class="mb-b sm" data-gb="lead${m.id}">Make lead</button>` : '<span class="mb-lead">Leads</span>'}${J.team.length > 1 && others.length ? `<button class="mb-b sm" data-gb="bench${m.id}">To collection</button>` : ''}</div></div>`).join('')}</div>
-      ${others.length ? `<h3>Collection</h3><div class="mb-list">${others.map(m => `<div class="mb-row">${card(m)}<div class="mb-rb"><button class="mb-b sm" data-gb="join${m.id}"${J.team.length >= 3 ? ' disabled title="Your team is full: send one to the collection first"' : ''}>Add to team</button></div></div>`).join('')}</div>` : ''}
+      <div class="mb-list">${team().map((m, k) => `<div class="mb-row">${card(m)}<div class="mb-rb">${k ? `<button class="mb-b sm" data-gb="lead${m.id}">Make lead</button>` : '<span class="mb-lead">Leads</span>'}<button class="mb-b sm" data-gb="moves${m.id}">Moves</button>${J.team.length > 1 && others.length ? `<button class="mb-b sm" data-gb="bench${m.id}">To collection</button>` : ''}</div></div>`).join('')}</div>
+      ${others.length ? `<h3>Collection</h3><div class="mb-list">${others.map(m => `<div class="mb-row">${card(m)}<div class="mb-rb"><button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="join${m.id}"${J.team.length >= 3 ? ' disabled title="Your team is full: send one to the collection first"' : ''}>Add to team</button></div></div>`).join('')}</div>` : ''}
       <h3>Monster log</h3><div class="mb-log">${MB_SPS.map(sp => J.seen[sp] ? `<span class="mb-logm" title="${MB_SP[sp].n[0]}">${mbThumb({sp, evo: 0}, 40)}<small>${MB_SP[sp].n[0]}</small></span>` : '<span class="mb-logm unk"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="16" fill="#d7d2c6"/><text x="20" y="27" text-anchor="middle" font-size="20" fill="#8a8478">?</text></svg><small>Not met</small></span>').join('')}</div>
       <div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
+  }
+  // a monster's moves: it fights with up to 5, picked from every move it has learned so far
+  const mvCard = (x, on, act) => `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}${on ? ' on' : ''}" data-gb="${act}" style="--tc:${MB_TC[x.type]}"><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw} · ` : ''}${esc(x.tip)}</small></button>`;
+  function movesScreen(id){
+    const m = monById(id); if (!m) return; const known = mbKnown(m), more = mbCanKnow(m).filter(n => !known.includes(n)), soon = mbLearnset(m.sp).filter(([l]) => l > m.lv).slice(0, 2);
+    pan(`<div class="mb-card"><h2>${esc(mbName(m))}’s moves</h2><p>It fights with up to ${MB_SLOTS} moves. Tap one to take it out, or tap a move it has learned to put it back in.</p>
+      <h3>In battle (${known.length} of ${MB_SLOTS})</h3><div class="mb-moves">${known.map(n => mvCard(mbMove(n), 1, `mt${m.id}|${n}`)).join('')}</div>
+      ${more.length ? `<h3>Also learned</h3><div class="mb-moves">${more.map(n => mvCard(mbMove(n), 0, `mt${m.id}|${n}`)).join('')}</div>` : ''}
+      ${soon.length ? `<p class="mb-soon">Next: ${soon.map(([l, n]) => `<b>${esc(n)}</b> at level ${l}`).join(', ')}.</p>` : ''}
+      <div class="mb-btns"><button class="mb-go1" data-gb="team">Back to the team</button></div></div>`);
+  }
+  // a monster that already knows 5 moves levelled up and wants to learn another
+  function learnScreen(msg){
+    const q = J.learnQ[0], m = monById(q.id); if (!m){ J.learnQ.shift(); mapScreen(msg); return; }
+    frame(mapScene()); const nw = mbMove(q.mv);
+    pan(`${msg ? `<div class="mb-note">${msg}</div>` : ''}<div class="mb-card"><div class="mb-learn">${mbThumb(m, 70)}<div><h2>${esc(mbName(m))} wants to learn ${esc(q.mv)}</h2><p>It already knows ${MB_SLOTS} moves. Pick one to forget, or don’t learn it (you can still teach it later from Team).</p></div></div>
+      <div class="mb-moves">${mvCard(nw, 1, 'none')}</div><h3>Forget one</h3><div class="mb-moves">${mbKnown(m).map((n, k) => mvCard(mbMove(n), 0, `lf${k}`)).join('')}</div>
+      <div class="mb-btns"><button class="mb-b" data-gb="lskip">Don’t learn it</button></div></div>`);
   }
   function bagScreen(){
     const ks = Object.keys(MB_ITEMS).filter(k => J.bag[k]);
@@ -216,6 +238,9 @@ GB['monster-battle'] = (() => {
     const msgs = []; if (!n) return msgs; m.xp += n;
     while (m.xp >= mbXpNeed(m.lv)){ m.xp -= mbXpNeed(m.lv); const before = mbStats(m).max; m.lv++; m.hp = Math.min(mbStats(m).max, m.hp + (mbStats(m).max - before) + 4);
       msgs.push(`<b>${esc(mbName(m))}</b> reached level ${m.lv}!`);
+      const known = mbKnown(m);
+      mbNewAt(m.sp, m.lv).filter(n => !known.includes(n)).forEach(n => { if (known.length < MB_SLOTS){ known.push(n); msgs.push(`<b>${esc(mbName(m))}</b> learned <b class="mb-newmv">${esc(n)}</b>!`); }
+        else { (J.learnQ = J.learnQ || []).push({id: m.id, mv: n}); msgs.push(`<b>${esc(mbName(m))}</b> wants to learn <b class="mb-newmv">${esc(n)}</b>.`); } });
       if (m.lv >= MB_EVO && !m.evo){ const was = mbName(m); m.evo = 1; m.hp = Math.min(mbStats(m).max, m.hp + 18); msgs.push(`<b class="mb-evo">${esc(was)} evolved into ${esc(mbName(m))}!</b>`); (R.evos = R.evos || []).push(m.id); } }
     return msgs;
   }
@@ -230,7 +255,8 @@ GB['monster-battle'] = (() => {
     else { op = {name: rg.boss.n, boss: true}; foes = rg.boss.team.map(([sp, lv]) => mkMon(sp, lv + ad)); acc = rg.boss.acc; }
     foes.forEach(f => J.seen[f.sp] = 1);
     const lead = team().findIndex(alive);
-    B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: [], streak: 0};
+    B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: [], streak: 0, fstreak: 0,
+      side: [{mist: 0, spikes: 0}, {mist: 0, spikes: 0}], wx: null, last: [null, null], free: 0, windN: 0, held: null};
     B.fought.add(team()[B.mi].id);
     frame(arena(), op && !op.boss ? gmVs(op) : '');
     if (op && !op.boss) gmVsSet(1, `<b>${foes.length}</b> monster${foes.length > 1 ? 's' : ''}`);
@@ -240,12 +266,17 @@ GB['monster-battle'] = (() => {
     B.lines = [intro]; menu();
   }
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
-  const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, tail: 0, charge: 0});
+  // what a monster has on it in battle. Counted in turns unless noted; most are cleared when it switches out
+  const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, skipWhy: '', sleep: 0, tail: 0, trap: 0, trapD: 0, coil: 0,
+    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0});
+  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc'];
+  const leaveFx = m => { if (!m || !B.st[m.id]) return; const s = B.st[m.id]; LEAVE.forEach(k => s[k] = 0); s.bank = null; };
+  const kit = m => mbKnown(m).map(mbMove).filter(Boolean);
   function arena(){
     return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg)}
       ${mbPad(1010, 262, 150, 34, J.reg)}${mbPad(430, 372, 200, 42, J.reg)}
       <g transform="translate(1010 214)"><g id="mbFoe" class="mb-slot"></g></g><g transform="translate(430 300)"><g id="mbMine" class="mb-slot"></g></g>
-      <g id="mbFx"></g></svg>
+      <g id="mbWx"></g><g id="mbFx"></g></svg>
       <div class="gb-mb-box them mb-box" id="mbBoxB"></div><div class="gb-mb-box you mb-box" id="mbBoxA"></div>`;
   }
   function sendOut(side, quiet){
@@ -254,88 +285,144 @@ GB['monster-battle'] = (() => {
     el.innerHTML = `<g class="mb-in${quiet ? ' q' : ''}"><g transform="scale(${side ? k : -k} ${k})">${mbArt(m.sp, m.evo, {d: side ? 0 : -.7})}</g></g>`;
     drawBoxes();
   }
+  // a monster comes in on a side with spikes on the ground
+  function spikeIn(side){
+    if (!B.side[side].spikes) return ''; const m = side ? fo() : me(), d = Math.max(1, Math.round(mbStats(m).max * .1)); m.hp -= d;
+    return ` The spikes on the ground hurt ${who(side)} (−${d}).`;
+  }
   function drawBoxes(){
     [0, 1].forEach(side => {
       const m = side ? fo() : me(), e = S.querySelector(side ? '#mbBoxB' : '#mbBoxA'); if (!e || !m) return;
-      const s = mbStats(m), st = stOf(m), list = side ? B.foes : team();
-      const tags = [!side && st.charge ? `<b class="mb-chg">charged ×${st.charge}</b>` : '', st.burn ? `burning` : '', st.curse ? 'hexed' : '', st.guard ? 'walled' : '', st.atkUp ? 'heated up' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '', st.skip ? 'stunned' : '', st.tail ? 'tailwind' : ''].filter(Boolean);
+      const s = mbStats(m), st = stOf(m), list = side ? B.foes : team(), sm = st.smolder.length;
+      const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'hexed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
+        st.guard ? `walled${st.guard > 1 ? ' ×' + st.guard : ''}` : '', st.atkUp ? 'heated up' : '', st.defUp ? 'defense up' : '', st.defDown ? 'defense down' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '',
+        st.blind ? 'in smoke' : '', st.tail ? 'slipstream' : '', st.first ? 'updraft' : '', st.root ? 'rooted' : '', st.seed ? 'seeded' : '', st.gaze ? 'dreading' : '', st.sfield ? 'static field' : '',
+        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
       e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
         <small>${Math.max(0, m.hp)} / ${s.max} HP${tags.length ? ' · ' + tags.join(', ') : ''}</small>
-        <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; the special needs it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 10% stronger, up to 50%">${B.streak} in a row · +${Math.min(5, B.streak) * 10}%</span>` : ''}`}</span>`;
+        <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; specials need it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 5% stronger, up to 25%">${B.streak} in a row · +${Math.min(5, B.streak) * 5}%</span>` : ''}`}</span>`;
     });
     if (B.op && !B.op.boss) gmVsSet(1, `<b>${B.foes.filter(alive).length}</b> left`);
+    drawWx();
+  }
+  // snow or rain over the arena while it lasts
+  function drawWx(){
+    const g = S.querySelector('#mbWx'); if (!g) return; const k = B.wx ? B.wx.k : '';
+    if (g.dataset.k === k) return; g.dataset.k = k;
+    g.innerHTML = !k ? '' : `<rect width="1440" height="420" fill="${k === 'snow' ? '#e8f6ff' : '#5a7ea8'}" opacity=".16"/>` + Array.from({length: 46}, (_, i) => { const x = (i * 131) % 1440, d = (i % 7) * .4;
+      return k === 'snow' ? `<circle class="mb-snow" cx="${x}" cy="-10" r="${2 + i % 4}" fill="#fff" style="animation-delay:-${d}s"/>` : `<path class="mb-rain" d="M${x} -20 l-8 26" stroke="#d8ecff" stroke-width="2.5" style="animation-delay:-${d / 3}s"/>`; }).join('');
   }
   // what happened: your answer's feedback stays at the top (so a wrong answer always shows the right one), then the moves
-const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>` : ''}${B.lines.slice(-3).map(l => `<p>${l}</p>`).join('')}</div>`;
+  const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>` : ''}${B.lines.slice(-4).map(l => `<p>${l}</p>`).join('')}</div>`;
   function menu(){
     if (!B || B.over) return; B.busy = false; drawBoxes();
-    if (stOf(me()).skip){ pan(`${feed()}<div class="mb-card"><p><b>Your ${esc(mbName(me()))} is ${MB_SP[fo().sp].type === 'ice' ? 'frozen' : 'stunned'} and can’t move this turn.</b></p><div class="mb-btns"><button class="mb-go1" data-gb="stunned">Continue</button></div></div>`); return; }
-    const m = me(), others = team().filter((x, k) => k !== B.mi && alive(x));
-    pan(`${feed()}<div class="mb-acts"><button class="mb-act fight" data-gb="fight"><b>Fight</b><small>Pick a move, then answer</small></button>
-      <button class="mb-act" data-gb="swap"${others.length ? '' : ' disabled'}><b>Switch</b><small>${others.length ? `${others.length} ready` : 'No one else can fight'}</small></button>
+    const ms = stOf(me());
+    if (ms.skip || ms.sleep){ pan(`${feed()}<div class="mb-card"><p><b>Your ${esc(mbName(me()))} is ${ms.sleep ? 'fast asleep' : ms.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move this turn.</b></p><div class="mb-btns"><button class="mb-go1" data-gb="stunned">Continue</button></div></div>`); return; }
+    const m = me(), others = team().filter((x, k) => k !== B.mi && alive(x)), stuck = ms.trap ? 'It’s trapped' : ms.root ? 'It’s rooted in place' : '';
+    pan(`${feed()}${B.free ? `<div class="mb-note mb-extra">Second wind! You get another turn before they move, and it asks a harder way.</div>` : ''}<div class="mb-acts"><button class="mb-act fight" data-gb="fight"><b>Fight</b><small>Pick a move, then answer</small></button>
+      <button class="mb-act" data-gb="swap"${others.length && !stuck ? '' : ' disabled'}><b>Switch</b><small>${stuck || (others.length ? `${others.length} ready` : 'No one else can fight')}</small></button>
       <button class="mb-act" data-gb="bbag"><b>Bag</b><small>${Object.values(J.bag).reduce((a, b) => a + b, 0)} items</small></button>
       ${B.kind === 'wild' ? `<button class="mb-act charm" data-gb="charm"${J.bag.charm ? '' : ' disabled'}><b>Bond charm</b><small>${J.bag.charm ? `${J.bag.charm} left · weaker = likelier` : 'None left'}</small></button><button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>` : ''}</div>`);
   }
-  // two moves every monster has, built on answering several in a row
-  // every type has its own name for the two chain moves (like each Pokémon type's version of a move); they work the same
-  const CHAIN_N = {fire: ['Flame flurry', 'Kindle'], rock: ['Rock barrage', 'Stone focus'], ice: ['Hail flurry', 'Frost focus'], leaf: ['Leaf storm', 'Sun soak'],
-    spark: ['Chain lightning', 'Charge up'], wind: ['Gust barrage', 'Tailwind'], water: ['Wave barrage', 'Rising tide'], shadow: ['Shadow flurry', 'Gather gloom']};
-  const chainName = (k, t) => CHAIN_N[t][k];
-  const CHAIN = [
-    {k: 'rush', name: 'Combo rush', fmt: 'chain', tip: 'Answer up to 5 in a row: every right answer adds a harder hit. Stop when you like; a miss breaks the chain and the hits land at half power'},
-    {k: 'power', name: 'Power up', fmt: 'chain', tip: 'Answer up to 3 in a row: each right answer makes your next attack 30% stronger (up to +90%). Uses your turn'}];
-  const RUSH = [6, 8, 10, 12, 14];
+  // why a move can't be picked right now ('' if it can)
+  function lockOf(m, x, side){
+    const st = stOf(m), f = B.focus[side || 0];
+    if (x.focus && f < x.focus) return `needs a full Focus meter (${f}/3)`;
+    if (x.k === 'util' && st.gaze) return 'too full of dread for techniques';
+    return '';
+  }
+  // what a move's button says about its power right now
+  function powNote(m, x){
+    const st = stOf(m);
+    if (x.el === 'spark') return st.bank == null ? 'Opens the bank' : `Let out ${st.bank} power`;
+    if (x.el === 'shadow') return `Power ${Math.min(40, 8 * Math.min(5, B.streak + 1))} now`;
+    if (x.el === 'water') return '12 power per right answer';
+    if (x.el === 'fire' || x.el === 'rock') return '';
+    return x.pw ? `Power ${x.pw + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
+  }
   function moveMenu(){
-    const t = MB_SP[me().sp].type, mv = mbMoves(t), ev = me().evo, st = stOf(me());
-    pan(`${feed()}<div class="mb-moves">${mv.map((x, k) => { const lock = x.focus && B.focus[0] < x.focus, eff = x.pw ? mbEff(x.type, MB_SP[fo().sp].type) : 1;
-      return `<button class="mb-mv${x.k === 'sp' ? ' sp' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.k === 'sp' && ev ? ' ★' : ''}</b><span class="mb-fmt">${MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw + (x.k === 'sp' && ev ? 6 : 0)}${eff > 1 ? ' · <em class="sup">super effective</em>' : eff < 1 ? ' · <em class="weak">not very effective</em>' : ''}` : ''}${x.pw && x.fx ? ' · ' : ''}${x.fx ? esc(x.tip) : ''}${lock ? ` · needs a full Focus meter (${B.focus[0]}/3)` : ''}</small></button>`; }).join('')}
-      ${CHAIN.map((x, k) => `<button class="mb-mv chain" data-gb="mv${4 + k}" style="--tc:${MB_TC[t]}"${x.k === 'power' && st.charge >= 3 ? ' disabled' : ''}><b>${chainName(k, t)}</b><span class="mb-fmt">Answers in a row</span><small>${esc(x.tip)}${x.k === 'power' && st.charge ? ` · charged ×${st.charge} now` : ''}</small></button>`).join('')}</div>
+    const m = me(), ft = MB_SP[fo().sp].type;
+    pan(`${feed()}<div class="mb-moves">${kit(m).map((x, k) => { const lock = lockOf(m, x), eff = x.pw || x.el ? mbEff(x.type, ft) : 1, pn = powNote(m, x);
+      return `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${pn}${pn && (eff !== 1 && (x.pw || x.el === 'water' || x.el === 'shadow' || x.el === 'spark')) ? (eff > 1 ? ' · <em class="sup">super effective</em>' : ' · <em class="weak">not very effective</em>') : ''}${pn ? ' · ' : ''}${esc(x.tip)}${lock ? ` · ${lock}` : ''}</small></button>`; }).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>`);
   }
-  // a chain: answer one question after another. Combo rush banks a harder hit for each right answer (stop when you like,
-  // a miss breaks it and the hits land at half power); Power up stores a charge for your next attack per right answer.
-  function chain(k){
-    const t = MB_SP[me().sp].type, c = {...CHAIN[k], name: chainName(k, t)}, max = c.k === 'rush' ? 5 : 3; let n = 0, last = null;
-    B.busy = true;
-    const bank = () => c.k === 'rush' ? `${n} hit${n === 1 ? '' : 's'} banked (power ${RUSH.slice(0, n).reduce((a, b) => a + b, 0)})` : `${n} charge${n === 1 ? '' : 's'} (+${n * 30}%)`;
-    const ask = () => {
-      const it = gfMake(n % 2 ? 'pick' : (Math.random() < .5 ? 'tf' : 'pick'));
-      pan(`<div class="mb-askh" style="--tc:${MB_TC[t]}"><b>${c.name}</b> ${mbTypeChip(t)} <small>Question ${n + 1} of ${max}${n ? ` · ${bank()}` : ''}. ${c.k === 'rush' ? 'Each right answer adds a harder hit.' : 'Each right answer adds 30% to your next attack.'}</small></div><div class="mb-chainbar">${Array.from({length: max}, (_, j) => `<i class="${j < n ? 'on' : j === n ? 'now' : ''}"></i>`).join('')}</div><div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
-      gfShow(S.querySelector('#mbQ'), it, res => { last = res;
-        if (res.ok){ n++; B.focus[0] = Math.min(3, B.focus[0] + 1); streakUp(true); }
-        else streakUp(false);
-        drawBoxes();
-        if (!res.ok){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${n ? (c.k === 'rush' ? `The chain breaks! Your ${n} banked hit${n === 1 ? '' : 's'} land at half power.` : `That ends it: you keep ${n} charge${n === 1 ? '' : 's'}.`) : 'The chain breaks before it starts.'}</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">Continue</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: true, res: {fb: res.fb}}); return; }
-        if (n >= max){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">Perfect chain: ${bank()}!</p><div class="mb-btns"><button class="mb-go1" data-gb="chgo">${c.k === 'rush' ? 'Unleash it' : c.name}</button></div>`; R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); return; }
-        S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${bank()}. Keep going for more, or ${c.k === 'rush' ? 'unleash it now' : 'stop here'}?</p><div class="mb-btns"><button class="mb-b" data-gb="chstop">${c.k === 'rush' ? `Unleash ${n} hit${n === 1 ? '' : 's'}` : `Stop at +${n * 30}%`}</button><button class="mb-go1" data-gb="chmore">Keep going</button></div>`;
-        R.chainGo = () => turn({kind: 'chain', sub: c.k, n, broken: false, res: {fb: res.fb}}); R.chainMore = ask;
-      }, {tag: c.name});
-    };
-    ask();
-  }
-  // right answers in a row make your attacks stronger (10% each, up to 50%); a miss resets it
-  function streakUp(ok){
+  // the heading over a question
+  const askHead = (mv, it, note) => `<div class="mb-askh" style="--tc:${MB_TC[mv.type]}"><b>${esc(mv.name)}</b> ${mbTypeChip(mv.type)} <small>${note || (mv.pw ? `Answer right to land it${GF_FAST[it.fmt] ? `, within ${GF_FAST[it.fmt]} seconds for a critical hit` : ''}.` : 'Answer right to use it.')}${B.free ? ' Extra turn: a harder question.' : ''}</small></div>`;
+  // an extra turn from Second wind asks a harder way
+  const HARDER = {tf: 'pick', pick: 'match', match: 'build', spot: 'match', order: 'order', build: 'build'};
+  // right answers in a row make your attacks stronger (5% each, up to 25%); a miss resets it. A right answer also feeds
+  // a Static bank and lets a Seedbed heal you.
+  function streakUp(ok, mv){
     if (!ok){ if (B.streak >= 3) B.lines.push(`Your streak of ${B.streak} ends.`); B.streak = 0; return; }
     B.streak++;
-    if (B.streak === 3) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 30% stronger. Keep it going!', ms: 1300});
-    if (B.streak === 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 50% stronger.', ms: 1400});
+    if (B.streak === 3) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 15% stronger. Keep it going!', ms: 1300});
+    if (B.streak === 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 25% stronger.', ms: 1400});
+    const m = me(), st = stOf(m), max = mbStats(m).max;
+    if (st.bank != null && !(mv && mv.el === 'spark') && st.bank < 48){ st.bank = Math.min(48, st.bank + 8); B.lines.push(`The static bank crackles: ${st.bank} power stored.`); }
+    if (st.seed && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .06)); m.hp += h; B.lines.push(`The seedbed heals your ${esc(mbName(m))} ${h}.`); }
   }
   // you picked a move: answer to land it
   function useMove(k){
-    if (B.busy) return; if (k >= 4){ chain(k - 4); return; } const mv = mbMoves(MB_SP[me().sp].type)[k]; if (mv.focus && B.focus[0] < mv.focus) return;
+    if (B.busy) return; const m = me(), mv = kit(m)[k]; if (!mv || lockOf(m, mv)) return;
     B.busy = true;
-    const it = gfMake(mv.fmt);
-    pan(`<div class="mb-askh" style="--tc:${MB_TC[mv.type]}"><b>${esc(mv.name)}</b> ${mbTypeChip(mv.type)} <small>Answer right to land it${GF_FAST[it.fmt] ? `, within ${GF_FAST[it.fmt]} seconds for a critical hit` : ''}.</small></div><div id="mbQ"></div>`);
-    gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: `${mv.name}`});
+    if (mv.el){ elMove(mv); return; }
+    const it = gfMake(B.free ? HARDER[mv.fmt] || mv.fmt : mv.fmt);
+    pan(askHead(mv, it) + '<div id="mbQ"></div>');
+    gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
   }
-  // one full turn: your action and theirs, the faster monster first
+  // the element moves: each type uses your answers its own way
+  function elMove(mv){
+    const t = mv.el, st = stOf(me());
+    if (t === 'fire' || t === 'rock' || t === 'water'){
+      const all = t === 'water'; let n = 0, k = 0;
+      const say = () => t === 'fire' ? `${n} burn stack${n === 1 ? '' : 's'}` : t === 'rock' ? `${n} stone layer${n === 1 ? '' : 's'}` : `${n} right: power ${n * 12}`;
+      const bar = () => `<div class="mb-chainbar">${[0, 1, 2].map(j => `<i class="${j < k ? (j < n || all && R.elHit && R.elHit[j] ? 'on' : 'off') : j === k ? 'now' : ''}"></i>`).join('')}</div>`;
+      R.elHit = [];
+      const ask = () => {
+        const it = gfMake(t === 'water' ? (B.free ? 'match' : 'pick') : (B.free ? 'pick' : 'tf'));
+        pan(`${askHead(mv, it, `Question ${k + 1} of 3${k ? ` · ${say()} so far` : ''}. ${all ? 'All 3 are asked, right or wrong: 12 power for each right answer, and all 3 right washes away their boosts and shields.' : t === 'fire' ? 'Each right answer in a row adds a burn stack; a miss stops it.' : 'Each right answer in a row adds a stone layer; a miss stops it.'}`)}${bar()}<div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
+        gfShow(S.querySelector('#mbQ'), it, res => {
+          R.elHit[k] = res.ok; k++; streakUp(res.ok, mv); if (res.ok){ n++; B.focus[0] = Math.min(3, B.focus[0] + 1); } drawBoxes();
+          const bw = S.querySelector('.mb-chainbar'); if (bw) bw.outerHTML = bar();
+          const go = () => turn({kind: 'move', mv, res: {ok: n > 0, n, fb: res.fb, streaked: 1}});
+          if (k >= 3 || (!all && !res.ok)){ S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${n ? `${say()}${t === 'water' && n === 3 ? ', and the wash takes their boosts' : ''}.` : 'Not one right, so it fizzles.'}</p><div class="mb-btns"><button class="mb-go1" data-gb="elgo">${n ? {fire: 'Set them smoldering', rock: 'Raise the layers', water: 'Pull them under'}[t] : 'Continue'}</button></div>`; R.elGo = go; return; }
+          if (res.ok){ gmLater(ask, 750); return; }
+          S.querySelector('#mbQf').innerHTML = res.fb + `<div class="mb-btns"><button class="mb-go1" data-gb="elgo">Next question</button></div>`; R.elGo = ask;
+        }, {tag: mv.name});
+      };
+      ask(); return;
+    }
+    const base = {ice: 'build', leaf: 'pick', spark: 'tf', wind: 'tf', shadow: 'pick'}[t], it = gfMake(B.free ? HARDER[base] : base);
+    const note = {ice: `Build it within ${GF_FAST[it.fmt]} seconds to freeze them for 2 turns; right but slower freezes them for 1.`,
+      leaf: 'Answer right to plant seeds: for 5 turns, every right answer you give heals you 6%.',
+      spark: st.bank == null ? 'Answer right to open the bank: every right answer after this adds 8 power, up to 48.' : `Answer right to let out all ${st.bank} power at once; a miss lets out half.`,
+      wind: 'Answer right to hit and take another turn at once.',
+      shadow: `Answer right to spend your streak: ${Math.min(40, 8 * Math.min(5, B.streak + 1))} power, and you heal half the damage.`}[t];
+    pan(`${askHead(mv, it, note)}${t === 'ice' ? `<div class="mb-clock" style="--s:${GF_FAST[it.fmt]}s"><i></i></div>` : ''}<div id="mbQ"></div>`);
+    gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
+  }
+  // how soon an action goes: switching and items first, then quick moves (and priority moves before them), strikes,
+  // and moves that always go last; ties go to the faster monster
+  function prio(side, a){
+    if (!a) return -99; if (a.kind !== 'move') return 9;
+    const st = stOf(side ? fo() : me()), fx = a.mv.fx;
+    return (a.mv.k === 'quick' ? 1 : 0) + (fx.prio ? 1 : 0) - (fx.last ? 4 : 0) + (st.first ? 3 : 0) + (fx.tailFirst && st.tail ? 3 : 0);
+  }
+  // one full turn: your action and theirs, in order
   function turn(mine){
+    const free = B.free; B.free = 0; if (!free) B.windN = 0;
     B.turn++; B.lines = []; B.fb = mine.res ? mine.res.fb : '';
-    if (mine.kind === 'move') streakUp(mine.res.ok);
-    if (mine.kind === 'move' && mine.res.ok){ if (mine.mv.focus) B.focus[0] = 0; B.focus[0] = Math.min(3, B.focus[0] + (mine.mv.focus ? 0 : 1)); }
-    const foeAct = foeChoose(), mySpd = mbStats(me()).spd, foSpd = mbStats(fo()).spd;
-    const order = mine.kind === 'move' && (mySpd > foSpd || (mySpd === foSpd && Math.random() < .5)) || mine.kind !== 'move' ? [0, 1] : [1, 0];
-    const acts = {0: mine, 1: foeAct}; let i = 0;
+    if (mine.kind === 'move' && !mine.res.streaked){ streakUp(mine.res.ok, mine.mv); if (mine.res.ok) B.focus[0] = mine.mv.focus ? 0 : Math.min(3, B.focus[0] + 1); }
+    else if (mine.kind === 'move' && mine.res.ok && mine.mv.focus) B.focus[0] = 0;
+    let order, acts;
+    if (free){ acts = {0: mine, 1: B.held}; order = B.held ? [0, 1] : [0]; B.held = null; }
+    else {
+      acts = {0: mine, 1: foeChoose()};
+      const p0 = prio(0, mine), p1 = prio(1, acts[1]), s0 = mbStats(me()).spd, s1 = mbStats(fo()).spd;
+      order = p0 > p1 || (p0 === p1 && (s0 > s1 || (s0 === s1 && Math.random() < .5))) ? [0, 1] : [1, 0];
+    }
+    let i = 0, extraFoe = false;
+    const wait = () => pan(feed() + '<div class="mb-wait"><span></span><span></span><span></span></div>');
     const step = () => {
       if (!B || B.over) return;
       if (i >= order.length){ endTurn(); return; }
@@ -343,98 +430,235 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
       if (side === 1 && !alive(fo())){ step(); return; }
       if (side === 0 && !alive(me())){ step(); return; }
       const r = act(side, acts[side]);
-      if (r.line) B.lines.push(r.line); drawBoxes(); pan(feed() + '<div class="mb-wait"><span></span><span></span><span></span></div>');
+      if (r.line) B.lines.push(r.line); drawBoxes(); wait();
+      // the foe's Second wind: it acts again at once
+      if (r.again && !extraFoe){ extraFoe = true; acts[1] = foeChoose(true); order.splice(i, 0, 1); }
+      // your Second wind: another turn for you before they move (up to 2 in a row)
+      if (r.wind && B.windN < 2){ B.windN++; B.free = 1; B.held = order.slice(i).includes(1) ? acts[1] : null;
+        gmLater(() => { if (faintCheck(menu)) return; gmEvent(S, {icon: 'burst', kicker: 'Second wind', title: 'Another turn!', tone: 'gold', ms: 1000}); menu(); }, r.wait || 1100); return; }
       gmLater(() => { if (faintCheck(step)) return; step(); }, r.wait || 1100);
     };
-    pan(feed() + '<div class="mb-wait"><span></span><span></span><span></span></div>');
+    wait();
     gmLater(step, mine.res ? 900 : 300);
   }
-  // after both acted: burns and hexes tick, then back to the menu
+  // after both acted: burns, hexes and traps tick, roots heal, and timed effects run down; then back to the menu
   function endTurn(){
     if (!B || B.over) return;
-    [me(), fo()].forEach((m, side) => { if (!alive(m)) return; const s = stOf(m), max = mbStats(m).max;
-      if (s.burn){ const d = Math.max(1, Math.round(max * .06)); m.hp -= d; s.burn--; B.lines.push(`${who(side)} is hurt by its burn (−${d}).`); }
-      if (s.curse){ const d = Math.max(1, Math.round(max * .07)); m.hp -= d; s.curse--; B.lines.push(`The hex drains ${who(side)} (−${d}).`); } });
+    [me(), fo()].forEach((m, side) => { if (!alive(m)) return; const s = stOf(m), max = mbStats(m).max, o = side ? me() : fo();
+      const hurt = (f, line) => { const d = Math.max(1, Math.round(max * f)); m.hp -= d; B.lines.push(line.replace('#', d)); };
+      if (s.burn){ hurt(.06, `${Who(side)} is hurt by its burn (−#).`); s.burn--; }
+      if (s.smolder.length){ const k = s.smolder.length; hurt(.04 * k, `${k} smoldering burn${k > 1 ? 's' : ''} sear${k > 1 ? '' : 's'} ${who(side)} (−#).`); s.smolder = s.smolder.map(x => x - 1).filter(x => x > 0); }
+      if (s.curse){ hurt(.07, `The hex drains ${who(side)} (−#).`); s.curse--; }
+      if (s.trap){ hurt(s.trapD || .05, `${Who(side)} is caught in the trap (−#).`);
+        if (s.coil && alive(o)){ const om = mbStats(o).max, h = Math.min(om - o.hp, Math.round(om * s.coil)); if (h > 0){ o.hp += h; B.lines.push(`${Who(1 - side)} squeezes and heals ${h}.`); } }
+        if (!--s.trap){ s.trapD = 0; s.coil = 0; B.lines.push(`${Who(side)} breaks free.`); } }
+      if (s.root && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .08)); m.hp += h; B.lines.push(`${Who(side)}’s roots heal it ${h}.`); }
+      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed'].forEach(k => { if (s[k] > 0) s[k]--; }); });
+    [0, 1].forEach(sd => { if (B.side[sd].mist > 0) B.side[sd].mist--; });
+    if (B.wx && !--B.wx.n){ B.lines.push(B.wx.k === 'snow' ? 'The snow stops falling.' : 'The rain stops.'); B.wx = null; }
     drawBoxes(); save();
     if (faintCheck(menu)) return; menu();
   }
   const who = side => side ? (B.kind === 'wild' ? `the wild ${mbName(fo())}` : `${esc(B.op.name)}’s ${mbName(fo())}`) : `your ${mbName(me())}`;
   const Who = side => { const w = who(side); return w[0].toUpperCase() + w.slice(1); };
-  // the other side picks a move like a player would
-  function foeChoose(){
-    const f = fo(), t = MB_SP[f.sp].type, mv = mbMoves(t), st = stOf(f), myT = MB_SP[me().sp].type, max = mbStats(f).max;
+  // the other side picks from the moves it knows, like a player would, and answers at its own accuracy
+  function foeChoose(again){
+    const f = fo(), t = MB_SP[f.sp].type, st = stOf(f), myT = MB_SP[me().sp].type, max = mbStats(f).max, ms = stOf(me());
     // a trainer sometimes switches out of a bad matchup
-    if (B.kind !== 'wild' && mbEff(myT, t) > 1 && Math.random() < .3){ const k = B.foes.findIndex((x, j) => j !== B.fi && alive(x) && mbEff(myT, MB_SP[x.sp].type) <= 1); if (k >= 0) return {kind: 'fswap', to: k}; }
-    let m = mv[1];
-    if (B.focus[1] >= 3 && Math.random() < .85) m = mv[3];
-    else if (mv[2].fx === 'heal' && f.hp < max * .45) m = mv[2];
-    else if (Math.random() < .22 && !((mv[2].fx === 'atkUp' && st.atkUp) || (mv[2].fx === 'guard' && st.guard) || (mv[2].fx === 'tail' && st.tail) || mv[2].fx === 'heal' || (mv[2].fx === 'focus' && B.focus[1] >= 2))) m = mv[2];
-    else if (Math.random() < .3) m = mv[0];
-    const hard = {quick: 1, main: .92, util: .88, sp: .8}[m.k];
-    return {kind: 'move', mv: m, ok: Math.random() < B.acc * hard, crit: Math.random() < .06};
+    if (!again && B.kind !== 'wild' && mbEff(myT, t) > 1 && !st.trap && !st.root && Math.random() < .3){ const k = B.foes.findIndex((x, j) => j !== B.fi && alive(x) && mbEff(myT, MB_SP[x.sp].type) <= 1); if (k >= 0) return {kind: 'fswap', to: k}; }
+    const ks = kit(f).filter(x => !lockOf(f, x, 1) && !(again && x.el === 'wind'));
+    const pointless = fx => (fx.atkUp && st.atkUp) || (fx.guard && (st.guard || st.noGuard)) || (fx.tail && st.tail) || (fx.focus && B.focus[1] >= 2) || (fx.first && st.first) || (fx.root && st.root)
+      || (fx.wx && B.wx && B.wx.k === fx.wx) || (fx.mist && B.side[1].mist) || (fx.spikes && B.side[0].spikes) || (fx.burn && !fx.onBurn && ms.burn) || (fx.curse && ms.curse) || (fx.soak && ms.soak) || (fx.chill && !fx.prio && ms.slow)
+      || (fx.sleep && (ms.sleep || ms.skip)) || (fx.gaze && ms.gaze) || (fx.blind && ms.blind) || (fx.defUp && st.defUp) || (fx.sfield && st.sfield) || (fx.magnet && !ms.guard) || (fx.copy && !B.last[0]) || (fx.clear && !busy(st) && !busy(ms) && !B.wx);
+    const score = x => { const fx = x.fx; let w;
+      if (x.el){ w = 1.6;
+        if (x.el === 'spark') w = st.bank == null ? 1.4 : st.bank >= 32 ? 7 : .05;
+        if (x.el === 'shadow') w = B.fstreak >= 3 ? 4 : .4;
+        if (x.el === 'leaf' && st.seed) w = .05;
+        if (x.el === 'rock' && (st.guard >= 2 || st.noGuard)) w = .05;
+        if (x.el === 'fire' && ms.smolder.length >= 3) w = .05;
+        return w; }
+      if (x.k === 'sp') return 6;
+      if (fx.heal || fx.team) return f.hp < max * .45 ? 5 : fx.team ? 2 : .05;
+      if (x.k === 'util') return pointless(fx) ? .03 : 1.1;
+      w = (2 + x.pw / 12) * mbEff(x.type, myT); if (x.k === 'quick') w *= .8; if (pointless(fx)) w *= .5; return w; };
+    let m = ks[0], tot = ks.reduce((a, x) => a + score(x), 0), r = Math.random() * tot;
+    for (const x of ks){ r -= score(x); if (r <= 0){ m = x; break; } }
+    const hard = {quick: 1, main: .92, util: .88, sp: .8, el: .9}[m.k];
+    const a = {kind: 'move', mv: m, ok: Math.random() < B.acc * hard, crit: Math.random() < .06, fast: Math.random() < .35};
+    // element moves that ask more than one question
+    if (m.el === 'fire' || m.el === 'rock'){ let n = 0; while (n < 3 && Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
+    if (m.el === 'water'){ let n = 0; for (let j = 0; j < 3; j++) if (Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
+    return a;
+  }
+  const busy = s => Object.keys(s).some(k => k !== 'skipWhy' && (Array.isArray(s[k]) ? s[k].length : s[k] != null && s[k] !== 0));
+  // can a status land on this side (Mist veil keeps them off)
+  const canStatus = side => !B.side[side].mist;
+  const MOTE = side => S.querySelector(side ? '#mbFoe' : '#mbMine');
+  const ground = side => side ? 262 : 372;
+  // play a move's own animation and sounds; returns when it lands and ends
+  function play(side, name, type, extra){
+    const L = S.querySelector('#mbFx'); if (!L) return {hit: 300, end: 600};
+    return mbAnim(L, name, {a: pos(side), b: pos(1 - side), ga: ground(side), gb: ground(1 - side), t: type, self: MOTE(side), foe: MOTE(1 - side), dir: side ? -1 : 1, ...(extra || {})});
   }
   // one side acts; returns the line to show and how long the animation takes
   function act(side, a){
-    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o);
+    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), osd = 1 - side;
     if (a.kind === 'swapped') return {line: a.line, wait: 900};
     if (a.kind === 'item') return {line: a.line, wait: 700};
-    if (a.kind === 'fswap'){ B.fi = a.to; sendOut(1); gsPlay('whoosh'); return {line: `${esc(B.op.name)} calls back their monster and sends out <b>${esc(mbName(fo()))}</b>!`, wait: 1200}; }
+    if (a.kind === 'fswap'){ leaveFx(fo()); B.fi = a.to; sendOut(1); gsPlay('whoosh'); return {line: `${esc(B.op.name)} calls back their monster and sends out <b>${esc(mbName(fo()))}</b>!${spikeIn(1)}`, wait: 1200}; }
     if (a.kind === 'charm') return charmThrow(a);
-    if (a.kind === 'stunned'){ st.skip = 0; return {line: `${Who(0)} can’t move!`, wait: 700}; }
-    if (a.kind === 'chain' && a.sub === 'power'){ if (!a.n) return {line: 'Nothing to power up with.', wait: 700}; st.charge = Math.min(3, st.charge + a.n); fxCast(0, MB_SP[m.sp].type); return {line: `${Who(0)} powers up! Its next attack is <b>+${st.charge * 30}%</b> stronger.`, wait: 1000}; }
-    if (a.kind === 'chain' && a.sub === 'rush'){ if (!a.n) return {line: `Your ${chainName(0, MB_SP[m.sp].type)} fizzles.`, wait: 700};
-      a = {kind: 'move', mv: {name: `${a.n}-hit ${chainName(0, MB_SP[m.sp].type)}`, type: MB_SP[m.sp].type, k: 'rush', pw: RUSH.slice(0, a.n).reduce((x, y) => x + y, 0), hits: a.n}, res: {ok: true, fast: false, quality: a.broken ? .5 : 1}}; }
-    if (st.skip){ st.skip = 0; return {line: `${Who(side)} can’t move!`, wait: 900}; }
-    const mv = a.mv, ok = side ? a.ok : a.res.ok;
-    if (!ok){ return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800}; }
-    if (side && st.slow && Math.random() < .35){ st.slow--; return {line: `${Who(side)} slips on the frost and misses!`, wait: 900}; }
-    if (side && st.slow) st.slow--;
+    if (st.sleep){ st.sleep--; return {line: st.sleep ? `${Who(side)} is fast asleep.` : `${Who(side)} sleeps through its turn, then wakes up.`, wait: 900}; }
+    if (st.skip){ st.skip--; return {line: `${Who(side)} is ${st.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move!`, wait: 900}; }
+    if (a.kind === 'stunned') return {line: '', wait: 300};
+    let mv = a.mv, ok = side ? a.ok : a.res.ok, pre = '';
+    if (side) B.fstreak = ok ? (B.fstreak || 0) + 1 : 0;
+    if (mv.name !== 'Arc lash') st.arc = 0;
+    // a Static bank lets out half on a miss, so it doesn't fizzle
+    if (!ok && !(mv.el === 'spark' && st.bank != null)) return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800};
+    // smoke and frost make the other side slip
+    if (side && (st.slow || st.blind)){ const why = st.blind ? 'loses you in the smoke' : 'slips on the frost'; if (st.blind) st.blind--; else st.slow--; if (Math.random() < .35) return {line: `${Who(side)} ${why} and misses!`, wait: 900}; }
     if (side) B.focus[1] = mv.focus ? 0 : Math.min(3, B.focus[1] + 1);
-    // effects without damage
-    if (!mv.pw){
-      fxCast(side, mv.type);
-      const max = mbStats(m).max;
-      if (mv.fx === 'atkUp'){ st.atkUp = 2; return {line: `${Who(side)} heats up! Its next 2 attacks hit harder.`}; }
-      if (mv.fx === 'guard'){ st.guard = 2; return {line: `${Who(side)} raises a stone wall.`}; }
-      if (mv.fx === 'heal'){ const h = Math.min(max - m.hp, Math.round(max * .35 * (side ? 1 : (a.res.quality || 1)))); m.hp += h; return {line: `${Who(side)} regrows and heals ${h}.`}; }
-      if (mv.fx === 'focus'){ B.focus[side] = Math.min(3, B.focus[side] + 2); return {line: `${Who(side)} charges up. Focus +2!`}; }
-      if (mv.fx === 'tail'){ st.tail = 2; return {line: `A tailwind picks up behind ${who(side)}.`}; }
-      if (mv.fx === 'slow'){ ost.slow = 2; return {line: side ? `${Who(0)} is chilled: no critical hits for 2 turns.` : `${Who(1)} is chilled and may slip.`}; }
-      if (mv.fx === 'soak'){ ost.soak = 2; return {line: `${Who(1 - side)} is soaked: its attacks are weaker.`}; }
-      if (mv.fx === 'curse'){ ost.curse = 3; return {line: `${Who(1 - side)} is hexed.`}; }
-      return {line: ''};
-    }
-    // attacks
-    const crit = side ? a.crit : ((a.res.fast || st.tail > 0) && !st.slow);
-    if (!side && st.tail && a.res.ok) st.tail--;
-    if (!side && st.slow) st.slow--;
-    const eff = mbEff(mv.type, MB_SP[o.sp].type);
-    let n = mv.pw + (mv.k === 'sp' && m.evo ? 6 : 0);
-    const A = mbStats(m), D = mbStats(o);
-    n = n * (.55 + .45 * A.atk / D.def) * (1 + m.lv * .06) * 1.02 * eff;
+    if (side && st.bank != null && mv.el !== 'spark' && st.bank < 48) st.bank = Math.min(48, st.bank + 8);
+    // Copycat: their last move, as yours
+    if (mv.fx.copy){ const ln = B.last[osd], cm = ln && mbMove(ln);
+      if (!cm || cm.el || cm.fx.copy){ play(side, mv.name, mv.type); return {line: `${Who(side)} tries <b>Copycat</b>, but there’s nothing to copy.`, wait: 1000}; }
+      pre = `${Who(side)} copies <b>${esc(cm.name)}</b>! `; mv = cm; a = {...a, mv: cm, res: {ok: true, fast: false}}; }
+    B.last[side] = mv.name;
+    if (mv.el) return elAct(side, mv, a, pre);
+    if (!mv.pw) return util(side, mv, a, pre);
+    return strike(side, mv, a, {}, pre);
+  }
+  // a technique: no damage, an effect instead
+  function util(side, mv, a, pre){
+    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, max = mbStats(m).max;
+    const r = play(side, mv.name, mv.type, {}), done = s => ({line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>. ${s}`, wait: Math.max(1000, r.end + 400)});
+    const onThem = (s, f) => { if (!canStatus(osd)) return done(`The mist around ${who(osd)} keeps it off.`); f(); return done(s); };
+    if (fx.atkUp){ st.atkUp = fx.atkUp; return done('Its next 2 attacks hit 50% harder.'); }
+    if (fx.guard){ if (st.noGuard) return done('But it’s magnetized and can’t put up a guard!'); st.guard = Math.max(st.guard, fx.guard); if (fx.farmor) st.farmor = fx.farmor + 1; return done(fx.farmor ? 'Frost armor: it takes half damage from the next 2 hits, and attackers get chilled.' : 'A stone wall rises: half damage from the next 2 hits.'); }
+    if (fx.defUp){ st.defUp = 1; return done('Its defense is up for the rest of the battle.'); }
+    if (fx.spikes){ B.side[osd].spikes = 1; return done(`Spikes cover the ground on ${side ? 'your' : 'their'} side.`); }
+    if (fx.heal){ const h = Math.min(max - m.hp, Math.round(max * fx.heal * (side ? 1 : (a.res.quality || 1)))); m.hp += h; return done(`It heals ${h}.`); }
+    if (fx.focus){ B.focus[side] = Math.min(3, B.focus[side] + fx.focus); return done('Focus +2!'); }
+    if (fx.tail){ st.tail = fx.tail; return done(side ? 'Its next 2 hits will be critical hits.' : 'Your next 2 right answers are critical hits.'); }
+    if (fx.first){ st.first = fx.first + 1; return done('It moves first for the next 3 turns.'); }
+    if (fx.clear){ [m, o].forEach(x => { delete B.st[x.id]; }); B.wx = null; B.side = [{mist: 0, spikes: 0}, {mist: 0, spikes: 0}]; return done('The wind blows every status and boost away, on both sides.'); }
+    if (fx.wx){ B.wx = {k: fx.wx, n: 5}; return done(fx.wx === 'snow' ? 'Snow starts to fall: Ice moves hit 20% harder for 5 turns.' : 'Rain pours down: Water moves hit 20% harder for 5 turns.'); }
+    if (fx.mist){ B.side[side].mist = fx.mist + 1; return done(`A mist settles over ${side ? 'their' : 'your'} side: no statuses for 3 turns.`); }
+    if (fx.root){ st.root = 1; return done('It puts down roots: it heals 8% each turn, but can’t switch out.'); }
+    if (fx.sfield){ st.sfield = fx.sfield + 1; return done('A static field hums around it: strikes against it may stun the attacker.'); }
+    if (fx.magnet){ const had = ost.guard; ost.guard = 0; ost.noGuard = fx.magnet + 1; return done(`${had ? 'Its wall breaks apart! ' : ''}${Who(osd)} can’t put up a guard for 2 turns.`); }
+    if (fx.chill) return onThem(`${Who(osd)} is chilled${osd ? ' and may slip' : ': no critical hits for a while'}.`, () => ost.slow = fx.chill);
+    if (fx.blind) return onThem(`Smoke fills the air around ${who(osd)}${osd ? ': its next 2 moves may miss' : ': no critical hits for a while'}.`, () => ost.blind = fx.blind);
+    if (fx.burn) return onThem(`${Who(osd)} is burning!`, () => ost.burn = fx.burn);
+    if (fx.sleep){ if (ost.sleep) return done(`${Who(osd)} is already asleep.`); return onThem(`${Who(osd)} falls asleep!`, () => ost.sleep = fx.sleep); }
+    if (fx.soak) return onThem(`${Who(osd)} is soaked: its attacks are a third weaker for 2 turns.`, () => ost.soak = fx.soak);
+    if (fx.curse) return onThem(`${Who(osd)} is hexed.`, () => ost.curse = fx.curse);
+    if (fx.gaze) return onThem(`${Who(osd)} is gripped by dread: no techniques for 2 turns.`, () => ost.gaze = fx.gaze + 1);
+    return done('');
+  }
+  // the element moves, once answered
+  function elAct(side, mv, a, pre){
+    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, n = side ? a.n : (a.res && a.res.n), use = `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>`;
+    if (mv.el === 'fire'){ const r = play(side, mv.name, mv.type, {n});
+      if (!canStatus(osd)) return {line: `${use}, but the mist keeps the embers off.`, wait: Math.max(1100, r.end + 300)};
+      for (let j = 0; j < n; j++) ost.smolder.push(3); ost.smolder = ost.smolder.slice(-3);
+      return {line: `${use}! ${n} burn stack${n > 1 ? 's' : ''} settle on ${who(osd)}: ${ost.smolder.length * 4}% a turn for 3 turns.`, wait: Math.max(1200, r.end + 400)}; }
+    if (mv.el === 'rock'){ const r = play(side, mv.name, mv.type, {n});
+      if (st.noGuard) return {line: `${use}, but it’s magnetized and the stones won’t hold.`, wait: 1100};
+      st.guard = Math.min(3, st.guard + n); return {line: `${use}! ${n} stone layer${n > 1 ? 's' : ''} go up: each halves one hit (${st.guard} now).`, wait: Math.max(1200, r.end + 400)}; }
+    if (mv.el === 'leaf'){ const r = play(side, mv.name, mv.type); st.seed = 6;
+      return {line: `${use}! Seeds take root: for 5 turns, ${side ? 'each of its right answers' : 'every right answer you give'} heals it 6%.`, wait: Math.max(1200, r.end + 300)}; }
+    if (mv.el === 'spark'){
+      if (st.bank == null){ const r = play(side, mv.name, mv.type, {n: 8}); st.bank = 0; return {line: `${use}! A static bank opens: every right answer from now adds 8 power.`, wait: Math.max(1000, r.end + 300)}; }
+      const ok = side ? a.ok : a.res.ok, pw = ok ? st.bank : Math.floor(st.bank / 2); st.bank = null;
+      if (!pw) return {line: `${use}, but the bank is empty.`, wait: 900};
+      return strike(side, {...mv, pw, fx: {}}, {...a, res: a.res && {...a.res, ok: true}}, {bigAn: 'bolt', note: ok ? '' : ' Only half gets out.'}, pre); }
+    if (mv.el === 'ice') return strike(side, mv, a, {freezeEl: 1}, pre);
+    if (mv.el === 'wind') return strike(side, mv, a, {wind: 1}, pre);
+    if (mv.el === 'water') return strike(side, {...mv, pw: 12 * n}, a, {wash: n === 3}, pre);
+    if (mv.el === 'shadow'){ const s = side ? B.fstreak : B.streak, pw = Math.min(40, 8 * Math.min(5, s)); if (side) B.fstreak = 0; else B.streak = 0;
+      return strike(side, {...mv, pw, fx: {drain: 1}}, a, {note: ` It spends a streak of ${s}.`}, pre); }
+    return {line: use + '.', wait: 900};
+  }
+  // an attack: damage, then whatever else the move does
+  function strike(side, mv, a, ex, pre){
+    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, A = mbStats(m), D = mbStats(o);
+    const eff = mbEff(mv.type, MB_SP[o.sp].type), res = side ? null : a.res;
+    let crit = side ? (a.crit || st.tail > 0 || (fx.hiCrit && Math.random() < .2) || (fx.critOk && Math.random() < .5)) : ((res.fast || st.tail > 0 || fx.critOk || (fx.hiCrit && Math.random() < .3)) && !st.slow && !st.blind);
+    if (fx.dark && J.reg >= 2) crit = true;   // Moonlit pounce under the dark skies of the volcano and the peak
+    if (st.tail && crit) st.tail--;
+    if (!side && (st.slow || st.blind)){ if (st.blind) st.blind--; else st.slow--; }
+    const atk = fx.defPow ? A.def * (st.defUp ? 1.5 : 1) * 1.15 : A.atk, def = D.def * (ost.defUp ? 1.5 : 1) * (ost.defDown ? .67 : 1);
+    let pw = mv.pw + (mv.k === 'sp' && m.evo ? 6 : 0) + (fx.ramp ? Math.min(5, st.arc) * fx.ramp : 0);
+    if (fx.hpPow) pw *= .4 + .6 * Math.max(0, m.hp) / A.max;
+    let n = pw * (.55 + .45 * atk / def) * (1 + m.lv * .06) * 1.02 * eff, boost = '';
     if (reg().boost === mv.type) n *= 1.2;
+    if (B.wx && ((B.wx.k === 'snow' && mv.type === 'ice') || (B.wx.k === 'rain' && mv.type === 'water'))){ n *= 1.2; boost += B.wx.k === 'snow' ? ' (snow +20%)' : ' (rain +20%)'; }
     if (crit) n *= 1.5;
     if (st.atkUp){ n *= 1.5; st.atkUp--; }
-    if (st.soak){ n *= .67; }
-    if (!side && a.res.quality != null && a.res.quality < 1) n *= Math.max(.5, a.res.quality);
-    let boost = '';
-    if (!side && B.streak >= 2){ n *= 1 + Math.min(5, B.streak) * .1; boost += ` (streak +${Math.min(5, B.streak) * 10}%)`; }
-    if (!side && st.charge){ n *= 1 + st.charge * .3; boost += ` (charged +${st.charge * 30}%)`; st.charge = 0; }
-    let note = '';
-    if (ost.guard && mv.fx !== 'pierce'){ n *= .5; ost.guard--; note = ' The wall takes half.'; }
-    if (mv.fx === 'pierce' && ost.guard){ ost.guard = 0; note = ' It smashes through the wall!'; }
-    n = Math.max(1, Math.round(n * (.9 + Math.random() * .2)));
-    o.hp -= n; if (st.soak) st.soak--;
-    fxAttack(side, mv.type, mv.k === 'sp' || mv.hits >= 3, n, crit, eff, mv.hits);
-    let fx = '';
-    if (alive(o)){
-      if (mv.fx === 'burn'){ ost.burn = 3; fx = ' It’s burning!'; }
-      if (mv.fx === 'stun' || mv.fx === 'freeze'){ ost.skip = 1; fx = mv.fx === 'freeze' ? ' It’s frozen solid!' : ' It’s stunned!'; }
-    }
-    if (mv.fx === 'drain'){ const h = Math.min(A.max - m.hp, Math.round(n / 2)); m.hp += h; if (h) fx += ` ${side ? 'It' : 'Yours'} drains ${h} health.`; }
+    if (st.soak){ n *= .67; st.soak--; }
+    if (fx.onBurn && (ost.burn || ost.smolder.length)){ n *= 1.5; boost += ' (on the burn +50%)'; }
+    if (fx.night && (ost.sleep || ost.skip || ost.curse)){ n *= 2; boost += ' (nightmare ×2)'; }
+    if (res && res.quality != null && res.quality < 1) n *= Math.max(.5, res.quality);
+    if (!side && B.streak >= 2){ n *= 1 + Math.min(5, B.streak) * .05; boost += ` (streak +${Math.min(5, B.streak) * 5}%)`; }
+    if (fx.ramp) st.arc++;
+    let note = ex.note || '';
+    if (fx.pierce && ost.guard){ ost.guard = 0; note += ' It smashes through the wall!'; }
+    const hits = fx.hits || 1, parts = [];
+    for (let h = 0; h < hits; h++){ let d = n;
+      if (ost.guard && !fx.pierce){ d *= .5; ost.guard--; if (!note.includes('wall')) note += ' The wall takes half.'; }
+      parts.push(Math.max(1, Math.round(d * (.9 + Math.random() * .2)))); }
+    const tot = parts.reduce((x, y) => x + y, 0);
+    // Cyclone blows them out first, and the hit lands on whoever comes in
+    let blown = '';
+    if (fx.blow && mv.k === 'sp') blown = blowOut(osd);
+    const tgt = side ? me() : fo(), tst = stOf(tgt);
+    tgt.hp -= tot;
+    if (tst.sleep){ tst.sleep = 0; note += ` ${Who(osd)} wakes up!`; }
+    // the show: its own animation, then the damage where it lands
+    const r = play(side, ex.bigAn || mv.name, mv.type, {n: hits});
+    const beats = r.beats && r.beats.length === hits ? r.beats : parts.map((_, h) => r.hit + h * 200);
+    parts.forEach((d, h) => fxHit(osd, h === parts.length - 1 ? tot : d, crit && h === parts.length - 1, eff, mv.type, beats[h], h === parts.length - 1));
+    let after = '';
+    const st2 = (s, f) => { if (!alive(tgt)) return; if (!canStatus(osd)){ if (!after.includes('mist')) after += ' The mist keeps statuses off.'; return; } f(); after += s; };
+    if (fx.burnC && Math.random() < fx.burnC) st2(' It’s burning!', () => tst.burn = 3);
+    if (fx.burn) st2(' It’s burning!', () => tst.burn = fx.burn);
+    if (fx.stunC && Math.random() < fx.stunC) st2(' It’s stunned!', () => { tst.skip = 1; tst.skipWhy = 'stunned'; });
+    if (fx.stun) st2(' It’s stunned!', () => { tst.skip = 1; tst.skipWhy = 'stunned'; });
+    if (fx.stunEach && parts.some(() => Math.random() < fx.stunEach)) st2(' A quill leaves it stunned!', () => { tst.skip = 1; tst.skipWhy = 'stunned'; });
+    if (fx.freezeC && Math.random() < fx.freezeC) st2(' It’s frozen solid!', () => { tst.skip = 1; tst.skipWhy = 'frozen'; });
+    if (fx.freeze) st2(' It’s frozen solid!', () => { tst.skip = 1; tst.skipWhy = 'frozen'; });
+    if (fx.zero){ if (tst.slow) st2(' The cold locks it in ice for 2 turns!', () => { tst.skip = 2; tst.skipWhy = 'frozen'; tst.slow = 0; }); else st2(' It’s chilled to the bone.', () => tst.slow = 2); }
+    if (ex.freezeEl){ const fast = side ? a.fast : res.fast; st2(fast ? ' Frozen solid for 2 turns!' : ' Frozen solid!', () => { tst.skip = fast ? 2 : 1; tst.skipWhy = 'frozen'; }); }
+    if (fx.chillC && Math.random() < fx.chillC) st2(' It’s chilled.', () => tst.slow = 2);
+    if (fx.chill) st2(' It’s chilled.', () => tst.slow = fx.chill);
+    if (fx.soakC && Math.random() < fx.soakC) st2(' It’s soaked!', () => tst.soak = 2);
+    if (fx.defDown) st2(' Its defense drops!', () => tst.defDown = fx.defDown + 1);
+    if (fx.trap && !tst.trap) st2(fx.coil ? ' It’s caught in a coil!' : ' It’s trapped!', () => { tst.trap = fx.trap; tst.trapD = fx.trapD || 0; tst.coil = fx.coil || 0; });
+    if (ex.wash && alive(tgt)){ ['atkUp', 'guard', 'defUp', 'tail', 'first', 'farmor', 'sfield', 'root'].forEach(k => tst[k] = 0); tst.bank = null; B.side[osd].mist = 0; after += ' The undertow washes away its boosts and shields!'; }
+    // a static field or frost armor bites back
+    if (alive(m) && tst.sfield && Math.random() < .3 && canStatus(side)){ st.skip = 1; st.skipWhy = 'stunned'; after += ` The static field stuns ${who(side)}!`; }
+    if (alive(m) && tst.farmor && canStatus(side)){ st.slow = Math.max(st.slow, 1); after += ` The frost armor chills ${who(side)}.`; }
+    if (fx.recoil){ const rc = Math.max(1, Math.round(tot * fx.recoil)); m.hp -= rc; after += ` It takes ${rc} recoil.`; }
+    if (fx.drain && alive(m)){ const h = Math.min(A.max - m.hp, Math.round(tot / 2)); m.hp += h; if (h) after += ` ${side ? 'It' : 'Yours'} drains ${h} health.`; }
+    if (fx.team){ const list = (side ? B.foes : team()).filter(alive); list.forEach(x => { const xm = mbStats(x).max; x.hp = Math.min(xm, x.hp + Math.round(xm * fx.team)); }); after += ` ${side ? 'Their' : 'Your'} whole team heals ${Math.round(fx.team * 100)}%.`; }
+    if (fx.root && alive(m)){ st.root = 1; after += ' It puts down roots.'; }
+    if (fx.blow && mv.k !== 'sp' && alive(tgt)) blown = blowOut(osd);
     const sup = eff > 1 ? ' <b class="mb-sup">Super effective!</b>' : eff < 1 ? ' <span class="mb-weak">Not very effective.</span>' : '';
-    if (eff > 1 || mv.k === 'sp'){ const g = S.closest('#gmStage') || S; g.classList.remove('mb-shake'); void g.offsetWidth; g.classList.add('mb-shake'); setTimeout(() => g.classList.remove('mb-shake'), 450); }
-    return {line: `${Who(side)} uses <b>${esc(mv.name)}</b>${crit ? ' — <b class="mb-crit">critical hit!</b>' : ''} −${n}${boost}.${sup}${note}${fx}`, wait: mv.hits ? 900 + mv.hits * 260 : mv.k === 'sp' ? 1500 : 1150};
+    if (eff > 1 || mv.k === 'sp' || mv.pw >= 30){ const g = S.closest('#gmStage') || S; setTimeout(() => { g.classList.remove('mb-shake'); void g.offsetWidth; g.classList.add('mb-shake'); setTimeout(() => g.classList.remove('mb-shake'), 450); }, r.hit); }
+    const out = {line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>${crit ? ' — <b class="mb-crit">critical hit!</b>' : ''} −${tot}${hits > 1 ? ` (${hits} hits)` : ''}${boost}.${sup}${note}${after}${blown}`, wait: Math.max(1150, r.end + 550)};
+    if (ex.wind && alive(fo()) && alive(me())){ if (side) out.again = true; else out.wind = true; }
+    return out;
+  }
+  // Twister and Cyclone: the target is blown out and another of its team comes in
+  function blowOut(side){
+    const list = side ? B.foes : team(), cur = side ? B.fi : B.mi, k = list.findIndex((x, j) => j !== cur && alive(x));
+    if (k < 0) return ` ${Who(side)} holds its ground.`;
+    const was = side ? fo() : me(); leaveFx(was);
+    if (side) B.fi = k; else { B.mi = k; B.fought.add(me().id); }
+    sendOut(side);
+    return ` ${Who(side)} is blown in: ${esc(mbName(was))} is swept out!${spikeIn(side)}`;
   }
   // after an action: did anyone go down? returns true if it took over the flow (then calls cont when ready)
   function faintCheck(cont){
@@ -445,11 +669,12 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
       B.lines.push(`${Who(1)} is knocked out!`);
       const nx = B.foes.findIndex(alive);
       if (nx < 0){ gmLater(() => win(), 1100); return true; }
-      gmLater(() => { B.fi = nx; Object.keys(B.st).forEach(k => { if (k === f.id) delete B.st[k]; }); B.focus[1] = 0; sendOut(1); gsPlay('whoosh'); B.lines.push(`${esc(B.op.name)} sends out <b>${esc(mbName(fo()))}</b>!`); drawBoxes(); menu(); }, 1300);
+      B.free = 0; B.held = null;
+      gmLater(() => { B.fi = nx; delete B.st[f.id]; B.focus[1] = 0; sendOut(1); gsPlay('whoosh'); B.lines.push(`${esc(B.op.name)} sends out <b>${esc(mbName(fo()))}</b>!${spikeIn(1)}`); drawBoxes(); if (faintCheck(menu)) return; menu(); }, 1300);
       return true;
     }
     if (!alive(me())){
-      me().hp = 0; drawBoxes(); faintFx(0); B.lines.push(`Your ${esc(mbName(me()))} is knocked out!`); save();
+      me().hp = 0; drawBoxes(); faintFx(0); B.lines.push(`Your ${esc(mbName(me()))} is knocked out!`); B.free = 0; B.held = null; save();
       if (!team().some(alive)){ gmLater(() => lose(), 1200); return true; }
       gmLater(() => swapMenu(true), 1200); return true;
     }
@@ -462,9 +687,9 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
       ${forced ? '' : '<div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>'}</div>`);
   }
   function doSwap(k, forced){
-    const was = me(); B.mi = k; B.fought.add(me().id); sendOut(0); gsPlay('whoosh');
-    const line = forced ? `Go, <b>${esc(mbName(me()))}</b>!` : `You call back ${esc(mbName(was))}. Go, <b>${esc(mbName(me()))}</b>!`;
-    if (forced){ B.lines = [line]; menu(); return; }
+    const was = me(); leaveFx(was); B.mi = k; B.fought.add(me().id); sendOut(0); gsPlay('whoosh');
+    const line = (forced ? `Go, <b>${esc(mbName(me()))}</b>!` : `You call back ${esc(mbName(was))}. Go, <b>${esc(mbName(me()))}</b>!`) + spikeIn(0);
+    if (forced){ B.lines = [line]; drawBoxes(); if (faintCheck(menu)) return; menu(); return; }
     B.busy = true; turn({kind: 'swapped', line});
   }
   // a Bond charm: answer to throw it well, then it may join you
@@ -527,36 +752,16 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
 
   /* ---- effects ---- */
   const pos = side => side ? [1010, 170] : [430, 250];
-  function fxAttack(side, type, big, n, crit, eff, hits){
-    const fx = S.querySelector('#mbFx'), [x0, y0] = pos(side), [x1, y1] = pos(1 - side); if (!fx) return;
-    // a combo: a quick volley of small shots first, then the last big one carries the total
-    if (hits > 1){ for (let h = 1; h < hits; h++) setTimeout(() => { const id = 'v' + Math.random().toString(36).slice(2, 7); fx.insertAdjacentHTML('beforeend', `<g id="${id}" class="mb-shot" style="--x0:${x0}px;--y0:${y0}px;--x1:${x1}px;--y1:${y1 - 20 + h * 12}px"><circle r="12" fill="${MB_TC[type]}" stroke="#fff" stroke-width="3"/></g>`); gsPlay('swish'); setTimeout(() => { const g = fx.querySelector('#' + id); if (g) g.remove(); const t = S.querySelector(side ? '#mbMine' : '#mbFoe'); if (t){ t.classList.remove('hit'); void t.getBoundingClientRect(); t.classList.add('hit'); } }, 500); }, (h - 1) * 230);
-      setTimeout(() => fxAttack(side, type, big, n, crit, eff, 0), (hits - 1) * 230); return; }
-    const shape = {
-      fire: `<circle r="${big ? 30 : 18}" fill="#ffb02e"/><circle r="${big ? 18 : 10}" fill="#fff2a8"/>`,
-      water: `<path d="M0 -${big ? 30 : 18} Q${big ? 22 : 13} 0 0 ${big ? 18 : 11} Q-${big ? 22 : 13} 0 0 -${big ? 30 : 18}Z" fill="#5ab4ff" stroke="#fff" stroke-width="3"/>`,
-      leaf: `<g fill="#6cc84a" stroke="#2f6a1e" stroke-width="2">${[0, 120, 240].map(a => `<path transform="rotate(${a}) translate(0 -14)" d="M0 -12 Q10 0 0 12 Q-10 0 0 -12Z"/>`).join('')}</g>`,
-      rock: `<path d="M-${big ? 26 : 16} 0 L-6 -${big ? 24 : 14} L${big ? 22 : 14} -6 L${big ? 16 : 10} ${big ? 20 : 12} L-8 ${big ? 18 : 12}Z" fill="#a8977f" stroke="#4e3e2e" stroke-width="3"/>`,
-      spark: `<path d="M-6 -${big ? 36 : 22} L${big ? 14 : 8} -4 L0 -2 L${big ? 10 : 6} ${big ? 34 : 20} L-${big ? 14 : 8} 4 L0 2Z" fill="#ffe14d" stroke="#8a6a10" stroke-width="2.5"/>`,
-      ice: `<g fill="#bff0ff" stroke="#2fa6d6" stroke-width="2.5">${[0, 60, 120].map(a => `<path transform="rotate(${a})" d="M0 -${big ? 28 : 18} L5 0 L0 ${big ? 28 : 18} L-5 0Z"/>`).join('')}</g>`,
-      wind: `<path d="M-20 0 A20 20 0 1 1 0 20" stroke="#fff" stroke-width="${big ? 9 : 6}" fill="none" stroke-linecap="round"/><path d="M-10 0 A10 10 0 1 1 0 10" stroke="#cfdcf6" stroke-width="4" fill="none"/>`,
-      shadow: `<circle r="${big ? 28 : 17}" fill="#3a2660"/><circle r="${big ? 20 : 12}" fill="#7b52c4" opacity=".8"/><circle r="${big ? 8 : 5}" fill="#ffe27a"/>`,
-    }[type];
-    const id = 'p' + Math.random().toString(36).slice(2, 7);
-    fx.insertAdjacentHTML('beforeend', `<g id="${id}"><g class="mb-shot" style="--x0:${x0}px;--y0:${y0}px;--x1:${x1}px;--y1:${y1}px"><g class="mb-spin">${shape}</g></g></g>`);
-    gsPlay(big ? 'thud' : 'whoosh');
+  // where a hit lands: the target flinches and the damage pops up (a small number for each hit of a combo, the total last)
+  function fxHit(side, n, crit, eff, type, at, last){
     setTimeout(() => {
-      const g = fx.querySelector('#' + id); if (g) g.remove();
-      const t = S.querySelector(side ? '#mbMine' : '#mbFoe'); if (t){ t.classList.remove('hit'); void t.getBoundingClientRect(); t.classList.add('hit'); }
-      fx.insertAdjacentHTML('beforeend', `<g class="gb-pop mb-dmg" transform="translate(${x1} ${y1 - 60})"><path d="M0 -40 L12 -12 L42 -10 L18 8 L26 38 L0 20 L-26 38 L-18 8 L-42 -10 L-12 -12Z" fill="${crit || eff > 1 ? '#ffd34d' : '#fff'}" stroke="${MB_TC[type]}" stroke-width="5"/><text y="9" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="24" fill="#2a2230">-${n}</text>${crit ? '<text y="62" text-anchor="middle" font-family="\'Archivo Black\', sans-serif" font-size="20" fill="#fff" stroke="#c0392b" stroke-width="4" paint-order="stroke">CRITICAL!</text>' : ''}</g>`);
-      gsPlay('hit');
-      setTimeout(() => { const p = fx.querySelector('.mb-dmg'); if (p) p.remove(); }, 1000);
-    }, 520);
-  }
-  function fxCast(side, type){
-    const fx = S.querySelector('#mbFx'), [x, y] = pos(side); if (!fx) return;
-    fx.insertAdjacentHTML('beforeend', `<g class="mb-cast" transform="translate(${x} ${y})"><circle r="70" fill="none" stroke="${MB_TC[type]}" stroke-width="8"/><circle r="40" fill="${MB_TC[type]}" opacity=".25"/></g>`);
-    gsPlay('ding'); setTimeout(() => { const c = fx.querySelector('.mb-cast'); if (c) c.remove(); }, 900);
+      const fx = S.querySelector('#mbFx'), [x, y] = pos(side); if (!fx || !B) return;
+      const t = S.querySelector(side ? '#mbFoe' : '#mbMine'); if (t){ t.classList.remove('hit'); void t.getBoundingClientRect(); t.classList.add('hit'); }
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'gb-pop mb-dmg'); g.setAttribute('transform', `translate(${x + (last ? 0 : (Math.random() - .5) * 80)} ${y - (last ? 60 : 20)})`);
+      g.innerHTML = last ? `<path d="M0 -40 L12 -12 L42 -10 L18 8 L26 38 L0 20 L-26 38 L-18 8 L-42 -10 L-12 -12Z" fill="${crit || eff > 1 ? '#ffd34d' : '#fff'}" stroke="${MB_TC[type]}" stroke-width="5"/><text y="9" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="24" fill="#2a2230">-${n}</text>${crit ? '<text y="62" text-anchor="middle" font-family="\'Archivo Black\', sans-serif" font-size="20" fill="#fff" stroke="#c0392b" stroke-width="4" paint-order="stroke">CRITICAL!</text>' : ''}`
+        : `<text text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="22" fill="#fff" stroke="${MB_TC[type]}" stroke-width="5" paint-order="stroke">-${n}</text>`;
+      fx.appendChild(g); setTimeout(() => g.remove(), last ? 1000 : 600);
+    }, at || 0);
   }
   function fxCharm(){
     const fx = S.querySelector('#mbFx'); if (!fx) return; gsPlay('whoosh');
@@ -586,6 +791,12 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (a === 'tnext'){ const f = R.tnext; R.tnext = null; if (f) f(); return; }
     if (a.startsWith('buy')){ const k = a.slice(3), it = MB_ITEMS[k]; if (!it || J.coins < it.price) return; J.coins -= it.price; J.bag[k] = (J.bag[k] || 0) + 1; save(); gsPlay('coin'); R.shopDraw(`Bought a ${it.n}.`); return; }
     if (a === 'leaveshop' || a === 'evdone'){ finishStop(); return; }
+    if (a.startsWith('lf')){ const q = J.learnQ && J.learnQ[0], m = q && monById(q.id); if (m){ const k = +a.slice(2), old = mbKnown(m)[k]; m.mv[k] = q.mv; J.learnQ.shift(); save(); gsPlay('ok'); mapScreen(`<b>${esc(mbName(m))}</b> forgot ${esc(old)} and learned <b>${esc(q.mv)}</b>!`); } return; }
+    if (a === 'lskip'){ const q = J.learnQ && J.learnQ.shift(), m = q && monById(q.id); save(); mapScreen(m ? `${esc(mbName(m))} didn’t learn ${esc(q.mv)}. You can teach it any time from Team.` : ''); return; }
+    if (a.startsWith('moves')){ movesScreen(a.slice(5)); return; }
+    if (a.startsWith('mt')){ const [id, n] = a.slice(2).split('|'), m = monById(id); if (!m) return; const mv = mbKnown(m), k = mv.indexOf(n);
+      if (k >= 0){ if (mv.length > 1) mv.splice(k, 1); } else if (mv.length < MB_SLOTS && mbCanKnow(m).includes(n)) mv.push(n);
+      save(); gsPlay('tap'); movesScreen(id); return; }
     // battle
     if (!B) return;
     if (a === 'won'){ finishStop(); return; }
@@ -594,8 +805,7 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (a === 'fight' && !B.busy){ moveMenu(); return; }
     if (a === 'back' && !B.busy){ menu(); return; }
     if (a.startsWith('mv')){ useMove(+a.slice(2)); return; }
-    if (a === 'chmore'){ const f = R.chainMore; R.chainMore = null; if (f) f(); return; }
-    if (a === 'chstop' || a === 'chgo'){ const f = R.chainGo; R.chainGo = null; R.chainMore = null; if (f) f(); return; }
+    if (a === 'elgo'){ const f = R.elGo; R.elGo = null; if (f) f(); return; }
     if (a === 'swap' && !B.busy){ swapMenu(false); return; }
     if (a.startsWith('sw')){ const forced = a.endsWith('f'); doSwap(parseInt(a.slice(2)), forced); return; }
     if (a === 'bbag' && !B.busy){ bagMenu(); return; }
@@ -606,7 +816,7 @@ const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>
     if (a === 'stunned' && !B.busy){ B.busy = true; turn({kind: 'stunned'}); return; }
     if (a === 'run' && !B.busy && B.kind === 'wild'){ B.over = true; save(); finishStop(`You slipped away from the wild ${esc(mbName(fo()))}.`); return; }
   }
-  return {start, act: actClick, answer(){}, next(){}};
+  return {start, act: actClick, answer(){}, next(){}, peek: () => ({J, B})};   // peek: read-only look for automated play tests
 })();
 
 /* ---- scenery ---- */
@@ -672,4 +882,4 @@ const mbBadge = ri => `<svg viewBox="-30 -30 60 60" width="56" height="56" aria-
 
 GM_PLAYS['monster-battle'] = () => GB['monster-battle']; GM_LEN['monster-battle'] = [];
 GM_FOES['monster-battle'] = 0;
-GM_HOW['monster-battle'] = 'A journey across four regions with your own team of monsters. Pick a starter, then choose your path: wild monsters to recruit, rival trainers, camps, shops, surprises, and a boss at the end of each region. In battle, pick a move, then answer to land it: quick moves are true or false, main moves a normal question, type moves a match, order, spot or build question, and specials (with a full Focus meter) ask you to build the answer. Fast right answers are critical hits. Your journey is saved, so you can stop any time.';
+GM_HOW['monster-battle'] = 'A journey across four regions with your own team of monsters. Pick a starter, then choose your path: wild monsters to recruit, rival trainers, camps, shops, surprises, and a boss at the end of each region. Each monster fights with up to 5 moves and learns more as it levels up. In battle, pick a move, then answer to land it: quick moves are true or false, strikes a normal question, techniques a match, order, spot or build question, specials (with a full Focus meter) ask you to build the answer, and each type’s element move uses your answers its own way. Fast right answers are critical hits, and right answers in a row make attacks stronger. Your journey is saved, so you can stop any time.';

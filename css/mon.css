@@ -124,7 +124,27 @@
 
 /* streaks and chains */
 .mb-streak{margin-left:8px;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff7a1c,#e5383b);border-radius:999px;padding:2px 8px;animation:gmPop .3s}
-.mb-chg{color:#b06a00}
-.mb-mv.chain{background:linear-gradient(135deg,#fff 55%,#ffe9d6);border-style:dashed}
-.mb-chainbar{display:flex;gap:6px;justify-content:center}.mb-chainbar i{width:42px;height:10px;border-radius:6px;background:rgba(0,0,0,.18);border:2px solid #2b2f3a}
-.mb-chainbar i.on{background:#ffb400}.mb-chainbar i.now{background:#fff;animation:mbRing 1s infinite}
+.mb-chainbar{display:flex;gap:6px;justify-content:center;margin:6px 0}.mb-chainbar i{width:42px;height:10px;border-radius:6px;background:rgba(0,0,0,.18);border:2px solid #2b2f3a}
+.mb-chainbar i.on{background:#ffb400}.mb-chainbar i.off{background:#b3362f}.mb-chainbar i.now{background:#fff;animation:mbRing 1s infinite}
+/* move cards: the kind shows in the card's tint and corner */
+.mb-mv .mb-fmt{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.mb-mv.k-quick{background:linear-gradient(135deg,#fff 65%,#e6f4ff)}
+.mb-mv.k-main{background:#fff}
+.mb-mv.k-util{background:linear-gradient(135deg,#fff 65%,#eef0f6);border-style:solid dashed solid solid}
+.mb-mv.k-sp{background:linear-gradient(135deg,#fff 55%,#fff2c4)}
+.mb-mv.k-el{background:linear-gradient(135deg,#fff 45%,color-mix(in srgb,var(--tc) 22%,#fff));box-shadow:0 5px 0 rgba(0,0,0,.3),inset 0 0 0 2px color-mix(in srgb,var(--tc) 40%,transparent)}
+.mb-mv.sig b{color:color-mix(in srgb,var(--tc) 70%,#1b1d24)}
+.mb-mv.on{outline:3px solid #1f7a3a;outline-offset:2px}
+.mb-mvl span{color:color-mix(in srgb,var(--tc,#1b1d24) 75%,#1b1d24);font-weight:700}
+.mb-newmv{color:#1f7a3a}
+.mb-soon{font-size:13px;opacity:.8;margin-top:10px}
+.mb-learn{display:flex;gap:14px;align-items:center;margin-bottom:10px}.mb-learn h2{margin:0 0 4px}
+.mb-extra{background:linear-gradient(90deg,#d8f5ff,#fff);border-left:6px solid #1c8fd6;font-weight:700}
+/* Flash freeze: the time left to answer fast */
+.mb-clock{height:10px;border-radius:6px;background:rgba(0,0,0,.15);overflow:hidden;margin:6px 0 10px;border:2px solid #2b2f3a}
+.mb-clock i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7fd8ff,#e8fbff);transform-origin:left;animation:mbClock var(--s) linear forwards}
+@keyframes mbClock{to{transform:scaleX(0);background:#b3362f}}
+/* weather in battle */
+.mb-snow{animation:mbSnow 4s linear infinite}@keyframes mbSnow{to{transform:translate(-30px,440px)}}
+#mbWx .mb-rain{animation:mbRainFall .6s linear infinite}@keyframes mbRainFall{to{transform:translate(-40px,440px)}}
+@media (prefers-reduced-motion:reduce){.mb-snow,#mbWx .mb-rain,.mb-clock i{animation:none}}

@@ -25,29 +25,7 @@ const MB_SP = {
 const MB_SPS = Object.keys(MB_SP);
 const MB_EVO = 5;   // evolves on reaching this level
 
-// moves: each type has four. You land a move by answering, and the move decides how you answer:
-// a quick move is a true-or-false, the main move a normal question, the type move a match / order / spot / build,
-// and the special (needs a full Focus meter) a build-it or a question you've missed before.
-const MB_MV = {
-  fire:   {quick: 'Ember snap', main: 'Flame fang', util: ['Heat up', 'match', 'atkUp', 'Your next 2 attacks hit 50% harder'], sp: ['Inferno', 'burn', 'Sets them burning for 3 turns']},
-  rock:   {quick: 'Pebble toss', main: 'Rock smash', util: ['Stone wall', 'order', 'guard', 'Take half damage from the next 2 hits'], sp: ['Landslide', 'stun', 'They lose their next turn']},
-  ice:    {quick: 'Frost nip', main: 'Ice shard', util: ['Chill', 'spot', 'slow', 'Their next 2 moves may slip and miss'], sp: ['Blizzard', 'freeze', 'Freezes them: they lose their next turn']},
-  leaf:   {quick: 'Leaf flick', main: 'Vine whip', util: ['Regrow', 'match', 'heal', 'Heal 35% of your health'], sp: ['Solar beam', 'drain', 'Heals you by half the damage']},
-  spark:  {quick: 'Static zap', main: 'Thunderbolt', util: ['Charge up', 'build', 'focus', 'Fill your Focus meter by 2'], sp: ['Thunderstorm', 'stun', 'They lose their next turn']},
-  wind:   {quick: 'Gust', main: 'Air slash', util: ['Tailwind', 'spot', 'tail', 'Your next 2 right answers are critical hits'], sp: ['Tornado', 'pierce', 'Breaks through guards and walls']},
-  water:  {quick: 'Splash jab', main: 'Water jet', util: ['Soak', 'order', 'soak', 'Their attacks are a third weaker for 2 turns'], sp: ['Tidal wave', 'big', 'The biggest hit there is']},
-  shadow: {quick: 'Shade swipe', main: 'Night bite', util: ['Hex', 'build', 'curse', 'They lose a little health every turn for 3 turns'], sp: ['Eclipse', 'drain', 'Heals you by half the damage']},
-};
-// the four moves of a type, with how each is answered
-function mbMoves(t){
-  const m = MB_MV[t];
-  return [
-    {k: 'quick', name: m.quick, type: t, pw: 10, fmt: 'tf', tip: 'A quick hit'},
-    {k: 'main', name: m.main, type: t, pw: 17, fmt: 'pick', tip: 'A solid hit'},
-    {k: 'util', name: m.util[0], type: t, pw: 0, fmt: m.util[1], fx: m.util[2], tip: m.util[3]},
-    {k: 'sp', name: m.sp[0], type: t, pw: m.sp[1] === 'big' ? 38 : 31, fmt: 'build', fx: m.sp[1], tip: m.sp[2], focus: 3},
-  ];
-}
+// moves live in js/gmmonmv.js: every type's library, each line's signature move, the element moves and who learns what
 const MB_FMTN = {tf: 'True or false', pick: 'Pick one', match: 'Match', order: 'Put in order', spot: 'Spot the wrong one', build: 'Build it'};
 
 // items: in the shop and in your bag
