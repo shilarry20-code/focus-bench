@@ -96,6 +96,8 @@ const GS = {
   engine: () => { gsTone(70, 'sawtooth', 0, .45, .18, 160); gsTone(140, 'square', 0, .45, .06, 300); },
   whoosh: () => gsNoise(0, .5, .3, 300, .7, 'bandpass', 2500),
   gallop: () => { [0, .11, .3, .41].forEach(a => gsNoise(a, .06, .35, 300, 2)); },
+  // running spikes on a track: quick, light footfalls
+  steps: () => { [0, .14, .28, .42, .56].forEach((a, k) => gsNoise(a, .04, k % 2 ? .22 : .28, 900, 3)); },
   choo: () => { gsTone(587, 'sine', 0, .35, .18); gsTone(740, 'sine', 0, .35, .12); gsNoise(0, .3, .1, 1500, .5); },
   burner: () => gsNoise(0, .55, .3, 500, .4, 'lowpass', 1800),
   slurp: () => gsTone(300, 'sine', 0, .2, .22, 520),
@@ -117,7 +119,7 @@ const GS = {
   type: () => gsNoise(0, .03, .12, 2500, 2),
 };
 // what a right answer sounds like in each game (on top of the ding)
-const GS_FLAVOR = {'boat-race': 'splash', 'kart-race': 'engine', 'group-race': 'engine', 'rocket-race': 'whoosh', 'snail-race': 'slurp', 'horse-derby': 'gallop', 'train-race': 'choo', 'balloon-race': 'burner',
+const GS_FLAVOR = {'boat-race': 'splash', 'kart-race': 'engine', 'group-race': 'steps', 'rocket-race': 'whoosh', 'snail-race': 'slurp', 'horse-derby': 'gallop', 'train-race': 'choo', 'balloon-race': 'burner',
   'swim-relay': 'splash', 'ski-slalom': 'swish', 'paper-planes': 'whoosh', 'turtle-vs-hare': 'slurp', 'tug-of-war': 'crowd', 'match': 'card',
   'showdown': 'crowd', 'monster-battle': 'hit', 'penalty-shootout': 'crowd', 'sumo-push': 'thud', 'pirate-battle': 'hit', 'snowball-fight': 'thud', 'treasure-hunt': 'coin', 'code-breaker': 'tick', 'fossil-dig': 'thud',
   'dungeon-run': 'hit', 'tower-defense': 'coin', 'monster-brawl': 'hit', 'classic': 'crowd', 'quiz-show': 'crowd', 'battle-royale': 'hit', 'daily-challenge': 'ding',

@@ -139,12 +139,14 @@ GB['battle-royale'] = gzRoundGame('battle-royale', {
     return {place, title: place === 1 ? 'Last one standing!' : `You came ${gmOrd(place)} of ${r.ps.length}.`, sub: `Survived ${r.ps[0].out ? r.outAt[0] : r.round} rounds · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: order.slice(0, 10).map((p, k) => ({...p, rank: order.indexOf(p) + 1, note: p.out ? `out in round ${r.outAt[p.k]}` : `${p.lives} ♥`}))}; },
 });
 
-/* ---- Group race: the kart race, against the members of one of your group chats who are online ---- */
-if (typeof RC !== 'undefined' && RC['kart-race']){
-  RC['group-race'] = {...RC['kart-race'], back: '← Leave the group race', board: 'Group board'};
+/* ---- Group race: a track race at a stadium, against the members of one of your group chats who are online. Each right
+   answer is a stride; three right in a row puts on a burst of speed (an extra stride). ---- */
+if (typeof RC !== 'undefined' && typeof RC_SCENE !== 'undefined' && RC_SCENE.track){
+  RC['group-race'] = {sp: 'runner', scene: 'track', axis: 'x', wind: 0, back: '← Leave the track', board: 'Scoreboard', boost: true, streakName: 'burst of speed',
+    tip: 'Every right answer is a stride. Three right in a row puts on a burst of speed for an extra stride. First across the line wins.'};
+  GM_LEN['group-race'] = [['200 m', 10], ['300 m', 15], ['500 m', 25]];
   const g = gmRaceGame('group-race');
   GM_PLAYS['group-race'] = () => ({start(r, st){
-    st.classList.add('gm-kart-race');
     // who's racing: online members of the group you picked, topped up from anyone you both follow
     const pick = gmXopt('group-race', 'g'), grp = typeof GC !== 'undefined' && GC.g[pick];
     const on = grp ? grp.m.filter(w => gcState(w) !== 'off') : [], more = typeof gcMutuals === 'function' ? gcMutuals().filter(w => !on.includes(w)) : [];
@@ -205,7 +207,7 @@ Object.assign(GM_HOW, {
   'classic': 'Everyone gets the same question. Right and fast scores the most, up to 1,000 points, and the leaderboard shows after every question. Most points at the end wins.',
   'quiz-show': 'Six players answer each question at once. A wrong answer knocks you out; if everyone’s right, the slowest goes (if everyone’s wrong, nobody does). Last one left wins.',
   'battle-royale': 'A big field, three lives each. Every wrong answer (or running out of time) costs a life; lose all three and you’re out. From round 8 the storm closes in and the slowest right answer loses a life too. Last one standing wins.',
-  'group-race': 'A kart race against the people in one of your group chats who are online right now (topped up with people you follow, if not enough are around). Answer fast to floor it.',
+  'group-race': 'A track race at a stadium against the people in one of your group chats who are online right now (topped up with people you follow, if not enough are around). Every right answer is a stride; three in a row puts on a burst of speed.',
   'daily-challenge': 'Ten questions from everything in this guide, the same all day. Your first try each day counts: see how you rank against 39 other players and keep your streak going. Play again any time for practice.'});
 ['classic', 'quiz-show', 'battle-royale', 'daily-challenge'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
 if (!GM_LEN['group-race']) GM_LEN['group-race'] = GM_LEN['kart-race'] || [];

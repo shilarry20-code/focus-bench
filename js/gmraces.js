@@ -332,6 +332,60 @@ const RC_SCENE = {
     ${flowers(392, 24, 40)}${flowers(152, 20, 26)}
     ${bfly(540, 170, '#ffd34d', 0)}${bfly(1060, 230, '#b9a7ff', -1.5)}${bfly(260, 120, '#ff9ac0', -2.6)}`; },
 };
+/* ---- Group race: a track race at a stadium. Your group lines up in lanes 1 to 4 and sprints for the line. ---- */
+// a sprinter from the side, leaning into the run: a singlet in the lane's colour with a race bib, dark shorts,
+// arms and legs pumping in turn, spikes, and a headband. Skin and hair change from lane to lane.
+RC_SPR.runner = c => {
+  const k = Math.max(0, RC_COLS.indexOf(c)), skin = ['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][k], dark = ['#d9ab80', '#a86f42', '#6e4428', '#e2c0a0'][k],
+    hair = ['#3b2414', '#1b1d24', '#1b1d24', '#c9893a'][k], shoe = ['#2f7de1', '#ffd34d', '#ff5ab4', '#3fbf6a'][k];
+  // a limb hangs from its joint at (0,0); the invisible bar sets the box so it swings from that joint
+  const leg = (cls, col, sc) => `<g class="rc-rl ${cls}"><path d="M-14 0 H14" stroke="none"/><path d="M0 0 L8 19 L2 37" stroke="${col}" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2 35 Q-2 41 4 41 H13 Q15 37 10 35Z" fill="${sc}" stroke="#1b1d24" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+  const arm = (cls, col) => `<g class="rc-ra ${cls}"><path d="M-12 0 H12" stroke="none"/><path d="M0 0 L-3 13 L9 18" stroke="${col}" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="18" r="3.2" fill="${col}"/></g>`;
+  return `<g transform="translate(0 -14) scale(1.2)"><ellipse cx="4" cy="42" rx="30" ry="4.5" fill="#000" opacity=".25"/><g class="rc-bob">
+    <g transform="rotate(12 0 -2)"><g transform="translate(8 -33)">${arm('b', dark)}</g></g>
+    <g transform="translate(-1 2)">${leg('b', dark, shoe)}</g>
+    <path d="M-9 -3 H8 L10 7 Q0 10 -11 7Z" fill="#1f2a44" stroke="#1b1d24" stroke-width="2" stroke-linejoin="round"/>
+    <g transform="translate(1 3)">${leg('a', skin, shoe)}</g>
+    <g transform="rotate(12 0 -2)"><path d="M-7 -35 Q2 -40 13 -36 Q11 -20 9 -2 H-9 Q-9 -20 -7 -35Z" fill="${c}" stroke="#1b1d24" stroke-width="2.5" stroke-linejoin="round"/><path d="M-3 -34 Q2 -37 8 -35" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>
+    <rect x="-7" y="-27" width="13" height="13" rx="1.5" fill="#fff" stroke="#1b1d24" stroke-width="1.5" transform="rotate(5 2 -20)"/><text x="-0.5" y="-17" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="9" fill="#1b1d24" transform="rotate(5 2 -20)">${k + 1}</text>
+    <path d="M7 -37 L12 -41" stroke="${skin}" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="16" cy="-49" r="9.5" fill="${skin}" stroke="#1b1d24" stroke-width="2"/><path d="M7 -51 Q9 -61 19 -60 Q25 -58 25 -52 Q19 -55 13 -53 Q10 -48 7 -49Z" fill="${hair}"/>
+    <path d="M7.5 -52 Q16 -57 25.5 -53" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M6 -51 l-7 3 l2 3" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round" class="rc-flag"/>
+    <circle cx="20" cy="-48" r="1.4" fill="#1b1d24"/><path d="M19 -44 q2 1.5 4 0" stroke="#1b1d24" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="13" cy="-47" r="2" fill="${dark}"/>
+    <g transform="translate(8 -33)">${arm('a', skin)}</g></g></g></g>`;
+};
+// the stadium: a roofed grandstand packed with fans under floodlights, a scoreboard on the roof with the race
+// distance, banners along the front wall, a strip of infield grass, then the red track with white lane lines,
+// painted lane numbers behind the start line, starting blocks, distance marks, and a checkered finish line with a
+// timing camera on a post
+RC_SCENE.track = (L, len) => { const rnd = mulberry32(23), half = (L[1] - L[0]) / 2, top = L[0] - half, bot = L[L.length - 1] + half;
+  const skin = ['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0', '#e0b088'], shirt = ['#e5383b', '#2f7de1', '#ffd34d', '#ff7a45', '#7dc36b', '#b9a7ff', '#fff', '#1f2a44'];
+  const fans = Array.from({length: 4 * 37}, (_, n) => { const row = Math.floor(n / 37), cx = 22 + (n % 37) * 38.6 + (row % 2) * 16 + (rnd() - .5) * 6, cy = 56 + row * 19, s = skin[rnd() * 5 | 0], t = shirt[rnd() * 8 | 0];
+    return `<g class="rc-fan" style="animation-delay:${((n * 7) % 5) * .07}s"><path d="M${(cx - 8).toFixed(1)} ${cy + 10} Q${cx.toFixed(1)} ${cy} ${(cx + 8).toFixed(1)} ${cy + 10}Z" fill="${t}"/><circle cx="${cx.toFixed(1)}" cy="${cy - 1}" r="4.8" fill="${s}"/><path class="rc-arms" d="M${(cx - 6).toFixed(1)} ${cy + 6} l-5 -12 M${(cx + 6).toFixed(1)} ${cy + 6} l5 -12" stroke="${s}" stroke-width="3" stroke-linecap="round"/>${n % 23 === 7 ? `<rect x="${(cx - 13).toFixed(1)}" y="${cy - 18}" width="26" height="11" rx="2" fill="#fff" stroke="#1b1d24" stroke-width="1"/><path d="M${(cx - 8).toFixed(1)} ${cy - 12.5} h16" stroke="${shirt[n % 6]}" stroke-width="3"/>` : n % 17 === 3 ? `<path d="M${(cx + 6).toFixed(1)} ${cy + 4} l7 -16" stroke="#6b4220" stroke-width="1.5"/><path class="rc-flag" d="M${(cx + 13).toFixed(1)} ${cy - 12} l12 3 l-12 4Z" fill="${shirt[n % 5]}"/>` : ''}</g>`; }).join('');
+  const light = x => `<g transform="translate(${x} 0)"><path d="M0 132 V24" stroke="#8a93a8" stroke-width="7"/><path d="M-4 120 L4 104 M-4 96 L4 80 M-4 72 L4 56 M-4 48 L4 32" stroke="#6b7488" stroke-width="2"/><rect x="-26" y="2" width="52" height="26" rx="3" fill="#3a3f4b" stroke="#1b1d24" stroke-width="2"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle cx="${-18 + (i % 4) * 12}" cy="${9 + Math.floor(i / 4) * 12}" r="4.2" fill="#fff8d6"/>`).join('')}</g>`;
+  const banner = ['GO GROUP', 'PERSONAL BEST', 'FINISH STRONG', 'NEW RECORD', 'KEEP GOING', 'ON YOUR MARKS'];
+  const marks = Array.from({length: 9}, (_, i) => 200 + (1240 - 200) * (i + 1) / 10);
+  return `<defs><linearGradient id="tkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ff"/><stop offset="1" stop-color="#cfeaff"/></linearGradient>
+      <pattern id="tkGrain" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#c4472f"/><circle cx="3" cy="4" r="1" fill="#a93a26"/><circle cx="9" cy="9" r=".9" fill="#d65a40"/></pattern>
+      <pattern id="tkGrass" width="60" height="14" patternUnits="userSpaceOnUse"><rect width="30" height="14" fill="#5fae47"/><rect x="30" width="30" height="14" fill="#55a23f"/></pattern>
+      <pattern id="tkCheck" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fff"/><rect width="6" height="6" fill="#1b1d24"/><rect x="6" y="6" width="6" height="6" fill="#1b1d24"/></pattern></defs>
+    <rect width="1440" height="420" fill="url(#tkSky)"/>${rcClouds([[300, 14, .45], [1150, 10, .4]])}${rcFlock(860, 16, -9)}
+    <rect y="30" width="1440" height="104" fill="#2b3a5c"/>${[0, 1, 2, 3].map(rw => `<rect y="${62 + rw * 19}" width="1440" height="4" fill="#3c4d72"/>`).join('')}
+    ${fans}
+    <path d="M0 22 H1440 V34 H0Z" fill="#dfe4ee" stroke="#8a93a8" stroke-width="2"/><path d="M0 34 H1440" stroke="#1b1d24" stroke-width="2" opacity=".25"/>${Array.from({length: 13}, (_, i) => `<path d="M${60 + i * 110} 34 V44" stroke="#8a93a8" stroke-width="4"/>`).join('')}
+    ${light(30)}${light(1410)}
+    <g transform="translate(720 0)"><rect x="-120" y="-2" width="240" height="36" rx="4" fill="#101826" stroke="#1b1d24" stroke-width="3"/><text x="-104" y="23" font-family="'Archivo Black',sans-serif" font-size="17" fill="#ffb547" letter-spacing="1">GROUP RACE</text><text x="104" y="23" text-anchor="end" font-family="'Archivo Black',sans-serif" font-size="17" fill="#fff">${len * 20} m</text><circle cx="-112" cy="7" r="3" fill="#e5383b"/></g>
+    <rect y="132" width="1440" height="16" fill="#1d3f7a"/>${banner.map((b, i) => `<text x="${110 + i * 205}" y="144.5" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="10.5" fill="#fff" letter-spacing="1.5" opacity=".9">${b}</text>`).join('')}<rect y="146" width="1440" height="3" fill="#ffb547"/>
+    <rect y="149" width="1440" height="${top - 149}" fill="url(#tkGrass)"/>
+    <rect y="${top}" width="1440" height="${bot - top + 4}" fill="url(#tkGrain)"/><rect y="${top - 4}" width="1440" height="5" fill="#f1f1ec"/>
+    ${[...L.map(y => y - half), bot].map(y => `<rect y="${y - 1.5}" width="1440" height="3" fill="#fff" opacity=".92"/>`).join('')}
+    <rect y="${bot + 2}" width="1440" height="${420 - bot}" fill="#a93a26"/><rect y="${bot + 6}" width="1440" height="${420 - bot}" fill="#e8e8e2"/>
+    ${marks.map(x => L.map(y => `<path d="M${x} ${y + half - 8} V${y + half - 1}" stroke="#fff" stroke-width="2.5" opacity=".8"/>`).join('')).join('')}
+    ${L.map((y, i) => `<text x="128" y="${y + 13}" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="38" fill="#fff" opacity=".88">${i + 1}</text><g transform="translate(166 ${y + 18})"><path d="M-12 0 L-2 -10 H4 V0Z" fill="#c9ccd2" stroke="#5b616b" stroke-width="1.5"/><path d="M-2 0 V-7" stroke="#5b616b" stroke-width="1"/></g>`).join('')}
+    <rect x="187" y="${top}" width="5" height="${bot - top}" fill="#fff"/>
+    <rect x="1262" y="${top}" width="12" height="${bot - top}" fill="url(#tkCheck)"/>
+    <g transform="translate(1268 0)"><path d="M0 ${top - 2} V112" stroke="#c9ccd2" stroke-width="6"/><rect x="-14" y="96" width="28" height="18" rx="3" fill="#1b1d24" stroke="#000" stroke-width="1.5"/><circle cx="-6" cy="105" r="5" fill="#3a5a8a" stroke="#9fd6ff" stroke-width="1.5"/><circle cx="8" cy="100" r="2" fill="#e5383b"/><path d="M-18 ${top - 2} H18" stroke="#c9ccd2" stroke-width="4"/></g>`;
+};
 function rcHurdles(len){ const out = []; for (let k = 4; k < len; k += 4) out.push(200 + (1240 - 200) * k / len - 20); return out; }
 
 /* ---- the races ---- */
@@ -386,7 +440,7 @@ function gmRaceGame(id){
     r.right = 0; r.qT = 0;
     const meI = r.ps.findIndex(p => p.me);
     st.innerHTML = `<div class="rc-top">
-        <svg class="rc-scene ${C.axis}" viewBox="0 0 ${VB[0]} ${VB[1]}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${RC_SCENE[C.sp](lanes(), r.len)}<g id="rcRacers">${r.ps.map((p, i) => `<g class="rc-r" data-r="${i}"><g class="rc-in">${sprite(p, i)}</g></g>`).join('')}</g><g id="rcFx"></g></svg>
+        <svg class="rc-scene ${C.axis}" viewBox="0 0 ${VB[0]} ${VB[1]}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${RC_SCENE[C.scene || C.sp](lanes(), r.len)}<g id="rcRacers">${r.ps.map((p, i) => `<g class="rc-r" data-r="${i}"><g class="rc-in">${sprite(p, i)}</g></g>`).join('')}</g><g id="rcFx"></g></svg>
         <div class="rc-hud"><button class="rc-back" data-gx="leave">${C.back}</button><span class="g-bar-sp"></span><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
         <div class="rc-tags ${C.axis}">${r.ps.map((p, i) => `<span class="rc-tag${p.me ? ' me' : ''}" style="--c:${two ? (p.me ? '#3d8a2a' : '#8a8f99') : RC_COLS[i]};${tagPos(i)}">${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}</span>`).join('')}</div>
       </div>
@@ -430,7 +484,7 @@ function gmRaceGame(id){
     let res;
     if (flight){ p.alt = Math.max(0, Math.min(9, p.alt + (ok ? 1 : -1))); if (ok){ p.right++; p.streak++; } else p.streak = 0; return {}; }
     if (C.step) res = C.step(p, ok, secs, r.len);
-    else if (ok && C.boost && p.streak % 3 === 2){ res = {d: 2, note: C.streakName === 'afterburner' ? 'Afterburner!' : ''}; }
+    else if (ok && C.boost && p.streak % 3 === 2){ res = {d: 2, note: C.streakName === 'afterburner' ? 'Afterburner!' : C.streakName === 'burst of speed' && p.me ? 'Burst of speed!' : ''}; }
     else res = {d: ok ? 1 : 0};
     if (ok){ p.right++; p.streak++; } else p.streak = 0;
     if (id === 'turtle-vs-hare' && p.me && ok && p.streak % 3 === 0){ const h = r.ps.find(x => !x.me); h.nap = Date.now() + 9000; res.note = 'Three in a row: the hare dozes off! Zzz…'; }
@@ -514,7 +568,7 @@ function gmRaceGame(id){
     const m = me(), meter = ST.querySelector('#rcMeter');
     if (flight) meter.innerHTML = `<span>Height</span><span class="rc-bars">${Array.from({length: 9}, (_, k) => `<i class="${k < m.alt ? 'on' : ''}"></i>`).join('')}</span><span>${m.dist.toFixed(0)} m</span>`;
     else if (id === 'swim-relay') meter.innerHTML = `<span>Lap ${Math.min(r.len / C.lapLen, Math.floor(m.pos / C.lapLen) + 1)} of ${r.len / C.lapLen}</span><span class="rc-bars">${Array.from({length: C.lapLen}, (_, k) => `<i class="${k < m.pos % C.lapLen || m.fin ? 'on' : ''}"></i>`).join('')}</span>`;
-    else if (C.streakName) meter.innerHTML = `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < m.streak % 3 ? 'on' : ''}"></i>`).join('')}</span><span>${C.streakName === 'nap' ? (r.ps.find(x => !x.me).nap > now ? 'The hare is asleep! Zzz' : `${3 - m.streak % 3} more right in a row and the hare naps`) : `${3 - m.streak % 3} more for the afterburner`}</span>`;
+    else if (C.streakName) meter.innerHTML = `<span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < m.streak % 3 ? 'on' : ''}"></i>`).join('')}</span><span>${C.streakName === 'nap' ? (r.ps.find(x => !x.me).nap > now ? 'The hare is asleep! Zzz' : `${3 - m.streak % 3} more right in a row and the hare naps`) : `${3 - m.streak % 3} more ${C.streakName === 'afterburner' ? 'for the afterburner' : `right in a row for a ${C.streakName}`}`}</span>`;
     else meter.innerHTML = `<span>${r.ps.find(p => p.me).pos} of ${r.len}</span><span class="rc-bars wide">${Array.from({length: Math.min(r.len, 25)}, (_, k) => `<i class="${k < Math.round(m.pos / r.len * Math.min(r.len, 25)) ? 'on' : ''}"></i>`).join('')}</span>`;
     if (id === 'swim-relay'){ const b = ST.querySelector('#rcLapBoard'); if (b) b.textContent = `LAP ${Math.min(r.len / C.lapLen, Math.floor(m.pos / C.lapLen) + 1)} / ${r.len / C.lapLen}`; }
   }
