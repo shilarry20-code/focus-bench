@@ -6,7 +6,7 @@
    Battles: each monster fights with up to 5 moves it has learned (js/gmmonmv.js has every move, how each animates and
    sounds, and who learns what at which level). Pick a move, then answer to land it; the kind of move decides how you
    answer (js/gmfmt.js): a quick move is a true-or-false and goes first, a strike a normal question, a technique a match
-   / order / spot / build, a special (needs a full Focus meter) a build-it, and each type's element move uses your
+   / order / spot / build, a special (needs a full Focus meter) a build-it, and each type's mind move uses your
    answers its own way. A wrong answer fizzles the move; a fast right answer is a critical hit; right answers in a row
    make attacks 5% stronger each, up to 25%. Teams of up to three, switching, eight types, statuses, weather, items,
    levels, and evolution at level 5. */
@@ -75,7 +75,7 @@ GB['monster-battle'] = (() => {
     frame(`<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0)}${st.map((sp, k) => `<g transform="translate(${420 + k * 300} 250)"><ellipse cy="64" rx="92" ry="20" fill="#c9b48a" stroke="#7a6440" stroke-width="5"/><ellipse cy="58" rx="92" ry="20" fill="#e8d9b0" stroke="#7a6440" stroke-width="5"/><g transform="scale(1.15) scale(-1 1)">${mbArt(sp, 0, {d: -k * .4})}</g></g>`).join('')}</svg>`);
     pan(`<div class="mb-card"><h2>Choose your first monster</h2><p>It’ll travel with you across four regions. You’ll meet and recruit more along the way.</p>
       <div class="mb-start">${st.map(sp => { const s = MB_SP[sp]; return `<button class="mb-pickm" data-gb="st${sp}">${mbThumb({sp, evo: 0}, 76)}<span><b>${s.n[0]}</b> ${mbTypeChip(s.type)}<small>${esc(s.about)}</small><small class="mb-sw">Strong against ${MB_STRONG[s.type].map(t => MB_TN[t]).join(' and ')} · weak against ${mbWeakTo(s.type).map(t => MB_TN[t]).join(' and ')}</small></span></button>`; }).join('')}</div>
-      <details class="mb-how"><summary>How battles work</summary><p>Each monster fights with up to 5 moves and learns new ones as it levels up. Pick a move, then answer to land it. Each kind of move asks in its own way: a <b>quick move</b> is a true-or-false and goes first, a <b>strike</b> is a normal question, a <b>technique</b> is a match, order, spot-the-wrong-one or build question, and a <b>special</b> (needs a full Focus meter) asks you to build the answer. Every type also has an <b>element move</b> that uses your answers in its own way. A wrong answer and the move fizzles. A fast right answer is a <b>critical hit</b>. Every right answer fills your Focus meter, and right answers in a row make your attacks 5% stronger each, up to 25%.</p><p>Every type is strong against two others and weak against two. Super-effective hits do 50% more.</p></details></div>`);
+      <details class="mb-how"><summary>How battles work</summary><p>Each monster fights with up to 5 moves and learns new ones as it levels up. Pick a move, then answer to land it. Each kind of move asks in its own way: a <b>quick move</b> is a true-or-false and goes first, a <b>strike</b> is a normal question, a <b>technique</b> is a match, order, spot-the-wrong-one or build question, and a <b>special</b> (needs a full Focus meter) asks you to build the answer. Every type also has <b>mind moves</b> that use your answers in their own way. A wrong answer and the move fizzles. A fast right answer is a <b>critical hit</b>. Every right answer fills your Focus meter, and right answers in a row make your attacks 5% stronger each, up to 25%.</p><p>Every type is strong against two others and weak against two. Super-effective hits do 50% more.</p></details></div>`);
   }
 
   /* ---- the map ---- */
@@ -142,7 +142,7 @@ GB['monster-battle'] = (() => {
       <div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
   }
   // a monster's moves: it fights with up to 5, picked from every move it has learned so far
-  const mvCard = (x, on, act) => `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}${on ? ' on' : ''}" data-gb="${act}" style="--tc:${MB_TC[x.type]}"><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw} · ` : ''}${esc(x.tip)}</small></button>`;
+  const mvCard = (x, on, act) => `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}${on ? ' on' : ''}" data-gb="${act}" style="--tc:${MB_TC[x.type]}"><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${x.pw ? `Power ${x.pw}${x.fx.hits ? ` × ${x.fx.hits}` : ''} · ` : ''}${esc(x.tip)}</small></button>`;
   function movesScreen(id){
     const m = monById(id); if (!m) return; const known = mbKnown(m), more = mbCanKnow(m).filter(n => !known.includes(n)), soon = mbLearnset(m.sp).filter(([l]) => l > m.lv).slice(0, 2);
     pan(`<div class="mb-card"><h2>${esc(mbName(m))}’s moves</h2><p>It fights with up to ${MB_SLOTS} moves. Tap one to take it out, or tap a move it has learned to put it back in.</p>
@@ -294,7 +294,7 @@ GB['monster-battle'] = (() => {
     [0, 1].forEach(side => {
       const m = side ? fo() : me(), e = S.querySelector(side ? '#mbBoxB' : '#mbBoxA'); if (!e || !m) return;
       const s = mbStats(m), st = stOf(m), list = side ? B.foes : team(), sm = st.smolder.length;
-      const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'hexed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
+      const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'jinxed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
         st.guard ? `walled${st.guard > 1 ? ' ×' + st.guard : ''}` : '', st.atkUp ? 'heated up' : '', st.defUp ? 'defense up' : '', st.defDown ? 'defense down' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '',
         st.blind ? 'in smoke' : '', st.tail ? 'slipstream' : '', st.first ? 'updraft' : '', st.root ? 'rooted' : '', st.seed ? 'seeded' : '', st.gaze ? 'dreading' : '', st.sfield ? 'static field' : '',
         st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
@@ -338,7 +338,7 @@ GB['monster-battle'] = (() => {
     if (x.el === 'shadow') return `Power ${Math.min(40, 8 * Math.min(5, B.streak + 1))} now`;
     if (x.el === 'water') return '12 power per right answer';
     if (x.el === 'fire' || x.el === 'rock') return '';
-    return x.pw ? `Power ${x.pw + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
+    return x.pw ? `Power ${x.pw + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.hits ? ` × ${x.fx.hits}` : ''}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
   }
   function moveMenu(){
     const m = me(), ft = MB_SP[fo().sp].type;
@@ -370,7 +370,7 @@ GB['monster-battle'] = (() => {
     pan(askHead(mv, it) + '<div id="mbQ"></div>');
     gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
   }
-  // the element moves: each type uses your answers its own way
+  // the mind moves: each type uses your answers its own way
   function elMove(mv){
     const t = mv.el, st = stOf(me());
     if (t === 'fire' || t === 'rock' || t === 'water'){
@@ -441,14 +441,14 @@ GB['monster-battle'] = (() => {
     wait();
     gmLater(step, mine.res ? 900 : 300);
   }
-  // after both acted: burns, hexes and traps tick, roots heal, and timed effects run down; then back to the menu
+  // after both acted: burns, jinxes and traps tick, roots heal, and timed effects run down; then back to the menu
   function endTurn(){
     if (!B || B.over) return;
     [me(), fo()].forEach((m, side) => { if (!alive(m)) return; const s = stOf(m), max = mbStats(m).max, o = side ? me() : fo();
       const hurt = (f, line) => { const d = Math.max(1, Math.round(max * f)); m.hp -= d; B.lines.push(line.replace('#', d)); };
       if (s.burn){ hurt(.06, `${Who(side)} is hurt by its burn (−#).`); s.burn--; }
       if (s.smolder.length){ const k = s.smolder.length; hurt(.04 * k, `${k} smoldering burn${k > 1 ? 's' : ''} sear${k > 1 ? '' : 's'} ${who(side)} (−#).`); s.smolder = s.smolder.map(x => x - 1).filter(x => x > 0); }
-      if (s.curse){ hurt(.07, `The hex drains ${who(side)} (−#).`); s.curse--; }
+      if (s.curse){ hurt(.07, `The jinx drains ${who(side)} (−#).`); s.curse--; }
       if (s.trap){ hurt(s.trapD || .05, `${Who(side)} is caught in the trap (−#).`);
         if (s.coil && alive(o)){ const om = mbStats(o).max, h = Math.min(om - o.hp, Math.round(om * s.coil)); if (h > 0){ o.hp += h; B.lines.push(`${Who(1 - side)} squeezes and heals ${h}.`); } }
         if (!--s.trap){ s.trapD = 0; s.coil = 0; B.lines.push(`${Who(side)} breaks free.`); } }
@@ -486,7 +486,7 @@ GB['monster-battle'] = (() => {
     for (const x of ks){ r -= score(x); if (r <= 0){ m = x; break; } }
     const hard = {quick: 1, main: .92, util: .88, sp: .8, el: .9}[m.k];
     const a = {kind: 'move', mv: m, ok: Math.random() < B.acc * hard, crit: Math.random() < .06, fast: Math.random() < .35};
-    // element moves that ask more than one question
+    // mind moves that ask more than one question
     if (m.el === 'fire' || m.el === 'rock'){ let n = 0; while (n < 3 && Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
     if (m.el === 'water'){ let n = 0; for (let j = 0; j < 3; j++) if (Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
     return a;
@@ -515,14 +515,15 @@ GB['monster-battle'] = (() => {
     if (side) B.fstreak = ok ? (B.fstreak || 0) + 1 : 0;
     if (mv.name !== 'Arc lash') st.arc = 0;
     // a Static bank lets out half on a miss, so it doesn't fizzle
+    if (!ok) st.arc = 0;
     if (!ok && !(mv.el === 'spark' && st.bank != null)) return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800};
     // smoke and frost make the other side slip
     if (side && (st.slow || st.blind)){ const why = st.blind ? 'loses you in the smoke' : 'slips on the frost'; if (st.blind) st.blind--; else st.slow--; if (Math.random() < .35) return {line: `${Who(side)} ${why} and misses!`, wait: 900}; }
     if (side) B.focus[1] = mv.focus ? 0 : Math.min(3, B.focus[1] + 1);
     if (side && st.bank != null && mv.el !== 'spark' && st.bank < 48) st.bank = Math.min(48, st.bank + 8);
-    // Copycat: their last move, as yours
+    // Mirror trick: their last move, as yours
     if (mv.fx.copy){ const ln = B.last[osd], cm = ln && mbMove(ln);
-      if (!cm || cm.el || cm.fx.copy){ play(side, mv.name, mv.type); return {line: `${Who(side)} tries <b>Copycat</b>, but there’s nothing to copy.`, wait: 1000}; }
+      if (!cm || cm.el || cm.fx.copy){ play(side, mv.name, mv.type); return {line: `${Who(side)} tries <b>${esc(mv.name)}</b>, but there’s nothing to copy.`, wait: 1000}; }
       pre = `${Who(side)} copies <b>${esc(cm.name)}</b>! `; mv = cm; a = {...a, mv: cm, res: {ok: true, fast: false}}; }
     B.last[side] = mv.name;
     if (mv.el) return elAct(side, mv, a, pre);
@@ -553,11 +554,11 @@ GB['monster-battle'] = (() => {
     if (fx.burn) return onThem(`${Who(osd)} is burning!`, () => ost.burn = fx.burn);
     if (fx.sleep){ if (ost.sleep) return done(`${Who(osd)} is already asleep.`); return onThem(`${Who(osd)} falls asleep!`, () => ost.sleep = fx.sleep); }
     if (fx.soak) return onThem(`${Who(osd)} is soaked: its attacks are a third weaker for 2 turns.`, () => ost.soak = fx.soak);
-    if (fx.curse) return onThem(`${Who(osd)} is hexed.`, () => ost.curse = fx.curse);
+    if (fx.curse) return onThem(`${Who(osd)} is jinxed.`, () => ost.curse = fx.curse);
     if (fx.gaze) return onThem(`${Who(osd)} is gripped by dread: no techniques for 2 turns.`, () => ost.gaze = fx.gaze + 1);
     return done('');
   }
-  // the element moves, once answered
+  // the mind moves, once answered
   function elAct(side, mv, a, pre){
     const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, n = side ? a.n : (a.res && a.res.n), use = `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>`;
     if (mv.el === 'fire'){ const r = play(side, mv.name, mv.type, {n});
@@ -586,7 +587,7 @@ GB['monster-battle'] = (() => {
     const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, A = mbStats(m), D = mbStats(o);
     const eff = mbEff(mv.type, MB_SP[o.sp].type), res = side ? null : a.res;
     let crit = side ? (a.crit || st.tail > 0 || (fx.hiCrit && Math.random() < .2) || (fx.critOk && Math.random() < .5)) : ((res.fast || st.tail > 0 || fx.critOk || (fx.hiCrit && Math.random() < .3)) && !st.slow && !st.blind);
-    if (fx.dark && J.reg >= 2) crit = true;   // Moonlit pounce under the dark skies of the volcano and the peak
+    if (fx.dark && J.reg >= 2) crit = true;   // Moonlit ambush under the dark skies of the volcano and the peak
     if (st.tail && crit) st.tail--;
     if (!side && (st.slow || st.blind)){ if (st.blind) st.blind--; else st.slow--; }
     const atk = fx.defPow ? A.def * (st.defUp ? 1.5 : 1) * 1.15 : A.atk, def = D.def * (ost.defUp ? 1.5 : 1) * (ost.defDown ? .67 : 1);
@@ -617,7 +618,7 @@ GB['monster-battle'] = (() => {
     tgt.hp -= tot;
     if (tst.sleep){ tst.sleep = 0; note += ` ${Who(osd)} wakes up!`; }
     // the show: its own animation, then the damage where it lands
-    const r = play(side, ex.bigAn || mv.name, mv.type, {n: hits});
+    const r = play(side, mv.name, mv.type, {n: hits, ...(ex.bigAn ? {style: ex.bigAn, o: {big: 1}} : {})});
     const beats = r.beats && r.beats.length === hits ? r.beats : parts.map((_, h) => r.hit + h * 200);
     parts.forEach((d, h) => fxHit(osd, h === parts.length - 1 ? tot : d, crit && h === parts.length - 1, eff, mv.type, beats[h], h === parts.length - 1));
     let after = '';
@@ -651,7 +652,7 @@ GB['monster-battle'] = (() => {
     if (ex.wind && alive(fo()) && alive(me())){ if (side) out.again = true; else out.wind = true; }
     return out;
   }
-  // Twister and Cyclone: the target is blown out and another of its team comes in
+  // Dust devil and Cyclone: the target is blown out and another of its team comes in
   function blowOut(side){
     const list = side ? B.foes : team(), cur = side ? B.fi : B.mi, k = list.findIndex((x, j) => j !== cur && alive(x));
     if (k < 0) return ` ${Who(side)} holds its ground.`;
@@ -882,4 +883,4 @@ const mbBadge = ri => `<svg viewBox="-30 -30 60 60" width="56" height="56" aria-
 
 GM_PLAYS['monster-battle'] = () => GB['monster-battle']; GM_LEN['monster-battle'] = [];
 GM_FOES['monster-battle'] = 0;
-GM_HOW['monster-battle'] = 'A journey across four regions with your own team of monsters. Pick a starter, then choose your path: wild monsters to recruit, rival trainers, camps, shops, surprises, and a boss at the end of each region. Each monster fights with up to 5 moves and learns more as it levels up. In battle, pick a move, then answer to land it: quick moves are true or false, strikes a normal question, techniques a match, order, spot or build question, specials (with a full Focus meter) ask you to build the answer, and each type’s element move uses your answers its own way. Fast right answers are critical hits, and right answers in a row make attacks stronger. Your journey is saved, so you can stop any time.';
+GM_HOW['monster-battle'] = 'A journey across four regions with your own team of monsters. Pick a starter, then choose your path: wild monsters to recruit, rival trainers, camps, shops, surprises, and a boss at the end of each region. Each monster fights with up to 5 moves and learns more as it levels up. In battle, pick a move, then answer to land it: quick moves are true or false, strikes a normal question, techniques a match, order, spot or build question, specials (with a full Focus meter) ask you to build the answer, and each type’s mind moves use your answers their own way. Fast right answers are critical hits, and right answers in a row make attacks stronger. Your journey is saved, so you can stop any time.';
