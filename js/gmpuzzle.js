@@ -1,5 +1,5 @@
 /* ---------- Games: Puzzle & strategy (part 1) ----------
-   Word scramble, Flower hangman and Memory flip are solo; Tic-tac-toe and Connect four are you against another
+   Word scramble and Flower hangman are solo; Tic-tac-toe and Connect four are you against another
    player (answer right to make your move); Jeopardy board is you and two other players at a TV quiz board.
    The word games use short answers: a guide's terms, and quiz answers that are a word or short phrase. */
 
@@ -11,7 +11,11 @@ function gzWords(r){
     if (q.card && q.card.kind === 'term'){ word = gmPlain(q.card.q); clue = gmPlain(q.card.a); }
     else { word = gmPlain(q.ch[q.ok]); clue = gmPlain(q.q); }
     word = word.trim().replace(/\s+/g, ' ');
-    if (/^(true|false|yes|no)$/i.test(word)) return;
+    // nothing that gives itself away: true/false and other two-choice questions (one letter tells you which), yes/no
+    // style answers, or a word the clue already contains
+    if (!q.card && (q.ch || []).length <= 2) return;
+    if (/^(true|false|yes|no|right|wrong|correct|incorrect|fact|myth|both|neither|none|all)$/i.test(word.replace(/[^A-Za-z]/g, ''))) return;
+    if (clue.toLowerCase().includes(word.toLowerCase())) return;
     if (!/^[A-Za-z][A-Za-z '\-]{1,17}$/.test(word) || word.replace(/[^A-Za-z]/g, '').length < 3) return;
     const k = word.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({clue, word, q});
   });
@@ -130,50 +134,6 @@ GB['flower-hangman'] = (() => {
     const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['flower-hangman'] || {}).best || 0;
     gmRec('flower-hangman', x => { x.best = Math.max(x.best || 0, r.solved); });
     gbResult(S, r, {medal: `${r.solved}/${r.words.length}`, cls: r.solved === r.words.length ? 'p1' : '', title: r.solved === r.words.length ? 'Every word, and the flower lived!' : `${r.solved} of ${r.words.length} words`, sub: `your best: ${Math.max(prev, r.solved)} words`, again: 'Play again'});
-  }
-  return {start, act, answer(){}, next(){}};
-})();
-
-/* =========================================================================================
-   Memory flip: cards face down on a tablecloth. Flip two at a time; a term and its meaning make a pair.
-   ========================================================================================= */
-GB['memory-flip'] = (() => {
-  let R, S;
-  function start(r, st){
-    R = r; S = st;
-    const fits = q => gmPlain(q.pairL || q.q).length <= 110 && gmPlain(q.pairR || q.ch[q.ok]).length <= 110;
-    const base = gmShuffle(r.pool.filter(fits).length >= r.len ? r.pool.filter(fits) : r.pool), seen = new Set(), pick = [];
-    base.forEach(q => { const k = normAns(gmPlain(q.pairR || q.ch[q.ok])); if (!seen.has(k) && pick.length < r.len){ seen.add(k); pick.push(q); } });
-    r.pairs = pick.map((q, k) => ({k, q, l: q.pairL || q.q, rt: q.pairR || q.ch[q.ok], miss: 0, done: false}));
-    r.cards = gmShuffle(r.pairs.flatMap(p => [{p: p.k, side: 'l'}, {p: p.k, side: 'r'}])).map((c, i) => ({...c, i, up: false}));
-    r.flips = 0; r.open = [];
-    gbFrame(st, '', '← Put the cards away', gbChip('0:00', 'time') + gbChip(0, 'flips'));
-    S.querySelector('.rc-top').classList.add('mf-top');
-    S.querySelector('#gbMain').innerHTML = `<div class="mf-board" id="mfBoard"></div><div class="rc-foot"><div class="rc-meter" id="gbMeter"></div><div class="rc-feed" id="gbFeed">Flip two cards. A term and its meaning (or a question and its answer) are a pair.</div></div>`;
-    draw(); gmEvery(() => { if (!R.done) S.querySelector('#gbChips').innerHTML = gbChip(gmClock((Date.now() - R.t0) / 1000), 'time') + gbChip(R.flips, 'flips'); }, 250);
-  }
-  function draw(){
-    const r = R;
-    S.querySelector('#mfBoard').innerHTML = r.cards.map(c => { const p = r.pairs[c.p]; return `<button class="mf-card${c.up || p.done ? ' up' : ''}${p.done ? ' got' : ''} ${c.side}" data-gb="c${c.i}" ${p.done ? 'disabled' : ''}><span class="mf-in"><span class="mf-back"></span><span class="mf-face">${qInline(c.side === 'l' ? p.l : p.rt)}</span></span></button>`; }).join('');
-    gbMeter(S, `<span>Pairs</span><b class="gb-big">${r.pairs.filter(p => p.done).length}</b><span>of ${r.pairs.length}</span>`);
-  }
-  function act(a){
-    const r = R; if (r.done || a[0] !== 'c' || r.open.length >= 2) return;
-    const c = r.cards[+a.slice(1)]; if (c.up || r.pairs[c.p].done) return;
-    c.up = true; r.open.push(c); r.flips++; draw();
-    if (r.open.length < 2) return;
-    const [a1, b1] = r.open, txt = x => normAns(gmPlain(x.side === 'l' ? r.pairs[x.p].l : r.pairs[x.p].rt));
-    // a pair: the same pair, or two cards that read the same as the right partners
-    const same = a1.side !== b1.side && (a1.p === b1.p || (a1.side === 'r' ? txt(a1) === txt(r.cards.find(x => x.p === b1.p && x.side === 'r')) : txt(b1) === txt(r.cards.find(x => x.p === a1.p && x.side === 'r'))));
-    if (same){ const P = r.pairs[a1.side === 'l' ? a1.p : b1.p]; P.done = true; r.pairs[a1.p].done = r.pairs[b1.p].done = true;
-      [a1, b1].forEach(x => { const pp = r.pairs[x.p]; if (!pp.rec){ pp.rec = true; if (pp.q.src) gmRecord(pp.q, pp.miss ? -1 : pp.q.ok); else r.log.push({q: pp.q, pick: pp.miss ? -1 : pp.q.ok, ok: !pp.miss}); } });
-      r.open = []; draw(); gbFeed(S, '<b class="rc-good">A pair!</b>'); if (r.pairs.every(p => p.done)) gmLater(finish, 700); }
-    else { r.pairs[a1.p].miss++; r.pairs[b1.p].miss++; gbFeed(S, 'Not a pair. Remember where they were…'); gmLater(() => { a1.up = b1.up = false; r.open = []; draw(); }, 1100); }
-  }
-  function finish(){
-    const r = R; if (r.done) return; r.done = true; const t = Math.round((Date.now() - r.t0) / 1000), prev = (GM.rec['memory-flip'] || {}).best;
-    gmRec('memory-flip', x => { x.best = x.best ? Math.min(x.best, t) : t; });
-    gbResult(S, r, {medal: gmClock(t), cls: !prev || t < prev ? 'p1' : '', title: !prev || t < prev ? 'Best time yet!' : 'All pairs found!', sub: `${r.pairs.length} pairs · ${r.flips} flips${prev ? ` · your best: ${gmClock(Math.min(prev, t))}` : ''}`, again: 'Deal again'});
   }
   return {start, act, answer(){}, next(){}};
 })();
@@ -340,13 +300,11 @@ GB['jeopardy-board'] = (() => {
 
 GM_LEN['word-scramble'] = [['1 min', 1], ['2 min', 2], ['3 min', 3]];
 GM_LEN['flower-hangman'] = [['5 words', 5], ['8 words', 8], ['12 words', 12]];
-GM_LEN['memory-flip'] = [['6 pairs', 6], ['8 pairs', 8], ['10 pairs', 10]];
 Object.assign(GM_FOES, {'tic-tac-toe': 1, 'connect-four': 1, 'jeopardy-board': 2});
 Object.assign(GM_HOW, {
   'word-scramble': 'A term’s letters are jumbled on the rack. Read the clue (its meaning, or the question it answers), then tap the tiles or type to spell it. Skip if you’re stuck. As many as you can before time runs out.',
   'flower-hangman': 'Guess the word from its meaning, one letter at a time (tap or type). Every wrong letter costs the flower a petal; six and it wilts. How many words can you get?',
-  'memory-flip': 'All the cards are face down. Flip two at a time: a term and its meaning (or a question and its answer) make a pair and stay up. Find every pair in as few flips and as little time as you can.',
   'tic-tac-toe': 'You’re X. Pick a square, then answer its question to claim it; a wrong answer and your turn passes. The other player does the same. Three in a row wins.',
   'connect-four': 'Answer right, then drop your disc in a column. A wrong answer and your turn passes. The other player does the same. Four in a row (across, down or diagonal) wins.',
   'jeopardy-board': 'You and two other players at a quiz board. Categories come from your quizzes and terms, worth $100 to $500. Whoever’s in control picks a square: right adds the value and keeps control, wrong takes it away and passes control on. One square hides a Daily Double, worth twice as much. Most money when the board is clear wins.'});
-['word-scramble', 'flower-hangman', 'memory-flip', 'tic-tac-toe', 'connect-four', 'jeopardy-board'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
+['word-scramble', 'flower-hangman', 'tic-tac-toe', 'connect-four', 'jeopardy-board'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });

@@ -20,19 +20,7 @@
 .fh-k{width:44px;height:46px;border:0;border-radius:10px;background:#fff;box-shadow:0 4px 0 #f0c4a8;font-weight:800;font-size:18px;color:#4a2a1a;cursor:pointer}
 .fh-k.hit{background:#d8f5cf;box-shadow:0 4px 0 #3fae5c}.fh-k.miss{background:#ffd9d2;box-shadow:0 4px 0 #e5383b;color:#a3262a}.fh-k:disabled{cursor:default}
 .fh-pet{transition:opacity .5s,transform .5s}.fh-pet.gone{opacity:0}
-/* Memory flip: cards on a checked tablecloth */
-.gm-memory-flip{--bg:#f4f0e8;--tx:#3b2a1a;--btn:#fff;--btn-tx:#b3362f;--btn-bd:#b3362f;--pill:#b3362f;--pill-tx:#fff;--on:#ffd34d;--card:#fff;--card-tx:#3b2a1a;--card-bd:#b3362f;--go:#b3362f;--go-tx:#fff;--tile-bd:#e9c2bc;
   background:repeating-linear-gradient(90deg,rgba(179,54,47,.16) 0 30px,transparent 30px 60px),repeating-linear-gradient(0deg,rgba(179,54,47,.16) 0 30px,transparent 30px 60px),#f8f4ec}
-.mf-top{min-height:70px}.mf-top .rc-hud{position:static;padding:14px 20px 0}
-.mf-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;perspective:900px}
-.mf-card{border:0;background:none;padding:0;height:130px;cursor:pointer}
-.mf-in{position:relative;display:block;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
-.mf-card.up .mf-in{transform:rotateY(180deg)}
-.mf-back,.mf-face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;display:grid;place-items:center;box-shadow:0 5px 10px rgba(0,0,0,.18)}
-.mf-back{background:#2f54d6 repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 8px,transparent 8px 16px);border:6px solid #fff}
-.mf-face{transform:rotateY(180deg);background:#fff;border:3px solid #e9c2bc;padding:10px;font-size:14px;line-height:1.35;color:#3b2a1a;text-align:center;overflow:hidden}
-.mf-card.l .mf-face{font-weight:800;font-size:16px}
-.mf-card.got .mf-face{border-color:#3fae5c;background:#effbea}
 /* Tic-tac-toe: notebook paper on a desk */
 .gm-tic-tac-toe{--bg:#c9a27a;--board:#fffdf6;--board-bd:#d6cbe8;--board-tx:#24303f;--board-h:#2f54d6;--board-font:Caveat,cursive;--board-size:30px;--tile:#fffdf6;--tile-bd:#d6cbe8;--tile-tx:#24303f;--key:#2f54d6;--key-tx:#fff;--btn:#fffdf6;--btn-tx:#2f54d6;--btn-bd:#2f54d6;--pill:#24303f;--pill-tx:#fff;--on:#ffd34d;--card:#fffdf6;--card-tx:#24303f;--card-bd:#2f54d6;--go:#2f54d6;--go-tx:#fff;
   background:#c9a27a repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 3px,transparent 3px 40px)}
