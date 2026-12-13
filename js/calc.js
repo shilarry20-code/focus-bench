@@ -5,7 +5,8 @@
 // sin cos tan and their inverses, ln log √ ∛ abs, π e Ans; "2(3)", "3√4" and "2π" multiply
 const CALC_FN = {sin: 1, cos: 1, tan: 1, asin: 1, acos: 1, atan: 1, ln: 1, log: 1, sqrt: 1, cbrt: 1, abs: 1};
 function calcEval(src, ans, deg){
-  const s = String(src).replace(/[×✕·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d),(?=\d{3}\b)/g, '$1')
+  if (/⟦⁄|⁄⟧/.test(String(src))) throw new Error('Finish the fraction');
+  const s = String(src).replace(/⟦/g, '((').replace(/⁄/g, ')/(').replace(/⟧/g, '))').replace(/[×✕·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/(\d),(?=\d{3}\b)/g, '$1')
     .replace(/(sin|cos|tan)⁻¹/g, 'a$1').replace(/arc(sin|cos|tan)/gi, 'a$1').replace(/√/g, 'sqrt').replace(/∛/g, 'cbrt').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\s+/g, '');
   let i = 0;
   const peek = () => s[i], eat = c => s[i] === c ? (i++, true) : false, err = m => { throw new Error(m); };
@@ -67,6 +68,12 @@ function calcPretty(s, live){
     for (let i = a; i < b;){
       const c = s[i];
       if (c === '^'){ const r = exp(i + 1); out += sp(i, 'hide') + `<sup>${r.html}</sup>`; if (r.e >= b) return out; i = r.e; continue; }
+      // a fraction ⟦num⁄den⟧: the numerator over a bar over the denominator, each with its own cursor spots
+      if (c === '⟦'){ let d = 0, sl = -1, k = -1; for (let j = i; j < s.length; j++){ if (s[j] === '⟦') d++; else if (s[j] === '⟧' && --d === 0){ k = j; break; } else if (s[j] === '⁄' && d === 1 && sl < 0) sl = j; }
+        if (sl < 0) sl = s.length; const end = k < 0 ? s.length : k;
+        const num = range(i + 1, Math.min(sl, b)), den = sl < s.length ? range(sl + 1, Math.min(end, b)) : '';
+        out += `<span class="frac">${sp(i, 'hide')}<span class="fr-n">${live && sl === i + 1 ? `<span class="c ph" data-i="${i + 1}"></span>` : num}${sl < s.length ? sp(sl, 'hide') : ''}</span><span class="fr-d">${live && end === sl + 1 ? `<span class="c ph" data-i="${sl + 1}"></span>` : den}${k >= 0 ? sp(k, 'hide') : ''}</span></span>`;
+        i = k < 0 || k >= b ? b : k + 1; continue; }
       if ((c === '√' || c === '∛') && s[i + 1] === '('){ const k = match(i + 1), end = k < 0 ? s.length : k;
         out += `<span class="rad">${sp(i, 'rs')}<span class="rad-b">${sp(i + 1, 'hide')}${range(i + 2, Math.min(end, b))}${k >= 0 && k < b ? sp(k, 'hide') : ''}${live && end === i + 2 ? `<span class="c ph" data-i="${i + 2}"></span>` : live && k < 0 ? `<span class="c end" data-i="${s.length}"></span>` : ''}</span></span>`;
         i = k < 0 || k >= b ? b : k + 1; continue; }
@@ -83,7 +90,7 @@ const CALC = (() => { let s = {}; try { s = store.get('fb.calc', {}) || {}; } ca
 const calcSave = () => { try { store.set('fb.calc', {open: CALC.open, x: CALC.x, y: CALC.y, hist: CALC.hist, ans: CALC.ans, expr: CALC.expr, deg: CALC.deg, pad: CALC.pad, w: CALC.w, sh: CALC.sh, nokeys: CALC.nokeys}); } catch(e){} };
 
 const CALC_PADS = {
-  main: [['(', '('], [')', ')'], ['%', '%'], ['⌫', 'back', 'fn'], ['C', 'clear', 'fn'],
+  main: [['(', '('], [')', ')'], ['<span class="frk"><i>a</i><i>b</i></span>', 'frac', 'op'], ['⌫', 'back', 'fn'], ['C', 'clear', 'fn'],
     ['x²', '^2', 'op'], ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['÷', '÷', 'op'],
     ['xʸ', '^(', 'op'], ['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['×', '×', 'op'],
     ['√', '√(', 'op'], ['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['−', '−', 'op'],
@@ -93,7 +100,7 @@ const CALC_PADS = {
     ['|x|', 'abs('], ['n!', '!'], ['∛', '∛('], ['¹⁄ₓ', '^(−1)'], ['e', 'e'],
     ['(', '('], [')', ')'], ['EE', 'E'], ['x²', '^2', 'op'], ['xʸ', '^(', 'op'],
     ['◀', 'left', 'fn'], ['▶', 'right', 'fn'], ['Ans', 'Ans', 'fn'], ['⌫', 'back', 'fn'], ['C', 'clear', 'fn']]};
-const calcPadHtml = p => CALC_PADS[p].map(([l, v, k]) => `<button class="calc-k${k ? ' ' + k : ''}" data-ck="${esc(v)}" tabindex="-1" aria-label="${esc(l)}">${l}</button>`).join('');
+const calcPadHtml = p => CALC_PADS[p].map(([l, v, k]) => `<button class="calc-k${k ? ' ' + k : ''}" data-ck="${esc(v)}" tabindex="-1" aria-label="${v === 'frac' ? 'Fraction' : esc(l)}">${l}</button>`).join('');
 const calcEl = (() => {
   const d = document.createElement('div'); d.id = 'calc'; d.className = 'calc'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Calculator');
   d.innerHTML = `<div class="calc-head" id="calcHead"><b>Calculator</b><span class="g-bar-sp"></span><button class="calc-mode" data-calc="deg" title="Angles in degrees or radians"></button><button class="calc-kb" data-calc="keys" title="Hide the buttons" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button><button class="calc-x" data-calc="close" aria-label="Close calculator">×</button></div>
@@ -141,6 +148,39 @@ function calcInsert(t){
   if (CALC.fresh){ calcIn.value = /^([+−×÷%!]|\^)/.test(t) ? 'Ans' : ''; a = b = calcIn.value.length; CALC.fresh = false; }
   a = Math.min(a, calcIn.value.length); b = Math.min(b, calcIn.value.length);
   calcIn.value = calcIn.value.slice(0, a) + t + calcIn.value.slice(b); const p = a + t.length; calcIn.setSelectionRange(p, p); calcShow();
+}
+// "/" makes a fraction, like Desmos: whatever's just before the cursor (a number, a bracket, a function, a power,
+// another fraction, or the selection) becomes the numerator and the cursor drops to the denominator
+function calcNumStart(v, a){
+  let i = a;
+  for (;;){
+    if (v[i - 1] === ')'){ let d = 0, j = i - 1; for (; j >= 0; j--){ if (v[j] === ')') d++; else if (v[j] === '(' && --d === 0) break; } if (j < 0) return i; i = j;
+      const f = v.slice(0, i).match(/(sin⁻¹|cos⁻¹|tan⁻¹|sin|cos|tan|log|abs|ln|√|∛)$/); if (f) i -= f[0].length; }
+    else if (v[i - 1] === '⟧'){ let d = 0, j = i - 1; for (; j >= 0; j--){ if (v[j] === '⟧') d++; else if (v[j] === '⟦' && --d === 0) break; } if (j < 0) return i; i = j; }
+    else { const m = v.slice(0, i).match(/(?:Ans|\d+\.?\d*|\.\d+|π|e(?![a-z]))[!%²³]*$/); if (!m) return i; i -= m[0].length; }
+    // a power: take its base too (2^(3) or x²)
+    if (v[i - 1] === '^'){ i--; continue; }
+    return i;
+  }
+}
+function calcFrac(){
+  let v = calcIn.value, a = calcIn.selectionStart ?? v.length, b = calcIn.selectionEnd ?? a;
+  if (CALC.fresh){ v = 'Ans'; a = b = 3; CALC.fresh = false; }
+  const st = a !== b ? Math.min(a, b) : calcNumStart(v, a), en = Math.max(a, b);
+  calcIn.value = v.slice(0, st) + '⟦' + v.slice(st, en) + '⁄⟧' + v.slice(en);
+  const p = en > st ? en + 2 : st + 1; calcIn.setSelectionRange(p, p); calcShow();
+}
+// backspace next to a fraction's edges: at the start of the numerator or denominator it takes the fraction apart
+// (keeping what's in it); just after a fraction it steps into the denominator
+function calcBackFrac(){
+  const v = calcIn.value, a = calcIn.selectionStart, b = calcIn.selectionEnd; if (a !== b || !a) return false; const c = v[a - 1];
+  if (c === '⟧'){ calcIn.setSelectionRange(a - 1, a - 1); calcDraw(); return true; }
+  if (c !== '⁄' && c !== '⟦') return false;
+  let o = c === '⟦' ? a - 1 : -1; if (o < 0){ let d = 0; for (let j = a - 2; j >= 0; j--){ if (v[j] === '⟧') d++; else if (v[j] === '⟦'){ if (d === 0){ o = j; break; } d--; } } } if (o < 0) return false;
+  let d = 0, sl = -1, k = -1; for (let j = o; j < v.length; j++){ if (v[j] === '⟦') d++; else if (v[j] === '⟧' && --d === 0){ k = j; break; } else if (v[j] === '⁄' && d === 1 && sl < 0) sl = j; }
+  if (sl < 0 || k < 0) return false;
+  calcIn.value = v.slice(0, o) + v.slice(o + 1, sl) + v.slice(sl + 1, k) + v.slice(k + 1);
+  const p = c === '⟦' ? o : sl - 1; calcIn.setSelectionRange(p, p); calcShow(); return true;
 }
 function calcOpen(){ let d = 0; for (const c of calcIn.value){ if (c === '(') d++; else if (c === ')') d = Math.max(0, d - 1); } return d; }
 function calcRight(){
@@ -195,6 +235,8 @@ calcEl.addEventListener('click', e => {
   const k = e.target.closest('[data-ck]');
   if (k){ const v = k.dataset.ck, a = calcIn.selectionStart ?? calcIn.value.length, b = calcIn.selectionEnd ?? a;
     if (v === 'clear'){ calcIn.value = ''; CALC.fresh = false; calcShow(); }
+    else if (v === 'frac') calcFrac();
+    else if (v === 'back' && calcBackFrac()){ CALC.fresh = false; }
     else if (v === 'back'){ if (a !== b) calcIn.value = calcIn.value.slice(0, a) + calcIn.value.slice(b); else if (a > 0){ const cut = (calcIn.value.slice(0, a).match(/(sin⁻¹\(|cos⁻¹\(|tan⁻¹\(|sin\(|cos\(|tan\(|log\(|abs\(|ln\(|√\(|∛\(|Ans)$/) || [' '])[0].length;
       calcIn.value = calcIn.value.slice(0, a - cut) + calcIn.value.slice(a); calcIn.setSelectionRange(a - cut, a - cut); } CALC.fresh = false; calcShow(); }
     else if (v === 'right' && calcRight()){ CALC.fresh = false; }
@@ -230,7 +272,8 @@ calcIn.addEventListener('keydown', e => {
   else if (e.key === '*'){ e.preventDefault(); calcInsert('×'); }
   else if (e.key === '^'){ e.preventDefault(); calcInsert('^('); }
   else if (e.key === 'ArrowRight' && !e.shiftKey && calcRight()) e.preventDefault();
-  else if (e.key === '/'){ e.preventDefault(); calcInsert('÷'); }
+  else if (e.key === '/'){ e.preventDefault(); calcFrac(); }
+  else if (e.key === 'Backspace' && calcBackFrac()) e.preventDefault();
   else if (e.key === '-'){ e.preventDefault(); calcInsert('−'); }
   e.stopPropagation();   // typing here never triggers the app's shortcuts
 });

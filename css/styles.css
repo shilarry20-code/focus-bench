@@ -3847,3 +3847,7 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .rad .rs{font-size:1.05em;padding-right:1px}
 .rad-b{border-top:1.5px solid currentColor;padding:0 2px 0 1px;margin-top:.18em;display:inline-block;line-height:1.35}
 .calc-he .c{display:inline}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .14em;font-size:.86em;line-height:1.15}
+.fr-n,.fr-d{display:block;padding:0 .18em;text-align:center;white-space:nowrap}.fr-n{border-bottom:1.5px solid currentColor;padding-bottom:.08em;width:100%;box-sizing:border-box}.fr-d{padding-top:.08em}
+.calc-disp .frac .c.ph{height:.7em}.calc-he .frac{font-size:.8em}
+.frk{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:.82em}.frk i{font-style:normal;padding:0 .2em}.frk i:first-child{border-bottom:1.5px solid currentColor}
