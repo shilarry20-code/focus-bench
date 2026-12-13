@@ -101,153 +101,162 @@ const mbE = (cx, cy, rx, ry, f) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry
 const mbP = (d, f) => `<path d="${d}" fill="${f}"/>`;
 const mbR = (x, y, w, h, f) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${f}"/>`;
 // a flame-shaped piece (filled only; goes inside mbSil). Base at (x, y), pointing up, size s
-const mbFl = (x, y, s, f) => mbP(`M${x - 12 * s} ${y} C${x - 18 * s} ${y - 14 * s} ${x - 8 * s} ${y - 22 * s} ${x - 4 * s} ${y - 30 * s} C${x} ${y - 22 * s} ${x + 4 * s} ${y - 22 * s} ${x + 6 * s} ${y - 40 * s} C${x + 16 * s} ${y - 26 * s} ${x + 20 * s} ${y - 10 * s} ${x + 12 * s} ${y}Z`, f);
+const mbFl = (x, y, s, f) => mbP(`M${x - 12 * s} ${y} C${x - 18 * s} ${y - 14 * s} ${x - 8 * s} ${y - 22 * s} ${x - 4 * s} ${y - 30 * s} C${x} ${y - 22 * s} ${x + 4 * s} ${y - 22 * s} ${x + 6 * s} ${y - 40 * s} C${x + 16 * s} ${y - 26 * s} ${x + 20 * s} ${y - 10 * s} ${x + 12 * s} ${y} Q${x} ${y + 12 * s} ${x - 12 * s} ${y}Z`, f);
 
 const MB_ART = {
+  // fox cub: tail with a flame tip, big ears, cream snout and belly
   ember: [
-    () => `${mbSil(mbR(-8, 26, 15, 30, '#e05a28'), mbR(34, 24, 15, 32, '#e05a28'), mbP('M34 22 C30 4 44 -6 50 -16 C54 -6 60 -8 62 -18 C64 -28 62 -38 68 -46 C84 -30 88 -6 74 14 C64 26 48 30 34 22Z', '#ff9a3c'))}
-      ${mbSil(mbE(6, 22, 40, 26, '#ff7a3d'), mbR(-22, 30, 16, 28, '#ff7a3d'), mbR(20, 30, 16, 28, '#ff7a3d'),
-        mbP('M-50 -20 L-46 -56 L-26 -32Z', '#ff7a3d'), mbP('M-22 -32 L-10 -62 L-8 -26Z', '#ff7a3d'),
-        `<circle cx="-30" cy="-10" r="28" fill="#ff7a3d"/>`, mbE(-54, -1, 17, 12, '#ffe1bd'))}
-      <path d="M46 18 C44 8 52 0 56 -8 C58 2 64 0 66 -8 C70 2 68 14 60 20Z" fill="#ffe066"/>
-      <path d="M-46 -28 L-44 -48 L-34 -34Z M-18 -32 L-11 -52 L-10 -30Z" fill="#ffd34d"/>
-      ${mbE(2, 30, 22, 13, '#ffe1bd')}<path d="M-30 -38 Q-24 -46 -16 -40" stroke="#ffd34d" stroke-width="4" fill="none" stroke-linecap="round"/>
-      ${mbE(-68, -5, 5, 4, MB_OL)}<path d="M-62 6 Q-54 12 -46 6" stroke="${MB_OL}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      ${mbEye(-40, -14, 7.5)}${mbEye(-18, -16, 7)}${mbBlush(-22, 0)}
-`,
-    () => `${mbSil(mbR(-14, 18, 18, 52, '#c8421c'), mbR(58, 16, 18, 54, '#c8421c'), mbTube(70, 0, 100, -10, 108, -46, 16, 10, '#e85a24'), mbFl(108, -40, 2, '#ff7a1c'))}
-      ${mbSil(mbFl(-24, -24, 1.4, '#ffb02e'), mbFl(-6, -18, 1.2, '#ffb02e'), mbFl(8, -10, 1, '#ffb02e'),
-        mbE(14, 10, 62, 34, '#e85a24'), mbP('M-34 -40 L0 -12 L-24 34 L-66 -4Z', '#e85a24'), mbR(-34, 18, 19, 52, '#e85a24'), mbR(40, 20, 19, 50, '#e85a24'),
-        mbP('M-64 -52 L-60 -94 L-44 -56Z', '#e85a24'), mbP('M-44 -54 L-30 -94 L-32 -50Z', '#e85a24'),
-        mbE(-58, -32, 32, 26, '#e85a24'), mbP('M-74 -42 L-112 -32 Q-118 -20 -106 -12 L-70 -14Z', '#e85a24'))}
-      <path d="M100 -40 C98 -56 108 -66 112 -78 C118 -64 118 -50 112 -40Z" fill="#ffe066"/>
-      <path d="M-28 -32 l4 -14 l4 14Z M-10 -26 l4 -12 l4 12Z" fill="#ffef8a"/>
-      <path d="M-58 -52 L-58 -82 L-48 -58Z M-38 -54 L-31 -82 L-34 -54Z" fill="#ffb02e"/>
-      <path d="M-30 30 Q4 46 40 32 Q12 22 -18 18Z" fill="#ffd2a0"/><path d="M-60 4 Q-46 10 -34 2" stroke="#ffd2a0" stroke-width="6" fill="none" stroke-linecap="round"/>
-      ${mbE(-110, -24, 6, 5, MB_OL)}<path d="M-108 -14 Q-90 -10 -74 -14" stroke="${MB_OL}" stroke-width="3" fill="none"/><path d="M-100 -13 l3 7 l3 -7 M-88 -12 l3 7 l3 -7" fill="#fff" stroke="${MB_OL}" stroke-width="1.6"/>
-      ${mbEye(-66, -38, 8, '#fff6c0')}<path d="M-80 -50 L-54 -46" stroke="${MB_OL}" stroke-width="4.5" stroke-linecap="round"/>`],
+    () => `${mbSil(mbR(-10, 28, 15, 30, '#d9531f'), mbR(32, 28, 15, 30, '#d9531f'), mbTube(34, 16, 60, 12, 66, -18, 11, 13, '#ff7a3d'), mbFl(66, -10, 1.25, '#ffb02e'))}
+      ${mbSil(mbE(6, 20, 38, 24, '#ff7a3d'), mbR(-22, 30, 15, 28, '#ff7a3d'), mbR(20, 30, 15, 28, '#ff7a3d'),
+        mbP('M-50 -20 L-48 -56 L-30 -32Z', '#ff7a3d'), mbP('M-26 -32 L-12 -60 L-8 -24Z', '#ff7a3d'),
+        `<circle cx="-30" cy="-10" r="27" fill="#ff7a3d"/>`, mbE(-54, -1, 16, 11, '#ffe1bd'))}
+      ${mbFl(66, -12, .7, '#ffe066')}
+      <path d="M-46 -28 L-45 -48 L-35 -34Z M-21 -32 L-13 -52 L-11 -28Z" fill="#ffd34d"/>
+      ${mbE(4, 30, 20, 10, '#ffe1bd')}
+      ${mbE(-68, -4, 4.5, 3.6, MB_OL)}<path d="M-64 6 Q-57 11 -50 6" stroke="${MB_OL}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      ${mbEye(-42, -13, 7.5)}${mbEye(-21, -15, 7)}${mbBlush(-24, 2)}`,
+    () => `${mbSil(mbR(-14, 20, 18, 50, '#c8421c'), mbR(58, 18, 18, 52, '#c8421c'), mbTube(66, 0, 96, -4, 104, -36, 15, 11, '#e85a24'), mbFl(104, -28, 1.6, '#ff7a1c'),
+        mbFl(-8, -6, 1.15, '#ffb02e'), mbFl(14, -12, 1.1, '#ffb02e'), mbFl(36, -12, .95, '#ffb02e'))}
+      ${mbSil(mbE(14, 8, 60, 32, '#e85a24'), mbP('M-34 -40 L2 -18 L-14 30 L-64 -4Z', '#e85a24'), mbR(-30, 18, 19, 52, '#e85a24'), mbR(42, 20, 19, 50, '#e85a24'),
+        mbP('M-70 -48 L-66 -90 L-48 -54Z', '#e85a24'), mbP('M-46 -54 L-30 -90 L-36 -46Z', '#e85a24'),
+        mbE(-58, -32, 30, 25, '#e85a24'), mbP('M-74 -42 L-112 -32 Q-116 -18 -104 -12 L-70 -12Z', '#e85a24'))}
+      ${mbFl(104, -32, .85, '#ffe066')}
+      <path d="M-64 -54 L-62 -80 L-52 -58Z M-42 -54 L-33 -80 L-38 -50Z" fill="#ffb02e"/>
+      <path d="M-22 30 Q6 44 40 34 Q12 24 -16 22Z" fill="#ffd2a0"/>
+      ${mbE(-110, -25, 6, 5, MB_OL)}<path d="M-108 -15 Q-90 -11 -74 -15" stroke="${MB_OL}" stroke-width="3" fill="none"/><path d="M-100 -14 l3 7 l3 -7 M-88 -13 l3 7 l3 -7" fill="#fff" stroke="${MB_OL}" stroke-width="1.6"/>
+      ${mbEye(-64, -36, 8, '#fff6c0')}<path d="M-78 -48 L-52 -44" stroke="${MB_OL}" stroke-width="4.5" stroke-linecap="round"/>`],
+  // little rock with stubby arms and a moss tuft; evolves into a boulder giant with crystal spikes and big fists
   pebble: [
     () => `${mbSil(mbE(-20, 50, 15, 10, '#8a7a68'), mbE(20, 50, 15, 10, '#8a7a68'))}
       ${mbSil(mbP('M-50 20 L-44 -24 L-14 -46 L26 -42 L50 -14 L52 26 L30 46 L-30 48Z', '#a8977f'),
-        mbP('M-40 -2 L-68 4 L-66 24 L-40 22Z', '#a8977f'), mbP('M40 -2 L66 4 L64 24 L40 22Z', '#a8977f'),
-        mbP('M-22 -42 Q-16 -60 -4 -50 Q4 -62 14 -48 Q16 -40 -10 -38Z', '#6fbf4f'))}
+        mbP('M-42 -2 L-66 6 L-64 24 L-42 22Z', '#a8977f'), mbP('M42 -2 L64 6 L62 24 L42 22Z', '#a8977f'),
+        mbP('M-22 -40 Q-16 -60 -4 -50 Q4 -62 14 -46 Q16 -36 -10 -36Z', '#6fbf4f'))}
       <path d="M-44 -24 L-14 -46 L-8 -20 L-30 -6Z" fill="#c2b39a"/><path d="M26 -42 L50 -14 L30 -8 L14 -26Z" fill="#8f7f69"/>
-      <path d="M20 10 L30 22 L26 34 M-8 30 L0 40 M-60 10 h-4 M58 10 h4" stroke="#6b5c4a" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M-14 -46 Q-6 -52 4 -46" stroke="#4f9a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      ${mbEye(-28, -10, 7.5)}${mbEye(-2, -12, 7)}<path d="M-26 12 Q-16 18 -6 12" stroke="${MB_OL}" stroke-width="3" fill="none" stroke-linecap="round"/>${mbBlush(-38, 6)}`,
-    () => `${mbSil(mbE(-32, 62, 22, 13, '#6e604f'), mbE(32, 62, 22, 13, '#6e604f'),
-        mbP('M-4 -70 L6 -104 L18 -70Z', '#ffb547'), mbP('M18 -72 L34 -98 L40 -66Z', '#ffb547'), mbP('M-24 -70 L-16 -94 L-6 -72Z', '#ffb547'), mbP('M44 -54 L60 -74 L62 -44Z', '#ffb547'))}
+      <path d="M20 10 L30 22 L26 34 M-8 30 L0 40" stroke="#6b5c4a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${mbEye(-24, -12, 7.5)}${mbEye(2, -14, 7)}<path d="M-19 8 Q-11 14 -3 8" stroke="${MB_OL}" stroke-width="3" fill="none" stroke-linecap="round"/>${mbBlush(-32, 4)}${mbBlush(10, 2)}`,
+    () => `${mbSil(mbE(-32, 62, 22, 13, '#6e604f'), mbE(32, 62, 22, 13, '#6e604f'), mbP('M60 -6 L94 8 L98 46 L72 52 L56 30Z', '#6e604f'),
+        mbP('M-4 -66 L6 -104 L18 -66Z', '#ffb547'), mbP('M18 -66 L34 -98 L42 -60Z', '#ffb547'), mbP('M-26 -64 L-16 -94 L-6 -66Z', '#ffb547'), mbP('M42 -46 L60 -74 L64 -36Z', '#ffb547'))}
       ${mbSil(mbP('M-74 10 L-66 -50 L-24 -84 L34 -82 L74 -40 L80 20 L50 58 L-44 60Z', '#8d7b66'),
-        mbP('M-58 -8 L-106 0 L-112 32 L-80 38 L-52 26Z', '#8d7b66'), mbP('M62 0 L96 6 L98 34 L70 38Z', '#7d6c58'))}
-      <path d="M2 -78 L6 -98 L12 -78Z M26 -76 L32 -92 L36 -72Z M50 -56 L58 -70 L58 -50Z" fill="#ffe3a0"/>
+        mbP('M-62 -12 L-96 4 L-104 44 L-76 52 L-56 30Z', '#8d7b66'))}
+      <path d="M2 -74 L6 -98 L12 -74Z M26 -72 L33 -92 L37 -66Z M50 -50 L59 -68 L60 -44Z" fill="#ffe3a0"/>
       <path d="M-66 -50 L-24 -84 L-14 -50 L-44 -28Z" fill="#a8977f"/><path d="M34 -82 L74 -40 L46 -30 L22 -56Z" fill="#74644f"/>
-      <path d="M-10 0 L4 16 L-2 34 M30 -10 L46 4 M-40 24 L-30 40 M-106 14 L-92 12 M-104 26 L-90 24" stroke="#5c4e3d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <path d="M-62 -36 L-22 -30" stroke="${MB_OL}" stroke-width="5.5" stroke-linecap="round"/>
-      ${mbEye(-52, -20, 8, '#ffe3a0')}${mbEye(-24, -18, 7.5, '#ffe3a0')}
-      <path d="M-56 8 L-14 8 L-20 20 L-50 20Z" fill="${MB_OL}"/><path d="M-48 8 v7 M-36 8 v8 M-24 8 v7" stroke="#e9e0d4" stroke-width="3.5"/>`],
+      <path d="M-96 4 L-70 14 L-62 -8Z" fill="#a8977f"/><path d="M-100 30 L-80 32 M-98 40 L-80 42" stroke="#5c4e3d" stroke-width="3" stroke-linecap="round"/>
+      <path d="M0 10 L14 24 L8 40 M40 0 L54 12" stroke="#5c4e3d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      ${mbEye(-48, -24, 8.5, '#ffe3a0')}${mbEye(-18, -26, 8, '#ffe3a0')}<path d="M-62 -40 L-40 -34 M-26 -36 L-6 -40" stroke="${MB_OL}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-54 2 L-12 2 L-18 16 L-48 16Z" fill="${MB_OL}"/><path d="M-46 2 v7 M-33 2 v8 M-20 2 v7" stroke="#e9e0d4" stroke-width="3.5"/>`],
+  // arctic fox cub with a frosty tail; evolves into a lynx with ice crystals growing out of its back
   frost: [
-    () => `${mbSil(mbR(-6, 24, 14, 32, '#bfe6f6'), mbR(32, 24, 14, 32, '#bfe6f6'), mbTube(32, 18, 66, 10, 70, -30, 16, 12, '#eaf7ff'))}
-      ${mbSil(mbE(4, 20, 38, 26, '#eaf7ff'), mbR(-20, 28, 15, 28, '#eaf7ff'), mbR(20, 28, 15, 28, '#eaf7ff'),
-        mbP('M-48 -22 L-46 -68 L-26 -34Z', '#eaf7ff'), mbP('M-20 -34 L-2 -72 L-6 -26Z', '#eaf7ff'),
-        `<circle cx="-28" cy="-12" r="27" fill="#eaf7ff"/>`, mbP('M-46 -20 L-74 -6 Q-62 8 -40 6Z', '#eaf7ff'))}
-      <path d="M62 -26 L70 -44 L76 -22Z M70 -36 L82 -40 L76 -28Z" fill="#9fdcf5"/>
-      <path d="M-44 -32 L-43 -58 L-32 -38Z M-16 -34 L-4 -60 L-6 -32Z" fill="#9fdcf5"/>
-      ${mbE(0, 28, 20, 12, '#fff')}${mbE(-73, -7, 4.5, 3.6, MB_OL)}
-      <g transform="translate(-28 -30)" stroke="#4fc3e8" stroke-width="2.5" stroke-linecap="round"><path d="M0 -6 V6 M-5 -3 L5 3 M5 -3 L-5 3"/></g>
-      ${mbEye(-40, -14, 7)}${mbEye(-18, -15, 6.5)}${mbBlush(-26, 0)}<path d="M-60 4 Q-54 8 -48 4" stroke="${MB_OL}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
-    () => `${mbSil(mbR(-10, 18, 17, 50, '#b8e2f4'), mbR(56, 16, 17, 52, '#b8e2f4'), mbTube(70, -4, 86, -14, 90, -34, 13, 10, '#dff3fc'),
-        mbP('M14 -36 L20 -64 L28 -34Z', '#7fd3f2'), mbP('M34 -34 L44 -58 L48 -30Z', '#7fd3f2'), mbP('M-6 -36 L-2 -60 L8 -36Z', '#7fd3f2'))}
-      ${mbSil(mbE(14, 6, 58, 32, '#dff3fc'), mbP('M-30 -40 L0 -14 L-22 32 L-62 -4Z', '#dff3fc'), mbR(-30, 18, 18, 50, '#dff3fc'), mbR(40, 18, 18, 50, '#dff3fc'),
-        mbP('M-66 -50 L-64 -96 L-46 -56Z', '#dff3fc'), mbP('M-44 -54 L-30 -98 L-30 -50Z', '#dff3fc'), mbP('M-66 -90 L-66 -108 L-60 -92Z', '#2a2230'), mbP('M-32 -92 L-28 -110 L-26 -92Z', '#2a2230'),
-        mbE(-56, -30, 31, 26, '#dff3fc'), mbP('M-70 -36 L-102 -22 Q-102 -8 -88 -6 L-64 -10Z', '#dff3fc'), mbP('M-58 -8 L-74 18 L-54 8 L-48 24 L-36 -2Z', '#fff'))}
-      <path d="M-62 -58 L-61 -86 L-50 -60Z M-40 -56 L-32 -86 L-33 -54Z" fill="#9fdcf5"/>
-      <path d="M86 -34 L92 -48 L96 -32Z" fill="#7fd3f2"/><path d="M8 -6 l12 6 M28 -12 l10 8 M46 -2 l8 8" stroke="#9fdcf5" stroke-width="3" stroke-linecap="round"/>
-      ${mbE(10, 24, 30, 10, '#fff')}${mbE(-100, -18, 5.5, 4.5, MB_OL)}
-      ${mbEye(-62, -34, 7.5, '#bff0ff')}<path d="M-76 -46 L-52 -42" stroke="${MB_OL}" stroke-width="4" stroke-linecap="round"/>
-      <g transform="translate(-40 -46)" stroke="#2fa6d6" stroke-width="3" stroke-linecap="round"><path d="M0 -7 V7 M-6 -3.5 L6 3.5 M6 -3.5 L-6 3.5"/></g>`],
+    () => `${mbSil(mbR(-8, 28, 14, 30, '#bfe6f6'), mbR(32, 28, 14, 30, '#bfe6f6'), mbTube(34, 16, 62, 12, 68, -24, 14, 15, '#eaf7ff'))}
+      ${mbSil(mbE(6, 20, 38, 24, '#eaf7ff'), mbR(-20, 30, 15, 28, '#eaf7ff'), mbR(20, 30, 15, 28, '#eaf7ff'),
+        mbP('M-50 -20 L-48 -62 L-30 -32Z', '#eaf7ff'), mbP('M-26 -32 L-10 -66 L-8 -24Z', '#eaf7ff'),
+        `<circle cx="-30" cy="-10" r="27" fill="#eaf7ff"/>`, mbP('M-48 -18 L-76 -4 Q-66 10 -44 8Z', '#eaf7ff'))}
+      <circle cx="68" cy="-28" r="9" fill="#9fdcf5"/>
+      <path d="M-46 -30 L-45 -54 L-35 -36Z M-21 -32 L-11 -56 L-11 -28Z" fill="#9fdcf5"/>
+      ${mbE(4, 30, 20, 10, '#fff')}${mbE(-74, -5, 4.5, 3.6, MB_OL)}
+      <g transform="translate(-32 -28)" stroke="#4fc3e8" stroke-width="2.5" stroke-linecap="round"><path d="M0 -6 V6 M-5 -3 L5 3 M5 -3 L-5 3"/></g>
+      ${mbEye(-42, -13, 7)}${mbEye(-21, -15, 6.5)}${mbBlush(-24, 2)}<path d="M-64 5 Q-58 9 -52 5" stroke="${MB_OL}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+    () => `${mbSil(mbR(-14, 20, 18, 50, '#b8e2f4'), mbR(58, 18, 18, 52, '#b8e2f4'), mbTube(66, 0, 88, -6, 92, -28, 14, 12, '#dff3fc'),
+        mbP('M-2 -10 L6 -56 L18 -14Z', '#7fd3f2'), mbP('M16 -14 L28 -62 L38 -14Z', '#7fd3f2'), mbP('M36 -12 L50 -52 L56 -8Z', '#7fd3f2'))}
+      ${mbSil(mbE(14, 8, 60, 32, '#dff3fc'), mbP('M-34 -40 L2 -18 L-14 30 L-64 -4Z', '#dff3fc'), mbR(-30, 18, 19, 52, '#dff3fc'), mbR(42, 20, 19, 50, '#dff3fc'),
+        mbP('M-70 -48 L-68 -88 L-50 -54Z', '#dff3fc'), mbP('M-46 -54 L-32 -90 L-36 -46Z', '#dff3fc'),
+        mbE(-58, -32, 30, 25, '#dff3fc'), mbP('M-74 -42 L-108 -30 Q-110 -16 -96 -12 L-70 -12Z', '#dff3fc'))}
+      <path d="M6 -52 L10 -22 M28 -58 L30 -22 M50 -48 L48 -18" stroke="#c8f1ff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-64 -56 L-63 -80 L-54 -58Z M-42 -54 L-35 -80 L-38 -50Z" fill="#9fdcf5"/>
+      <circle cx="92" cy="-32" r="8" fill="#9fdcf5"/><path d="M14 0 l12 6 M36 -4 l10 8" stroke="#9fdcf5" stroke-width="3" stroke-linecap="round"/>
+      ${mbE(12, 28, 32, 9, '#fff')}<path d="M-58 -8 Q-48 2 -36 -4 L-40 6 Q-52 8 -60 0Z" fill="#fff"/>
+      ${mbE(-106, -24, 5.5, 4.5, MB_OL)}<path d="M-104 -15 Q-92 -11 -80 -15" stroke="${MB_OL}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      ${mbEye(-64, -36, 7.5, '#bff0ff')}<path d="M-78 -48 L-52 -44" stroke="${MB_OL}" stroke-width="4" stroke-linecap="round"/>
+      <g transform="translate(-44 -46)" stroke="#2fa6d6" stroke-width="3" stroke-linecap="round"><path d="M0 -6 V6 M-5 -3 L5 3 M5 -3 L-5 3"/></g>`],
+  // round sprout with two leaves; evolves into a flower-crowned bush with vine arms
   sprout: [
     () => `${mbSil(mbE(-20, 46, 14, 10, '#4e9a3a'), mbE(20, 46, 14, 10, '#4e9a3a'))}
       ${mbSil(mbP('M-46 14 Q-50 -32 0 -32 Q48 -32 46 14 Q44 48 0 48 Q-44 48 -46 14Z', '#6cc84a'), mbR(0, -46, 8, 22, '#4e9a3a'),
         mbP('M-2 -42 Q-30 -78 -46 -58 Q-34 -38 -2 -38Z', '#7fd35a'), mbP('M2 -42 Q20 -86 44 -66 Q32 -42 2 -38Z', '#94e06e'))}
       <path d="M-4 -40 Q-30 -60 -38 -58 M2 -40 Q28 -62 36 -64" stroke="#4e9a3a" stroke-width="2.5" fill="none"/>
-      <path d="M-30 30 Q0 44 30 30 Q0 20 -30 30Z" fill="#c8f0a0"/><path d="M26 -12 Q34 0 30 16" stroke="#4e9a3a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>
-      ${mbEye(-24, -6, 8)}${mbEye(0, -8, 7.5)}${mbBlush(-34, 10)}${mbBlush(8, 8)}<path d="M-20 14 Q-12 22 -4 14" stroke="${MB_OL}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
-    () => `${mbSil(mbE(-26, 62, 18, 11, '#3f8a2e'), mbE(26, 62, 18, 11, '#3f8a2e'), mbTube(46, 0, 74, 14, 84, 42, 8, 6, '#3f8a2e'), mbE(86, 48, 11, 8, '#94e06e'))}
+      <path d="M-30 30 Q0 44 30 30 Q0 20 -30 30Z" fill="#c8f0a0"/>
+      ${mbEye(-14, -6, 8)}${mbEye(12, -6, 8)}${mbBlush(-26, 10)}${mbBlush(24, 10)}<path d="M-7 12 Q-1 18 5 12" stroke="${MB_OL}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    () => `${mbSil(mbE(-26, 62, 18, 11, '#3f8a2e'), mbE(26, 62, 18, 11, '#3f8a2e'),
+        mbTube(-36, 12, -72, 14, -80, 42, 9, 7, '#3f8a2e'), mbE(-82, 48, 12, 9, '#94e06e'),
+        mbTube(36, 12, 72, 14, 80, 42, 9, 7, '#3f8a2e'), mbE(82, 48, 12, 9, '#94e06e'),
+        ...[-40, -20, 0, 20, 40].map((x, k) => `<circle cx="${x}" cy="${-54 - (k % 2 ? 10 : 0) + Math.abs(x) * .18}" r="16" fill="#ff8fbd"/>`))}
       ${mbSil(mbP('M-56 36 Q-70 10 -50 -4 L50 -4 Q70 10 56 36 Q30 54 0 52 Q-30 54 -56 36Z', '#4e9a3a'),
         ...[-40, -14, 14, 40].map(x => mbP(`M${x - 15} 34 Q${x} 66 ${x + 15} 34Z`, '#7fd35a')),
-        mbP('M-50 4 Q-58 -60 0 -62 Q58 -60 50 4 Q40 30 0 30 Q-40 30 -50 4Z', '#6cc84a'),
-        mbTube(-44, 0, -74, 10, -82, 40, 8, 6, '#3f8a2e'), mbE(-84, 46, 11, 8, '#94e06e'),
-        ...[0, 1, 2, 3, 4].map(k => { const a = (-160 + k * 35) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 34).toFixed(0)}" cy="${(-58 + Math.sin(a) * 18).toFixed(0)}" r="17" fill="${k % 2 ? '#ff7aa8' : '#ffb3cf'}"/>`; }))}
-      ${[0, 1, 2, 3, 4].map(k => { const a = (-160 + k * 35) * Math.PI / 180, x = (Math.cos(a) * 34).toFixed(0), y = (-58 + Math.sin(a) * 18).toFixed(0); return `<path d="M${x} ${y - 14} L${x} ${+y + 14} M${x - 14} ${y} L${+x + 14} ${y}" stroke="${k % 2 ? '#e8558a' : '#ff8fbd'}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#ffd34d" stroke="${MB_OL}" stroke-width="2"/>`; }).join('')}
-      <path d="M-62 16 l-6 -6 M-74 26 l-8 -2 M62 16 l6 -6 M74 26 l8 -2" stroke="${MB_OL}" stroke-width="2.6" stroke-linecap="round"/>
-      ${mbEye(-24, -24, 8.5)}${mbEye(4, -26, 8)}<path d="M-34 -38 L-16 -36 M-2 -40 L14 -40" stroke="${MB_OL}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M-22 -2 Q-10 8 2 -2" stroke="${MB_OL}" stroke-width="3" fill="none" stroke-linecap="round"/>${mbBlush(-34, -8)}`],
+        mbP('M-50 4 Q-58 -60 0 -62 Q58 -60 50 4 Q40 30 0 30 Q-40 30 -50 4Z', '#6cc84a'))}
+      ${[-40, -20, 0, 20, 40].map((x, k) => `<circle cx="${x}" cy="${-54 - (k % 2 ? 10 : 0) + Math.abs(x) * .18}" r="6" fill="#ffd34d" stroke="${MB_OL}" stroke-width="2"/>`).join('')}
+      <path d="M-82 44 L-82 52 M82 44 L82 52" stroke="#4e9a3a" stroke-width="2.4" stroke-linecap="round"/>
+      ${mbEye(-14, -22, 8.5)}${mbEye(14, -22, 8.5)}<path d="M-26 -36 L-6 -34 M6 -34 L26 -36" stroke="${MB_OL}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-9 -4 Q0 4 9 -4" stroke="${MB_OL}" stroke-width="3" fill="none" stroke-linecap="round"/>${mbBlush(-28, -8)}${mbBlush(28, -8)}`],
+  // spiky little hedgehog; evolves into a big storm hog
   zap: [
     () => `${mbSil(mbE(-18, 44, 12, 8, '#c99a2e'), mbE(20, 44, 12, 8, '#c99a2e'),
-        ...[[-14, -30], [6, -36], [26, -30], [42, -16], [50, 4]].map(([x, y]) => mbP(`M${x - 14} ${y + 18} L${x - 2} ${y - 12} L${x + 2} ${y + 2} L${x + 14} ${y - 8} L${x + 10} ${y + 22}Z`, '#ffd23f')))}
+        ...[[-14, -24], [6, -30], [26, -24], [40, -12], [46, 6]].map(([x, y]) => mbP(`M${x - 14} ${y + 18} L${x - 2} ${y - 14} L${x + 2} ${y} L${x + 14} ${y - 10} L${x + 10} ${y + 22}Z`, '#ffd23f')))}
       ${mbSil(mbP('M-44 20 Q-44 -30 6 -30 Q50 -28 50 16 Q48 46 4 46 Q-40 46 -44 20Z', '#f3b72c'), mbE(-46, 14, 12, 10, '#ffe7b0'))}
       <path d="M-46 20 Q-52 -14 -24 -22 Q-8 -24 -6 0 Q-6 30 -26 38 Q-44 36 -46 20Z" fill="#ffe7b0"/>
-      <path d="M14 -6 l-8 12 l10 0 l-8 12" stroke="#fff27a" stroke-width="4" fill="none" stroke-linejoin="round"/>
-      ${mbE(-56, 12, 5.5, 4.5, MB_OL)}${mbEye(-34, 0, 6.5)}${mbEye(-16, -2, 6)}${mbBlush(-36, 18)}
-      <path d="M-46 24 Q-40 28 -34 24" stroke="${MB_OL}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+      <path d="M16 -6 l-8 12 l10 0 l-8 12" stroke="#fff27a" stroke-width="4" fill="none" stroke-linejoin="round"/>
+      ${mbE(-57, 12, 5.5, 4.5, MB_OL)}${mbEye(-36, 0, 6.5)}${mbEye(-18, -2, 6)}${mbBlush(-34, 16)}
+      <path d="M-47 24 Q-41 28 -35 24" stroke="${MB_OL}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
     () => `${mbSil(mbE(-28, 62, 18, 11, '#b8861e'), mbE(34, 62, 18, 11, '#b8861e'),
-        ...[[-30, -54], [-2, -66], [28, -62], [52, -44], [68, -18], [74, 12]].map(([x, y]) => mbP(`M${x - 18} ${y + 30} L${x - 4} ${y - 18} L${x + 2} ${y + 2} L${x + 18} ${y - 12} L${x + 12} ${y + 34}Z`, '#ffe14d')))}
+        ...[[-30, -48], [-2, -60], [28, -56], [52, -38], [66, -12]].map(([x, y]) => mbP(`M${x - 18} ${y + 30} L${x - 4} ${y - 18} L${x + 2} ${y + 2} L${x + 18} ${y - 12} L${x + 12} ${y + 34}Z`, '#ffe14d')))}
       ${mbSil(mbP('M-70 20 Q-72 -56 10 -58 Q78 -54 78 14 Q74 60 8 60 Q-66 60 -70 20Z', '#e8a520'), mbE(-74, 14, 14, 12, '#ffe7b0'))}
       <path d="M-72 22 Q-82 -26 -40 -36 Q-14 -40 -12 -4 Q-12 40 -42 50 Q-70 48 -72 22Z" fill="#ffe7b0"/>
-      <path d="M-24 -48 l4 -16 l6 14Z M4 -60 l4 -14 l6 14Z M32 -54 l6 -12 l4 14Z" fill="#fff6a8"/>
-      <path d="M14 -24 l-12 20 l16 0 l-12 22" stroke="#fff27a" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M14 -24 l-12 20 l16 0 l-12 22" stroke="#2f86e0" stroke-width="2" fill="none" stroke-linejoin="round"/>
-      ${mbE(-86, 12, 7, 6, MB_OL)}${mbEye(-56, -8, 8, '#fff6a8')}<path d="M-70 -22 L-44 -18" stroke="${MB_OL}" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M-74 30 Q-62 34 -50 28" stroke="${MB_OL}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-68 31 l3 6 l3 -6" fill="#fff" stroke="${MB_OL}" stroke-width="1.5"/>`],
+      <path d="M16 -24 l-12 20 l16 0 l-12 22" stroke="#fff27a" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M16 -24 l-12 20 l16 0 l-12 22" stroke="#2f86e0" stroke-width="2" fill="none" stroke-linejoin="round"/>
+      ${mbE(-87, 12, 7, 6, MB_OL)}${mbEye(-58, -10, 8, '#fff6a8')}${mbEye(-32, -12, 7.5, '#fff6a8')}<path d="M-70 -24 L-48 -20 M-42 -22 L-22 -26" stroke="${MB_OL}" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M-62 30 Q-50 36 -38 30" stroke="${MB_OL}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-56 32 l3 6 l3 -6" fill="#fff" stroke="${MB_OL}" stroke-width="1.5"/>`],
+  // round chick with a cloud crest; evolves into a hawk with a raised wing
   puff: [
-    () => `${mbSil(mbR(-10, 30, 7, 26, '#f0a640'), mbR(10, 30, 7, 26, '#f0a640'), mbP('M-18 54 h16 v6 h-16Z M2 54 h16 v6 h-16Z', '#f0a640'))}
-      ${mbSil(`<circle cx="0" cy="8" r="40" fill="#eef3ff"/>`, `<circle cx="-24" cy="-22" r="17" fill="#eef3ff"/>`, `<circle cx="20" cy="-26" r="18" fill="#eef3ff"/>`, `<circle cx="36" cy="4" r="15" fill="#eef3ff"/>`,
-        mbP('M-6 -40 Q-4 -64 14 -58 Q8 -48 8 -36Z', '#cfdcf6'), mbP('M28 -6 Q62 -24 60 -50 Q72 -16 46 12Z', '#cfdcf6'), mbP('M-38 -2 L-64 6 L-38 14Z', '#f0a640'))}
-      <path d="M6 10 Q30 0 40 18 Q26 26 6 22Z" fill="#cfdcf6"/><path d="M8 12 Q24 8 32 16" stroke="#a9bfe8" stroke-width="2.5" fill="none"/>
-      <path d="M-40 8 L-58 7" stroke="#c9792a" stroke-width="2"/>
-      ${mbEye(-24, -8, 7.5)}${mbEye(-4, -10, 7)}${mbBlush(-28, 12)}`,
-    () => `${mbSil(mbR(-10, 34, 9, 30, '#f0a640'), mbR(14, 34, 9, 30, '#f0a640'), mbP('M-20 62 h20 v7 h-20Z M4 62 h20 v7 h-20Z', '#f0a640'),
-        mbP('M10 -10 Q50 -96 124 -92 Q96 -76 102 -58 Q80 -56 84 -38 Q58 -38 60 -18 Q40 -6 20 6Z', '#8aa6e0'), mbP('M36 20 L88 32 L82 44 L92 54 L44 46Z', '#6d88c8'))}
+    () => `${mbSil(mbR(-10, 36, 6, 20, '#f0a640'), mbR(10, 36, 6, 20, '#f0a640'), mbE(-12, 55, 9, 4, '#f0a640'), mbE(12, 55, 9, 4, '#f0a640'),
+        mbP('M30 10 L62 -2 L58 12 L66 20 L32 26Z', '#cfdcf6'))}
+      ${mbSil(`<circle cx="0" cy="12" r="38" fill="#eef3ff"/>`, `<circle cx="-8" cy="-26" r="10" fill="#eef3ff"/>`, `<circle cx="6" cy="-32" r="11" fill="#eef3ff"/>`, `<circle cx="19" cy="-24" r="9" fill="#eef3ff"/>`, mbP('M-34 0 L-60 8 L-34 16Z', '#f0a640'))}
+      <path d="M-4 18 Q20 0 40 12 Q30 34 6 32 Q-4 28 -4 18Z" fill="#cfdcf6"/><path d="M6 20 Q20 12 32 16 M8 26 Q20 22 28 24" stroke="#a9bfe8" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M-36 8 L-56 8" stroke="#c9792a" stroke-width="2"/>
+      ${mbEye(-24, -6, 7)}${mbEye(-4, -8, 6.5)}${mbBlush(-26, 12)}`,
+    () => `${mbSil(mbR(-10, 34, 9, 30, '#f0a640'), mbR(14, 34, 9, 30, '#f0a640'), mbE(-12, 65, 11, 5, '#f0a640'), mbE(16, 65, 11, 5, '#f0a640'),
+        mbP('M14 -16 Q40 -84 112 -96 Q98 -82 104 -70 Q88 -66 92 -52 Q72 -50 76 -34 Q56 -30 56 -14 Q40 -2 24 4Z', '#8aa6e0'),
+        mbP('M34 14 L90 26 L84 38 L94 48 L40 42Z', '#6d88c8'))}
       ${mbSil(mbP('M-50 -10 Q-40 -50 6 -46 Q50 -40 52 6 Q48 44 0 44 Q-46 40 -50 -10Z', '#a9bfe8'),
-        mbP('M-22 -42 Q-32 -76 -6 -70 Q-10 -58 -2 -46Z', '#8aa6e0'), mbP('M-30 -38 Q-52 -66 -30 -66 Q-28 -54 -20 -44Z', '#8aa6e0'),
-        mbP('M-46 -20 L-86 -10 Q-80 2 -64 0 L-44 -2Z', '#f0a640'), mbP('M20 -20 Q46 -40 64 -12 Q50 18 18 14Z', '#8aa6e0'))}
-      <path d="M36 -40 Q70 -72 110 -84 M50 -30 Q76 -52 94 -60" stroke="#5f7cc0" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M26 -10 Q42 -20 54 -6" stroke="#5f7cc0" stroke-width="2.6" fill="none"/>
-      <path d="M-34 10 Q-10 36 20 26 Q0 14 -26 0Z" fill="#eef3ff"/><path d="M-84 -10 Q-86 -4 -80 0" stroke="${MB_OL}" stroke-width="2.4" fill="#c9792a"/>
-      ${mbEye(-30, -24, 7.5, '#fff6c0')}<path d="M-44 -36 L-20 -32" stroke="${MB_OL}" stroke-width="4" stroke-linecap="round"/>
-      <path d="M-24 68 l-6 5 M-14 69 v6 M4 68 l-6 5 M14 69 v6" stroke="${MB_OL}" stroke-width="2.6" stroke-linecap="round"/>`],
+        mbP('M-20 -42 Q-30 -76 -4 -70 Q-8 -58 0 -46Z', '#8aa6e0'), mbP('M-30 -38 Q-52 -66 -30 -64 Q-28 -52 -20 -44Z', '#8aa6e0'),
+        mbP('M-46 -22 L-84 -16 Q-86 -4 -74 -2 L-44 -4Z', '#f0a640'))}
+      <path d="M40 -42 Q70 -72 104 -86 M56 -30 Q76 -50 90 -58" stroke="#5f7cc0" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M4 -10 Q30 -26 48 -4 Q40 22 12 20 Q2 12 4 -10Z" fill="#8aa6e0"/><path d="M14 -2 Q28 -10 40 0 M16 8 Q28 4 36 10" stroke="#5f7cc0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M-36 12 Q-18 34 6 30 Q-10 20 -24 4Z" fill="#eef3ff"/><path d="M-84 -14 Q-82 -6 -76 -4" stroke="${MB_OL}" stroke-width="2.4" fill="none"/>
+      ${mbEye(-30, -24, 7.5, '#fff6c0')}<path d="M-44 -36 L-20 -32" stroke="${MB_OL}" stroke-width="4" stroke-linecap="round"/>`],
+  // axolotl: wide head, three feathery gills on each side, flat finned tail; evolves into a sea serpent
   splash: [
-    () => `${mbSil(mbR(-12, 30, 12, 22, '#4a9ed8'), mbR(26, 28, 12, 24, '#4a9ed8'), mbTube(34, 18, 62, 18, 74, -6, 14, 8, '#5aaee8'), mbP('M50 14 Q76 4 82 -24 Q92 8 64 28Z', '#7cc4f4'))}
-      ${mbSil(mbE(2, 18, 40, 24, '#5aaee8'), mbR(-24, 30, 13, 22, '#5aaee8'), mbR(14, 32, 13, 22, '#5aaee8'),
-        mbE(-28, -12, 32, 26, '#5aaee8'),
-        ...[[-52, -30, -70, -44], [-56, -16, -76, -22], [-54, -2, -74, 0]].map(([x, y, x2, y2]) => mbP(`M${x} ${y - 6} Q${x2} ${y2 - 10} ${x2 - 2} ${y2 + 2} Q${x2 + 10} ${y2 + 6} ${x + 2} ${y + 6}Z`, '#ff9ec0')),
-        ...[[-8, -32, 4, -54], [6, -22, 22, -40]].map(([x, y, x2, y2]) => mbP(`M${x} ${y + 6} Q${x2 - 6} ${y2 - 4} ${x2 + 4} ${y2} Q${x2 + 2} ${y2 + 10} ${x + 6} ${y - 2}Z`, '#ff9ec0')))}
-      ${mbE(-4, 26, 24, 12, '#c8ecff')}
-      ${mbEye(-42, -18, 6.5)}${mbEye(-20, -20, 6)}<path d="M-56 -2 Q-40 12 -22 0" stroke="${MB_OL}" stroke-width="2.8" fill="none" stroke-linecap="round"/>${mbBlush(-46, -4)}${mbBlush(-14, -6)}`,
-    () => `${mbSil(mbTube(30, 40, 96, 30, 104, -20, 24, 12, '#2f86e0'), mbP('M98 -26 L118 -44 L114 -22 L132 -26 L112 -8Z', '#7cc4f4'))}
+    () => `${mbSil(mbR(-12, 30, 12, 26, '#4a9ed8'), mbR(26, 30, 12, 26, '#4a9ed8'),
+        mbP('M30 6 Q62 0 86 -20 Q84 12 54 32 Q40 36 28 30Z', '#5aaee8'),
+        ...[[-44, -20, -64, -50], [-50, -12, -82, -32], [-52, -4, -84, -8], [-4, -22, 12, -52], [0, -14, 28, -38], [2, -6, 34, -18]].map(([x, y, x2, y2]) => mbTube(x, y, (x + x2) / 2, (y + y2) / 2 - 3, x2, y2, 5.5, 4, '#ff9ec0', 10)))}
+      ${mbSil(mbE(4, 20, 40, 22, '#5aaee8'), mbR(-24, 30, 13, 26, '#5aaee8'), mbR(14, 30, 13, 26, '#5aaee8'), mbE(-28, -8, 34, 26, '#5aaee8'))}
+      <path d="M50 24 Q72 12 82 -12 Q80 12 58 28Z" fill="#8ad0fa"/>
+      ${mbE(2, 28, 22, 9, '#c8ecff')}
+      ${mbEye(-42, -14, 6.5)}${mbEye(-18, -15, 6.5)}<path d="M-42 2 Q-30 11 -18 2" stroke="${MB_OL}" stroke-width="2.8" fill="none" stroke-linecap="round"/>${mbBlush(-52, -2)}${mbBlush(-8, -3)}`,
+    () => `${mbSil(mbTube(30, 40, 96, 30, 104, -20, 24, 12, '#2f86e0'), mbP('M98 -26 L118 -44 L114 -22 L132 -26 L112 -8Z', '#7cc4f4'),
+        ...[[-14, 0], [-14, -28], [-18, -56]].map(([x, y]) => mbP(`M${x} ${y + 12} L${x + 22} ${y - 10} L${x - 2} ${y - 6}Z`, '#7cc4f4')))}
       ${mbSil(mbE(0, 42, 58, 22, '#2f86e0'), mbTube(-20, 30, -44, -20, -40, -78, 26, 18, '#3b96ea'),
-        mbP('M-52 -116 Q-42 -134 -28 -128 L-36 -108Z', '#ffd34d'), mbP('M-64 -112 Q-70 -136 -56 -140 L-54 -108Z', '#ffd34d'),
-        ...[[-26, 0], [-22, -30], [-26, -60]].map(([x, y]) => mbP(`M${x} ${y} l22 -6 l-10 18Z`, '#7cc4f4')),
+        mbP('M-52 -112 Q-42 -134 -28 -128 L-38 -106Z', '#ffd34d'), mbP('M-66 -110 Q-72 -136 -56 -140 L-54 -106Z', '#ffd34d'),
         mbE(-58, -94, 32, 24, '#3b96ea'), mbP('M-80 -96 L-108 -86 Q-108 -72 -92 -72 L-70 -78Z', '#3b96ea'))}
-      <path d="M-30 46 Q0 60 34 44" stroke="#c8ecff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-40 18 Q-52 -16 -46 -60" stroke="#c8ecff" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M-30 46 Q0 60 34 44" stroke="#c8ecff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-46 18 Q-58 -16 -52 -60" stroke="#c8ecff" stroke-width="8" fill="none" stroke-linecap="round"/>
       <path d="M-104 -80 Q-90 -74 -74 -80" stroke="${MB_OL}" stroke-width="2.6" fill="none"/><path d="M-98 -78 l2 5 l3 -5 M-88 -77 l2 5 l3 -5" fill="#fff" stroke="${MB_OL}" stroke-width="1.4"/>
       ${mbE(-104, -92, 5, 4, MB_OL)}${mbEye(-64, -100, 7, '#e6fbff')}<path d="M-76 -112 L-52 -108" stroke="${MB_OL}" stroke-width="3.5" stroke-linecap="round"/>`],
+  // kitten with a moon mark and curly tail; evolves into a starry panther
   shade: [
-    () => `${mbSil(mbR(-6, 26, 13, 30, '#4e3486'), mbR(32, 24, 13, 32, '#4e3486'), mbTube(34, 18, 66, 18, 66, -24, 9, 7, '#6a48a8'), `<circle cx="68" cy="-30" r="9" fill="#6a48a8"/>`)}
-      ${mbSil(mbE(4, 20, 38, 25, '#6a48a8'), mbR(-20, 30, 14, 28, '#6a48a8'), mbR(18, 30, 14, 28, '#6a48a8'),
-        mbP('M-48 -24 L-46 -62 L-26 -38Z', '#6a48a8'), mbP('M-18 -38 L-4 -68 L-2 -30Z', '#6a48a8'), `<circle cx="-26" cy="-14" r="28" fill="#6a48a8"/>`)}
-      <path d="M-44 -34 L-43 -54 L-33 -40Z M-14 -38 L-5 -58 L-4 -36Z" fill="#b99aff"/>
+    () => `${mbSil(mbR(-6, 28, 13, 30, '#4e3486'), mbR(32, 28, 13, 30, '#4e3486'), mbTube(34, 18, 66, 18, 66, -24, 9, 7, '#6a48a8'), `<circle cx="68" cy="-30" r="9" fill="#6a48a8"/>`)}
+      ${mbSil(mbE(4, 20, 38, 24, '#6a48a8'), mbR(-20, 30, 14, 28, '#6a48a8'), mbR(18, 30, 14, 28, '#6a48a8'),
+        mbP('M-48 -26 L-46 -64 L-26 -38Z', '#6a48a8'), mbP('M-20 -38 L-4 -68 L-4 -26Z', '#6a48a8'), `<circle cx="-26" cy="-14" r="28" fill="#6a48a8"/>`)}
+      <path d="M-44 -36 L-43 -56 L-33 -42Z M-16 -38 L-7 -58 L-7 -34Z" fill="#b99aff"/>
       <path d="M-30 -40 A8 8 0 1 0 -20 -32 A6 6 0 1 1 -30 -40Z" fill="#ffe27a"/>
-      ${mbEye(-38, -14, 7, '#ffe27a')}${mbEye(-14, -16, 6.5, '#ffe27a')}<path d="M-46 2 l4 3 l4 -3 l4 3" stroke="${MB_OL}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M-50 -2 l-14 -2 M-50 4 l-14 4" stroke="#b99aff" stroke-width="2" stroke-linecap="round"/>`,
-    () => `${mbSil(mbR(-10, 18, 17, 50, '#3e2a6c'), mbR(58, 16, 17, 52, '#3e2a6c'), mbTube(70, 0, 112, 10, 112, -50, 12, 9, '#4e3486'), `<circle cx="112" cy="-58" r="11" fill="#4e3486"/>`)}
-      ${mbSil(mbE(14, 6, 60, 32, '#4e3486'), mbP('M-30 -40 L0 -14 L-22 32 L-62 -4Z', '#4e3486'), mbR(-30, 18, 18, 50, '#4e3486'), mbR(40, 18, 18, 50, '#4e3486'),
-        mbP('M-68 -50 L-62 -96 L-44 -56Z', '#4e3486'), mbP('M-42 -54 L-26 -98 L-28 -50Z', '#4e3486'),
-        mbE(-56, -30, 31, 26, '#4e3486'), mbP('M-70 -36 L-102 -22 Q-102 -8 -88 -6 L-64 -10Z', '#4e3486'))}
-      <path d="M-62 -60 L-60 -86 L-50 -62Z M-38 -58 L-29 -86 L-31 -56Z" fill="#b99aff"/><circle cx="112" cy="-58" r="5" fill="#b99aff"/>
-      ${[[0, -14], [26, -6], [46, 12], [12, 16], [-14, 18]].map(([x, y]) => `<path d="M${x} ${y} l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2Z" fill="#ffe27a" opacity=".9"/>`).join('')}
-      <path d="M-46 -60 A9 9 0 1 0 -34 -50 A7 7 0 1 1 -46 -60Z" fill="#ffe27a"/>
-      ${mbE(-100, -18, 5.5, 4.5, MB_OL)}<path d="M-98 -8 Q-84 0 -70 -6" stroke="${MB_OL}" stroke-width="2.6" fill="none"/><path d="M-90 -6 l2 6 l3 -6" fill="#fff" stroke="${MB_OL}" stroke-width="1.4"/>
-      ${mbEye(-64, -34, 7.5, '#ffe27a')}<path d="M-78 -46 L-54 -42" stroke="${MB_OL}" stroke-width="3.5" stroke-linecap="round"/>`],
+      ${mbEye(-38, -14, 7, '#ffe27a')}${mbEye(-14, -16, 6.5, '#ffe27a')}
+      <path d="M-28 -2 l-2.5 2.5 l-2.5 -2.5Z" fill="#ff9ec0"/><path d="M-36 4 Q-33 8 -30 4 Q-27 8 -24 4" stroke="${MB_OL}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M-46 0 l-16 -3 M-46 5 l-16 3 M-12 -2 l14 -3 M-12 3 l14 3" stroke="#b99aff" stroke-width="2" stroke-linecap="round"/>`,
+    () => `${mbSil(mbR(-14, 20, 17, 50, '#3e2a6c'), mbR(58, 18, 17, 52, '#3e2a6c'), mbTube(66, 0, 112, 10, 112, -50, 12, 9, '#4e3486'), `<circle cx="112" cy="-58" r="11" fill="#4e3486"/>`)}
+      ${mbSil(mbE(14, 8, 60, 30, '#4e3486'), mbP('M-34 -40 L2 -18 L-14 30 L-62 -4Z', '#4e3486'), mbR(-30, 18, 18, 52, '#4e3486'), mbR(42, 18, 18, 52, '#4e3486'),
+        mbP('M-76 -44 L-74 -84 L-54 -56Z', '#4e3486'), mbP('M-48 -58 L-34 -92 L-30 -46Z', '#4e3486'),
+        `<circle cx="-56" cy="-32" r="28" fill="#4e3486"/>`, mbP('M-74 -30 Q-96 -28 -94 -14 Q-86 -4 -66 -10Z', '#4e3486'))}
+      <path d="M-70 -50 L-69 -74 L-58 -56Z M-44 -56 L-36 -80 L-34 -52Z" fill="#b99aff"/><circle cx="112" cy="-58" r="5" fill="#b99aff"/>
+      ${[[0, -10], [26, -6], [46, 10], [12, 16], [-14, 18]].map(([x, y]) => `<path d="M${x} ${y} l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2Z" fill="#ffe27a" opacity=".9"/>`).join('')}
+      <path d="M-56 -58 A9 9 0 1 0 -44 -48 A7 7 0 1 1 -56 -58Z" fill="#ffe27a"/>
+      <path d="M-92 -20 l-3 3 l-3 -3Z" fill="#ff9ec0" stroke="${MB_OL}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M-98 -10 Q-92 -5 -86 -10 Q-80 -5 -74 -10" stroke="${MB_OL}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-90 -9 l2 6 l2 -6" fill="#fff" stroke="${MB_OL}" stroke-width="1.2"/>
+      ${mbEye(-68, -36, 8, '#ffe27a')}<path d="M-82 -48 L-56 -45" stroke="${MB_OL}" stroke-width="3.5" stroke-linecap="round"/>`],
 };
 // one monster, ready to place: idle bob around it; flip for your side
 function mbArt(sp, evo, opt){
