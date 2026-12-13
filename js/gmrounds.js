@@ -1,6 +1,6 @@
 /* ---------- Games: question rounds with a crowd ----------
-   Classic (points for right and fast, leaderboard after each question), Quiz show (six players; each round someone is
-   knocked out) and Battle royale (a big field, three lives each, last one standing). They share one round engine:
+   Classic (points for right and fast, leaderboard after each question), Quiz show (six players, lifelines, a betting
+   final; its own module below) and Battle royale (a big field, three lives each, last one standing). They share one round engine:
    everyone gets the same question, the other players answer in their own time, then the round is scored.
    Also here: Group race (a race against the people in one of your group chats) and the Daily challenge. */
 
@@ -95,16 +95,13 @@ GB['classic'] = gzRoundGame('classic', {
     return {place, title: place === 1 ? 'Quiz night champion!' : `You came ${gmOrd(place)} of ${r.ps.length}.`, sub: `${r.ps[0].pts.toLocaleString()} points · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: ord.map((p, k) => ({...p, rank: k + 1, note: p.pts.toLocaleString()}))}; },
 });
 
-/* ---- Quiz show: a TV studio with six lit podiums. Wrong answers are out; if everyone’s right, the slowest is ---- */
-GB['quiz-show'] = gzRoundGame('quiz-show', {
-  n: () => 6, wind: 15, back: '← Leave the studio', pause: 3000,
-  scene: () => { const anim = gbMot(), O = '#060a1c', G = '#ffd34d';
+const QS_SCENE = () => { const anim = gbMot(), O = '#060a1c', G = '#ffd34d';
     const search = (x, k) => `<g transform="translate(${x} 0)"><g>${anim ? `<animateTransform attributeName="transform" type="rotate" values="${k % 2 ? '-22;22;-22' : '22;-22;22'}" dur="${6 + k}s" repeatCount="indefinite"/>` : ''}<path d="M-6 0 L-110 420 H110 L6 0Z" fill="#9fd0ff" opacity=".08"/></g></g>`;
     const pod = k => { const c = ['#e5383b', '#2f7de1', '#4caf6a', '#f2b625', '#b98aff', '#ff8f3d'][k]; const sk = ['#f1c7a0', '#8d5a3b', '#e0ac7e', '#c68a5e', '#f3d2b5', '#6b4226'][k], hr = ['#3b2a20', '#1b1b22', '#c9822b', '#6b3a1e', '#e6c35a', '#1b1b22'][k];
       return `<g transform="translate(${260 + k * 184} 290)" class="qs-pod" id="qsP${k}"><ellipse cx="0" cy="112" rx="70" ry="10" fill="#000" opacity=".3"/>
       <g class="qs-who"><path d="M-40 4 Q-40 -46 0 -48 Q40 -46 40 4Z" fill="${c}" stroke="${O}" stroke-width="4"/><path d="M-10 -48 L0 -34 L10 -48" fill="#fff" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><circle cy="-74" r="24" fill="${sk}" stroke="${O}" stroke-width="4"/><path d="M-24 -78 Q-22 -102 0 -100 Q22 -102 24 -78 Q12 -90 0 -88 Q-12 -90 -24 -78Z" fill="${hr}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><circle cx="-8" cy="-72" r="3" fill="${O}"/><circle cx="8" cy="-72" r="3" fill="${O}"/><path d="M-7 -62 Q0 -57 7 -62" stroke="${O}" stroke-width="3" fill="none" stroke-linecap="round"/></g>
       <path d="M-64 0 L64 0 L52 110 L-52 110Z" fill="#1c2a70" stroke="${G}" stroke-width="5" stroke-linejoin="round"/><path d="M-58 64 H58" stroke="${c}" stroke-width="10"/><path d="M-56 80 H56" stroke="${c}" stroke-width="3" opacity=".6"/>
-      <rect x="-54" y="14" width="108" height="34" rx="6" fill="#0c1430" stroke="#3a4a9a" stroke-width="2"/><text x="0" y="40" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="22" fill="${c}">${k + 1}</text>
+      <rect x="-54" y="14" width="108" height="34" rx="6" fill="#0c1430" stroke="#3a4a9a" stroke-width="2"/><text x="0" y="40" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="22" fill="${c}" id="qsS${k}">0</text>
       <path d="M-70 -4 H70 V4 H-70Z" fill="#2a3a8a" stroke="${G}" stroke-width="3"/><rect x="46" y="-20" width="10" height="16" fill="#3a3a44"/><circle class="qs-light" cx="51" cy="-22" r="11" fill="${G}"/><circle cx="48" cy="-26" r="4" fill="#fff" opacity=".6"/></g>`; };
     return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="qsBg" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#26367a"/><stop offset="1" stop-color="#070b20"/></radialGradient><linearGradient id="qsFl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a6a"/><stop offset="1" stop-color="#0a1238"/></linearGradient></defs>
     <rect width="1440" height="420" fill="url(#qsBg)"/>
@@ -117,28 +114,131 @@ GB['quiz-show'] = gzRoundGame('quiz-show', {
     ${[0, 1, 2, 3, 4, 5].map(pod).join('')}
     <path d="M360 40 Q720 -6 1080 40 L1060 172 Q720 140 380 172Z" fill="#0c1430" stroke="${G}" stroke-width="6" stroke-linejoin="round"/>
     ${Array.from({length: 18}, (_, k) => { const t = k / 17, x = 370 + t * 700, y = 40 - Math.sin(t * Math.PI) * 22 + 4; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="${G}">${anim ? `<animate attributeName="opacity" values="1;.2;1" dur="1s" begin="${(k % 2) * .5}s" repeatCount="indefinite"/>` : ''}</circle>`; }).join('')}
-    <text x="720" y="110" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="70" fill="${G}" letter-spacing="6" stroke="#7a4a00" stroke-width="2">QUIZ SHOW</text><text x="720" y="152" text-anchor="middle" font-family="Lexend,sans-serif" font-size="22" fill="#c9d6ff" id="qsSub">six players · one winner</text></svg>`; },
-  init: (r, S) => { r.outAt = {}; },
-  tag: r => `Round ${r.round} · ${r.ps.filter(p => !p.out).length} left`, tip: 'Get it wrong and you’re out. If everyone’s right, the slowest goes.',
-  over: r => r.ps.filter(p => !p.out).length <= 1 || (r.ps[0].out && r.round > 0 && r.watchDone),
-  podList: r => r.ps, podNote: p => p.out ? 'out' : '',
-  before: (r, S) => { r.ps.forEach((p, k) => { const g = S.querySelector('#qsP' + k); if (g) g.classList.toggle('out', p.out); }); if (r.ps.filter(p => !p.out).length === 2 && !r.finalSaid){ r.finalSaid = true; gmEvent(S, {icon: 'flag', title: 'Final two!', tone: 'gold', text: 'Next mistake decides it.', ms: 1300}); } },
-  score: (r, S, ps) => {
-    let out = ps.filter(p => !p.ok);
-    if (out.length === ps.length) out = [];                                     // everyone wrong: nobody goes
-    else if (!out.length) out = [ps.slice().sort((a, b) => b.t - a.t)[0]];      // everyone right: the slowest goes
-    out.forEach(p => { p.out = true; r.outAt[p.k] = r.round; });
-    r.ps.forEach((p, k) => { const g = S.querySelector('#qsP' + k); if (g) g.classList.toggle('out', p.out); });
-    if (out.includes(r.ps[0])) gmEvent(S, {icon: 'skull', title: 'You’re out!', tone: 'bad', text: r.ps[0].ok ? 'Everyone was right, and you were the slowest.' : 'That answer knocked you out.', ms: 1600});
-    else if (out.length) gmToast(S, {icon: 'skull', html: `<b>${out.map(p => esc(p.name)).join(', ')}</b> ${out.length > 1 ? 'are' : 'is'} out`, tone: 'bad'});
-    // once you're out, the show plays out quickly
-    if (r.ps[0].out) r.watchDone = true;
-    return out.length ? `${out.map(p => p.me ? '<b>You</b>' : esc(p.name)).join(', ')} ${out.length > 1 || out[0].me ? 'are' : 'is'} out.` : 'Everyone got it wrong: nobody goes out this round.';
-  },
-  result: r => { const left = r.ps.filter(p => !p.out).sort((a, b) => b.acc * Math.random() - a.acc * Math.random()); left.slice(1).forEach((p, k) => { r.outAt[p.k] = r.round + left.length - 1 - k; });
-    const order = [...left.slice(0, 1), ...r.ps.filter(p => p !== left[0]).sort((a, b) => r.outAt[b.k] - r.outAt[a.k])], place = order.indexOf(r.ps[0]) + 1;
-    return {place, title: place === 1 ? 'You won the quiz show!' : `Out in round ${r.outAt[0]}: you came ${gmOrd(place)}.`, sub: `${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: order.map((p, k) => ({...p, rank: k + 1, note: k ? `out in round ${r.outAt[p.k]}` : 'winner'}))}; },
-});
+    <text x="720" y="110" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="70" fill="${G}" letter-spacing="6" stroke="#7a4a00" stroke-width="2">QUIZ SHOW</text><text x="720" y="152" text-anchor="middle" font-family="Lexend,sans-serif" font-size="22" fill="#c9d6ff" id="qsSub">six players · one winner</text></svg>`; };
+/* ---- Quiz show: a TV studio with six lit podiums and no clock. Every right answer banks the round's points (they go
+   up as the show goes on). After rounds 3 and 6 the lowest score is eliminated. You have three lifelines, once
+   each: remove two wrong answers, ask the audience, or swap the question. Then the final: bet some or all of your
+   points on one last question, knowing only its topic. Most points wins. ---- */
+GB['quiz-show'] = (() => {
+  let R, S;
+  const ROUNDS = 8, CUT = [3, 6], val = n => n <= 3 ? 100 : n <= 6 ? 200 : 300;
+  const LIFE = {l50: ['50:50', 'Remove two wrong answers'], laud: ['Ask the audience', 'See what the crowd thinks'], lswap: ['Swap question', 'Get a different question']};
+  const alive = () => R.ps.filter(p => !p.out);
+  const me = () => R.ps[0];
+  function start(r, st){
+    R = r; S = st;
+    r.ps = [{me: true, name: 'You'}, ...gmBots(5)].map((p, k) => ({...p, k, pts: 0, right: 0, out: false, ans: null}));
+    r.round = 0; r.life = {l50: true, laud: true, lswap: true}; r.outAt = {}; r.stage = 'wait';
+    gbFrame(st, QS_SCENE(r), '← Leave the studio', '');
+    S.querySelector('.rc-top').classList.add('rd-top');
+    S.querySelector('#gbMain').innerHTML = `<div class="rd-pods" id="rdPods"></div>` + gbPanel();
+    pods(); gmLater(next, 500);
+  }
+  function pods(){
+    const r = R;
+    S.querySelector('#rdPods').innerHTML = r.ps.map(p => `<div class="rd-pod${p.me ? ' me' : ''}${p.out ? ' out' : ''}${p.ans ? ' ' + p.ans : ''}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${avatar(p.b, 'gm-av')}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small class="qs-pts">${p.out ? 'out' : p.pts.toLocaleString()}</small></div>`).join('');
+    r.ps.forEach((p, k) => { const g = S.querySelector('#qsP' + k); if (g) g.classList.toggle('out', p.out); const t = S.querySelector('#qsS' + k); if (t) t.textContent = p.out ? '—' : p.pts; });
+  }
+  const sub = h => { const t = S.querySelector('#qsSub'); if (t) t.textContent = h; };
+  function lifeBar(){
+    const r = R, on = r.stage === 'q' && !r.final;
+    gbMeter(S, `<div class="qs-life"><span>Lifelines</span>${Object.entries(LIFE).map(([k, [n, d]]) => `<button class="qs-lb${r.life[k] ? '' : ' used'}" data-gb="${k}" title="${d}" ${r.life[k] && on ? '' : 'disabled'}>${n}</button>`).join('')}</div>`);
+  }
+  // put a question on the board (the same look as the other games)
+  function show(q){
+    const r = R; r.q = q; r.qAt = Date.now(); r.locked = false;
+    S.querySelector('#gbTag').textContent = r.final ? `Final · ${q.tag}` : `Round ${r.round} of ${ROUNDS} · ${val(r.round)} points${CUT.includes(r.round) ? ' · elimination after this round' : ''}`;
+    S.querySelector('#gbQt').innerHTML = qInline(q.q);
+    S.querySelector('#gbAns').innerHTML = q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('');
+  }
+  function next(){
+    const r = R; if (r.done) return;
+    if (r.round >= ROUNDS){ return betStage(); }
+    r.round++; r.ps.forEach(p => { p.ans = null; p.ok = null; }); r.stage = 'q';
+    show(gmNextQ()); pods(); lifeBar(); sub(`round ${r.round} · ${val(r.round)} points`);
+    gbFeed(S, r.round === 1 ? 'No clock: take your time. Every right answer banks the points. Your three lifelines can each be used once.' : `${alive().length} players left.`);
+    botsLockIn();
+  }
+  // the others lock in their answers one by one (just for show: no one is racing you)
+  function botsLockIn(){ const r = R, rnd = r.round; alive().filter(p => !p.me).forEach(p => gmLater(() => { if (r.round !== rnd || r.stage !== 'q' || p.ans) return; p.ans = 'in'; pods(); }, 900 + Math.random() * 4000)); }
+  function act(a){
+    const r = R; if (r.done) return;
+    if (r.stage === 'bet' && /^b[0-3]$/.test(a)) return placeBet(+a[1]);
+    if (r.stage !== 'q' || r.locked || r.final || !LIFE[a] || !r.life[a]) return;
+    r.life[a] = false;
+    if (a === 'l50'){ const wrong = r.q.ch.map((_, i) => i).filter(i => i !== r.q.ok); gmShuffle(wrong).slice(0, 2).forEach(i => { const b = S.querySelector(`[data-gans="${i}"]`); if (b){ b.disabled = true; b.classList.add('qs-gone'); } }); gbFeed(S, 'Two wrong answers are gone.'); }
+    else if (a === 'laud'){
+      // the crowd usually leans the right way, but not always
+      const vis = r.q.ch.map((_, i) => i).filter(i => !S.querySelector(`[data-gans="${i}"]`).classList.contains('qs-gone')), wrong = vis.filter(i => i !== r.q.ok);
+      const top = Math.random() < .85 || !wrong.length ? r.q.ok : wrong[Math.floor(Math.random() * wrong.length)], pct = r.q.ch.map(() => 0);
+      pct[top] = (vis.length <= 2 ? 55 : 38) + Math.floor(Math.random() * 28); let left = 100 - pct[top];
+      const rest = vis.filter(i => i !== top); rest.forEach((i, k) => { const v = k === rest.length - 1 ? left : Math.floor(Math.random() * (left + 1) * .6); pct[i] = v; left -= v; });
+      S.querySelectorAll('[data-gans]').forEach((b, i) => { if (!b.classList.contains('qs-gone')) b.insertAdjacentHTML('beforeend', `<span class="qs-aud"><i style="width:${pct[i]}%"></i><em>${pct[i]}%</em></span>`); });
+      gbFeed(S, 'The audience voted. They’re usually right, but not always.');
+    }
+    else if (a === 'lswap'){ show(gmNextQ()); gbFeed(S, 'New question. The points are the same.'); }
+    lifeBar();
+  }
+  function answer(i){
+    const r = R; if (r.locked || r.stage !== 'q') return;
+    const m = me(), ok = gbMark(r, S, i); m.ok = ok; r.stage = 'reveal';
+    alive().forEach(p => { if (!p.me) p.ok = Math.random() < p.acc; p.ans = p.ok ? 'right' : 'wrong'; });
+    if (r.final) return finalReveal(i);
+    const v = val(r.round); alive().forEach(p => { if (p.ok){ p.pts += v; p.right++; } });
+    lifeBar(); pods();
+    const got = alive().filter(p => p.ok).length;
+    gbFeed(S, gmFeedHtml(r.q, i) + ` ${ok ? `<b class="rc-good">+${v}</b>` : '<b class="rc-bad">No points this round.</b>'} ${got} of ${alive().length} got it.`);
+    if (CUT.includes(r.round)) gmLater(cut, 900); else gbNext(S);
+  }
+  // the lowest score goes (a tie goes to whoever has fewer right answers, then it's a coin flip)
+  function cut(){
+    const r = R, low = alive().slice().sort((a, b) => a.pts - b.pts || a.right - b.right || Math.random() - .5)[0];
+    low.out = true; r.outAt[low.k] = r.round; pods();
+    if (low.me){ gmEvent(S, {icon: 'skull', kicker: `After round ${r.round}`, title: 'You’re eliminated', tone: 'bad', text: `You had the lowest score (${low.pts}).`, ms: 2000, after: () => { playOut(); finish(); }}); return; }
+    gmEvent(S, {icon: 'skull', kicker: `After round ${r.round}`, title: `${esc(low.name)} is eliminated`, tone: 'info', text: `Lowest score: ${low.pts}. You’re still in with ${me().pts}.`, ms: 1800});
+    gbFeed(S, `<b>${esc(low.name)}</b> had the lowest score and is out. ${alive().length} left.`); gbNext(S);
+  }
+  // once you're out, the rest of the show plays out off camera
+  function playOut(){
+    const r = R;
+    while (r.round < ROUNDS){ r.round++; alive().forEach(p => { if (Math.random() < p.acc){ p.pts += val(r.round); p.right++; } });
+      if (CUT.includes(r.round)){ const low = alive().sort((a, b) => a.pts - b.pts || Math.random() - .5)[0]; low.out = true; r.outAt[low.k] = r.round; } }
+    alive().forEach(p => { const w = botBet(p); p.bet = w; if (Math.random() < p.acc) p.pts += w; else p.pts -= w; });
+  }
+  // the leader bets just enough to stay ahead if the runner-up doubles; everyone else takes a risk
+  function botBet(p){ const others = alive().filter(q => q !== p).map(q => q.pts), second = others.length ? Math.max(...others) : 0;
+    if (p.pts > second) return Math.max(0, Math.min(p.pts, 2 * second - p.pts + 10));
+    return Math.round(p.pts * (Math.random() < .5 ? 1 : .5)); }
+  const betAmts = () => { const p = me().pts; return [0, Math.round(p / 4), Math.round(p / 2), p]; };
+  function betStage(){
+    const r = R; r.stage = 'bet'; r.final = true; r.ps.forEach(p => { p.ans = null; p.ok = null; }); pods(); lifeBar();
+    r.fq = gmNextQ(); sub('the final');
+    const a = betAmts(), lead = alive().slice().sort((x, y) => y.pts - x.pts);
+    S.querySelector('#gbTag').textContent = 'The final';
+    S.querySelector('#gbQt').innerHTML = `One last question, on <b>${esc(r.fq.tag)}</b>. How much will you bet?`;
+    S.querySelector('#gbAns').innerHTML = `<div class="gb-picks">${['Bet nothing', 'Bet a quarter', 'Bet half', 'Bet everything'].map((t, k) => `<button class="rc-a gb-pick" data-gb="b${k}" ${k && !a[k] ? 'disabled' : ''}><span class="rc-k">${['0', '¼', '½', 'All'][k]}</span><span><b>${t}</b><small>${a[k].toLocaleString()} points: right adds it, wrong takes it away</small></span></button>`).join('')}</div>`;
+    gbFeed(S, `You have <b>${me().pts.toLocaleString()}</b>. ${lead[0].pts === lead[1].pts && (lead[0].me || lead[1].me) ? 'You’re tied for the lead.' : lead[0].me ? `You’re in the lead by ${(lead[0].pts - lead[1].pts).toLocaleString()}.` : `${esc(lead[0].name)} leads with ${lead[0].pts.toLocaleString()}.`}`);
+    gmEvent(S, {icon: 'flag', kicker: 'Final round', title: 'Place your bet', tone: 'gold', text: 'Bet some or all of your points on one last question. You only know its topic.', ms: 1900});
+  }
+  function placeBet(k){
+    const r = R; if (r.stage !== 'bet') return; r.myBet = betAmts()[k];
+    alive().forEach(p => { if (!p.me) p.bet = botBet(p); }); r.stage = 'q';
+    show(r.fq); gbFeed(S, `You bet <b>${r.myBet.toLocaleString()}</b>. Take your time.`); botsLockIn();
+  }
+  function finalReveal(i){
+    const r = R; alive().forEach(p => { const w = p.me ? r.myBet : p.bet; p.pts += p.ok ? w : -w; }); pods();
+    gbFeed(S, gmFeedHtml(r.q, i) + ` ${me().ok ? `<b class="rc-good">+${r.myBet.toLocaleString()}</b>` : r.myBet ? `<b class="rc-bad">−${r.myBet.toLocaleString()}</b>` : 'You bet nothing.'} ` + alive().filter(p => !p.me).map(p => `${esc(p.name)} bet ${p.bet.toLocaleString()} and ${p.ok ? 'got it' : 'missed'}`).join(' · '));
+    gmLater(finish, 2600);
+  }
+  function finish(){
+    const r = R; if (r.done) return; r.done = true;
+    const order = [...alive().sort((a, b) => b.pts - a.pts), ...r.ps.filter(p => p.out).sort((a, b) => r.outAt[b.k] - r.outAt[a.k] || b.pts - a.pts)], place = order.indexOf(me()) + 1;
+    gmRec('quiz-show', x => { if (place === 1) x.wins = (x.wins || 0) + 1; x.best = x.best ? Math.min(x.best, place) : place; });
+    gbResult(S, r, {medal: gmOrd(place), cls: 'p' + Math.min(place, 4), title: place === 1 ? 'You won the quiz show!' : me().out ? `Eliminated after round ${r.outAt[0]}: you came ${gmOrd(place)}.` : `You came ${gmOrd(place)} with ${me().pts.toLocaleString()} points.`,
+      sub: `${me().pts.toLocaleString()} points · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: order.map((p, k) => ({...p, rank: k + 1, note: p.out ? `out after round ${r.outAt[p.k]}` : `${p.pts.toLocaleString()} points`})), again: 'Play again'});
+  }
+  return {start, answer, act, next(){ if (R && R.stage === 'reveal' && !R.done && !R.final) next(); }};
+})();
 
 /* ---- Battle royale: an island with a closing storm. Three lives each; wrong answers cost one. From round 8 the
    storm closes in and the slowest right answer loses a life too. Last one standing wins. ---- */
@@ -257,7 +357,7 @@ GM_XOPT['battle-royale'] = [['n', 'Players', [['Squad', 10], ['Lobby', 20], ['Fu
 Object.assign(GM_FOES, {'quiz-show': 5});
 Object.assign(GM_HOW, {
   'classic': 'Everyone gets the same question. Right and fast scores the most, up to 1,000 points, and the leaderboard shows after every question. Most points at the end wins.',
-  'quiz-show': 'Six players answer each question at once. A wrong answer knocks you out; if everyone’s right, the slowest goes (if everyone’s wrong, nobody does). Last one left wins.',
+  'quiz-show': 'Six players, eight rounds and no clock. Every right answer banks the round’s points (100, then 200, then 300). After rounds 3 and 6 the lowest score is eliminated. Use each lifeline once: 50:50 removes two wrong answers, Ask the audience shows what the crowd thinks, and Swap question gives you a new one. In the final you bet some or all of your points on one last question, knowing only its topic. Most points wins.',
   'battle-royale': 'A big field, three lives each. Every wrong answer (or running out of time) costs a life; lose all three and you’re out. From round 8 the storm closes in and the slowest right answer loses a life too. Last one standing wins.',
   'group-race': 'A track race at a stadium against the people in one of your group chats who are online right now (topped up with people you follow, if not enough are around). Every right answer is a stride; three in a row puts on a burst of speed.',
   'daily-challenge': 'Ten questions from everything in this guide, the same all day. Your first try each day counts: see how you rank against 39 other players and keep your streak going. Play again any time for practice.'});
