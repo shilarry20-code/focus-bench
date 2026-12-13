@@ -6,8 +6,8 @@
    misses land in the mistake bank. Each game has its own look; they all play full screen over the app.
    Records (best place, best time, wins) are kept on this device in 'fb.games'. */
 
-const GM = (() => { let s = {}; try { s = store.get('fb.games', {}) || {}; } catch(e){} return {sel: s.sel && typeof s.sel === 'object' ? s.sel : {}, rec: s.rec && typeof s.rec === 'object' ? s.rec : {}, opt: s.opt && typeof s.opt === 'object' ? s.opt : {}}; })();
-const gmSave = () => { try { store.set('fb.games', {sel: GM.sel, rec: GM.rec, opt: GM.opt}); } catch(e){} };
+const GM = (() => { let s = {}; try { s = store.get('fb.games', {}) || {}; } catch(e){} return {sel: s.sel && typeof s.sel === 'object' ? s.sel : {}, rec: s.rec && typeof s.rec === 'object' ? s.rec : {}, opt: s.opt && typeof s.opt === 'object' ? s.opt : {}, seen: s.seen && typeof s.seen === 'object' ? s.seen : {}}; })();
+const gmSave = () => { try { store.set('fb.games', {sel: GM.sel, rec: GM.rec, opt: GM.opt, seen: GM.seen}); } catch(e){} };
 // the page's search and filter (not saved)
 const GMF = {q: '', f: 'all', open: {}};
 // games that can be played so far; the rest show as coming soon
@@ -78,8 +78,18 @@ function gmPool(g, keys){
     else if (k === 'miss') mistakePool(g).forEach(it => { const qz = quizzes.find(z => z.id === it.q); if (qz) add(gmFromQuiz(it.x, qz, shortPool)); });
     else if (k === 'terms') gmFromCards(gmTerms(g)).forEach(add);
   });
-  // questions you've missed come up a little more often
-  return gmShuffle(out).sort((a, b) => (b.src && inMistakes(b.src) ? 1 : 0) - (a.src && inMistakes(a.src) ? 1 : 0) || Math.random() - .5);
+  // the order: questions you haven't had in a while come first (never-seen ones first of all), so a big bank gets
+  // worked through instead of the same few repeating. Questions you've missed get a small nudge forward, not a
+  // place at the front of every game.
+  const shown = GM.seen[g.id] || {}, now = Date.now();
+  const w = q => { const t = shown[gmQKey(q)] || 0, age = t ? now - t : 1e12; return age * (q.src && inMistakes(q.src) ? 1.6 : 1) * (.75 + Math.random() * .5); };
+  return out.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+const gmQKey = q => normAns(gmPlain(q.q)).slice(0, 90);
+// remember when each question was shown (per guide), so the next game starts with ones you haven't seen lately
+function gmSeen(q){
+  const r = GMR; if (!r || !q) return; const m = GM.seen[r.gid] || (GM.seen[r.gid] = {}); m[gmQKey(q)] = Date.now();
+  const ks = Object.keys(m); if (ks.length > 1500) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - 1200).forEach(k => delete m[k]);
 }
 
 /* ---- the other players: real players from the app, near your rating ---- */
@@ -330,7 +340,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-gsgo]')) gmPlay(g, GMR.id, st);
 });
 // the next question from the pool (it goes round again when it runs out)
-function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } return r.pool[r.next++]; }
+function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } const q = r.pool[r.next++]; gmSeen(q); return q; }
 function gmEvery(fn, ms){ const t = setInterval(fn, ms); GMR.timers.push(() => clearInterval(t)); }
 function gmLater(fn, ms){ const r = GMR, t = setTimeout(() => { if (GMR === r) fn(); }, ms); r.timers.push(() => clearTimeout(t)); }
 // you answered: keep a log for the results and count it toward the quiz question
@@ -344,6 +354,7 @@ function gmRecord(q, pick){
 }
 function gmEnd(silent){
   const r = GMR; if (!r) return;
+  gmSave();
   r.timers.forEach(f => f()); GMR = null;
   if (r.log.some(l => l.q.src)) try { saveGuides(); } catch(e){}
   const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on'); const cb = $('#gmCalc'); if (cb) cb.remove(); const sb = $('#gmSfx'); if (sb) sb.remove(); if (r.sfx) r.sfx.disconnect();
