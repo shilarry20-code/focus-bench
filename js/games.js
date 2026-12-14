@@ -17,7 +17,19 @@ const gmGame = id => GM_LIST.find(x => x.id === id);
 const gmShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const gmOrd = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 const gmClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const gmPlain = s => String(s || '').replace(/\{\{|\}\}|==|\*\*|`/g, '').replace(/\$\$/g, '').trim();
+// a question's text as plain words (for keys, speech, and the few places that show text without formatting)
+const gmPlainKey = s => String(s || '').replace(/\{\{|\}\}|==|\*\*|`/g, '').replace(/\$\$/g, '').trim();
+// for showing: formulas become plain characters too (7E_{16} -> 7E₁₆, 2^10 -> 2¹⁰, \times -> ×, \frac{1}{2} -> 1/2)
+const GM_SUB = {0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', '-': '₋', '+': '₊'};
+const GM_SUP = {0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '+': '⁺', n: 'ⁿ', i: 'ⁱ', x: 'ˣ'};
+const gmScript = (t, map, mark) => [...t].every(c => map[c]) ? [...t].map(c => map[c]).join('') : mark + t;
+const gmPlain = s => gmPlainKey(s)
+  .replace(/\$([^$\n]*[\\^_][^$\n]*)\$/g, '$1')
+  .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
+  .replace(/\\(times|div|cdot|pm|le|leq|ge|geq|neq|approx|rightarrow|to|infty)(?![A-Za-z])/g, (_, c) => ({times: '×', div: '÷', cdot: '·', pm: '±', le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', approx: '≈', rightarrow: '→', to: '→', infty: '∞'})[c])
+  .replace(/_\{([^{}]{1,30})\}/g, (_, t) => gmScript(t, GM_SUB, '_')).replace(/\^\{([^{}]{1,30})\}/g, (_, t) => gmScript(t, GM_SUP, '^'))
+  .replace(/([0-9A-F])_(\d{1,2})(?![\w])/g, (_, b, t) => b + gmScript(t, GM_SUB, '_'))
+  .replace(/([0-9A-Za-z])\^(-?\d{1,3}|[a-z])(?![\w.^])/g, (_, b, t) => b + gmScript(t, GM_SUP, '^'));
 
 /* ---- where the questions come from ---- */
 // A game's picture can be on screen more than once (its section row, the See all box, the start screen). Its gradients
@@ -91,7 +103,7 @@ function gmPool(g, keys){
   const w = q => { const t = shown[gmQKey(q)] || 0, age = t ? now - t : 1e12; return age * (q.src && inMistakes(q.src) ? 1.6 : 1) * (.75 + Math.random() * .5); };
   return out.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
-const gmQKey = q => normAns(gmPlain(q.q)).slice(0, 90);
+const gmQKey = q => normAns(gmPlainKey(q.q)).slice(0, 90);   // keys stay as they always were, so saved progress still matches
 // remember when each question was shown (per guide), so the next game starts with ones you haven't seen lately
 function gmSeen(q){
   const r = GMR; if (!r || !q) return; const m = GM.seen[r.gid] || (GM.seen[r.gid] = {}); m[gmQKey(q)] = Date.now();

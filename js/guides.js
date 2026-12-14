@@ -80,6 +80,14 @@ function mdInline(t){
        .replace(/\\\((.+?)\\\)/g, (_, m) => put(mdMath(m)))
        // $x^2$ style, only when it really looks like math (a \command, ^ or _), so prices like $100 stay prices
        .replace(/(^|[^\w$\\])\$(?=\S)([^$\n]*?[\\^_][^$\n]*?)(?<=\S)\$(?![\d\w])/g, (_, pre, m) => pre + put(mdMath(m)))
+       // formulas written without the $ around them, in forms plain writing never uses: braced subscripts and powers
+       // (7E_{16}, x^{2}), numbers raised to a number (2^10), and TeX commands (\frac{1}{2}, \times, \sqrt{x})
+       .replace(/(?<![A-Za-z0-9:\\])(\\(?:d?frac|sqrt)(?:\{[^{}\n]*\}){1,2}|\\(?:times|div|cdot|pm|le|leq|ge|geq|neq|approx|rightarrow|to|infty|alpha|beta|theta|lambda|mu|pi|sigma|Delta|Sigma)(?![A-Za-z]))/g, m => put(mdMath(m)))
+       .replace(/(^|[^\w\\$\u0000])([A-Za-z0-9.()]+(?:[_^]\{[^{}\n$]{1,30}\})+)/g, (_, pre, m) => pre + put(mdMath(m)))
+       .replace(/(^|[^\w^\u0000])(\d+(?:\.\d+)?|[A-Za-z])\^(-?\d{1,3})(?![\w.^])/g, (_, pre, b, e) => pre + put(mdMath(b + '^{' + e + '}')))
+       .replace(/(^|[^\w^\u0000])(\d+)\^([a-z])(?![\w^])/g, (_, pre, b, e) => pre + put(mdMath(b + '^{' + e + '}')))
+       // a number in a base: 1010_2, 7E_16 (digits or capital hex digits, then the base)
+       .replace(/(^|[^\w\u0000])([0-9A-F]*[0-9][0-9A-F]*|[0-9A-F]*[A-F][0-9A-F]*)_(\d{1,2})(?![\w])/g, (_, pre, b, e) => pre + put(mdMath(b + '_{' + e + '}')))
        .replace(/!\[([^\]]*)\]\(((?:https?:\/\/|assets\/)[^)\s]+)\)/g, (_, a, u) => put(`<img class="g-img-in" src="${esc(u)}" alt="${esc(a)}" loading="lazy">`))
        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, a, u) => put(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`))
        // [[word|Term (meaning)]] points a word at one glossary entry; [[word|-]] means "everyday meaning here, no definition"
