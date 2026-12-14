@@ -1,0 +1,445 @@
+/* ---------- Kingdom: a realm built from your questions ----------
+   Part 1: founding, the world map and the Council.
+   - Founding: the questions you bring become lands. About 5 lands at 100 questions, 9 at 200, 12 at 400, 16 at 700 and
+     20 at 1,000. Questions are grouped by what they ask you to review (or by quiz), and each group of topics becomes a
+     land; inside a land, each topic is a place (an area) with its own name.
+   - Mastery is real: it comes from how you answer each question, here or anywhere in the app (the question's own
+     record). A land is claimed at 60% mastery and developed at 90%. Your seat is claimed from the start. A land in fog
+     is discovered once a claimed land borders it.
+   - The Council: pick a land and hold council. Your advisors bring petitions, each one a question from that land,
+     shown word for word inside the advisor's framing. Right answers fill the treasury and win favor; wrong ones cost
+     favor, and the explanation is shown word for word. A royal decree stakes three times as much on one petition.
+     Each council is one season, and claimed lands pay their dues at its end.
+   The realm is saved per guide in 'fb.king'. */
+
+const KG_STEPS = [[0, 3], [100, 5], [200, 9], [400, 12], [700, 16], [1000, 20]];
+// how many lands a question bank makes
+function kgLandsFor(q){
+  if (q >= 1000) return 20;
+  const j = KG_STEPS.findIndex(([x]) => x > q), [x0, y0] = KG_STEPS[j - 1], [x1, y1] = KG_STEPS[j];
+  return Math.max(3, Math.min(20, Math.round(y0 + (y1 - y0) * (q - x0) / (x1 - x0))));
+}
+// a question's mastery, 0 to 1: from its record (right answers in a row count most)
+function kgQM(q, own){
+  const st = q.src ? q.src.st : own;
+  if (!st || !st.seen) return 0;
+  if (!st.lastOk) return Math.min(.25, .08 * st.right);
+  return st.streak >= 3 ? 1 : st.streak === 2 ? .85 : .65;
+}
+
+GB['kingdom'] = (() => {
+  const KEY = 'fb.king', PER = 5, HR = 34, SQ3 = Math.sqrt(3);
+  const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+  const PAL = [['#9ccc6a', 'tree'], ['#c8c27a', 'hill'], ['#a9cc6e', 'field'], ['#8fb59a', 'reed'], ['#cfd58a', 'field'], ['#b8b27a', 'peak'], ['#9ab87a', 'tree'], ['#d6c48a', 'hill']];
+  const PRE = ['Tally', 'Ledger', 'Coin', 'Quill', 'Stone', 'Ash', 'Mill', 'Brook', 'Thorn', 'Gold', 'Iron', 'Elder', 'Wren', 'Fen', 'Oak', 'Raven', 'Marrow', 'Salt', 'Copper', 'Amber', 'Briar', 'Hollow', 'Crown', 'Silver', 'Moss', 'Lark'];
+  const SUF = ['ford', 'mere', 'wick', 'holm', 'gate', 'vale', 'crest', 'well', 'moor', 'haven', 'reach', 'field', 'burn', 'stead', 'fall', 'march', 'dale', 'cross'];
+  let R, S, K, V, G;
+
+  /* ---- saving ---- */
+  const loadAll = () => store.get(KEY, {}) || {};
+  const save = () => { if (!G || !K) return; const all = loadAll(); all[G.id] = K; store.set(KEY, all); };
+
+  /* ---- a tiny seeded random, so the same realm draws the same map ---- */
+  function rng(seed){ let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+  /* ---- questions: keys, topics, mastery ---- */
+  const qkey = q => gmQKey(q);
+  const own = () => K.own || (K.own = {});
+  const qm = q => kgQM(q, own()[qkey(q)]);
+  // what a question is about: its "review" line, cleaned ("Ch 4, Revenue recognition" -> "Revenue recognition"), or its quiz
+  function topicOf(q){
+    const raw = String(q.src && q.src.review || q.review || '').trim();
+    const t = raw.replace(/^(ch(apter)?|unit|module|lesson|week|section)\s*[\dIVX.]+\s*[,:·\-–]\s*/i, '').replace(/[.;]+$/, '').trim();
+    return t && t.length <= 70 ? t[0].toUpperCase() + t.slice(1) : (q.tag || 'Your studies');
+  }
+  // the pool split into lands: topics kept together, lands of about equal size, in quiz order
+  function buildLands(pool, seed){
+    const tops = new Map();
+    pool.forEach(q => { const t = topicOf(q), k = t.toLowerCase(); if (!tops.has(k)) tops.set(k, {k, name: t, quiz: q.tag || '', keys: []}); tops.get(k).keys.push(qkey(q)); });
+    let list = [...tops.values()];
+    const n = Math.min(kgLandsFor(pool.length), Math.max(1, Math.floor(pool.length / 3))), target = pool.length / n;
+    // a topic far bigger than a land is split in parts; with fewer topics than lands, the biggest ones split too
+    const split = (t, parts) => { const sz = Math.ceil(t.keys.length / parts); return [...Array(parts)].map((_, i) => ({...t, k: t.k + '#' + i, name: `${t.name} (${i + 1})`, keys: t.keys.slice(i * sz, (i + 1) * sz)})).filter(x => x.keys.length); };
+    list = list.flatMap(t => t.keys.length > target * 1.5 ? split(t, Math.round(t.keys.length / target)) : [t]);
+    while (list.length < n){ const big = list.reduce((m, t) => t.keys.length > m.keys.length ? t : m, list[0]); if (big.keys.length < 2) break; list.splice(list.indexOf(big), 1, ...split(big, 2)); }
+    // fill lands in order, about the same size each
+    const lands = []; let cur = null, done = 0;
+    list.forEach((t, i) => {
+      const leftT = list.length - i, leftL = n - lands.length;
+      if (!cur || (leftL > 0 && (cur.count + t.keys.length / 2 > target || leftT <= leftL))){ cur = {topics: [], count: 0}; lands.push(cur); }
+      cur.topics.push(t); cur.count += t.keys.length; done += t.keys.length;
+    });
+    const r = rng(seed), used = new Set();
+    const place = () => { for (let i = 0; i < 40; i++){ const p = PRE[Math.floor(r() * PRE.length)] + SUF[Math.floor(r() * SUF.length)]; if (!used.has(p)){ used.add(p); return p; } } return 'Newstead'; };
+    return lands.map((L, i) => {
+      // a land holds at most 5 places; small topics share one
+      let areas = L.topics.slice().sort((a, b) => b.keys.length - a.keys.length);
+      while (areas.length > 5){ const a = areas.pop(), b = areas[areas.length - 1]; areas[areas.length - 1] = {...b, k: b.k + '+' + a.k, name: b.name + ' · ' + a.name, keys: b.keys.concat(a.keys)}; }
+      // a land of one or two topics still has a few places: its biggest topics are shared out between them
+      const want = Math.min(4, Math.max(1, Math.round(L.count / 7)));
+      while (areas.length < want){ const big = areas.reduce((m, a) => a.keys.length > m.keys.length ? a : m, areas[0]); if (big.keys.length < 6) break;
+        const h = Math.ceil(big.keys.length / 2); areas.splice(areas.indexOf(big), 1, {...big, keys: big.keys.slice(0, h)}, {...big, keys: big.keys.slice(h)}); }
+      const big = areas[0];
+      return {id: 'l' + i, name: big.name.replace(/ \(\d+\)$/, '').replace(/ · .*/, ''), col: i % PAL.length,
+        areas: areas.map(a => ({name: place(), topic: a.name, tk: a.k, keys: a.keys}))};
+    });
+  }
+  // the questions of a land (and of each place in it), from the pool as it is now; questions added since founding join
+  // the land whose topic they share, or the smallest land
+  function index(){
+    const by = new Map(R.pool.map(q => [qkey(q), q])), tk = new Map();
+    K.lands.forEach(L => L.areas.forEach(a => { a.qs = a.keys.map(k => by.get(k)).filter(Boolean); a.topics = (a.tk || '').split('+'); a.topics.forEach(t => tk.set(t.replace(/#\d+$/, ''), a)); }));
+    const known = new Set(K.lands.flatMap(L => L.areas.flatMap(a => a.keys)));
+    R.pool.forEach(q => { if (known.has(qkey(q))) return; const t = topicOf(q).toLowerCase(), a = tk.get(t) || K.lands.slice().sort((x, y) => x.areas.reduce((s, b) => s + b.qs.length, 0) - y.areas.reduce((s, b) => s + b.qs.length, 0))[0].areas[0];
+      a.keys.push(qkey(q)); a.qs.push(q); });
+    K.lands.forEach(L => { L.qs = L.areas.flatMap(a => a.qs); });
+  }
+  const mOf = qs => qs.length ? Math.round(100 * qs.reduce((s, q) => s + qm(q), 0) / qs.length) : 0;
+  const landM = L => mOf(L.qs);
+  const claimed = L => L.seat || landM(L) >= 60;
+  const developed = L => landM(L) >= 90;
+  const known = L => L.seat || claimed(L) || K.seen[L.id] || L.nb.some(j => claimed(K.lands[j]));
+  const status = L => !known(L) ? 'fog' : developed(L) ? 'dev' : claimed(L) ? 'claim' : 'seen';
+
+  /* ---- the world: a hex map that grows with the number of lands ---- */
+  const hx = (c, r) => [c * HR * 1.5, (r + (c & 1) / 2) * HR * SQ3];
+  const nbr = (c, r) => (c & 1 ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).map(([a, b]) => [c + a, r + b]);
+  function genWorld(lands, seed){
+    const r = rng(seed * 7 + 3), n = lands.length, total = lands.reduce((s, L) => s + L.areas.reduce((x, a) => x + a.keys.length, 0), 0);
+    const want = lands.map(L => 13 + Math.round(14 * L.areas.reduce((x, a) => x + a.keys.length, 0) / (total / n) * .6));
+    const span = Math.ceil(Math.sqrt(want.reduce((a, b) => a + b, 0)) * 1.25) + 8, C = span, Rw = Math.ceil(span * .8);
+    const own = new Map(), key = (c, r2) => c + ',' + r2, ok = (c, r2) => c >= 2 && r2 >= 2 && c < C - 2 && r2 < Rw - 2;
+    const cx = Math.floor(C / 2), cy = Math.floor(Rw / 2), seeds = [];
+    for (let i = 0; i < n; i++){ const a = i * 2.39996, d = 3.7 * Math.sqrt(i); let c = Math.round(cx + Math.cos(a) * d * 1.05), rr = Math.round(cy + Math.sin(a) * d * .82);
+      while (own.has(key(c, rr))) c++; seeds.push([c, rr]); own.set(key(c, rr), i); }
+    const cells = lands.map((_, i) => [seeds[i]]), front = lands.map((_, i) => [seeds[i]]);
+    for (let step = 0; step < 4000; step++){
+      const i = cells.map((cs, k) => [k, cs.length / want[k]]).filter(([k]) => front[k].length && cells[k].length < want[k]).sort((a, b) => a[1] - b[1])[0];
+      if (!i) break; const k = i[0], f = front[k], j = Math.floor(r() * f.length), [c, rr] = f[j];
+      const free = nbr(c, rr).filter(([a, b]) => ok(a, b) && !own.has(key(a, b)));
+      if (!free.length){ f.splice(j, 1); continue; }
+      const [a, b] = free[Math.floor(r() * free.length)]; own.set(key(a, b), k); cells[k].push([a, b]); f.push([a, b]);
+    }
+    // every land touches another, so the fog can lift from it: a lonely land grows toward its nearest neighbor
+    const touches = k => cells[k].some(([c, rr]) => nbr(c, rr).some(([a, b]) => { const o = own.get(key(a, b)); return o != null && o !== k; }));
+    for (let k = 0; k < n && n > 1; k++){
+      for (let g = 0; g < 80 && !touches(k); g++){
+        const [tx, ty] = hx(...seeds[seeds.map((sd, j) => [j, (hx(...sd)[0] - hx(...seeds[k])[0]) ** 2 + (hx(...sd)[1] - hx(...seeds[k])[1]) ** 2]).filter(([j]) => j !== k).sort((a, b) => a[1] - b[1])[0][0]]);
+        let best = null, bd = 1e18;
+        cells[k].forEach(([c, rr]) => nbr(c, rr).forEach(([a, b]) => { if (!ok(a, b) || own.has(key(a, b))) return; const [x, y] = hx(a, b), d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd){ bd = d; best = [a, b]; } }));
+        if (!best) break; own.set(key(...best), k); cells[k].push(best);
+      }
+    }
+    // fill pockets of sea inside a land
+    for (let c = 0; c < C; c++) for (let rr = 0; rr < Rw; rr++){ if (own.has(key(c, rr))) continue; const ns = nbr(c, rr).map(([a, b]) => own.get(key(a, b)));
+      if (ns.every(x => x != null)){ const cnt = {}; ns.forEach(x => cnt[x] = (cnt[x] || 0) + 1); const k = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; own.set(key(c, rr), k); cells[k].push([c, rr]); } }
+    // places inside each land: one seed per area, spread apart, then grown
+    const places = cells.map((cs, k) => { const A = lands[k].areas.length, sd = [cs[0]];
+      while (sd.length < A){ let best = null, bd = -1; cs.forEach(p => { const d = Math.min(...sd.map(s => (hx(...s)[0] - hx(...p)[0]) ** 2 + (hx(...s)[1] - hx(...p)[1]) ** 2)); if (d > bd){ bd = d; best = p; } }); sd.push(best); }
+      return sd; });
+    const nb = lands.map(() => new Set());
+    own.forEach((k, s) => { const [c, rr] = s.split(',').map(Number); nbr(c, rr).forEach(([a, b]) => { const o = own.get(key(a, b)); if (o != null && o !== k) nb[k].add(o); }); });
+    lands.forEach((L, k) => { L.nb = [...nb[k]]; });
+    return {C, R: Rw, cells: [...own.entries()].map(([s, k]) => { const [c, rr] = s.split(',').map(Number); return [c, rr, k]; }), places};
+  }
+
+  /* ---- drawing ---- */
+  const poly = (x, y, s) => [0, 1, 2, 3, 4, 5].map(i => `${(x + s * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(y + s * Math.sin(Math.PI / 3 * i)).toFixed(1)}`).join(' ');
+  const OL = '#3a2e20';
+  function icon(kind, x, y){
+    x = Math.round(x); y = Math.round(y);
+    if (kind === 'seat') return `<g stroke="${OL}" stroke-width="2.4"><rect x="${x - 22}" y="${y - 22}" width="44" height="28" fill="#efe4c8"/><rect x="${x - 32}" y="${y - 34}" width="14" height="40" fill="#efe4c8"/><rect x="${x + 18}" y="${y - 34}" width="14" height="40" fill="#efe4c8"/><path d="M${x - 35} ${y - 34} l10 -15 l10 15z M${x + 15} ${y - 34} l10 -15 l10 15z" fill="#b8453a"/><rect x="${x - 8}" y="${y - 40}" width="16" height="18" fill="#efe4c8"/><path d="M${x - 10} ${y - 40} l10 -14 l10 14z" fill="#b8453a"/><path d="M${x} ${y - 54} v-16"/><path d="M${x} ${y - 70} h16 l-4 5 l4 5 h-16z" fill="#3f6aa8"/><path d="M${x - 6} ${y + 6} v-12 q6 -8 12 0 v12z" fill="#5a4030"/></g>`;
+    if (kind === 'town') return [[-16, 4, '#b8453a'], [8, -3, '#3f6aa8'], [20, 10, '#c9a24a']].map(([dx, dy, c]) => `<g stroke="${OL}" stroke-width="2"><rect x="${x + dx - 9}" y="${y + dy - 9}" width="18" height="14" fill="#efe4c8"/><path d="M${x + dx - 12} ${y + dy - 9} l12 -11 l12 11z" fill="${c}"/></g>`).join('');
+    if (kind === 'tower') return `<g stroke="${OL}" stroke-width="2.2"><rect x="${x - 8}" y="${y - 28}" width="16" height="36" fill="#d8d0c0"/><path d="M${x - 11} ${y - 28} h22 v-6 h-4 v3 h-4 v-3 h-6 v3 h-4 v-3 h-4z" fill="#d8d0c0"/><rect x="${x - 3}" y="${y - 18}" width="6" height="8" rx="3" fill="#3a3040"/></g>`;
+    if (kind === 'mine') return `<g stroke="${OL}" stroke-width="2.2"><path d="M${x - 30} ${y + 10} l20 -34 l12 13 l8 -9 l20 30z" fill="#9a948a"/><path d="M${x - 7} ${y + 10} v-9 q7 -8 14 0 v9z" fill="#2a2420"/></g>`;
+    return [[-12, 0], [12, 7]].map(([dx, dy]) => `<g stroke="${OL}" stroke-width="2"><rect x="${x + dx - 8}" y="${y + dy - 7}" width="16" height="12" fill="#e8d6a8"/><path d="M${x + dx - 11} ${y + dy - 7} l11 -10 l11 10z" fill="#c9a24a"/></g>`).join('');
+  }
+  function deco(kind, x, y, r){
+    if (r() > .55) return '';
+    x += (r() - .5) * 20; y += (r() - .5) * 16;
+    if (kind === 'tree') return `<path d="M${x.toFixed(0)} ${(y + 8).toFixed(0)} l-7 0 l7 -14 l7 14z" fill="#3f7a34" stroke="${OL}" stroke-width="1"/>`;
+    if (kind === 'hill') return `<path d="M${(x - 12).toFixed(0)} ${(y + 5).toFixed(0)} q12 -14 24 0" fill="#a09a62" stroke="${OL}" stroke-width="1.2"/>`;
+    if (kind === 'peak') return `<path d="M${(x - 12).toFixed(0)} ${(y + 7).toFixed(0)} l12 -20 l12 20z" fill="#8a8278" stroke="${OL}" stroke-width="1.2"/><path d="M${(x - 4).toFixed(0)} ${(y - 6).toFixed(0)} l4 -7 l4 7z" fill="#fff"/>`;
+    if (kind === 'reed') return `<path d="M${x.toFixed(0)} ${(y + 6).toFixed(0)} v-10 M${(x + 4).toFixed(0)} ${(y + 6).toFixed(0)} v-7" stroke="#3a5a2a" stroke-width="1.8"/>`;
+    return `<path d="M${(x - 10).toFixed(0)} ${y.toFixed(0)} h20 M${(x - 6).toFixed(0)} ${(y + 5).toFixed(0)} h18" stroke="#c8b85a" stroke-width="2.2"/>`;
+  }
+  function worldSvg(){
+    const W = K.world, r = rng(K.seed + 11), byLand = K.lands.map(() => []);
+    W.cells.forEach(([c, rr, k]) => byLand[k].push([c, rr]));
+    const [w, h] = hx(W.C, W.R), out = [];
+    out.push(`<rect x="-400" y="-400" width="${w + 800}" height="${h + 800}" fill="#5f9cc6"/>`);
+    for (let i = 0; i < 26; i++){ const x = r() * w, y = r() * h; out.push(`<path d="M${x.toFixed(0)} ${y.toFixed(0)} q15 -8 30 0 t30 0" fill="none" stroke="#8cc0e4" stroke-width="3" opacity=".7"/>`); }
+    // coast, then land, then the borders between lands (never inside one)
+    out.push(`<g fill="#e8d6a0">${W.cells.map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + 9)}"/>`; }).join('')}</g>`);
+    K.lands.forEach((L, k) => {
+      const st = status(L), [col, dk] = PAL[L.col];
+      out.push(`<g class="kg-land" data-l="${k}">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="${col}"/>`; }).join('')}`);
+      if (st !== 'fog') out.push(byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return deco(dk, x, y, r); }).join(''));
+      out.push('</g>');
+    });
+    const cell = new Map(W.cells.map(([c, rr, k]) => [c + ',' + rr, k]));
+    const edges = {in: [], own: []};
+    W.cells.forEach(([c, rr, k]) => { const [x, y] = hx(c, rr);
+      nbr(c, rr).forEach(([a, b], i) => { const o = cell.get(a + ',' + b); if (o === k) return;
+        // the shared edge of the two hexes
+        const ang = [-90, 90, -150, 150, -30, 30][i] * Math.PI / 180, mx = x + Math.cos(ang) * HR * SQ3 / 2, my = y + Math.sin(ang) * HR * SQ3 / 2, px = -Math.sin(ang) * HR / 2, py = Math.cos(ang) * HR / 2;
+        const seg = `M${(mx - px).toFixed(1)} ${(my - py).toFixed(1)}L${(mx + px).toFixed(1)} ${(my + py).toFixed(1)}`;
+        const mine = claimed(K.lands[k]);
+        if (mine && (o == null || !claimed(K.lands[o]))) edges.own.push(seg); else if (o == null || k < o) edges.in.push(seg); }); });
+    out.push(`<path d="${edges.in.join('')}" fill="none" stroke="${OL}" stroke-width="4" stroke-linecap="round"/>`);
+    out.push(`<path d="${edges.own.join('')}" fill="none" stroke="#e8b93a" stroke-width="6" stroke-linecap="round"/><path d="${edges.own.join('')}" fill="none" stroke="#7a4a10" stroke-width="1.6" stroke-linecap="round"/>`);
+    // places, fog, and selection
+    K.lands.forEach((L, k) => {
+      const st = status(L);
+      if (st === 'fog'){ out.push(`<g class="kg-fog">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + 2)}" fill="#eef0f2" opacity=".95"/><circle cx="${(x + (r() - .5) * 20).toFixed(0)}" cy="${(y + (r() - .5) * 16).toFixed(0)}" r="${(24 + r() * 14).toFixed(0)}" fill="#fff" opacity=".9"/>`; }).join('')}</g>`); return; }
+      if (st === 'seen') out.push(`<g opacity=".42">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="#eef0f2"/>`; }).join('')}</g>`);
+      W.places[k].forEach(([c, rr], i) => { const [x, y] = hx(c, rr); out.push(icon(L.seat && i === 0 ? 'seat' : i === 0 ? 'town' : ['village', 'tower', 'mine', 'village'][i - 1] || 'village', x, y)); });
+    });
+    out.push(`<g id="kgSel"></g>`);
+    // labels: lands, and (closer in) their places and topics
+    const lab = [];
+    K.lands.forEach((L, k) => {
+      const st = status(L), pl = W.places[k], [x, y] = hx(...pl[0]);
+      if (st === 'fog'){ lab.push(`<g class="kg-q"><circle cx="${x}" cy="${y}" r="15" fill="#fbf3dc" stroke="#8a6512" stroke-width="2.5" class="kg-sc"/><text x="${x}" y="${y + 6}" text-anchor="middle" class="kg-qt">?</text></g>`); return; }
+      const tag = {dev: 'Developed', claim: 'Claimed', seen: 'Discovered · ' + landM(L) + '%'}[st] + (L.seat ? ' · your seat' : '');
+      lab.push(`<g class="kg-ll"><text x="${x}" y="${y - 58}" text-anchor="middle" class="kg-lt">${esc(L.name)}</text><text x="${x}" y="${y - 40}" text-anchor="middle" class="kg-ls">${tag}</text></g>`);
+      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 40}" text-anchor="middle" class="kg-ps">${esc(a.topic)} · ${mOf(a.qs)}%</text></g>`); });
+    });
+    return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm">${out.join('')}${lab.join('')}</svg>`;
+  }
+  // the selected land glows gold
+  function drawSel(){
+    const g = S.querySelector('#kgSel'); if (!g) return; const k = V.sel;
+    g.innerHTML = K.world.cells.filter(c => c[2] === k).map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR)}" fill="#ffe08a" opacity=".28"/>`; }).join('');
+  }
+
+  /* ---- the map view: pan and zoom ---- */
+  function fitView(){
+    const [w, h] = hx(K.world.C, K.world.R), xs = [], ys = [];
+    K.world.cells.forEach(([c, rr]) => { const [x, y] = hx(c, rr); xs.push(x); ys.push(y); });
+    const x0 = Math.min(...xs) - 120, x1 = Math.max(...xs) + 120, y0 = Math.min(...ys) - 120, y1 = Math.max(...ys) + 120;
+    return {x: x0, y: y0, w: x1 - x0, h: y1 - y0, W: w, H: h};
+  }
+  function applyView(){
+    const svg = S.querySelector('#kgSvg'); if (!svg) return;
+    const box = svg.getBoundingClientRect(), vb = V.vb, asp = box.width / Math.max(1, box.height);
+    // keep the aspect of the window: widen or heighten the box around its centre
+    let w = vb.w, h = vb.h; if (w / h < asp) w = h * asp; else h = w / asp;
+    const x = vb.x + (vb.w - w) / 2, y = vb.y + (vb.h - h) / 2;
+    svg.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+    const k = w / Math.max(1, box.width); svg.style.setProperty('--k', k.toFixed(3));
+    svg.dataset.z = k < 1.05 ? "near" : "far";
+  }
+  function zoom(f, cx, cy){
+    const vb = V.vb, nw = Math.max(V.fit.w * .12, Math.min(V.fit.w * 1.3, vb.w * f)), nh = nw * vb.h / vb.w;
+    const px = cx == null ? .5 : cx, py = cy == null ? .5 : cy;
+    V.vb = {x: vb.x + (vb.w - nw) * px, y: vb.y + (vb.h - nh) * py, w: nw, h: nh}; applyView();
+  }
+  function bindMap(){
+    const svg = S.querySelector('#kgSvg'); if (!svg) return; let drag = null;
+    svg.addEventListener('wheel', e => { e.preventDefault(); const b = svg.getBoundingClientRect(); zoom(Math.exp(e.deltaY * .0015), (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); }, {passive: false});
+    svg.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, vb: {...V.vb}, moved: false}; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', e => { if (!drag) return; const b = svg.getBoundingClientRect(), k = parseFloat(svg.style.getPropertyValue('--k')) || 1, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true; if (drag.moved){ V.vb = {...drag.vb, x: drag.vb.x - dx * k, y: drag.vb.y - dy * k}; applyView(); } });
+    svg.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d || d.moved) return;
+      const land = e.target.closest('.kg-land'); if (land){ V.sel = +land.dataset.l; drawSel(); panel(); } });
+    window.addEventListener('resize', applyView);
+  }
+
+  /* ---- the top bar ---- */
+  function bar(){
+    const n = K.lands.filter(claimed).length;
+    return `<div class="kg-bar"><button class="kg-leave" data-gx="leave">← Save and leave</button>
+      <div class="kg-title"><b>${esc(K.realm)}</b><small>${SEASONS[K.season]} · Year ${K.year} of your reign</small></div><span class="g-bar-sp"></span>
+      <div class="kg-res"><span class="kg-chip"><i class="kg-gold"></i><b>${K.gold}</b> Gold</span><span class="kg-chip"><i class="kg-fav"></i><b>${K.favor}%</b> Favor</span><span class="kg-chip"><i class="kg-flag"></i><b>${n} of ${K.lands.length}</b> lands</span></div></div>`;
+  }
+
+  /* ---- founding ---- */
+  function founding(){
+    const n = kgLandsFor(R.pool.length), quizzes = [...new Set(R.pool.map(q => q.tag).filter(Boolean))];
+    V = {screen: 'found'};
+    S.innerHTML = `<div class="kg kg-found"><div class="kg-bar"><button class="kg-leave" data-gx="leave">← Back</button><div class="kg-title"><b>The cartographer’s table</b></div></div>
+      <div class="kg-fwrap"><div class="kg-fside"><h2>Your chronicles</h2>
+        <p class="kg-say">“Bring me your chronicles, Your Majesty, and I will chart the lands they hold.” <i>Royal cartographer Ilse</i></p>
+        <ul class="kg-flist">${quizzes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="kg-fn"><b>${R.pool.length}</b> questions charted</p></div>
+      <div class="kg-fsea" id="kgSea"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + n * .036).toFixed(2)}">${[...Array(11)].map((_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+        <div class="kg-fwhite" id="kgWhite"></div></div></div>
+      <div class="kg-ffoot"><div><b>${n} lands lie in the fog</b></div><span class="g-bar-sp"></span><button class="kg-go" data-kg="found">Found the realm</button></div></div>`;
+  }
+  function found(){
+    const seed = Math.floor(Math.random() * 1e9), lands = buildLands(R.pool, seed);
+    K = {v: 1, seed, realm: 'The Kingdom of ' + (G.title || 'Your Studies').replace(/^the /i, ''), gold: 120, favor: 60, season: 0, year: 1, seen: {}, own: {}, log: [], greeted: 0, decrees: 0, lands};
+    K.world = genWorld(K.lands, seed);
+    // your seat: the land you know best
+    index(); const best = K.lands.map((L, i) => [i, landM(L)]).sort((a, b) => b[1] - a[1])[0][0]; K.lands[best].seat = true; V = {sel: best};
+    save();
+    const fog = S.querySelector('#kgFog'), wh = S.querySelector('#kgWhite');
+    if (fog && gbMot()){ fog.classList.add('go'); wh.classList.add('go'); gmLater(() => mapScreen(best), 1700); } else mapScreen(best);
+  }
+
+  /* ---- the map screen ---- */
+  function mapScreen(sel){
+    index();
+    V = {screen: 'map', sel: sel != null ? sel : (V && V.sel != null ? V.sel : K.lands.findIndex(L => L.seat))};
+    S.innerHTML = `<div class="kg kg-map">${bar()}<div class="kg-body"><div class="kg-view" id="kgView">${worldSvg()}
+      <div class="kg-zoom"><button data-kg="zin" aria-label="Zoom in">+</button><button data-kg="zout" aria-label="Zoom out">−</button><button data-kg="zfit" aria-label="The whole realm">⤢</button></div></div>
+      <aside class="kg-side" id="kgSide"></aside></div></div>`;
+    V.fit = fitView(); V.vb = {x: V.fit.x, y: V.fit.y, w: V.fit.w, h: V.fit.h};
+    applyView(); bindMap(); drawSel(); panel();
+    requestAnimationFrame(applyView);
+  }
+  function panel(){
+    const L = K.lands[V.sel], st = status(L), m = landM(L), side = S.querySelector('#kgSide'); if (!side) return;
+    const greet = !K.greeted ? `<div class="kg-advice">${face('Aldric', 44)}<p>“Your seat is ${esc(K.lands.find(x => x.seat).name)}, Your Majesty. The lands beyond are lost in fog. Govern them wisely, and our banners will reach them.” <i>Chancellor Aldric</i></p></div>` : '';
+    if (st === 'fog'){ side.innerHTML = `${greet}<small class="kg-kick">Under fog</small><h2>Uncharted land</h2>
+      <div class="kg-advice">${face('Vex', 44)}<p>“Nothing my riders send into that fog comes back with a map, Your Majesty. Not yet.” <i>Spymaster Vex</i></p></div>`; return; }
+    side.innerHTML = `${greet}<small class="kg-kick">${{dev: 'Developed province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
+      <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:90%"></em></div>
+      <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 90%.' : 'It flourishes.'}</small></div>
+      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small>${esc(a.topic)} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 90 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
+      <span class="g-bar-sp"></span><button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}>Hold council on ${esc(L.name)}</button>`;
+  }
+  function flyTo(i){
+    const [x, y] = hx(...K.world.places[V.sel][i]), w = V.fit.w * .3, h = w * V.vb.h / V.vb.w;
+    V.vb = {x: x - w / 2, y: y - h / 2, w, h}; const svg = S.querySelector('#kgSvg'); svg.classList.add('kg-ease'); applyView(); gmLater(() => svg.classList.remove('kg-ease'), 500);
+  }
+
+  /* ---- advisors ---- */
+  const FACES = {
+    Hesta: `<rect width="40" height="40" fill="#e8c9a0"/><path d="M4 40 q0 -10 16 -12 q16 2 16 12z" fill="#a8693f" stroke="${OL}" stroke-width="1.5"/><circle cx="20" cy="19" r="9" fill="#d9a878" stroke="${OL}" stroke-width="1.5"/><path d="M10 18 q0 -11 10 -11 q10 0 10 11 q-4 -5 -10 -5 q-6 0 -10 5z" fill="#8a3a2a" stroke="${OL}" stroke-width="1.5"/><circle cx="17" cy="20" r="1.2" fill="${OL}"/><circle cx="23" cy="20" r="1.2" fill="${OL}"/><path d="M17 24 q3 2 6 0" stroke="${OL}" stroke-width="1.2" fill="none"/>`,
+    Coin: `<rect width="40" height="40" fill="#f3e3b5"/><path d="M4 40 q0 -10 16 -12 q16 2 16 12z" fill="#c9a24a" stroke="${OL}" stroke-width="1.5"/><circle cx="20" cy="35" r="2.5" fill="#e8b93a" stroke="${OL}" stroke-width="1"/><circle cx="20" cy="18" r="9.5" fill="#f0cfa8" stroke="${OL}" stroke-width="1.5"/><path d="M10.5 17 q1 -4 3 -5 M29.5 17 q-1 -4 -3 -5" stroke="#9a8a7a" stroke-width="2.5" fill="none"/><circle cx="16.5" cy="18" r="2.6" fill="none" stroke="${OL}" stroke-width="1.2"/><circle cx="23.5" cy="18" r="2.6" fill="none" stroke="#c9a24a" stroke-width="1.6"/><path d="M15 23 q5 3 10 0 q-2 2 -5 2 q-3 0 -5 -2z" fill="#9a8a7a" stroke="${OL}" stroke-width="1"/>`,
+    Maren: `<rect width="40" height="40" fill="#d8e8c8"/><path d="M4 40 q0 -10 16 -12 q16 2 16 12z" fill="#5a8f3c" stroke="${OL}" stroke-width="1.5"/><path d="M8 30 Q6 8 20 6 Q34 8 32 30 Q28 16 20 15 Q12 16 8 30Z" fill="#4a7a30" stroke="${OL}" stroke-width="1.5"/><circle cx="20" cy="20" r="8.5" fill="#f0cfa8" stroke="${OL}" stroke-width="1.5"/><path d="M12 20 q1 -8 8 -8 q7 0 8 8 q-3 -4 -8 -4 q-5 0 -8 4z" fill="#3a2a20"/><circle cx="17" cy="21" r="1.1" fill="${OL}"/><circle cx="23" cy="21" r="1.1" fill="${OL}"/><path d="M18 25 q2 1.4 4 0" stroke="${OL}" stroke-width="1.1" fill="none"/>`,
+    Vex: `<rect width="40" height="40" fill="#3a3046"/><path d="M4 40 q0 -10 16 -12 q16 2 16 12z" fill="#2a2234" stroke="#140f14" stroke-width="1.5"/><path d="M7 32 Q5 6 20 4 Q35 6 33 32 Q28 18 20 17 Q12 18 7 32Z" fill="#4a3a5c" stroke="#140f14" stroke-width="1.5"/><path d="M12 30 q0 -12 8 -12 q8 0 8 12 q-4 2 -8 2 q-4 0 -8 -2z" fill="#c8a888" stroke="#140f14" stroke-width="1.2"/><path d="M12 22 q8 -4 16 0 v3 q-8 -3 -16 0z" fill="#2a2234"/><circle cx="23.5" cy="24.5" r="1.3" fill="#e8f0ff"/><path d="M17 29 q3 1.2 6 -.5" stroke="#140f14" stroke-width="1.1" fill="none"/>`,
+    Aldric: `<rect width="40" height="40" fill="#c8d4e8"/><path d="M4 40 q0 -10 16 -12 q16 2 16 12z" fill="#3f6aa8" stroke="${OL}" stroke-width="1.5"/><path d="M14 30 q6 3 12 0" stroke="#c9a24a" stroke-width="2" fill="none"/><circle cx="20" cy="17" r="9" fill="#f0cfa8" stroke="${OL}" stroke-width="1.5"/><path d="M11 15 q1 -8 9 -8 q8 0 9 8 q-4 -4 -9 -4 q-5 0 -9 4z" fill="#a8a8a8" stroke="#6a6a6a" stroke-width="1.2"/><path d="M13 21 q7 12 14 0 q-3 3 -7 3 q-4 0 -7 -3z" fill="#d8d8d8" stroke="#8a8a8a" stroke-width="1.2"/><circle cx="16.5" cy="17" r="1.2" fill="${OL}"/><circle cx="23.5" cy="17" r="1.2" fill="${OL}"/>`,
+  };
+  const TITLE = {Aldric: 'Chancellor Aldric', Coin: 'Treasurer Coin', Maren: 'Scholar Maren', Vex: 'Spymaster Vex', Hesta: 'Master Builder Hesta'};
+  const face = (n, s) => `<svg class="kg-face" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true">${FACES[n]}</svg>`;
+  // who brings a question, and how they frame it (the question itself is never changed)
+  function framing(q, a){
+    const t = gmPlain(q.q), isTF = q.ch.length === 2 && q.ch.every(c => /^(true|false)$/i.test(gmPlain(c)));
+    if (isTF) return {who: 'Aldric', pre: '“Your Majesty, the guild insists that…”', post: '“They beg you to make it law.”', kind: 'The guild petitions'};
+    if (/\b(not|except|false|least likely|incorrect)\b/i.test(t)) return {who: 'Vex', pre: '“My spies bring word, Your Majesty, but one report rings false. Judge it:”', post: '', kind: 'The spymaster reports'};
+    if (q.ch.some(c => /[$%]|\d/.test(gmPlain(c)))) return {who: 'Coin', pre: '“The ledgers will not balance until this is settled, Your Majesty:”', post: '', kind: 'The treasury asks'};
+    return {who: 'Maren', pre: `“The scholars of ${a.name} put a question to the throne:”`, post: '', kind: 'The scholars ask'};
+  }
+
+  /* ---- the Council: five petitions from one land ---- */
+  function pickQs(L){
+    const now = Date.now(), seen = GM.seen[G.id] || {};
+    // questions you haven't mastered come first, then ones you haven't seen in a while; missed ones get a push
+    const w = q => { const m = qm(q), t = seen[qkey(q)] || 0, age = t ? (now - t) / 864e5 : 30; return (1.2 - m) * 3 + Math.min(age, 30) / 10 + (q.src && inMistakes(q.src) ? 1.5 : 0) + Math.random() * .6; };
+    return L.qs.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).slice(0, PER).map(x => x[0]);
+  }
+  function council(){
+    const L = K.lands[V.sel]; if (!L.qs.length) return;
+    const before = {land: landM(L), areas: L.areas.map(a => mOf(a.qs)), st: status(L), stAll: K.lands.map(status)};
+    V = {...V, screen: 'council', L, qs: pickQs(L), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
+    K.greeted = 1; petition();
+  }
+  function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || L.areas[0]; }
+  function petition(){
+    const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
+    S.innerHTML = `<div class="kg kg-court">${bar()}<div class="kg-hall">
+      <svg class="kg-hallbg" viewBox="0 0 1280 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1280" height="520" fill="#4a3428"/><rect width="1280" height="330" fill="#5a4033"/><g stroke="#3a281f" stroke-width="2" opacity=".5">${[60, 120, 180, 240, 300].map(y => `<path d="M0 ${y} H1280"/>`).join('')}</g>
+        <path d="M120 0 H230 V300 L175 272 L120 300Z M1050 0 H1160 V300 L1105 272 L1050 300Z" fill="#7a2420" stroke="#4a1410" stroke-width="3"/><path d="M175 110 l14 26 l-14 26 l-14 -26z M1105 110 l14 26 l-14 26 l-14 -26z" fill="#c9a24a"/>
+        <path d="M520 330 V140 Q640 50 760 140 V330Z" fill="#7a2420" stroke="#c9a24a" stroke-width="8"/><path d="M600 120 l14 -30 l26 22 l26 -22 l14 30z" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>
+        <rect y="330" width="1280" height="190" fill="#6b5240"/><path d="M420 330 L860 330 L980 520 L300 520Z" fill="#8a2a24" stroke="#c9a24a" stroke-width="5"/></svg>
+      <div class="kg-pet">
+        <div class="kg-who">${face(f.who, 64)}<div><b>${TITLE[f.who]}</b><small>${f.kind} · ${esc(a.name)}</small></div><span class="g-bar-sp"></span><small class="kg-pn">Petition ${V.i + 1} of ${V.qs.length}</small></div>
+        <p class="kg-frame">${f.pre}</p>
+        <div class="kg-qbox">${typeof qInline === 'function' ? qInline(q.q) : esc(gmPlain(q.q))}</div>
+        ${f.post ? `<p class="kg-frame">${f.post}</p>` : ''}
+        <div class="kg-ch" id="kgCh">${q.ch.map((c, k) => `<button class="kg-c" data-kg="ans" data-k="${k}">${typeof qInline === 'function' ? qInline(c) : esc(gmPlain(c))}</button>`).join('')}</div>
+        <div class="kg-pfoot"><button class="kg-decree${V.decree ? ' on' : ''}" data-kg="decree" ${V.decreeUsed && !V.decree ? 'disabled' : ''}>${V.decree ? 'Decree sealed: triple stakes' : V.decreeUsed ? 'Decree spent this council' : 'Seal a royal decree'}</button>
+          <span class="g-bar-sp"></span><small class="kg-stake">${V.decree ? 'Right: +' + gain(q, true).gold + ' Gold, +' + gain(q, true).favor + '% Favor · Wrong: −20 Gold, −12% Favor' : 'Right: +' + gain(q).gold + ' Gold, +' + gain(q).favor + '% Favor · Wrong: −3% Favor'}</small></div>
+        <div id="kgRes"></div>
+      </div></div></div>`;
+  }
+  const gain = (q, d) => { const base = 8 + Math.min(4, V.right) * 2; return d ? {gold: base * 3, favor: 6} : {gold: base, favor: 2}; };
+  function answer(k){
+    if (V.ans != null) return; const q = V.qs[V.i], ok = gmRecord(q, k), d = V.decree, a = areaOf(V.L, q), before = mOf(a.qs);
+    if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
+    V.ans = k;
+    let line;
+    if (ok){ const g = gain(q, d); V.right++; K.gold += g.gold; K.favor = Math.min(100, K.favor + g.favor); V.got.gold += g.gold; V.got.favor += g.favor;
+      line = `<b class="kg-good">${d ? 'The decree is proclaimed!' : 'Wisely judged.'}</b> +${g.gold} Gold, +${g.favor}% Favor.`; }
+    else { const lg = d ? 20 : 0, lf = d ? 12 : 3; K.gold = Math.max(0, K.gold - lg); K.favor = Math.max(0, K.favor - lf); V.got.gold -= lg; V.got.favor -= lf;
+      line = `<b class="kg-bad">${d ? 'The decree is struck down.' : 'The court murmurs.'}</b> ${lg ? `−${lg} Gold, ` : ''}−${lf}% Favor.`; }
+    if (d){ V.decree = false; V.decreeUsed = true; }
+    const after = mOf(a.qs);
+    S.querySelectorAll('.kg-c').forEach((b, j) => { b.disabled = true; if (j === q.ok) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
+    const why = q.why ? `<div class="kg-why"><small>Why</small>${typeof qInline === 'function' ? qInline(q.why) : esc(gmPlain(q.why))}</div>` : '';
+    const rev = !ok && (q.review || (q.src && q.src.review)) ? `<p class="kg-note">The scribes note it for study: ${esc(gmPlain(q.review || q.src.review))}</p>` : '';
+    S.querySelector('#kgRes').innerHTML = `<div class="kg-result ${ok ? 'good' : 'bad'}"><p>${line} <span class="kg-mch">${esc(a.name)}: ${before}% → ${after}%</span></p>
+      ${ok ? '' : `<div class="kg-ansbox"><small>The answer</small>${typeof qInline === 'function' ? qInline(q.ch[q.ok]) : esc(gmPlain(q.ch[q.ok]))}</div>`}${why}${rev}
+      <div class="kg-btns"><button class="kg-go" data-gnext>${V.i + 1 < V.qs.length ? 'Next petition' : 'Close the council'}</button></div></div>`;
+    S.querySelector('.kg-decree').disabled = true;
+    save();
+  }
+  function next(){ V.ans = null; if (++V.i < V.qs.length) petition(); else endCouncil(); }
+  function endCouncil(){
+    const L = V.L, B = V.before;
+    // the season turns: claimed lands pay their dues
+    const dues = K.lands.reduce((s, x) => s + (developed(x) ? 30 : claimed(x) ? 15 : 0), 0); K.gold += dues;
+    K.season = (K.season + 1) % 4; if (!K.season) K.year++;
+    const news = [];
+    K.lands.forEach((x, j) => { const was = B.stAll[j], now = status(x);
+      if (was === now) return;
+      if (now === 'dev') news.push(`<li class="kg-n-dev"><b>${esc(x.name)} flourishes!</b> Its people raise your banner over every hall.</li>`);
+      else if (now === 'claim' && was !== 'dev') news.push(`<li class="kg-n-claim"><b>${esc(x.name)} kneels to the crown!</b> The province is yours.</li>`);
+      else if (now === 'seen' && was === 'fog'){ K.seen[x.id] = 1; news.push(`<li class="kg-n-seen"><b>The fog lifts over ${esc(x.name)}.</b> Your riders have charted a new land.</li>`); }
+      else if (was === 'claim' && now === 'seen') news.push(`<li class="kg-n-lost"><b>${esc(x.name)} wavers.</b> Its people no longer answer to the crown.</li>`); });
+    gmRec('kingdom', x => { x.best = Math.max(x.best || 0, K.lands.filter(claimed).length); });
+    save();
+    V.screen = 'summary';
+    S.innerHTML = `<div class="kg kg-sum">${bar()}<div class="kg-sumwrap"><div class="kg-sumcard">
+      <small class="kg-kick">The council closes · ${SEASONS[(K.season + 3) % 4]} ends</small><h2>${esc(L.name)}</h2>
+      <p class="kg-big">${V.right} of ${V.qs.length} petitions judged well</p>
+      <div class="kg-mrow"><div><small>Mastery of ${esc(L.name)}</small><b>${B.land}% → ${landM(L)}%</b></div><div><small>The treasury</small><b>${V.got.gold >= 0 ? '+' : ''}${V.got.gold} Gold</b></div><div><small>Dues from your provinces</small><b>+${dues} Gold</b></div><div><small>Favor</small><b>${V.got.favor >= 0 ? '+' : ''}${V.got.favor}%</b></div></div>
+      <div class="kg-areas">${L.areas.map((a, i) => `<div><span>${esc(a.name)}</span><small>${esc(a.topic)}</small><b>${B.areas[i]}% → ${mOf(a.qs)}%</b></div>`).join('')}</div>
+      ${news.length ? `<ul class="kg-news">${news.join('')}</ul>` : ''}
+      ${gmMissedHtml(GMR.log.slice(-V.qs.length), 'kg-missed')}
+      <div class="kg-btns"><button class="kg-go" data-kg="map">Return to the map</button></div></div></div></div>`;
+  }
+
+  /* ---- start ---- */
+  function start(r, st){
+    R = r; S = st; G = guideById(r.gid); K = loadAll()[G.id] || null; V = null;
+    st.classList.add('kg-stage');
+    r.mood = () => V && V.screen === 'council' ? 'council' : 'main';
+    if (!K || !K.lands || !K.world) founding(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; mapScreen(); }
+  }
+  // buttons
+  function act(e){
+    const b = e.target.closest('[data-kg]'); if (!b || !S || !S.contains(b)) return; const a = b.dataset.kg;
+    if (a === 'found') found();
+    else if (a === 'zin') zoom(1 / 1.4); else if (a === 'zout') zoom(1.4); else if (a === 'zfit'){ V.vb = {x: V.fit.x, y: V.fit.y, w: V.fit.w, h: V.fit.h}; applyView(); }
+    else if (a === 'fly') flyTo(+b.dataset.i);
+    else if (a === 'council') council();
+    else if (a === 'decree'){ if (!V.decreeUsed){ V.decree = !V.decree; petition(); } }
+    else if (a === 'ans') answer(+b.dataset.k);
+    else if (a === 'map') mapScreen(V.sel != null ? V.sel : null);
+  }
+  document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) act(e); });
+  return {start, act(){}, answer(){}, next(){ if (V && V.screen === 'council' && V.ans != null) next(); }};
+})();
+
+GM_PLAYS['kingdom'] = () => GB['kingdom'];
+GM_LEN['kingdom'] = [];
+GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 90%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time.';
+GM_MUSIC['kingdom'] = {
+  main: {
+    bpm: 84, lead: 'bell', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 4, 8, 12], compV: 'pluck', vol: .85,
+    chords: ['D', 'A', 'Bm', 'G', 'D', 'G', 'A', 'D', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'D'],
+    mel: ['F#5:6 A5:2 D6:8', 'E6:4 C#6:4 A5:8', 'B5:6 D6:2 F#6:4 E6:4', 'D6:12 r:4', 'A5:4 D6:4 F#6:4 A6:4', 'G6:6 F#6:2 E6:4 D6:4', 'C#6:4 E6:4 A6:4 G6:4', 'F#6:12 r:4',
+      'B5:4 D6:4 F#6:6 E6:2', 'D6:4 B5:4 G5:8', 'A5:6 F#5:2 D5:4 F#5:4', 'E5:4 A5:4 C#6:8', 'B5:4 G5:4 D6:4 B5:4', 'C#6:4 E6:4 A6:8', 'F#6:4 D6:4 B5:4 F#5:4', 'D6:16'],
+    bass: [[0, 0, 6], [8, 7, 6]], drums: {k: 'x.......x.......', h: '....x.......x...'}, drumVol: .35,
+  },
+  council: {
+    bpm: 72, lead: 'flute', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 8], compV: 'pluck', vol: .75, leadVol: .8,
+    chords: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Gm', 'A', 'Dm'],
+    mel: ['D5:8 F5:4 A5:4', 'Bb5:8 A5:4 G5:4', 'E5:6 G5:2 C6:8', 'C#6:12 r:4', 'D6:4 C6:4 A5:4 F5:4', 'G5:6 Bb5:2 D6:8', 'C#6:4 E6:4 A5:8', 'D6:16'],
+    bass: [[0, 0, 8], [8, 7, 8]], drums: {k: 'x...............', h: '........x.......'}, drumVol: .25,
+  },
+};
