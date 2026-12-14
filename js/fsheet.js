@@ -133,15 +133,15 @@ function fsGuideView(){
   const md = document.querySelector('#guideSlot .g-slot-md'); if (md){ const {html} = fsBuild(md), gid = md.dataset.gid;
     if (html || fsImgs(guideById(gid)).length){ const o = document.querySelector('#guideSlot [data-gs="open"]'); o && o.insertAdjacentHTML('beforebegin', fsBtn(gid, 'link-btn', 'Formulas')); } }
   } catch(err){ console.error(err); } return x; }; }
-// a quiz in progress
+// a quiz in progress (the button is always there, so you can open the sheet or add a picture of one mid-quiz)
 { const _q = renderQuizRun; renderQuizRun = function(){ const x = _q.apply(this, arguments); try {
-  if (QR && fsHas(guideById(QR.gid))){ const bar = document.querySelector('#guidesBody .g-bar'); bar && bar.insertAdjacentHTML('beforeend', '<span class="g-bar-sp"></span>' + fsBtn(QR.gid, 'small-btn', 'Formula sheet')); }
+  if (QR && guideById(QR.gid)){ const bar = document.querySelector('#guidesBody .g-bar'); bar && bar.insertAdjacentHTML('beforeend', '<span class="g-bar-sp"></span>' + fsBtn(QR.gid, 'small-btn', 'Formula sheet')); }
   } catch(err){ console.error(err); } return x; }; }
 // games: a button in the corner, next to the calculator (games.js loads after this file)
 addEventListener('DOMContentLoaded', () => {
   if (typeof gmStart !== 'function') return;
   const _st = gmStart; gmStart = function(g){ const x = _st.apply(this, arguments); try {
-    if (g && fsHas(g) && !$('#gmFs')) document.body.insertAdjacentHTML('beforeend', `<button class="gm-calcbtn gm-fsbtn" id="gmFs" data-fs="${esc(g.id)}" title="Formula sheet (Alt+S)" aria-label="Formula sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 9h3M10 7.5v3M8.5 15h3M13.5 8.5l3 3M16.5 8.5l-3 3M13.5 15h3"/></svg></button>`);
+    if (g && !$('#gmFs')) document.body.insertAdjacentHTML('beforeend', `<button class="gm-calcbtn gm-fsbtn" id="gmFs" data-fs="${esc(g.id)}" title="Formula sheet (Alt+S)" aria-label="Formula sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 9h3M10 7.5v3M8.5 15h3M13.5 8.5l3 3M16.5 8.5l-3 3M13.5 15h3"/></svg></button>`);
   } catch(err){ console.error(err); } return x; };
   const _en = gmEnd; gmEnd = function(){ const b = $('#gmFs'); if (b) b.remove(); if (!fsEl.hidden) fsClose(); return _en.apply(this, arguments); };
 });
