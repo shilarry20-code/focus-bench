@@ -115,6 +115,7 @@ const GS = {
   ding: () => { gsTone(1568, 'sine', 0, .4, .25); gsTone(2093, 'sine', .05, .35, .15); },
   swish: () => { gsNoise(0, .3, .3, 2000, .8, 'bandpass', 600); gsNoise(.2, .2, .1, 4000, 1); },
   coin: () => { gsTone(988, 'square', 0, .07, .12); gsTone(1319, 'square', .07, .2, .12); },
+  grab: () => { [784, 988, 1175, 1568].forEach((f, k) => gsTone(f, 'sine', k * .06, .22, .22)); gsTone(2349, 'triangle', .26, .3, .08); },
   hit: () => { gsNoise(0, .15, .35, 500, 1); gsTone(120, 'sine', 0, .15, .3, 60); },
   write: () => gsNoise(0, .12, .15, 4000, 2),
   card: () => gsNoise(0, .08, .2, 2500, 1.5),
