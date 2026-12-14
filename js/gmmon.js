@@ -29,14 +29,41 @@ const MB_EVO = 5;   // evolves on reaching this level
 // moves live in js/gmmonmv.js: every type's library, each line's signature move, the mind moves and who learns what
 const MB_FMTN = {tf: 'True or false', pick: 'Pick one', match: 'Match', order: 'Put in order', spot: 'Spot the wrong one', build: 'Build it'};
 
-// items: in the shop and in your bag
+// items: in the shop and in your bag. kind: bag (used from the bag, in battle it takes your turn), q (used on the question
+// screen during a one-question move; doesn't take the turn), held (given to one monster on the Team screen), train (used on
+// the trail). reg: the first region whose shop sells it. Held items are sold two or three at a time, a fresh pick each visit.
 const MB_ITEMS = {
-  potion:  {n: 'Potion', tip: 'Heals 40% of one monster’s health', price: 30},
-  super:   {n: 'Super potion', tip: 'Heals one monster fully', price: 70},
-  revive:  {n: 'Revive', tip: 'Brings back a knocked-out monster at half health', price: 80},
-  focus:   {n: 'Focus drink', tip: 'Fills the Focus meter, so your special is ready', price: 50},
-  charm:   {n: 'Bond charm', tip: 'Throw at a wild monster to ask it to join you. Weaker monsters say yes more often', price: 40},
+  potion:   {n: 'Potion', tip: 'Heals 40% of one monster’s health', price: 30, kind: 'bag', reg: 0},
+  super:    {n: 'Super potion', tip: 'Heals one monster fully', price: 70, kind: 'bag', reg: 1},
+  revive:   {n: 'Revive', tip: 'Brings back a knocked-out monster at half health', price: 80, kind: 'bag', reg: 0},
+  focus:    {n: 'Focus drink', tip: 'Fills the Focus meter, so your special is ready', price: 50, kind: 'bag', reg: 1},
+  charm:    {n: 'Bond charm', tip: 'Throw at a wild monster to ask it to join you. Weaker monsters say yes more often', price: 40, kind: 'bag', reg: 0},
+  tonic:    {n: 'Cure-all tonic', tip: 'Clears every status from one monster in battle: burns, jinxes, sleep, traps, chills and the rest', price: 35, kind: 'bag', reg: 0},
+  review:   {n: 'Review card', tip: 'Your next strike asks a question you got wrong earlier in the journey. Get it right and that strike is 50% stronger', price: 45, kind: 'bag', reg: 1},
+  tea:      {n: 'Calm tea', tip: 'For your next 2 answers, a wrong one won’t break your streak', price: 55, kind: 'bag', reg: 2},
+  gold:     {n: 'Golden charm', tip: 'A Bond charm with twice the chance that a wild monster joins you', price: 110, kind: 'bag', reg: 3},
+  dust:     {n: 'Puzzle dust', tip: 'The other side’s next answer is twice as likely to be wrong', price: 55, kind: 'bag', reg: 2},
+  recall:   {n: 'Recall deck', tip: 'Uses your turn for 3 quick true-or-false questions: each right one heals 10% and adds to your streak', price: 65, kind: 'bag', reg: 2},
+  glass:    {n: 'Narrowing glass', tip: 'On a question: crosses out half the wrong choices (not for true-or-false or numbers). The move does 25% less', price: 40, kind: 'q', reg: 0},
+  second:   {n: 'Second look', tip: 'On a question: if you get it wrong, one more try with a new question. The miss doesn’t break your streak', price: 50, kind: 'q', reg: 0},
+  hourglass:{n: 'Steady hourglass', tip: 'On a question: a right answer counts as fast, so it’s a critical hit', price: 60, kind: 'q', reg: 1},
+  swap:     {n: 'Swap token', tip: 'On a question: trade it for an easier way of asking', price: 35, kind: 'q', reg: 1},
+  crest:    {n: 'Element crest', tip: 'Held: moves of the holder’s own type hit 15% harder', price: 120, kind: 'held', reg: 1},
+  band:     {n: 'Streak band', tip: 'Held: your streak bonus goes up to 35% (7 in a row) instead of 25%', price: 140, kind: 'held', reg: 1},
+  scarf:    {n: 'Soft scarf', tip: 'Held: the first wrong answer each battle on an attack still lands, at half power', price: 130, kind: 'held', reg: 1},
+  mix:      {n: 'Trail mix', tip: 'Held: heals 5% at the end of every turn', price: 110, kind: 'held', reg: 1},
+  lens:     {n: 'Focus lens', tip: 'Held: if it leads, the battle starts with 1 Focus', price: 100, kind: 'held', reg: 1},
+  hide:     {n: 'Thick hide', tip: 'Held: takes 20% less damage from attacks that are strong against it', price: 120, kind: 'held', reg: 1},
+  coin:     {n: 'Lucky coin', tip: 'Held: battles it fights in give 40% more coins', price: 90, kind: 'held', reg: 1},
+  glasses:  {n: 'Study glasses', tip: 'Held: gains 25% more XP', price: 90, kind: 'held', reg: 1},
+  journal:  {n: 'Mistake journal', tip: 'Held: each wrong answer makes your next right one 10% stronger, up to 30%', price: 120, kind: 'held', reg: 1},
+  pin:      {n: 'Scholar’s pin', tip: 'Held: a fast right answer adds 1 Focus', price: 130, kind: 'held', reg: 1},
+  badge:    {n: 'Specialist badge', tip: 'Held: pick one way of asking; its questions hit 20% harder', price: 110, kind: 'held', reg: 2},
+  cap:      {n: 'Thinking cap', tip: 'Held: 5 more seconds to count as fast', price: 100, kind: 'held', reg: 3},
+  snack:    {n: 'Brain snack', tip: 'Gives one monster 150 XP', price: 60, kind: 'train', reg: 1},
+  scroll:   {n: 'Move scroll', tip: 'Teaches one monster a move from its own list before its level', price: 150, kind: 'train', reg: 2},
 };
+const MB_HELD = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind === 'held');
 
 // the four regions of the journey: levels, wild monsters, weather (boosts one type) and the boss at the end
 const MB_REG = [

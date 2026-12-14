@@ -188,7 +188,8 @@ function mbDefaultMoves(sp, lv){
   return all.filter(x => out.includes(x)).reverse();
 }
 // every move it has learned by its level (it fights with up to 5 of them)
-const mbCanKnow = m => mbLearnset(m.sp).filter(([l]) => l <= m.lv).map(x => x[1]);
+// every move it has learned: its list up to its level, and any taught early with a Move scroll
+const mbCanKnow = m => { const a = mbLearnset(m.sp).filter(([l]) => l <= m.lv).map(x => x[1]); (m.taught || []).forEach(n => { if (MB_LIB[n] && !a.includes(n)) a.push(n); }); return a; };
 // moves it learns on reaching a level
 const mbNewAt = (sp, lv) => mbLearnset(sp).filter(([l]) => l === lv).map(x => x[1]);
 const MB_RENAMED = {'Fire spin': 'Ring of fire', 'Smokescreen': 'Smoke cloak', 'Inferno': 'Firestorm', 'Eruption': 'Magma burst', 'Rock smash': 'Rubble punch', 'Stone edge': 'Jagged spire', 'Ice fang': 'Frost fang', 'Ice shard': 'Icicle dart', 'Blizzard': 'Whiteout', 'Vine whip': 'Vine lash', 'Wood hammer': 'Log slam', 'Solar beam': 'Sun ray', 'Thunderbolt': 'Charge bolt', 'Wild charge': 'Power surge', 'Gust': 'Flutter', 'Air slash': 'Wind blade', 'Twister': 'Dust devil', 'Whirlpool': 'Riptide', 'Soak': 'Drench', 'Hex': 'Jinx', 'Copycat': 'Mirror trick', 'Shadow claw': 'Night claws', 'Nightmare': 'Night terror', 'Moonlit pounce': 'Moonlit ambush'};
