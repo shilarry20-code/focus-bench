@@ -3,7 +3,7 @@
    City), each in one of two versions, linked by a world map (js/gmmonmap.js). Each visit to a region is a fresh
    14-floor map, Slay the Spire style: wild monsters (catch them with capture orbs), rival trainers, elites,
    camps, shops, treasure, mysteries, and a boss at the top; then on to the next region, or deeper into this one.
-   Your team's health carries between stops, and the whole journey is saved per guide ('fb.mon').
+   Your team's health carries between stops, and the journey is one for every guide, saved in 'fb.mon' under 'one'.
    Battles: each monster fights with up to 5 moves it has learned (js/gmmonmv.js has every move, how each animates and
    sounds, and who learns what at which level). Pick a move, then answer to land it; the kind of move decides how you
    answer (js/gmfmt.js): a quick move is a true-or-false and goes first, a strike a normal question, a technique a match
@@ -28,8 +28,14 @@ GB['monster-battle'] = (() => {
     review: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="#ffd34d" stroke-width="2"/>',
   };
   const mbIc = k => `<svg class="mb-ic mb-ic-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_IC[k]}</svg>`;
-  const load = gid => { const all = store.get(KEY, {}) || {}; return all[gid] || null; };
-  const save = () => { if (!R || !J) return; const all = store.get(KEY, {}) || {}; all[R.gid] = J; store.set(KEY, all); };
+  // one journey across every study guide. Saves from when each guide had its own journey stay where they are; the
+  // first time, the one you're furthest along in becomes the shared journey.
+  const ONE = 'one';
+  const far = j => !j || !j.mons || !j.mons.length ? -1 : (j.ng || 0) * 1e6 + (j.badges || []).length * 1e4 + (j.open || 0) * 1e3 + (j.reg || 0) * 100 + (j.map && j.map.path ? j.map.path.length : 0) + (j.mons.length / 1000);
+  const load = () => { const all = store.get(KEY, {}) || {}; if (Object.prototype.hasOwnProperty.call(all, ONE)) return all[ONE] || null;
+    const best = Object.keys(all).map(k => all[k]).filter(j => far(j) >= 0).sort((a, b) => far(b) - far(a))[0] || null;
+    if (best){ all[ONE] = best; store.set(KEY, all); } return best; };
+  const save = () => { if (!R || !J) return; const all = store.get(KEY, {}) || {}; all[ONE] = J; store.set(KEY, all); };
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = a => a[Math.floor(Math.random() * a.length)];
   // the region you're in, in the version this visit drew (its name, weather, wild monsters and boss)
@@ -70,7 +76,7 @@ GB['monster-battle'] = (() => {
 
   /* ---- start ---- */
   function start(r, st){
-    R = r; S = st; J = load(r.gid); B = null;
+    R = r; S = st; J = load(); B = null;
     // which music fits: the region's map theme, a fight, or a boss or legendary
     r.mood = () => !B ? `map:${J && J.reg || 0}` : (B.kind === 'boss' || (B.op && B.op.boss) || B.legend) ? 'boss' : 'battle';
     if (J && (!J.map || !J.mons || !J.mons.length)) J = null;
@@ -189,7 +195,7 @@ GB['monster-battle'] = (() => {
       <div class="mb-btns"><button class="mb-quiet" data-gb="world">Keep my journey</button><button class="mb-go1" data-gb="restartyes">Yes, start over</button></div></div>`);
   }
   function restart(){
-    const all = store.get(KEY, {}) || {}; delete all[R.gid]; store.set(KEY, all);
+    const all = store.get(KEY, {}) || {}; all[ONE] = null; store.set(KEY, all);
     J = null; B = null; starter();
   }
   function enterRegion(i){
@@ -1374,8 +1380,11 @@ GB['monster-battle'] = (() => {
   }
   function lose(){
     if (B.done) return; B.done = B.over = true; const lost = Math.floor(J.coins / 2); J.coins -= lost;
-    J.mons.forEach(m => m.hp = mbStats(m).max); newMap(J.reg); save(); gsPlay('lose');
-    pan(`<div class="mb-card"><h2>Your team is worn out</h2><p>You head back to the entrance of ${esc(MB_REG[J.reg].v[0].n)} to rest. You dropped ${lost} coins on the way. Your team is healed, and the trail has changed.</p><div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the entrance</button></div></div>`);
+    J.mons.forEach(m => m.hp = mbStats(m).max);
+    // you step back off the stop you lost at and keep the rest of the trail, so you can try it again or take another way
+    const M = J.map; if (M && M.cur){ if (M.path[M.path.length - 1] === M.cur) M.path.pop(); M.pos = M.path.length ? M.path[M.path.length - 1] : null; delete M.cur; }
+    save(); gsPlay('lose');
+    pan(`<div class="mb-card"><h2>Your team is worn out</h2><p>You step back down the trail to rest, and you dropped ${lost} coins on the way. Your team is healed. The stop is still there when you’re ready to try it again.</p><div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
   }
   function nextRegion(){
     if (J.reg >= MB_REG.length - 1){ journeyDone(); return; }
