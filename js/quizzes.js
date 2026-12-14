@@ -291,6 +291,18 @@ function setGuideTab(id, t){
   Object.keys(m).forEach(k => { if (!guideById(k)) delete m[k]; });
   saveP();
 }
+/* ---- quiz timer (one setting for every quiz): none, a stopwatch, or a time limit set per question, so it fits however
+   many questions an attempt draws. When a time limit runs out the quiz is handed in, like a real exam. ---- */
+let QT = Object.assign({mode: 'off', per: 60, hide: false}, store.get('fb.qtimer', {}));
+const qtSave = () => store.set('fb.qtimer', QT);
+const QT_PER = [30, 45, 60, 90, 120, 180];
+const qtClock = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+const qtPer = v => v < 60 ? `${v} seconds` : `${v / 60} minute${v === 60 ? '' : 's'}`;
+function qtControl(){
+  return `<div class="g-qzt"><label class="g-qzt-l">Timer <select id="qzTimer">${[['off', 'No timer'], ['clock', 'Stopwatch'], ['limit', 'Time limit']].map(([v, l]) => `<option value="${v}"${QT.mode === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${QT.mode === 'limit' ? `<label class="g-qzt-l"><select id="qzPer" aria-label="Time per question">${QT_PER.map(v => `<option value="${v}"${QT.per === v ? ' selected' : ''}>${qtPer(v)} per question</option>`).join('')}</select></label><small class="hint">A 10-question attempt gets ${qtClock(QT.per * 10000)}. When time runs out, your quiz is handed in.</small>`
+      : QT.mode === 'clock' ? '<small class="hint">Counts up while you work. Your time is saved with your score.</small>' : ''}</div>`;
+}
 function quizPage(g){
   const qs = guideQuizzes(g), sm = quizSummary(g), tries = qs.reduce((n, q) => n + (q.tries || 0), 0), qn = qs.reduce((n, q) => n + q.questions.length, 0);
   const card = qz => {
@@ -304,7 +316,7 @@ function quizPage(g){
   return `<div class="g-qz-page">
     <div class="g-qz-top">${qs.length ? `<div class="pf-kv g-qz-sum"><span><b>${qs.length}</b><small>quiz${qs.length === 1 ? '' : 'zes'} · ${qn} questions</small></span><span><b>${sm.best != null ? sm.best + '%' : '–'}</b><small>average best score</small></span><span><b>${tries}</b><small>attempt${tries === 1 ? '' : 's'}</small></span></div>` : '<span class="g-bar-sp"></span>'}
       <div class="g-qz-new"><button class="small-btn" data-qz="new">+ New quiz</button><button class="small-btn accent" data-qz="import">Import quiz</button></div></div>
-    ${qs.length ? `<div class="g-qz-cards2">${weakCard(g)}${mistakeCard(g)}${qs.length > 1 ? mixedCard(g) : ''}</div>${qs.length > 1 ? qzToolbar(g) : ''}<div class="g-qz-grid">${qs.map(card).join('')}</div><div class="card g-qz-none" hidden><b>No quizzes match</b><p class="hint">Try other words, or <button class="link-btn" data-qzf="clear">clear the search and filter</button>.</p></div>`
+    ${qs.length ? `${qtControl()}<div class="g-qz-cards2">${weakCard(g)}${mistakeCard(g)}${qs.length > 1 ? mixedCard(g) : ''}</div>${qs.length > 1 ? qzToolbar(g) : ''}<div class="g-qz-grid">${qs.map(card).join('')}</div><div class="card g-qz-none" hidden><b>No quizzes match</b><p class="hint">Try other words, or <button class="link-btn" data-qzf="clear">clear the search and filter</button>.</p></div>`
       : `<div class="card g-empty"><b>No practice quizzes yet</b><p>Write one yourself, or ask your AI for a question bank on this guide's topic and import the file it gives you. <b>Import quiz</b> has instructions you can copy straight to it.</p><div class="g-empty-btns"><button class="small-btn" data-qz="new">+ New quiz</button><button class="small-btn accent" data-qz="import">Import quiz</button></div></div>`}
   </div>`;
 }
@@ -450,7 +462,8 @@ function beginRun(g, base, items){
   items = items.filter(it => { const qz = quizzes.find(z => z.id === it.q); return qz && qz.questions[it.k]; });
   if (!items.length){ toast('No questions to practice.'); return; }
   QR = {gid: g.id, ...base, items: items.map(it => { const qz = quizzes.find(z => z.id === it.q); return {q: it.q, k: it.k, perm: choicePerm(qz, qz.questions[it.k])}; }),
-    ans: items.map(() => null), grade: items.map(() => undefined), flags: new Set(), submitted: false, saved: false, cleared: 0, onlyMissed: false};
+    ans: items.map(() => null), grade: items.map(() => undefined), flags: new Set(), submitted: false, saved: false, cleared: 0, onlyMissed: false,
+    clock: QT.mode !== 'off', t0: Date.now(), limit: QT.mode === 'limit' ? QT.per * items.length * 1000 : 0};
   MBV = null; MXV = null; HV = null; renderGuides(); window.scrollTo(0, 0);
 }
 function startQuiz(g, qz, retry){
@@ -599,6 +612,20 @@ function qxCard(i){
       ${QR.past ? (flag ? '<span class="qx-flag on">🚩 Flagged</span>' : '') : `<button class="qx-flag" data-qx="flag" data-i="${i}" aria-pressed="${flag}">${flag ? '🚩 Flagged' : '⚑ Flag'}</button>`}</div>
     <div class="qz-q">${qInline(x.q)}</div>${body}${fb}</div>`;
 }
+// the clock in the quiz bar: time left (time limit), time so far (stopwatch, which you can hide), or the time it took
+function qtBadge(){
+  if (QR.submitted) return QR.took ? `<span class="qx-time done" title="Time taken">⏱ ${qtClock(QR.took)}${QR.limit ? `<small> of ${qtClock(QR.limit)}</small>` : ''}</span>` : '';
+  if (!QR.clock) return '';
+  const used = Date.now() - QR.t0;
+  if (QR.limit){ const left = QR.limit - used; return `<span class="qx-time limit${left <= 60000 ? ' low' : left <= QR.limit * .2 ? ' warn' : ''}" id="qxTime" role="timer" aria-label="Time left">⏱ ${qtClock(left)}</span>`; }
+  return QT.hide ? `<button class="qx-time hid" id="qxTime" data-qx="time" title="Show the stopwatch">⏱ Show time</button>` : `<button class="qx-time" id="qxTime" data-qx="time" title="Hide the stopwatch (it keeps running)">⏱ ${qtClock(used)}</button>`;
+}
+setInterval(() => {
+  if (typeof QR === 'undefined' || !QR || QR.submitted || !QR.clock || QR.past) return;
+  const used = Date.now() - QR.t0;
+  if (QR.limit && used >= QR.limit){ QR.timeUp = true; qxSubmit({dataset: {sure: 1}}); toast('Time’s up! Your quiz was handed in.'); return; }
+  const el = document.getElementById('qxTime'); if (el) el.outerHTML = qtBadge();
+}, 500);
 function qxBar(){
   const n = QR.items.length, flagged = QR.flags.size;
   const right = QR.grade.filter(v => v === true).length, pending = QR.grade.filter(v => v === null).length, answered = QR.items.filter((_, i) => isAnswered(i)).length;
@@ -606,7 +633,7 @@ function qxBar(){
     const f = QR.flags.has(i), gr = QR.grade[i];
     const cls = QR.submitted ? (gr === true ? ' ok' : gr === false ? ' bad' : ' pend') : isAnswered(i) ? ' a' : '';
     return `<button class="qx-dot${cls}${f ? ' f' : ''}" data-qx="go" data-i="${i}" aria-label="Question ${i + 1}${f ? ', flagged' : ''}">${i + 1}</button>`; }).join('');
-  return `<div class="qx-bar-top"><span class="qx-status"><b>${QR.submitted ? `${right} / ${n} right` : `${answered} of ${n} answered`}</b>${pending ? ` · ${pending} to mark` : ''}${flagged ? ` · 🚩 ${flagged} flagged` : ''}</span><span class="g-bar-sp"></span>
+  return `<div class="qx-bar-top">${qtBadge()}<span class="qx-status"><b>${QR.submitted ? `${right} / ${n} right` : `${answered} of ${n} answered`}</b>${pending ? ` · ${pending} to mark` : ''}${flagged ? ` · 🚩 ${flagged} flagged` : ''}</span><span class="g-bar-sp"></span>
       ${flagged ? '<button class="small-btn" data-qx="nextflag">Jump to flagged</button>' : ''}${QR.submitted ? '' : '<button class="small-btn accent" data-qx="submit">Submit</button>'}</div>
     <div class="qx-dots">${dots}</div>`;
 }
@@ -623,7 +650,7 @@ function qxSummary(g){
     : QR.mode === 'mixed' ? 'Retry of the ones you missed. It doesn’t change your mixed test scores.'
     : 'Practice round on the ones you missed. It doesn’t change your best score.';
   return `<div class="card qx-res"><div class="qz-score ${pending ? '' : pct === 100 ? 'ok' : pct < 60 ? 'bad' : ''}"><b>${right} / ${n}</b><span>${pct}%</span></div>
-    <p class="hint qz-score-sub">${sub}</p>
+    <p class="hint qz-score-sub">${sub}</p>${QR.took ? `<p class="qz-time-sub">${QR.timeUp ? '<b class="neg">Time ran out.</b> ' : ''}Time: <b>${qtClock(QR.took)}</b>${QR.limit ? ` of ${qtClock(QR.limit)}` : ''} · about ${Math.max(1, Math.round(QR.took / 1000 / n))} seconds per question</p>` : ''}
     <div class="qz-row qz-res-btns">${QR.past ? '' : `<button class="small-btn accent" data-qx="retake">${QR.mode === 'weak' ? 'New weak spots round' : QR.mode === 'mistakes' ? 'Practice the mistake bank again' : QR.mode === 'mixed' ? 'New mixed test' : 'Retake with new questions'}</button>${missed.length ? `<button class="small-btn" data-qx="retry">Retry the ${missed.length} missed</button>` : ''}`}
       ${missed.length && missed.length < n ? `<button class="small-btn" data-qx="onlymissed" aria-pressed="${QR.onlyMissed}">${QR.onlyMissed ? 'Show all questions' : 'Show only missed'}</button>` : ''}<button class="small-btn" data-qx="copy">Copy results</button></div>
     <div class="qz-copybox" id="qzCopyBox" hidden><p class="hint">Copying isn't allowed here. Select the text below and copy it yourself.</p><textarea readonly></textarea></div>
@@ -666,6 +693,7 @@ function qxSubmit(btn){
     return;
   }
   QR.submitted = true;
+  if (QR.clock) QR.took = Math.min(Date.now() - QR.t0, QR.limit || Infinity);
   QR.items.forEach((it, i) => {
     const c = itemQ(it); if (!c) return; const {x} = c, a = QR.ans[i];
     let ok;
@@ -685,7 +713,7 @@ function qxFinish(){
     const qz = QR.mode === 'quiz' ? runQuiz(QR.qid) : mixedOf(guideById(QR.gid)); QR.prevBest = qz.best;
     qz.last = pct; qz.best = qz.best == null ? pct : Math.max(qz.best, pct); qz.tries = (qz.tries || 0) + 1; qz.lastAt = Date.now();
     qz.scores = [...(qz.scores || []), pct].slice(-500);
-    const rec = {at: Date.now(), r: QR.grade.filter(v => v === true).length, n: QR.items.length,
+    const rec = {at: Date.now(), r: QR.grade.filter(v => v === true).length, n: QR.items.length, ...(QR.took ? {time: Math.round(QR.took / 1000)} : {}), ...(QR.limit ? {lim: QR.limit / 1000} : {}), ...(QR.timeUp ? {up: 1} : {}),
       it: QR.items.map((it, i) => { const c = itemQ(it); return {q: it.q, x: c ? c.x.id : null, a: QR.ans[i], g: QR.grade[i] === true ? 1 : 0, f: QR.flags.has(i) ? 1 : 0, p: it.perm}; })};
     const h = qz.hist || (qz.hist = []); h.push(rec);
     if (h.length > HIST_MAX) h.splice(0, h.length - HIST_MAX);
@@ -705,6 +733,7 @@ function quizResultsText(){
   const L = [QR.mode === 'weak' ? 'Weak spots practice results' : QR.mode === 'mistakes' ? 'Mistake bank practice results' : QR.mode === 'mixed' ? `Mixed test results (questions from ${new Set(QR.items.map(it => it.q)).size} quizzes)` : `Practice quiz results: ${qz.title}`, `Study guide: ${g.title}${g.cls ? ` (${g.cls})` : ''}`,
     QR.past ? `Score: ${right}/${n} (${Math.round(right / n * 100)}%)${QR.past.k ? ` · attempt ${QR.past.k}` : ''}` : `Score: ${right}/${n} (${Math.round(right / n * 100)}%)${QR.full && QR.bank > n ? ` · ${n} questions drawn from a bank of ${QR.bank}` : ''}${QR.full && QR.saved ? ` · best ${pctText(qz.best)}${quizAvg(qz) != null ? ` · average ${pctText(quizAvg(qz))}` : ''} · attempt ${qz.tries}` : QR.mode === 'quiz' && !QR.full ? ' · retry of missed questions only' : ''}`,
     `Taken: ${new Date(QR.past ? QR.past.at : Date.now()).toLocaleString(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'})}`];
+  if (QR.took) L.push(`Time: ${qtClock(QR.took)}${QR.limit ? ` of a ${qtClock(QR.limit)} time limit` : ''}${QR.timeUp ? ' (time ran out; the quiz was handed in automatically)' : ''}`);
   if (flagged) L.push(`I flagged ${flagged} question${flagged === 1 ? '' : 's'} (marked [FLAGGED]) as ones I want explained.`);
   const reviews = [...new Set(QR.items.filter((_, i) => QR.grade[i] === false).map(it => { const c = itemQ(it); return c && c.x.review; }).filter(Boolean))];
   if (reviews.length) L.push('', 'What to review:', ...reviews.map(t => `- ${plain(t)}`));
@@ -734,7 +763,7 @@ function renderHistory(){
   const {o, h} = hs, title = HV.src === 'mixed' ? 'Mixed test' : o.title, before = Math.max(0, (o.tries || 0) - h.length);
   const rows = h.map((r, k) => ({r, k})).reverse().map(({r, k}) => {
     const pct = Math.round(r.r / r.n * 100);
-    return `<div class="qh-row"><span class="qh-when">${whenText(r.at)}</span><span class="qh-score"><b class="${pct === 100 ? 'pos' : pct < 60 ? 'neg' : ''}">${pct}%</b><small>${r.r} / ${r.n}</small></span>
+    return `<div class="qh-row"><span class="qh-when">${whenText(r.at)}</span><span class="qh-score"><b class="${pct === 100 ? 'pos' : pct < 60 ? 'neg' : ''}">${pct}%</b><small>${r.r} / ${r.n}</small>${r.time ? `<small class="qh-t" title="Time taken">⏱ ${qtClock(r.time * 1000)}${r.up ? ' (ran out)' : ''}</small>` : ''}</span>
       ${r.it ? `<button class="small-btn" data-qh="open" data-k="${k}">View</button>` : '<small class="hint qh-old">Score only</small>'}</div>`;
   }).join('');
   $('#guidesBody').innerHTML = `<div class="g-bar"><button class="small-btn" data-qh="back">← Back to quizzes</button></div>
@@ -752,7 +781,7 @@ function openAttempt(g, src, k){
   const before = Math.max(0, (hs.o.tries || 0) - hs.h.length);
   QR = {gid: g.id, mode: src === 'mixed' ? 'mixed' : 'quiz', qid: src === 'mixed' ? null : src, full: true, bank: 0, items,
     ans: r.it.map(e => e.a), grade: r.it.map(e => e.g === 1), flags: new Set(r.it.map((e, i) => e.f ? i : -1).filter(i => i >= 0)),
-    submitted: true, saved: true, cleared: 0, onlyMissed: false, past: {src, k: before + k + 1, at: r.at}};
+    submitted: true, saved: true, cleared: 0, onlyMissed: false, past: {src, k: before + k + 1, at: r.at}, took: r.time ? r.time * 1000 : 0, limit: r.lim ? r.lim * 1000 : 0, timeUp: !!r.up};
   HV = null; MBV = null; MXV = null; renderGuides(); window.scrollTo(0, 0);
 }
 $('#page-guides').addEventListener('click', e => {
@@ -1035,6 +1064,7 @@ $('#page-guides').addEventListener('click', e => {
     qxRefresh(i);
   }
   else if (a === 'xo' && !QR.submitted) qxCross(i, +b.dataset.c);
+  else if (a === 'time'){ QT.hide = !QT.hide; qtSave(); const el = document.getElementById('qxTime'); if (el) el.outerHTML = qtBadge(); }
   else if (a === 'flag'){ if (QR.past) return; QR.flags.has(i) ? QR.flags.delete(i) : QR.flags.add(i); if (QR.rec && QR.rec.it && QR.rec.it[i]){ QR.rec.it[i].f = QR.flags.has(i) ? 1 : 0; saveGuides(); } qxRefresh(i); }
   else if (a === 'go' || a === 'nextflag'){
     let j = i;
@@ -1127,4 +1157,8 @@ $('#page-guides').addEventListener('click', e => {
 $('#page-guides').addEventListener('contextmenu', e => {
   const b = e.target.closest('.qz-ch[data-qx="pick"]'); if (!b || !QR || QR.submitted || b.disabled) return;
   e.preventDefault(); qxCross(+b.dataset.i, +b.dataset.c);
+});
+$('#page-guides').addEventListener('change', e => {
+  if (e.target.id === 'qzTimer'){ QT.mode = e.target.value; qtSave(); renderGuides(); }
+  else if (e.target.id === 'qzPer'){ QT.per = +e.target.value; qtSave(); renderGuides(); }
 });
