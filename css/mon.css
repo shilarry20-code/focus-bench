@@ -157,3 +157,11 @@
 .gf-a.gf-cut,.gf-st.gf-cut{opacity:.35;text-decoration:line-through}
 .mb-shoph{margin:12px 0 6px}
 .mb-bpick{display:flex;flex-direction:column;gap:8px;margin:12px auto;max-width:520px;text-align:left}.mb-pickit{font:inherit;color:inherit;cursor:pointer;text-align:left}.mb-pickit:hover{border-color:#2b2f3a}
+
+/* natures and traits */
+.mb-natup{color:#2f8f46;font-weight:700}.mb-natdn{color:#c8322f;font-weight:700}
+.mb-natl,.mb-trl{display:block}.mb-trl b{color:#7a4fb3}
+.mb-natg{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:stretch;margin:10px 0}
+.mb-nath{font-size:12px;font-weight:700;opacity:.75;display:flex;align-items:center;justify-content:center;text-align:center}
+.mb-natc{border:2px solid #2a2230;border-radius:10px;background:#fffaf0;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:inherit}
+.mb-natc small{font-size:10.5px;opacity:.8;text-align:center}.mb-natc.on{background:#e8f4dd;cursor:default}.mb-natc:not(:disabled):hover{background:#fff1c8}

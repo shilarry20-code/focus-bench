@@ -14,16 +14,46 @@ const mbWeakTo = t => MB_TYPES.filter(o => MB_STRONG[o].includes(t));
 
 // species: base stats grow with level (see mbStats)
 const MB_SP = {
-  ember:  {type: 'fire',   n: ['Emberpup', 'Blazehound'], hp: 44, atk: 13, def: 9,  spd: 12, about: 'A pup with a flame for a tail. It wags harder when it’s winning.'},
-  pebble: {type: 'rock',   n: ['Pebblit', 'Bouldron'],    hp: 54, atk: 11, def: 14, spd: 6,  about: 'Slow, sturdy and very hard to knock over.'},
-  frost:  {type: 'ice',    n: ['Frostkit', 'Glacilynx'],  hp: 42, atk: 12, def: 10, spd: 13, about: 'Leaves a trail of frost wherever it naps.'},
-  sprout: {type: 'leaf',   n: ['Sproutle', 'Thornbloom'], hp: 48, atk: 11, def: 11, spd: 9,  about: 'Grows a little every time it’s in the sun.'},
-  zap:    {type: 'spark',  n: ['Zaphog', 'Thunderhog'],   hp: 40, atk: 14, def: 8,  spd: 14, about: 'Its quills crackle when it’s excited, which is often.'},
-  puff:   {type: 'wind',   n: ['Puffwing', 'Galehawk'],   hp: 42, atk: 12, def: 9,  spd: 15, about: 'Floats more than it flies, until it evolves.'},
-  splash: {type: 'water',  n: ['Splashlotl', 'Tidewyrm'], hp: 48, atk: 12, def: 11, spd: 10, about: 'Always smiling, even in a storm.'},
-  shade:  {type: 'shadow', n: ['Shadekit', 'Umbracat'],   hp: 44, atk: 13, def: 10, spd: 12, about: 'Only its eyes show at night.'},
+  ember:  {type: 'fire',   n: ['Emberpup', 'Blazehound'], hp: 44, atk: 13, def: 9,  spd: 12, about: 'A pup with a flame for a tail. It wags harder when it’s winning.', trait: 'hot'},
+  pebble: {type: 'rock',   n: ['Pebblit', 'Bouldron'],    hp: 54, atk: 11, def: 14, spd: 6,  about: 'Slow, sturdy and very hard to knock over.', trait: 'sturdy'},
+  frost:  {type: 'ice',    n: ['Frostkit', 'Glacilynx'],  hp: 42, atk: 12, def: 10, spd: 13, about: 'Leaves a trail of frost wherever it naps.', trait: 'cool'},
+  sprout: {type: 'leaf',   n: ['Sproutle', 'Thornbloom'], hp: 48, atk: 11, def: 11, spd: 9,  about: 'Grows a little every time it’s in the sun.', trait: 'photo'},
+  zap:    {type: 'spark',  n: ['Zaphog', 'Thunderhog'],   hp: 40, atk: 14, def: 8,  spd: 14, about: 'Its quills crackle when it’s excited, which is often.', trait: 'clock'},
+  puff:   {type: 'wind',   n: ['Puffwing', 'Galehawk'],   hp: 42, atk: 12, def: 9,  spd: 15, about: 'Floats more than it flies, until it evolves.', trait: 'tail'},
+  splash: {type: 'water',  n: ['Splashlotl', 'Tidewyrm'], hp: 48, atk: 12, def: 11, spd: 10, about: 'Always smiling, even in a storm.', trait: 'adapt'},
+  shade:  {type: 'shadow', n: ['Shadekit', 'Umbracat'],   hp: 44, atk: 13, def: 10, spd: 12, about: 'Only its eyes show at night.', trait: 'mind'},
 };
 const MB_SPS = Object.keys(MB_SP);
+// natures: each raises one stat 10% and lowers another (the four where they match change nothing)
+const MB_NATN = {max: 'Health', atk: 'Attack', def: 'Defense', spd: 'Speed'};
+const MB_NAT = {
+  balanced: ['max', 'max'], easygoing: ['max', 'atk'], cheerful: ['max', 'def'], sleepy: ['max', 'spd'],
+  fiery: ['atk', 'max'], steady: ['atk', 'atk'], reckless: ['atk', 'def'], stubborn: ['atk', 'spd'],
+  stoic: ['def', 'max'], peaceful: ['def', 'atk'], even: ['def', 'def'], patient: ['def', 'spd'],
+  restless: ['spd', 'max'], skittish: ['spd', 'atk'], daring: ['spd', 'def'], curious: ['spd', 'spd'],
+};
+const MB_NATS = Object.keys(MB_NAT);
+const mbNatName = k => k[0].toUpperCase() + k.slice(1);
+const mbNatLine = k => { const n = MB_NAT[k]; return !n ? '' : n[0] === n[1] ? 'no stat changes' : `${MB_NATN[n[0]]} up, ${MB_NATN[n[1]]} down`; };
+// traits: one built-in ability per line, always on (only your own monsters use them)
+const MB_TRAITS = {
+  hot:     {n: 'Hot streak', el: 'fire', tip: 'Its streak bonus grows 10% per right answer in a row instead of 5%, up to the usual cap'},
+  rekindle:{n: 'Rekindle', el: 'fire', tip: 'After a wrong answer, its next right answer hits 20% harder'},
+  sturdy:  {n: 'Sturdy', el: 'rock', tip: 'Once a battle, a hit that would knock it out from full health leaves it at 1 HP'},
+  skull:   {n: 'Thick skull', el: 'rock', tip: 'Critical hits against it do normal damage'},
+  cool:    {n: 'Cool head', el: 'ice', tip: 'Its questions give you 3 more seconds to count as fast'},
+  bite:    {n: 'Frostbite', el: 'ice', tip: 'A fast right answer has a 1 in 4 chance to chill the other monster'},
+  photo:   {n: 'Photosynthesis', el: 'leaf', tip: 'Each right answer heals it 4% of its health'},
+  roots:   {n: 'Deep roots', el: 'leaf', tip: 'Burns, chills, jinxes and traps on it wear off 1 turn sooner'},
+  clock:   {n: 'Overclock', el: 'spark', tip: 'Its first attack that lands in each battle is a critical hit'},
+  static:  {n: 'Static', el: 'spark', tip: 'When the other monster hits it, that monster’s next attack is more likely to miss'},
+  tail:    {n: 'Tailwind', el: 'wind', tip: 'It moves first on the first turn of a battle, and its quick moves hit one extra time'},
+  feet:    {n: 'Light feet', el: 'wind', tip: 'Attacks against it miss 10% more often'},
+  adapt:   {n: 'Adaptable', el: 'water', tip: 'A right answer asked a different way from the last question adds 10% power'},
+  calm:    {n: 'Calm waters', el: 'water', tip: 'Each wrong answer heals it 3%, so a miss isn’t a total loss'},
+  mind:    {n: 'Mind game', el: 'shadow', tip: 'When the other monster misses, it takes 5% of its own health in damage'},
+  sneak:   {n: 'Shadow sneak', el: 'shadow', tip: 'Its moves hit 20% harder against a monster at full health'},
+};
 const MB_EVO = 5;   // evolves on reaching this level
 
 // moves live in js/gmmonmv.js: every type's library, each line's signature move, the mind moves and who learns what
@@ -62,6 +92,7 @@ const MB_ITEMS = {
   cap:      {n: 'Thinking cap', tip: 'Held: 5 more seconds to count as fast', price: 100, kind: 'held', reg: 3},
   snack:    {n: 'Brain snack', tip: 'Gives one monster 150 XP', price: 60, kind: 'train', reg: 1},
   scroll:   {n: 'Move scroll', tip: 'Teaches one monster a move from its own list before its level', price: 150, kind: 'train', reg: 2},
+  herb:     {n: 'Mood herb', tip: 'Changes one monster’s nature to one you pick', price: 150, kind: 'train', reg: 2},
 };
 const MB_HELD = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind === 'held');
 
@@ -80,7 +111,9 @@ const MB_REG = [
 // stats at a level (evolved monsters are bigger and stronger)
 function mbStats(m){
   const s = MB_SP[m.sp], L = m.lv, e = m.evo ? 1 : 0;
-  return {max: Math.round(s.hp + 7 * L + 18 * e), atk: s.atk + 1.6 * L + 5 * e, def: s.def + 1.4 * L + 4 * e, spd: s.spd + L + 3 * e};
+  const r = {max: s.hp + 7 * L + 18 * e, atk: s.atk + 1.6 * L + 5 * e, def: s.def + 1.4 * L + 4 * e, spd: s.spd + L + 3 * e}, n = MB_NAT[m.nat];
+  if (n && n[0] !== n[1]){ r[n[0]] *= 1.1; r[n[1]] *= .9; }
+  r.max = Math.round(r.max); return r;
 }
 const mbName = m => m.nick || MB_SP[m.sp].n[m.evo ? 1 : 0];
 const mbXpNeed = lv => 30 + lv * 20;
