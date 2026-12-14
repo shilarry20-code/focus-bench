@@ -78,7 +78,7 @@ GM_MENU['monster-battle'] = g => {
     <div class="gm-mat gm-mm-say"><div class="gm-msay gm-mbub"><span class="gm-mface"><svg viewBox="-34 -192 68 68" aria-hidden="true">${mbGuide()}</svg></span><div><b>Warden Hazel</b>${say}</div></div></div>
     ${card ? `<div class="gm-mat gm-mm-card">${card}</div>` : ''}
     <div class="gm-mat gm-mm-pack gm-mpack" id="gsSrc"><span class="gm-mflap" aria-hidden="true"></span><b class="gm-mh">Your backpack</b>${gmMenuSrc(g, {ic: book, all: ['Pack every journal', 'Unpack them all']})}</div>
-    <div class="gm-mat gm-mm-go gm-mgo"><button class="gm-mstart gm-mroad" data-gsgo>${J ? 'Set out' : 'Begin your journey'}<small>to ${esc(road)} →</small></button><small id="gsN" data-unit="questions packed" data-few="Pack journals with at least # questions"></small></div>
+    <div class="gm-mat gm-mm-go gm-mgo"><button class="gm-mstart gm-mroad" data-gsgo><span><b>${J ? 'Set out' : 'Begin your journey'}</b><small>to ${esc(road)}</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button><small id="gsN" data-unit="questions packed" data-few="Pack journals with at least # questions"></small></div>
   </div>`;
 };
 
