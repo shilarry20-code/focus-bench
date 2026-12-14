@@ -33,6 +33,11 @@ GB['kingdom'] = (() => {
   const PAL = [['#9ccc6a', 'tree'], ['#c8c27a', 'hill'], ['#a9cc6e', 'field'], ['#8fb59a', 'reed'], ['#cfd58a', 'field'], ['#b8b27a', 'peak'], ['#9ab87a', 'tree'], ['#d6c48a', 'hill']];
   const PRE = ['Tally', 'Ledger', 'Coin', 'Quill', 'Stone', 'Ash', 'Mill', 'Brook', 'Thorn', 'Gold', 'Iron', 'Elder', 'Wren', 'Fen', 'Oak', 'Raven', 'Marrow', 'Salt', 'Copper', 'Amber', 'Briar', 'Hollow', 'Crown', 'Silver', 'Moss', 'Lark'];
   const SUF = ['ford', 'mere', 'wick', 'holm', 'gate', 'vale', 'crest', 'well', 'moor', 'haven', 'reach', 'field', 'burn', 'stead', 'fall', 'march', 'dale', 'cross'];
+  // lands get names of their own; the topic they hold shows beside the name
+  const LANDN = ['Eldmark', 'Westmoor', 'Duskmere', 'Highcrest', 'Ravenhold', 'Sunvale', 'Greywatch', 'Brightwater', 'Stormreach', 'Oakhollow',
+    'Frostmarch', 'Mistfen', 'Ironhold', 'Kingsreach', 'Hawkridge', 'Willowmere', 'Redcliff', 'Lowmarsh', 'Starfall', 'Emberdale',
+    'Northwold', 'Glenhaven', 'Cinderfell', 'Larkspur', 'Dawnmoor', 'Wolfden', 'Seabright', 'Harrowgate'];
+  const WV = 2;   // the world's version: realms drawn by an older version get the new map when they open
   let R, S, K, V, G;
 
   /* ---- saving ---- */
@@ -49,7 +54,8 @@ GB['kingdom'] = (() => {
   // what a question is about: its "review" line, cleaned ("Ch 4, Revenue recognition" -> "Revenue recognition"), or its quiz
   function topicOf(q){
     const raw = String(q.src && q.src.review || q.review || '').trim();
-    const t = raw.replace(/^(ch(apter)?|unit|module|lesson|week|section)\s*[\dIVX.]+\s*[,:·\-–]\s*/i, '').replace(/[.;]+$/, '').trim();
+    const sec = /^the\s+[“"](.+?)[”"]\s+section of the guide$/i.exec(raw);
+    const t = sec ? sec[1].trim() : raw.replace(/^(ch(apter)?|unit|module|lesson|week|section)\s*[\dIVX.]+\s*[,:·\-–]\s*/i, '').replace(/[.;]+$/, '').trim();
     return t && t.length <= 70 ? t[0].toUpperCase() + t.slice(1) : (q.tag || 'Your studies');
   }
   // the pool split into lands: topics kept together, lands of about equal size, in quiz order
@@ -69,7 +75,8 @@ GB['kingdom'] = (() => {
       if (!cur || (leftL > 0 && (cur.count + t.keys.length / 2 > target || leftT <= leftL))){ cur = {topics: [], count: 0}; lands.push(cur); }
       cur.topics.push(t); cur.count += t.keys.length; done += t.keys.length;
     });
-    const r = rng(seed), used = new Set();
+    const r = rng(seed), used = new Set(), names = shuffled(LANDN, seed);
+    names.forEach(x => used.add(x));
     const place = () => { for (let i = 0; i < 40; i++){ const p = PRE[Math.floor(r() * PRE.length)] + SUF[Math.floor(r() * SUF.length)]; if (!used.has(p)){ used.add(p); return p; } } return 'Newstead'; };
     return lands.map((L, i) => {
       // a land holds at most 5 places; small topics share one
@@ -80,10 +87,13 @@ GB['kingdom'] = (() => {
       while (areas.length < want){ const big = areas.reduce((m, a) => a.keys.length > m.keys.length ? a : m, areas[0]); if (big.keys.length < 6) break;
         const h = Math.ceil(big.keys.length / 2); areas.splice(areas.indexOf(big), 1, {...big, keys: big.keys.slice(0, h)}, {...big, keys: big.keys.slice(h)}); }
       const big = areas[0];
-      return {id: 'l' + i, name: big.name.replace(/ \(\d+\)$/, '').replace(/ · .*/, ''), col: i % PAL.length,
-        areas: areas.map(a => ({name: place(), topic: a.name, tk: a.k, keys: a.keys}))};
+      return {id: 'l' + i, name: names[i % names.length] + (i >= names.length ? ' ' + 'II III IV'.split(' ')[Math.floor(i / names.length) - 1] : ''),
+        topic: plain(big.name.replace(/ · .*/, '')), col: i % PAL.length,
+        areas: areas.map(a => ({name: place(), topic: plain(a.name), tk: a.k, keys: a.keys}))};
     });
   }
+  const plain = t => t.split(' · ').map(x => x.replace(/ \(\d+\)$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(' · ');
+  function shuffled(arr, seed){ const r = rng(seed * 13 + 5), a = arr.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // the questions of a land (and of each place in it), from the pool as it is now; questions added since founding join
   // the land whose topic they share, or the smallest land
   function index(){
@@ -104,43 +114,91 @@ GB['kingdom'] = (() => {
   /* ---- the world: a hex map that grows with the number of lands ---- */
   const hx = (c, r) => [c * HR * 1.5, (r + (c & 1) / 2) * HR * SQ3];
   const nbr = (c, r) => (c & 1 ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).map(([a, b]) => [c + a, r + b]);
+  // One continent: a noisy, roughly oval landmass with as many cells as the lands need, its coast smoothed, with no
+  // stray islands or lakes. It is then shared out between the lands, each grown from a seed so they come out about the
+  // size their questions call for, in compact shapes, and every land borders another.
   function genWorld(lands, seed){
-    const r = rng(seed * 7 + 3), n = lands.length, total = lands.reduce((s, L) => s + L.areas.reduce((x, a) => x + a.keys.length, 0), 0);
-    const want = lands.map(L => 13 + Math.round(14 * L.areas.reduce((x, a) => x + a.keys.length, 0) / (total / n) * .6));
-    const span = Math.ceil(Math.sqrt(want.reduce((a, b) => a + b, 0)) * 1.25) + 8, C = span, Rw = Math.ceil(span * .8);
-    const own = new Map(), key = (c, r2) => c + ',' + r2, ok = (c, r2) => c >= 2 && r2 >= 2 && c < C - 2 && r2 < Rw - 2;
-    const cx = Math.floor(C / 2), cy = Math.floor(Rw / 2), seeds = [];
-    for (let i = 0; i < n; i++){ const a = i * 2.39996, d = 3.7 * Math.sqrt(i); let c = Math.round(cx + Math.cos(a) * d * 1.05), rr = Math.round(cy + Math.sin(a) * d * .82);
-      while (own.has(key(c, rr))) c++; seeds.push([c, rr]); own.set(key(c, rr), i); }
-    const cells = lands.map((_, i) => [seeds[i]]), front = lands.map((_, i) => [seeds[i]]);
-    for (let step = 0; step < 4000; step++){
-      const i = cells.map((cs, k) => [k, cs.length / want[k]]).filter(([k]) => front[k].length && cells[k].length < want[k]).sort((a, b) => a[1] - b[1])[0];
-      if (!i) break; const k = i[0], f = front[k], j = Math.floor(r() * f.length), [c, rr] = f[j];
-      const free = nbr(c, rr).filter(([a, b]) => ok(a, b) && !own.has(key(a, b)));
-      if (!free.length){ f.splice(j, 1); continue; }
-      const [a, b] = free[Math.floor(r() * free.length)]; own.set(key(a, b), k); cells[k].push([a, b]); f.push([a, b]);
+    const r = rng(seed * 7 + 3), n = lands.length, size = L => L.areas.reduce((x, a) => x + a.keys.length, 0), total = lands.reduce((s2, L) => s2 + size(L), 0);
+    const want = lands.map(L => 13 + Math.round(14 * size(L) / (total / n) * .6)), T = want.reduce((a, b) => a + b, 0);
+    const Rw = Math.ceil(Math.sqrt(T / .45 / 1.6)) + 6, C = Math.ceil(Rw * 1.6) + 6;
+    const key = (c, rr) => c + ',' + rr, inG = (c, rr) => c >= 0 && rr >= 0 && c < C && rr < Rw;
+    // value noise, a few octaves
+    const lat = new Map(), lv = (i, j, o) => { const k = i + ',' + j + ',' + o; if (!lat.has(k)) lat.set(k, r()); return lat.get(k); };
+    const vn = (x, y, o) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = lv(i, j, o), b = lv(i + 1, j, o), c = lv(i, j + 1, o), d = lv(i + 1, j + 1, o); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+    const fbm = (x, y) => vn(x, y, 0) * .55 + vn(x * 2.1 + 7, y * 2.1 + 3, 1) * .3 + vn(x * 4.3 + 1, y * 4.3 + 9, 2) * .15;
+    const [W, H] = hx(C, Rw), sc = HR * 6, all = [];
+    for (let c = 0; c < C; c++) for (let rr = 0; rr < Rw; rr++){
+      const [x, y] = hx(c, rr), u = (x - W / 2) / (W / 2), v = (y - H / 2) / (H / 2), d = Math.sqrt(u * u + v * v);
+      all.push([c, rr, 1 - d + (fbm(x / sc, y / sc) - .5) * .85]); }
+    all.sort((a, b) => b[2] - a[2]);
+    const edgeOk = (c, rr) => c >= 2 && rr >= 2 && c < C - 2 && rr < Rw - 2;
+    let land = new Set(), take = T;
+    const comp = set => { // the biggest piece of land
+      const seen = new Set(); let best = [];
+      set.forEach(s0 => { if (seen.has(s0)) return; const q = [s0], part = []; seen.add(s0);
+        while (q.length){ const cur = q.pop(); part.push(cur); const [c, rr] = cur.split(',').map(Number);
+          nbr(c, rr).forEach(([a, b]) => { const k = key(a, b); if (set.has(k) && !seen.has(k)){ seen.add(k); q.push(k); } }); }
+        if (part.length > best.length) best = part; });
+      return new Set(best); };
+    for (let tries = 0; tries < 12; tries++){
+      land = new Set(all.filter(([c, rr]) => edgeOk(c, rr)).slice(0, take).map(([c, rr]) => key(c, rr)));
+      // smooth the coast: no one-cell spits, no one-cell inlets
+      for (let pass = 0; pass < 2; pass++){
+        const add = [], del = [];
+        for (let c = 1; c < C - 1; c++) for (let rr = 1; rr < Rw - 1; rr++){
+          const k = key(c, rr), m = nbr(c, rr).filter(([a, b]) => land.has(key(a, b))).length;
+          if (land.has(k) && m <= 1) del.push(k); else if (!land.has(k) && m >= 5 && edgeOk(c, rr)) add.push(k); }
+        del.forEach(k => land.delete(k)); add.forEach(k => land.add(k)); }
+      land = comp(land);
+      if (land.size >= T) break;
+      take += T - land.size;
     }
-    // every land touches another, so the fog can lift from it: a lonely land grows toward its nearest neighbor
-    const touches = k => cells[k].some(([c, rr]) => nbr(c, rr).some(([a, b]) => { const o = own.get(key(a, b)); return o != null && o !== k; }));
-    for (let k = 0; k < n && n > 1; k++){
-      for (let g = 0; g < 80 && !touches(k); g++){
-        const [tx, ty] = hx(...seeds[seeds.map((sd, j) => [j, (hx(...sd)[0] - hx(...seeds[k])[0]) ** 2 + (hx(...sd)[1] - hx(...seeds[k])[1]) ** 2]).filter(([j]) => j !== k).sort((a, b) => a[1] - b[1])[0][0]]);
-        let best = null, bd = 1e18;
-        cells[k].forEach(([c, rr]) => nbr(c, rr).forEach(([a, b]) => { if (!ok(a, b) || own.has(key(a, b))) return; const [x, y] = hx(a, b), d = (x - tx) ** 2 + (y - ty) ** 2; if (d < bd){ bd = d; best = [a, b]; } }));
-        if (!best) break; own.set(key(...best), k); cells[k].push(best);
+    // fill lakes: sea that the open ocean can't reach
+    const sea = new Set(), q = [];
+    for (let c = 0; c < C; c++) for (let rr = 0; rr < Rw; rr++) if ((c === 0 || rr === 0 || c === C - 1 || rr === Rw - 1) && !land.has(key(c, rr))){ sea.add(key(c, rr)); q.push([c, rr]); }
+    while (q.length){ const [c, rr] = q.pop(); nbr(c, rr).forEach(([a, b]) => { const k = key(a, b); if (inG(a, b) && !land.has(k) && !sea.has(k)){ sea.add(k); q.push([a, b]); } }); }
+    for (let c = 0; c < C; c++) for (let rr = 0; rr < Rw; rr++){ const k = key(c, rr); if (!sea.has(k)) land.add(k); }
+    const cellsL = [...land].map(k => k.split(',').map(Number)), px = cellsL.map(([c, rr]) => hx(c, rr));
+    const d2 = (i, j) => (px[i][0] - px[j][0]) ** 2 + (px[i][1] - px[j][1]) ** 2, idx = new Map(cellsL.map(([c, rr], i) => [key(c, rr), i]));
+    // seeds spread out over the continent, then each land grown from its seed, the land furthest behind its size first,
+    // nearest cells first so it stays compact; twice over, moving each seed to the middle of its land
+    let seeds = [Math.floor(r() * cellsL.length)];
+    while (seeds.length < n){ let bi = 0, bd = -1; cellsL.forEach((_, i) => { const d = Math.min(...seeds.map(s0 => d2(i, s0))); if (d > bd){ bd = d; bi = i; } }); seeds.push(bi); }
+    let own;
+    for (let it = 0; it < 3; it++){
+      own = new Array(cellsL.length).fill(-1); const cnt = new Array(n).fill(1), front = seeds.map(sd => [sd]);
+      seeds.forEach((sd, k) => { own[sd] = k; });
+      for (let step = 0; step < cellsL.length * 3; step++){
+        let k = -1, kr = 1e9; for (let j = 0; j < n; j++) if (front[j].length && cnt[j] / want[j] < kr){ kr = cnt[j] / want[j]; k = j; }
+        if (k < 0) break;
+        // the free cell next to this land that is closest to its seed
+        let best = -1, bd = 1e18;
+        front[k] = front[k].filter(i => { const [c, rr] = cellsL[i]; let free = false;
+          nbr(c, rr).forEach(([a, b]) => { const j = idx.get(key(a, b)); if (j != null && own[j] < 0){ free = true; const d = d2(j, seeds[k]) * (.8 + r() * .4); if (d < bd){ bd = d; best = j; } } });
+          return free; });
+        if (best < 0) continue;
+        own[best] = k; cnt[k]++; front[k].push(best);
       }
+      if (it < 2) seeds = seeds.map((sd, k) => { const mine = own.map((o, i) => o === k ? i : -1).filter(i => i >= 0);
+        const mx = mine.reduce((s0, i) => s0 + px[i][0], 0) / mine.length, my = mine.reduce((s0, i) => s0 + px[i][1], 0) / mine.length;
+        return mine.reduce((b, i) => (px[i][0] - mx) ** 2 + (px[i][1] - my) ** 2 < (px[b][0] - mx) ** 2 + (px[b][1] - my) ** 2 ? i : b, mine[0]); });
     }
-    // fill pockets of sea inside a land
-    for (let c = 0; c < C; c++) for (let rr = 0; rr < Rw; rr++){ if (own.has(key(c, rr))) continue; const ns = nbr(c, rr).map(([a, b]) => own.get(key(a, b)));
-      if (ns.every(x => x != null)){ const cnt = {}; ns.forEach(x => cnt[x] = (cnt[x] || 0) + 1); const k = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; own.set(key(c, rr), k); cells[k].push([c, rr]); } }
-    // places inside each land: one seed per area, spread apart, then grown
-    const places = cells.map((cs, k) => { const A = lands[k].areas.length, sd = [cs[0]];
-      while (sd.length < A){ let best = null, bd = -1; cs.forEach(p => { const d = Math.min(...sd.map(s => (hx(...s)[0] - hx(...p)[0]) ** 2 + (hx(...s)[1] - hx(...p)[1]) ** 2)); if (d > bd){ bd = d; best = p; } }); sd.push(best); }
+    const cells = lands.map(() => []); own.forEach((k, i) => cells[k].push(cellsL[i]));
+    // places inside each land: the first at its middle, the rest spread apart
+    const places = cells.map((cs, k) => { const A = lands[k].areas.length, sd = [cellsL[seeds[k]]];
+      while (sd.length < A){ let best = null, bd = -1; cs.forEach(p => { const d = Math.min(...sd.map(s0 => (hx(...s0)[0] - hx(...p)[0]) ** 2 + (hx(...s0)[1] - hx(...p)[1]) ** 2)); if (d > bd){ bd = d; best = p; } }); sd.push(best); }
       return sd; });
     const nb = lands.map(() => new Set());
-    own.forEach((k, s) => { const [c, rr] = s.split(',').map(Number); nbr(c, rr).forEach(([a, b]) => { const o = own.get(key(a, b)); if (o != null && o !== k) nb[k].add(o); }); });
+    own.forEach((k, i) => { const [c, rr] = cellsL[i]; nbr(c, rr).forEach(([a, b]) => { const j = idx.get(key(a, b)); if (j != null && own[j] !== k) nb[k].add(own[j]); }); });
     lands.forEach((L, k) => { L.nb = [...nb[k]]; });
-    return {C, R: Rw, cells: [...own.entries()].map(([s, k]) => { const [c, rr] = s.split(',').map(Number); return [c, rr, k]; }), places};
+    // colors: no two neighbors alike, most-bordered lands first
+    const col = new Array(n).fill(-1), off = Math.floor(r() * PAL.length);
+    lands.map((L, k) => k).sort((a, b) => lands[b].nb.length - lands[a].nb.length).forEach(k => {
+      const free = [...Array(PAL.length).keys()].map(t => (off + t * 3) % PAL.length).filter(c => !lands[k].nb.some(j => col[j] === c));
+      col[k] = free.length ? free.reduce((b, c) => col.filter(x => x === c).length < col.filter(x => x === b).length ? c : b, free[0]) : k % PAL.length;
+      lands[k].col = col[k]; });
+    return {C, R: Rw, cells: cellsL.map(([c, rr], i) => [c, rr, own[i]]), places};
   }
 
   /* ---- drawing ---- */
@@ -205,7 +263,7 @@ GB['kingdom'] = (() => {
       lab.push(`<g class="kg-ll"><text x="${x}" y="${y - 58}" text-anchor="middle" class="kg-lt">${esc(L.name)}</text><text x="${x}" y="${y - 40}" text-anchor="middle" class="kg-ls">${tag}</text></g>`);
       L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 40}" text-anchor="middle" class="kg-ps">${esc(a.topic)} · ${mOf(a.qs)}%</text></g>`); });
     });
-    return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm">${out.join('')}${lab.join('')}</svg>`;
+    return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm" data-n="${K.lands.length > 10 ? 'many' : 'few'}">${out.join('')}${lab.join('')}</svg>`;
   }
   // the selected land glows gold
   function drawSel(){
@@ -270,7 +328,7 @@ GB['kingdom'] = (() => {
   function found(){
     const seed = Math.floor(Math.random() * 1e9), lands = buildLands(R.pool, seed);
     K = {v: 1, seed, realm: 'The Kingdom of ' + (G.title || 'Your Studies').replace(/^the /i, ''), gold: 120, favor: 60, season: 0, year: 1, seen: {}, own: {}, log: [], greeted: 0, decrees: 0, lands};
-    K.world = genWorld(K.lands, seed);
+    K.world = genWorld(K.lands, seed); K.wv = WV;
     // your seat: the land you know best
     index(); const best = K.lands.map((L, i) => [i, landM(L)]).sort((a, b) => b[1] - a[1])[0][0]; K.lands[best].seat = true; V = {sel: best};
     save();
@@ -295,6 +353,7 @@ GB['kingdom'] = (() => {
     if (st === 'fog'){ side.innerHTML = `${greet}<small class="kg-kick">Under fog</small><h2>Uncharted land</h2>
       <div class="kg-advice">${face('Vex', 44)}<p>“Nothing my riders send into that fog comes back with a map, Your Majesty. Not yet.” <i>Spymaster Vex</i></p></div>`; return; }
     side.innerHTML = `${greet}<small class="kg-kick">${{dev: 'Developed province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
+      ${L.topic ? `<p class="kg-lore">Its scholars keep the lore of <b>${esc(L.topic)}</b>.</p>` : ''}
       <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:90%"></em></div>
       <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 90%.' : 'It flourishes.'}</small></div>
       <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small>${esc(a.topic)} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 90 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
@@ -403,12 +462,22 @@ GB['kingdom'] = (() => {
       <div class="kg-btns"><button class="kg-go" data-kg="map">Return to the map</button></div></div></div></div>`;
   }
 
+  // a realm founded before lands had names of their own, or drawn on the old map: same lands and mastery, new names and map
+  function renew(){
+    if (K.wv === WV) return;
+    const names = shuffled(LANDN, K.seed), placesN = new Set(K.lands.flatMap(L => L.areas.map(a => a.name)));
+    const free = names.filter(x => !placesN.has(x));
+    K.lands.forEach((L, i) => { if (!L.topic){ L.topic = plain(String(L.name).replace(/^the\s+[“"](.+?)[”"]\s+section of the guide$/i, '$1')); L.name = free[i % free.length] || ('Land ' + (i + 1)); }
+      L.areas.forEach(a => { a.topic = plain(String(a.topic).replace(/^the\s+[“"](.+?)[”"]\s+section of the guide/i, '$1')); }); });
+    K.world = genWorld(K.lands, K.seed); K.wv = WV; save();
+  }
+
   /* ---- start ---- */
   function start(r, st){
     R = r; S = st; G = guideById(r.gid); K = loadAll()[G.id] || null; V = null;
     st.classList.add('kg-stage');
     r.mood = () => V && V.screen === 'council' ? 'council' : 'main';
-    if (!K || !K.lands || !K.world) founding(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; mapScreen(); }
+    if (!K || !K.lands || !K.world) founding(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew(); mapScreen(); }
   }
   // buttons
   function act(e){
@@ -428,18 +497,30 @@ GB['kingdom'] = (() => {
 GM_PLAYS['kingdom'] = () => GB['kingdom'];
 GM_LEN['kingdom'] = [];
 GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 90%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time.';
+// What Kingdom is: ruling a medieval realm, riding out to win lands from the fog, and sitting in court to judge petitions.
+// The map, in words: pastoral, rustic, folk, a village fair, a lilting 6/8 jig, D Dorian; recorder over a lute, a drone
+//   like a hurdy-gurdy, frame drum and tambourine. No piano-like bells or synth pads, which the other games use.
+// The council, in words: courtly, solemn, candlelit, deliberate; a lone lute in D minor, slow 4/4, a low reed drone,
+//   one soft frame-drum beat a bar, like a herald waiting on the king's word.
 GM_MUSIC['kingdom'] = {
   main: {
-    bpm: 84, lead: 'bell', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 4, 8, 12], compV: 'pluck', vol: .85,
-    chords: ['D', 'A', 'Bm', 'G', 'D', 'G', 'A', 'D', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'D'],
-    mel: ['F#5:6 A5:2 D6:8', 'E6:4 C#6:4 A5:8', 'B5:6 D6:2 F#6:4 E6:4', 'D6:12 r:4', 'A5:4 D6:4 F#6:4 A6:4', 'G6:6 F#6:2 E6:4 D6:4', 'C#6:4 E6:4 A6:4 G6:4', 'F#6:12 r:4',
-      'B5:4 D6:4 F#6:6 E6:2', 'D6:4 B5:4 G5:8', 'A5:6 F#5:2 D5:4 F#5:4', 'E5:4 A5:4 C#6:8', 'B5:4 G5:4 D6:4 B5:4', 'C#6:4 E6:4 A6:8', 'F#6:4 D6:4 B5:4 F#5:4', 'D6:16'],
-    bass: [[0, 0, 6], [8, 7, 6]], drums: {k: 'x.......x.......', h: '....x.......x...'}, drumVol: .35,
+    bpm: 104, n: 12, lead: 'recorder', leadVol: .9, vol: .9,
+    drone: {notes: ['D3', 'A3'], v: .022},
+    arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .055},
+    chords: ['Dm', 'C', 'Dm', 'Am', 'Dm', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'F', 'G', 'Am', 'Dm'],
+    mel: ['A4:2 D5:2 D5:2 F5:2 E5:2 D5:2', 'E5:2 G5:2 G5:2 E5:2 D5:2 C5:2', 'A4:2 D5:2 F5:2 A5:4 G5:2', 'E5:6 r:2 C5:2 E5:2',
+      'F5:2 A5:2 A5:2 G5:2 F5:2 E5:2', 'G5:2 E5:2 C5:2 E5:2 G5:2 C6:2', 'B5:4 A5:2 G5:2 D5:2 B4:2', 'A4:6 r:6',
+      'C5:2 F5:2 A5:2 C6:4 A5:2', 'G5:2 E5:2 C5:2 G5:4 E5:2', 'D5:2 G5:2 B5:2 D6:4 B5:2', 'A5:6 F5:4 E5:2',
+      'F5:2 A5:2 C6:2 A5:2 F5:2 A5:2', 'G5:2 B5:2 D6:2 B5:2 G5:2 E5:2', 'E5:2 A5:2 C6:2 B5:2 A5:2 E5:2', 'D5:8 r:4'],
+    drums: {f: 'x.....x.....', j: '...x.....x.x'}, drumVol: .5,
   },
   council: {
-    bpm: 72, lead: 'flute', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 8], compV: 'pluck', vol: .75, leadVol: .8,
+    bpm: 62, lead: 'lute', leadVol: 1.1, vol: .8,
+    drone: {notes: ['D2', 'A2'], v: .026, lp: 420},
     chords: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Gm', 'A', 'Dm'],
-    mel: ['D5:8 F5:4 A5:4', 'Bb5:8 A5:4 G5:4', 'E5:6 G5:2 C6:8', 'C#6:12 r:4', 'D6:4 C6:4 A5:4 F5:4', 'G5:6 Bb5:2 D6:8', 'C#6:4 E6:4 A5:8', 'D6:16'],
-    bass: [[0, 0, 8], [8, 7, 8]], drums: {k: 'x...............', h: '........x.......'}, drumVol: .25,
+    mel: ['D5:4 F5:4 A5:6 G5:2', 'F5:4 D5:4 Bb4:8', 'C5:4 E5:4 G5:6 F5:2', 'E5:8 C#5:8',
+      'A5:4 G5:2 F5:2 E5:4 D5:4', 'Bb5:6 A5:2 G5:8', 'A5:4 E5:4 C#5:4 E5:4', 'D5:12 r:4'],
+    bass: [[0, 0, 16]], bassType: 'tri',
+    drums: {f: 'x...............'}, drumVol: .4,
   },
 };

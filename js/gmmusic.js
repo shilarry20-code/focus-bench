@@ -3,7 +3,10 @@
    A game lists its tracks in GM_MUSIC under its id. With one track it just loops; with several, the game says which one fits
    right now through GMR.mood() ('map', 'battle', 'boss', or 'map:2' to pick a region's variation) and the music crossfades.
    The speaker button in the corner turns the music off and on along with the game sounds, and the music fades out when the
-   results show or the game closes. Every game that gets reworked gets a track here. */
+   results show or the game closes. Every game that gets reworked gets a track here.
+   Writing a game's music, in this order, so no two games sound alike: first say what the game is trying to be; then pick
+   the words that describe its music (mood, era, instruments, rhythm); then write the track from those words, using
+   instruments, modes, meters and drums that set it apart from the other games' tracks. Each track's comment keeps its words. */
 const GM_MUSIC = {};
 const GMUS = (() => {
   const NT = {C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11};
@@ -62,6 +65,10 @@ const GMUS = (() => {
     bell: (f, t, d, v, o) => { osc('sine', f, t, d * 1.3 + .3, v, o); osc('sine', f * 2, t, d * .6 + .1, v * .28, o); osc('triangle', f, t, .08, v * .3, o); },
     pluck: (f, t, d, v, o) => { osc('triangle', f, t, d + .15, v, o, {lp: 2600, lp2: 900}); osc('square', f, t, d * .6 + .05, v * .16, o, {lp: 1800, lp2: 500}); },
     flute: (f, t, d, v, o) => { osc('sine', f, t, d, v, o, {a: .04, sus: 1, vib: 1}); osc('triangle', f * 2, t, d, v * .1, o, {a: .05, sus: 1}); },
+    // a lute: a bright, quick-fading pluck, two strings to a course
+    lute: (f, t, d, v, o) => { const L = Math.min(d, .9) + .35; osc('sawtooth', f, t, L, v * .42, o, {lp: 3400, lp2: 420, q: 1.2}); osc('triangle', f, t, L, v * .5, o, {det: 5, lp: 2600, lp2: 500}); },
+    // a recorder: breathy and plain, no vibrato, a little chiff at the start of each note
+    recorder: (f, t, d, v, o) => { osc('sine', f, t, d, v * .9, o, {a: .025, sus: 1}); osc('square', f, t, d, v * .07, o, {a: .03, sus: 1, lp: 1500}); hit(t, .05, v * .35, o, 'bandpass', f * 3, 2); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
   function bassV(kind, f, t, d, v, o){
@@ -75,6 +82,8 @@ const GMUS = (() => {
     else if (k === 'o') hit(t, .2, .12 * v, o, 'highpass', 6500);
     else if (k === 'm') hit(t, .07, .12 * v, o, 'bandpass', 6200, 1.4);     // shaker
     else if (k === 't') osc('sine', 110, t, .3, .55 * v, o, {f2: 70});         // tom
+    else if (k === 'f'){ osc('sine', 96, t, .32, .7 * v, o, {f2: 62, glide: .2}); hit(t, .12, .2 * v, o, 'lowpass', 600); }   // frame drum
+    else if (k === 'j'){ hit(t, .22, .1 * v, o, 'bandpass', 8800, 3); hit(t + .025, .16, .07 * v, o, 'bandpass', 10500, 3); } // tambourine jingle
   }
 
   /* ---- playing ---- */
@@ -86,6 +95,13 @@ const GMUS = (() => {
       const len = (bar.ch(0) !== bar.ch(n - 1) ? n / 2 : n) * dt;
       ch.pcs.slice(0, 3).forEach(pc => { const f = hz(inRange(pc, 55) + T + (tr.padOct || 0)); [-7, 7].forEach(det => osc('triangle', f, t, len, .028 * tr.pad * V, o, {a: .35, sus: 1, lp: 1100, det})); });
     }
+    // drone: notes held under every bar, like a hurdy-gurdy or bagpipe drone
+    if (tr.drone && s === 0) tr.drone.notes.forEach(nm => { const f = hz(midi(nm) + T), len = n * dt + .05;
+      osc('sawtooth', f, t, len, (tr.drone.v || .03) * V, o, {a: .2, sus: 1, lp: tr.drone.lp || 650}); osc('square', f, t, len, (tr.drone.v || .03) * .35 * V, o, {a: .2, sus: 1, lp: 900, det: 6}); });
+    // broken chords on a lute: the chord's tones, up then down
+    if (tr.arp && ch){ const i = tr.arp.at.indexOf(s);
+      if (i >= 0){ const tones = ch.pcs.slice(0, 3).map(pc => inRange(pc, tr.arp.lo || 50)).sort((a, b) => a - b), seq = [tones[0], tones[1], tones[2], tones[0] + 12, tones[2], tones[1]];
+        (LEAD[tr.arp.voice] || LEAD.lute)(hz(seq[i % seq.length] + T), t, dt * 2.2, (tr.arp.v || .05) * V, o); } }
     // melody
     bar.mel.filter(e => e.s === s).forEach(e => (LEAD[p.var.lead || tr.lead] || LEAD.bell)(hz(e.m + T), t, e.l * dt * .95, .13 * (tr.leadVol || 1) * V, o));
     // bass and chord stabs

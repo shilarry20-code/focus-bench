@@ -5,7 +5,9 @@
    `main` so they go live; a squash-merged PR can be reverted if the old version is needed).
 2. Every shipped change gets a line in `js/whatsnew.js` and a `SYNC_VER` bump in `js/sync.js`.
 3. Small changes (including small visual ones) don't need approval first; only big or complex updates do.
-4. Every game that gets reworked also gets its own music track in `GM_MUSIC` (`js/gmmusic.js`).
+4. Every game that gets reworked also gets its own music track in `GM_MUSIC` (`js/gmmusic.js`). Write it in this order so
+   no two games sound alike: say what the game is trying to be, pick words that describe its music, then write the track
+   from those words (its own instruments, mode, meter and drums), and keep the words in a comment above the track.
 5. Never paste secrets (keys, tokens). The Firebase service-account JSON lives only in the GitHub secret `FIREBASE_SA`.
 
 ## Where things are
