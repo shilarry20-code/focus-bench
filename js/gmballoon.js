@@ -1,20 +1,25 @@
 /* ---------- Balloon race: ride the winds ----------
    The race seen from the side. The sky is split into five heights, and every height blows forward at its own speed;
-   the speeds change every stretch of the course, and the moving streaks and chevrons show how hard each one blows. A
-   right answer lets you climb, hold or drop one height (three in a row: two heights); a wrong one cools the air and you
-   sink one. After each question every balloon drifts forward with the wind at its height. Hills block the low heights
-   (fly into one and you stop at its foot), storm clouds in the high heights knock you down and stop you, and warm air
-   over the fields lifts low balloons. The course ahead is in view. First balloon across the finish line wins. No timer. */
+   the speeds change every stretch of the course, and the flowing streaks and chevrons show how hard each one blows. A
+   right answer lets you climb, hold or drop one height (three in a row: two heights) and adds burner fuel; climbing burns
+   fuel, so you can't stay in the fastest wind for free. A wrong one cools the air and you sink one. After each question
+   every balloon drifts forward with the wind at its height, give or take a gust, and balloons sharing a height close
+   together share its wind and go slower. Everyone picks at once. Hills block the low heights, storm clouds up high knock
+   you down and stop you, and warm air over the wheat fields lifts low balloons and warms their burner. First balloon
+   across the finish line wins. No timer. */
 const GM_BALLOON = (() => {
   const W = 1200, H = 540, TOP = 5, BH = 76, Y0 = 66, GY = Y0 + TOP * BH;   // view, heights, band height, ground line
   const D = 220, S = 440, X0 = 160, HM = 26;                 // px per round at speed 1, stretch length, start, hill margin
   const LV = [{n: 'Light', s: .6, c: 1}, {n: 'Steady', s: .9, c: 2}, {n: 'Brisk', s: 1.2, c: 3}, {n: 'Strong', s: 1.5, c: 4}];
+  const FMAX = 5, F0 = 3, G_LO = .75, G_HI = 1.25, CR = 150;   // fuel tank, starting fuel, gusts, how close counts as sharing
   const M_PX = 400 / D;                                      // metres per px
   let R0, ST, $;
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const bandY = h => GY - (h - .5) * BH;
   const km = px => { const m = Math.max(0, px) * M_PX; return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`; };
   const f0 = n => n.toFixed(0);
+  const cost = (p, h) => h > p.h ? (h - p.h > 1 ? 3 : 2) : 0;     // fuel a climb burns
+  const shareOf = k => Math.max(.55, 1 - .2 * k);              // how much wind you keep with k others beside you
 
   /* ---- the course ---- */
   function course(N){
@@ -43,11 +48,11 @@ const GM_BALLOON = (() => {
   const wind = (x, h) => LV[R0.G.lv[stretch(x)][h - 1]];
   // the lowest height you can fly at over x: one above any hill under you
   const floorAt = x => R0.G.hills.reduce((m, hl) => x >= hl.x0 - HM && x <= hl.x1 + HM ? Math.max(m, hl.h) : m, 0);
-  // one round of drifting at height h: where you end up, what happened, and your height afterwards
-  function sim(p, h){
+  // one round of drifting at height h, with a gust g and keeping a share c of the wind: where you end up, what happened, and your height afterwards
+  function sim(p, h, g = 1, c = 1){
     const G = R0.G, x = p.x;
     if (p.stall) return {x, h, h2: h, ev: 'stall'};
-    const d = D * wind(x, h).s; let to = x + d, ev = null, h2 = h, hit = null;
+    const d = D * wind(x, h).s * g * c; let to = x + d, ev = null, h2 = h, hit = null;
     G.hills.forEach(hl => { const at = hl.x0 - HM; if (h <= hl.h && at > x - .5 && at <= to && (!hit || at < hit.at)) hit = {at, ev: 'hill'}; });
     G.storms.forEach(s => { if (s.b.includes(h) && s.x1 > x && s.x0 - HM <= to){ const at = Math.max(x, s.x0 - HM); if (!hit || at < hit.at) hit = {at, ev: 'storm'}; } });
     if (hit){ to = hit.at; ev = hit.ev; if (ev === 'storm') h2 = Math.max(floorAt(to) + 1, h - 2); }
@@ -58,71 +63,124 @@ const GM_BALLOON = (() => {
 
   /* ---- drawing ---- */
   const chev = (x, y, c, col = '#fff') => Array.from({length: c}, (_, k) => `<path d="M${f0(x + k * 9)} ${f0(y - 7)} l6 7 l-6 7" stroke="${col}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  // a soft wave from x0 to x1 around y
+  function wave(x0, x1, y, a){
+    const n = Math.max(2, Math.round((x1 - x0) / 90)), st = (x1 - x0) / n; let d = `M${f0(x0)} ${f0(y)}`;
+    for (let k = 0; k < n; k++) d += ` Q${f0(x0 + k * st + st / 2)} ${f0(y + (k % 2 ? a : -a))} ${f0(x0 + (k + 1) * st)} ${f0(y)}`;
+    return d;
+  }
+  // the wind: flowing streams, more and faster where it blows harder, and its chevrons where each stretch begins
   function winds(G){
     const out = [];
     G.lv.forEach((row, si) => {
       const x0 = si * S;
-      if (si) out.push(`<path d="M${x0} ${Y0} V${GY}" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" opacity=".35"/>`);
+      if (si) out.push(`<path d="M${x0} ${Y0 + 4} V${GY - 4}" stroke="url(#bsDivG)" stroke-width="2"/>`);
       row.forEach((l, b) => {
-        const v = LV[l], y = bandY(b + 1), len = 16 + v.s * 22, dur = (2.4 / v.s).toFixed(2);
-        out.push(`<g opacity=".8"><rect x="${x0 + 44}" y="${f0(y - 12)}" width="${10 + v.c * 9}" height="24" rx="12" fill="#1f5aa8" opacity=".35"/>${chev(x0 + 50, y, v.c)}</g>`);
-        for (let k = 0; k < 2 + v.c; k++){
-          const sx = x0 + 100 + rnd(0, S - 150), sy = y + rnd(-26, 26);
-          out.push(`<path class="bs-ws" style="--d:${dur}s;animation-delay:${(-rnd(0, 2.4 / v.s)).toFixed(2)}s" d="M${f0(sx)} ${f0(sy)} h${f0(len)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
+        const v = LV[l], y = bandY(b + 1), dur = (3.2 / v.s).toFixed(2), dash = f0(26 + v.s * 22);
+        for (let k = 0; k < v.c; k++){
+          const yy = y - 20 + (k + .5) * 40 / v.c + rnd(-3, 3);
+          out.push(`<path class="bs-flow" style="--d:${dur}s;animation-delay:${(-rnd(0, 3)).toFixed(2)}s" d="${wave(x0 + 6, x0 + S - 6, yy, 3 + v.s * 2.5)}" stroke="#fff" stroke-width="${(1.4 + v.s * 1.1).toFixed(1)}" stroke-dasharray="${dash} ${120 - dash}" fill="none" stroke-linecap="round"/>`);
         }
+        const cx = x0 + 34 + ((b * 137 + si * 61) % 140);
+        out.push(`<g transform="translate(${f0(cx)} ${f0(y)})" opacity=".9">${chev(1, 2, v.c, 'rgba(20,60,120,.3)')}${chev(0, 0, v.c)}</g>`);
       });
     });
     return out.join('');
   }
-  function ground(G){
-    const end = G.lv.length * S, out = [`<rect x="-400" y="${GY}" width="${end + 800}" height="${H - GY}" fill="#86c25f"/><rect x="-400" y="${GY}" width="${end + 800}" height="7" fill="#6aa646"/>`];
-    // fields, trees and houses along the way
-    for (let x = -200; x < end; x += rnd(80, 150)){
-      const r = Math.random();
-      if (r < .35) out.push(`<rect x="${f0(x)}" y="${GY + 22}" width="${f0(rnd(70, 120))}" height="${f0(rnd(18, 30))}" rx="4" fill="${pick(['#a8cf6e', '#c7dd8e', '#9fd07a'])}" stroke="#7fae5c" stroke-width="2"/>`);
-      else if (r < .7) out.push(`<g transform="translate(${f0(x)} ${GY + 10})"><rect x="-3" y="-4" width="6" height="16" fill="#7a4a24"/><circle cy="-14" r="15" fill="#3f8a3a" stroke="#2a6128" stroke-width="2.5"/><circle cx="-5" cy="-19" r="5" fill="#5aa84a"/></g>`);
-      else if (r < .82) out.push(`<g transform="translate(${f0(x)} ${GY + 4})"><rect x="-14" y="-16" width="28" height="20" fill="#f4e6c8" stroke="#3a2414" stroke-width="2"/><path d="M-18 -16 L0 -30 L18 -16Z" fill="${pick(['#c0392b', '#2f6fd6', '#d97706'])}" stroke="#3a2414" stroke-width="2" stroke-linejoin="round"/><rect x="-4" y="-8" width="8" height="12" fill="#8a5a3a"/></g>`);
+  const cloud = (x, y, s, o) => `<g transform="translate(${f0(x)} ${f0(y)}) scale(${s.toFixed(2)})" opacity="${o.toFixed(2)}"><g class="bs-drift" style="animation-delay:${(-rnd(0, 40)).toFixed(1)}s"><ellipse cy="9" rx="60" ry="13" fill="#d6e6f5"/><circle cx="-32" r="20" fill="#fff"/><circle cx="-5" cy="-13" r="27" fill="#fff"/><circle cx="25" cy="-3" r="21" fill="#fff"/><circle cx="44" cy="5" r="12" fill="#fff"/><ellipse cy="5" rx="58" ry="12" fill="#fff"/></g></g>`;
+  function clouds(len){
+    const out = []; for (let x = -100; x < len * .06 + W + 200; x += rnd(170, 300)) out.push(cloud(x, rnd(20, Y0 + BH * 1.6), rnd(.45, 1), rnd(.55, .85)));
+    return out.join('');
+  }
+  // far mountains, lit from the left, with snow on the tall ones and haze at their feet
+  function mountains(len){
+    const out = [], w = len * .12 + W + 300;
+    for (let x = -150; x < w; x += rnd(130, 220)){
+      const hw = rnd(120, 200), h = rnd(105, 200), b = GY + 6;
+      out.push(`<path d="M${f0(x - hw)} ${b} L${f0(x)} ${f0(GY - h)} L${f0(x + hw * .12)} ${b}Z" fill="#b4c7e5"/><path d="M${f0(x)} ${f0(GY - h)} L${f0(x + hw)} ${b} L${f0(x + hw * .12)} ${b}Z" fill="#97aed4"/>`);
+      if (h > 150) out.push(`<path d="M${f0(x - hw * .26)} ${f0(GY - h * .74)} L${f0(x)} ${f0(GY - h)} L${f0(x + hw * .26)} ${f0(GY - h * .74)} L${f0(x + hw * .12)} ${f0(GY - h * .69)} L${f0(x + hw * .02)} ${f0(GY - h * .77)} L${f0(x - hw * .1)} ${f0(GY - h * .69)}Z" fill="#f4f8ff"/>`);
     }
-    out.push(`<path d="M-400 ${GY + 62} H${end + 400}" stroke="#ecd9a8" stroke-width="12"/><path d="M-400 ${GY + 62} H${end + 400}" stroke="#a88a5a" stroke-width="2" stroke-dasharray="18 14" opacity=".6"/>`);
-    // warm air: golden wheat with heat rising into the two lowest heights
+    out.push(`<rect x="-300" y="${GY - 120}" width="${f0(w + 600)}" height="130" fill="url(#bsHaze)"/>`);
+    return out.join('');
+  }
+  // nearer rolling hills, with little woods along the tops
+  function far(len){
+    const w = len * .3 + W + 400, out = [];
+    [['#a9d0bd', 42, 92, 150], ['#8dc193', 22, 58, 110]].forEach(([col, lo, hi, step], li) => {
+      let d = `M-300 ${GY + 8}`; const tops = [];
+      for (let x = -300; x < w; x += step){ const h = rnd(lo, hi); d += ` Q${f0(x + step / 2)} ${f0(GY - 2 * h)} ${f0(x + step)} ${GY}`; tops.push([x + step / 2, GY - h]); }
+      out.push(`<path d="${d} V${GY + 12} H-300Z" fill="${col}"/>`);
+      if (li) tops.forEach(([x, y]) => { if (Math.random() < .6) for (let k = 0; k < 3; k++) out.push(`<circle cx="${f0(x + (k - 1) * 9 + rnd(-3, 3))}" cy="${f0(y + 4 + Math.abs(k - 1) * 3)}" r="${f0(rnd(5, 8))}" fill="#6ea77a"/>`); });
+    });
+    out.push(`<rect x="-300" y="${GY - 40}" width="${f0(w + 600)}" height="50" fill="url(#bsHaze)" opacity=".6"/>`);
+    return out.join('');
+  }
+  function tree(x, y, s){
+    const t = Math.random(), sh = `<ellipse cx="${f0(x + 4)}" cy="${f0(y + 2)}" rx="${f0(13 * s)}" ry="3.5" fill="#000" opacity=".12"/>`;
+    if (t < .35) return `${sh}<g transform="translate(${f0(x)} ${f0(y)}) scale(${s.toFixed(2)})"><rect x="-2.5" y="-10" width="5" height="11" fill="#6b4226"/><path d="M0 -44 L13 -20 H6 L15 -8 H-15 L-6 -20 H-13Z" fill="#2f7040"/><path d="M0 -44 L-13 -20 H-6 L-15 -8 H0Z" fill="#3e8a4f"/></g>`;
+    return `${sh}<g transform="translate(${f0(x)} ${f0(y)}) scale(${s.toFixed(2)})"><rect x="-3" y="-14" width="6" height="15" fill="#6b4226"/><circle cy="-24" r="15" fill="#3c7d35"/><circle cx="-9" cy="-18" r="10" fill="#3c7d35"/><circle cx="9" cy="-17" r="10" fill="#357030"/><circle cx="-4" cy="-28" r="9" fill="#58a447"/><circle cx="-7" cy="-31" r="4" fill="#7cc35e"/></g>`;
+  }
+  function house(x, y){
+    const t = Math.random();
+    if (t < .4) return `<g transform="translate(${f0(x)} ${f0(y)})"><rect x="-16" y="-24" width="32" height="25" fill="#c8453a"/><path d="M-19 -24 L-12 -36 H12 L19 -24Z" fill="#5a2a24"/><path d="M-6 1 V-13 H6 V1 M-6 -13 L6 1 M6 -13 L-6 1" stroke="#fff" stroke-width="2" fill="none"/><path d="M-6 -13 H6 V1 H-6Z" stroke="#fff" stroke-width="2" fill="none"/><g transform="translate(24 0)"><rect x="-6" y="-34" width="12" height="35" fill="#cfd6df"/><path d="M-6 -34 Q0 -44 6 -34Z" fill="#9aa6b5"/><path d="M-6 -24 H6 M-6 -14 H6" stroke="#aab4c2" stroke-width="1.5"/></g></g>`;
+    const roof = pick(['#b8443a', '#3a6fb8', '#7a5a8a', '#3d7a5a']);
+    return `<g transform="translate(${f0(x)} ${f0(y)})"><rect x="-15" y="-18" width="30" height="19" fill="#f7ecd6"/><rect x="5" y="-34" width="5" height="10" fill="#8a6a5a"/><path d="M-19 -17 L0 -32 L19 -17Z" fill="${roof}"/><rect x="-10" y="-12" width="6" height="6" fill="#ffd66b"/><rect x="4" y="-12" width="6" height="6" fill="#ffd66b"/><rect x="-3" y="-8" width="6" height="9" fill="#8a5a3a"/></g>`;
+  }
+  function ground(G){
+    const end = G.lv.length * S, L = -400, Rr = end + 400, out = [`<rect x="${L}" y="${GY}" width="${Rr - L}" height="${H - GY}" fill="url(#bsGrass)"/><path d="M${L} ${GY + 1} H${Rr}" stroke="#a7dc72" stroke-width="3"/>`];
+    // a strip of fields in perspective, with hedges between them
+    for (let x = L; x < Rr; ){ const w = rnd(100, 190); out.push(`<path d="M${f0(x)} ${GY + 16} H${f0(x + w)} L${f0(x + w + 16)} ${GY + 48} H${f0(x + 16)}Z" fill="url(#${pick(['bsCropA', 'bsCropB', 'bsCropC', 'bsCropA', 'bsPlow'])})"/><path d="M${f0(x + w)} ${GY + 16} L${f0(x + w + 16)} ${GY + 48}" stroke="#4f8a3c" stroke-width="4" stroke-linecap="round"/>`); x += w; }
+    out.push(`<path d="M${L} ${GY + 15} H${Rr}" stroke="#4f8a3c" stroke-width="5" stroke-linecap="round"/><path d="M${L} ${GY + 49} H${Rr}" stroke="#4f8a3c" stroke-width="4"/>`);
+    // a river winding along the front, with flowers in the grass
+    const rv = wave(L, Rr, GY + 66, 6);
+    out.push(`<path d="${rv}" stroke="#5f9a45" stroke-width="22" fill="none"/><path d="${rv}" stroke="#5aaee0" stroke-width="16" fill="none"/><path d="${rv}" stroke="#bfe7fb" stroke-width="2.5" stroke-dasharray="22 48" fill="none" class="bs-glint"/>`);
+    for (let x = L; x < Rr; x += rnd(26, 60)) out.push(`<circle cx="${f0(x)}" cy="${f0(GY + rnd(80, 92))}" r="2.4" fill="${pick(['#fff', '#ffd54a', '#ff8fb1', '#fff'])}"/>`);
+    // trees, farmhouses and barns along the far edge
+    for (let x = -200; x < end; x += rnd(55, 120)) out.push(Math.random() < .16 ? house(x, GY + 10) : [0, 1, 2].slice(0, 1 + Math.floor(Math.random() * 3)).map(k => tree(x + k * 15, GY + 10 - (k % 2) * 3, rnd(.75, 1.1))).join(''));
+    // warm air: a golden wheat field with heat shimmering up into the two lowest heights
     G.warm.forEach(w => {
-      const wd = w.x1 - w.x0;
-      out.push(`<rect x="${f0(w.x0)}" y="${GY - 2 * BH}" width="${f0(wd)}" height="${2 * BH}" fill="url(#bsHeat)"/>
-        <rect x="${f0(w.x0)}" y="${GY}" width="${f0(wd)}" height="34" rx="4" fill="#f2c94c" stroke="#c99a1f" stroke-width="2.5"/>${Array.from({length: Math.floor(wd / 14)}, (_, k) => `<path d="M${f0(w.x0 + 7 + k * 14)} ${GY + 30} v-22" stroke="#c99a1f" stroke-width="2"/>`).join('')}
-        ${Array.from({length: Math.floor(wd / 55)}, (_, k) => { const x = w.x0 + 28 + k * 55; return [0, 1].map(j => `<path class="bs-up" style="animation-delay:${((k + j) * .5) % 1.6}s" d="M${f0(x - 10)} ${f0(GY - 30 - j * 70)} l10 -11 l10 11" stroke="#e07a1f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join(''); }).join('')}`);
+      const wd = w.x1 - w.x0, xm = (w.x0 + w.x1) / 2;
+      out.push(`<path d="M${f0(w.x0 - 10)} ${GY} L${f0(w.x0 - 10)} ${f0(GY - BH * 1.3)} Q${f0(xm)} ${f0(GY - BH * 2.4)} ${f0(w.x1 + 10)} ${f0(GY - BH * 1.3)} L${f0(w.x1 + 10)} ${GY}Z" fill="url(#bsHeat)" filter="url(#bsSoft)"/>
+        <path d="M${f0(w.x0)} ${GY + 2} H${f0(w.x1)} L${f0(w.x1 + 16)} ${GY + 48} H${f0(w.x0 + 16)}Z" fill="url(#bsWheat)"/>
+        ${Array.from({length: Math.floor(wd / 9)}, (_, k) => { const x = w.x0 + 5 + k * 9; return `<path d="M${f0(x)} ${GY + 4} v-13" stroke="#c99a1f" stroke-width="1.6"/><ellipse cx="${f0(x)}" cy="${GY - 11}" rx="2.4" ry="4.5" fill="#f5cf55"/>`; }).join('')}
+        ${Array.from({length: Math.max(2, Math.floor(wd / 40))}, (_, k) => { const x = w.x0 + 20 + k * (wd - 40) / Math.max(1, Math.floor(wd / 40) - 1); return `<path class="bs-heat" style="animation-delay:${(-(k * .7) % 2.4).toFixed(2)}s" d="M${f0(x)} ${GY - 18} q6 -10 0 -20 q-6 -10 0 -20 q6 -10 0 -20" stroke="#ff9a3c" stroke-width="3" fill="none" stroke-linecap="round"/>`; }).join('')}`);
     });
     // hills: steep sides, so a balloon too low stops at the foot
     G.hills.forEach(hl => {
-      const w = hl.x1 - hl.x0, xm = (hl.x0 + hl.x1) / 2, top = GY - hl.h * BH + 12;
-      const d = `M${f0(hl.x0)} ${GY} L${f0(hl.x0 + w * .14)} ${f0(top + 20)} Q${f0(xm)} ${f0(top - 22)} ${f0(hl.x1 - w * .14)} ${f0(top + 20)} L${f0(hl.x1)} ${GY}Z`;
-      out.push(`<path d="${d}" fill="${hl.h > 1 ? '#6f9a52' : '#7fb35a'}" stroke="#3f6a2a" stroke-width="4" stroke-linejoin="round"/>
-        <path d="M${f0(hl.x0 + w * .2)} ${f0(top + 34)} Q${f0(xm)} ${f0(top + 4)} ${f0(hl.x1 - w * .2)} ${f0(top + 34)}" stroke="#a6d47c" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>
+      const w = hl.x1 - hl.x0, xm = (hl.x0 + hl.x1) / 2, top = GY - hl.h * BH + 12, P0 = [hl.x0 + w * .14, top + 20], C = [xm, top - 22], P2 = [hl.x1 - w * .14, top + 20];
+      const d = `M${f0(hl.x0)} ${GY} L${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} L${f0(hl.x1)} ${GY}Z`;
+      const on = u => [0, 1].map(i => (1 - u) * (1 - u) * P0[i] + 2 * u * (1 - u) * C[i] + u * u * P2[i]);
+      out.push(`<path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round"/><path d="${d}" fill="url(#bsHillShade)"/>
+        <path d="M${f0(hl.x0 + w * .2)} ${f0(top + 34)} Q${f0(xm)} ${f0(top + 4)} ${f0(hl.x1 - w * .2)} ${f0(top + 34)}" stroke="#b6e08a" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
+        ${[.22, .7, .84].map(u => { const [x, y] = on(u); return tree(x, y + 6, .5); }).join('')}
         <g transform="translate(${f0(xm + (hl.t - .5) * w * .3)} ${f0(top + 4)})"><path d="M0 0 V-26" stroke="#3a2414" stroke-width="3"/><path d="M0 -26 L16 -20 L0 -14Z" fill="#e5383b" stroke="#3a2414" stroke-width="1.5"/></g>`);
     });
     // start and finish
-    out.push(`<g transform="translate(${X0 - 70} ${GY})"><rect x="-40" y="0" width="150" height="14" rx="3" fill="#d9c79a" stroke="#8a6a3a" stroke-width="2"/><path d="M0 0 V-90" stroke="#3a2414" stroke-width="4"/><path d="M0 -90 h46 v24 h-46Z" fill="#fff" stroke="#3a2414" stroke-width="2.5"/><text x="23" y="-73" text-anchor="middle" class="bs-sign">START</text></g>`);
+    out.push(`<g transform="translate(${X0 - 70} ${GY})"><ellipse cx="40" cy="6" rx="70" ry="7" fill="#d9c79a"/><path d="M0 4 V-70" stroke="#7a4a24" stroke-width="5"/><rect x="-26" y="-92" width="70" height="28" rx="7" fill="#f6e7c8" stroke="#8a5a35" stroke-width="3"/><text x="9" y="-73" text-anchor="middle" class="bs-sign">START</text></g>`);
     const fx = G.FX, sq = Array.from({length: Math.ceil((GY - Y0 + 20) / 16)}, (_, k) => `<rect x="${k % 2 ? 0 : 8}" y="${Y0 - 20 + k * 16}" width="8" height="16" fill="#1b1d24"/>`).join('');
-    out.push(`<g transform="translate(${fx - 8} 0)"><rect y="${Y0 - 20}" width="16" height="${GY - Y0 + 20}" fill="#fff" stroke="#1b1d24" stroke-width="2"/>${sq}</g>
-      <g transform="translate(${fx} ${Y0 - 20})"><path d="M8 0 h76 v34 h-76Z" fill="#e5383b" stroke="#7a1d1f" stroke-width="2.5"/><text x="46" y="23" text-anchor="middle" class="bs-sign light">FINISH</text></g>
+    const bunt = [], bx0 = fx, by0 = Y0 - 4, bx1 = fx + 190, by1 = GY - 2, bc = [fx + 120, Y0 + 150];
+    for (let k = 0; k < 11; k++){ const u = (k + .5) / 11, x = (1 - u) ** 2 * bx0 + 2 * u * (1 - u) * bc[0] + u * u * bx1, y = (1 - u) ** 2 * by0 + 2 * u * (1 - u) * bc[1] + u * u * by1; bunt.push(`<path d="M${f0(x - 7)} ${f0(y)} h14 l-7 15Z" fill="${['#e5383b', '#f2c14e', '#3a86ff', '#2ec4b6', '#ff7f50'][k % 5]}"/>`); }
+    out.push(`<path d="M${bx0} ${by0} Q${bc[0]} ${bc[1]} ${bx1} ${by1}" stroke="#5a4030" stroke-width="1.5" fill="none"/>${bunt.join('')}
+      <g transform="translate(${fx - 8} 0)"><rect y="${Y0 - 20}" width="16" height="${GY - Y0 + 20}" fill="#fff" stroke="#1b1d24" stroke-width="2"/>${sq}<circle cx="8" cy="${Y0 - 26}" r="7" fill="#f2c14e" stroke="#a87a12" stroke-width="2"/></g>
+      <g transform="translate(${fx} ${Y0 - 20})"><path d="M8 0 h88 l-11 17 l11 17 h-88Z" fill="#e5383b" stroke="#f2c14e" stroke-width="2.5" stroke-linejoin="round"/><text x="48" y="23" text-anchor="middle" class="bs-sign light">FINISH</text></g>
       <rect x="${fx - 60}" y="${GY + 2}" width="120" height="14" fill="url(#bsCheck)" stroke="#1b1d24" stroke-width="2"/>`);
     return out.join('');
   }
-  // storm clouds fill their heights; rain and lightning below
+  // storm clouds fill their heights: puffy tops lit from above, a dark underside, rain and lightning
   function storms(G){
-    return G.storms.map(s => {
-      const top = GY - Math.max(...s.b) * BH + 6, bot = GY - (Math.min(...s.b) - 1) * BH - 6, w = s.x1 - s.x0, n = Math.max(3, Math.round(w / 34));
-      const blobs = [];
-      const rows = Math.max(2, Math.round((bot - top) / 34));
-      for (let j = 0; j < rows; j++) for (let k = 0; k < n - (j % 2); k++){ const x = s.x0 + 16 + (k + (j % 2) * .5) * (w - 32) / (n - 1), yy = top + 20 + j * (bot - top - 40) / (rows - 1); blobs.push([x + rnd(-9, 9), yy + rnd(-7, 7), rnd(19, 33)]); }
-      return `<g class="bs-storm">${Array.from({length: Math.round(w / 18)}, (_, k) => `<path class="bs-rain" style="animation-delay:${(-k * .13).toFixed(2)}s" d="M${f0(s.x0 + 10 + k * 18)} ${f0(bot)} l-6 22" stroke="#8aa0c8" stroke-width="2.5" stroke-linecap="round"/>`).join('')}
-        ${blobs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y + 6)}" r="${f0(r)}" fill="#3a3f4f"/>`).join('')}${blobs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}" fill="#6b7287"/>`).join('')}${blobs.filter(b => b[1] < top + 30).map(([x, y, r]) => `<circle cx="${f0(x - r * .3)}" cy="${f0(y - r * .35)}" r="${f0(r * .45)}" fill="#8a91a6"/>`).join('')}
-        <path class="bs-bolt" d="M${f0(s.x0 + w * .45)} ${f0(bot - 20)} l-14 30 h12 l-8 28 l26 -38 h-12 l8 -20Z" fill="#ffd34d" stroke="#a36a00" stroke-width="2" stroke-linejoin="round"/></g>`;
+    return G.storms.map((s, si) => {
+      const top = GY - Math.max(...s.b) * BH + 4, bot = GY - (Math.min(...s.b) - 1) * BH - 8, w = s.x1 - s.x0, hh = bot - top, xm = (s.x0 + s.x1) / 2;
+      const n = Math.max(3, Math.round(w / 38)), puffs = Array.from({length: n}, (_, k) => { const u = (k + .5) / n, r = hh * .3 * (.78 + Math.sin(u * Math.PI) * .42) * rnd(.88, 1.08); return [s.x0 + u * w, top + r + (1 - Math.sin(u * Math.PI)) * hh * .14, r]; });
+      const ns = Math.max(3, Math.round(w / 26));
+      const shape = `${puffs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}"/>`).join('')}<rect x="${f0(s.x0 + 4)}" y="${f0(top + hh * .32)}" width="${f0(w - 8)}" height="${f0(hh * .68 - 10)}" rx="18"/>${Array.from({length: ns}, (_, k) => `<circle cx="${f0(s.x0 + 14 + k * (w - 28) / (ns - 1))}" cy="${f0(bot - 13)}" r="${f0(rnd(11, 15))}"/>`).join('')}`;
+      return `<g class="bs-storm"><defs><linearGradient id="bsSG${si}" gradientUnits="userSpaceOnUse" x1="0" y1="${f0(top)}" x2="0" y2="${f0(bot)}"><stop offset="0" stop-color="#aab0c3"/><stop offset=".5" stop-color="#727a91"/><stop offset="1" stop-color="#454b60"/></linearGradient></defs>
+        ${Array.from({length: Math.round(w / 14)}, (_, k) => `<path class="bs-rain" style="animation-delay:${(-rnd(0, .9)).toFixed(2)}s" d="M${f0(s.x0 + 8 + k * 14 + rnd(-4, 4))} ${f0(bot - 4 + rnd(0, 8))} l-6 22" stroke="#a7b8d8" stroke-width="2" stroke-linecap="round"/>`).join('')}
+        <g fill="#2c3042" opacity=".3" transform="translate(5 8)">${shape}</g><g fill="url(#bsSG${si})">${shape}</g>
+        <g fill="#d3d8e4" opacity=".5">${puffs.map(([x, y, r]) => `<circle cx="${f0(x - r * .25)}" cy="${f0(y - r * .32)}" r="${f0(r * .5)}"/>`).join('')}</g>
+        <ellipse cx="${f0(xm)}" cy="${f0(bot - 12)}" rx="${f0(w * .42)}" ry="9" fill="#2f3346" opacity=".4"/>
+        <g class="bs-flash" fill="#fff">${shape}</g>
+        <path class="bs-bolt" d="M${f0(s.x0 + w * .45)} ${f0(bot - 20)} l-14 30 h12 l-8 28 l26 -38 h-12 l8 -20Z" fill="#ffe066" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/></g>`;
     }).join('');
-  }
-  function far(){
-    let d = `M-200 ${GY}`; for (let x = -200; x <= 2600; x += 160) d += ` Q${x + 80} ${f0(GY - rnd(50, 130))} ${x + 160} ${GY}`;
-    let d2 = `M-200 ${GY}`; for (let x = -200; x <= 2600; x += 110) d2 += ` Q${x + 55} ${f0(GY - rnd(25, 70))} ${x + 110} ${GY}`;
-    return `<path d="${d} V${GY + 10} H-200Z" fill="#b9d8ee"/><path d="${d2} V${GY + 10} H-200Z" fill="#a3cbb0"/>`;
   }
   const balloon = (p, i) => `<g class="bs-env">${RC_SPR.balloon(RC_COLS[i])}</g>`;
 
@@ -131,17 +189,30 @@ const GM_BALLOON = (() => {
     R0 = r; ST = st; $ = s => st.querySelector(s);
     r.N = r.len || 14; r.k = 0; r.right = 0; r.G = course(r.N);
     const G = r.G, bots = gmBots(3);
-    r.ps = [bots[0], {me: true, name: 'You'}, bots[1], bots[2]].map((p, i) => ({...p, i, x: X0, h: [3, 2, 1, 4][i], streak: 0, fin: false, right: 0}));
+    r.ps = [bots[0], {me: true, name: 'You'}, bots[1], bots[2]].map((p, i) => ({...p, i, x: X0, h: [3, 2, 1, 4][i], streak: 0, fin: false, right: 0, fuel: F0}));
     st.innerHTML = `<div class="bs-top"><div class="bs-mapw">
         <svg class="bs-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The race from the side: five heights of wind, the balloons, hills, storms, warm air and the finish line">
-          <defs><linearGradient id="bsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ea"/><stop offset=".75" stop-color="#bfe3ff"/><stop offset="1" stop-color="#fff1d6"/></linearGradient>
-          <linearGradient id="bsHeat" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></linearGradient>
+          <defs><linearGradient id="bsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d8bd9"/><stop offset=".45" stop-color="#78b8ee"/><stop offset=".8" stop-color="#c9e6fb"/><stop offset="1" stop-color="#fde6c4"/></linearGradient>
+          <radialGradient id="bsSun"><stop offset="0" stop-color="#fffbe8"/><stop offset=".22" stop-color="#fff2bd" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bsHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f2fb" stop-opacity="0"/><stop offset="1" stop-color="#e6f2fb" stop-opacity=".85"/></linearGradient>
+          <linearGradient id="bsHeat" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".5"/><stop offset=".6" stop-color="#ffc46b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bsGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcb5f"/><stop offset="1" stop-color="#5a9a40"/></linearGradient>
+          <linearGradient id="bsHillA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#97d26b"/><stop offset="1" stop-color="#5e9b44"/></linearGradient>
+          <linearGradient id="bsHillB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#84bd5d"/><stop offset="1" stop-color="#4b8136"/></linearGradient>
+          <linearGradient id="bsHillShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#1f3d14" stop-opacity="0"/><stop offset="1" stop-color="#1f3d14" stop-opacity=".22"/></linearGradient>
+          <linearGradient id="bsDivG" gradientUnits="userSpaceOnUse" x1="0" y1="${Y0}" x2="0" y2="${GY}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bsMineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+          ${[['bsCropA', '#a6d16b', '#93c05a'], ['bsCropB', '#cfe08a', '#bcd277'], ['bsCropC', '#7fbf5f', '#6dae50'], ['bsPlow', '#c9a26b', '#b48c57'], ['bsWheat', '#f0c75a', '#d9aa3a']].map(([id, a, b]) => `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="9" height="9" fill="${a}"/><rect width="3" height="9" fill="${b}"/></pattern>`).join('')}
           <pattern id="bsCheck" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fff"/><rect width="7" height="7" fill="#1b1d24"/><rect x="7" y="7" width="7" height="7" fill="#1b1d24"/></pattern>
-          <linearGradient id="bsEdgeG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0"><stop offset=".62" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+          <filter id="bsSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+          <linearGradient id="bsEdgeG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0"><stop offset=".7" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
           <mask id="bsEdge" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#bsEdgeG)"/></mask></defs>
           <rect width="${W}" height="${H}" fill="url(#bsSky)"/>
-          <g id="bsFar" class="bs-cam">${far()}</g>
-          <g id="bsBands">${[1, 2, 3, 4].map(k => `<path d="M0 ${GY - k * BH} H${W}" stroke="#fff" stroke-width="2" stroke-dasharray="3 9" opacity=".55"/>`).join('')}<rect id="bsMine" x="0" width="${W}" height="${BH}" fill="#fff" opacity=".16"/></g>
+          <g transform="translate(1010 78)"><circle r="160" fill="url(#bsSun)"/><circle r="30" fill="#fffaf0"/></g>
+          <g id="bsClouds" class="bs-cam">${clouds(G.FX)}</g>
+          <g id="bsMts" class="bs-cam">${mountains(G.FX)}</g>
+          <g id="bsFar" class="bs-cam">${far(G.FX)}</g>
+          <g id="bsBands">${[2, 4].map(k => `<rect y="${GY - k * BH}" width="${W}" height="${BH}" fill="#fff" opacity=".06"/>`).join('')}${[1, 2, 3, 4].map(k => `<path d="M0 ${GY - k * BH} H${W}" stroke="#fff" stroke-width="1.5" opacity=".22"/>`).join('')}<rect id="bsMine" x="0" width="${W}" height="${BH}" fill="url(#bsMineG)"/></g>
           <g mask="url(#bsEdge)"><g id="bsWinds" class="bs-cam">${winds(G)}</g></g>
           <g id="bsWorld" class="bs-cam">
             <g>${ground(G)}</g>
@@ -149,14 +220,14 @@ const GM_BALLOON = (() => {
             <g id="bsPrev"></g>
             <g id="bsBalloons">${r.ps.map((p, i) => [p, i]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p, i]) => `<g class="bs-b${p.me ? ' me' : ''}" data-b="${i}"><g transform="scale(.5)">${balloon(p, i)}</g><g class="bs-tagw"><rect x="-32" y="34" width="64" height="18" rx="9" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bs-tag${p.me ? ' me' : ''}" y="47" text-anchor="middle"></text></g></g>`).join('')}</g>
           </g>
-          <g class="bs-hts">${[1, 2, 3, 4, 5].map(h => `<g transform="translate(22 ${bandY(h)})"><circle r="13" fill="#1f5aa8" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" class="bs-hn">${h}</text></g>`).join('')}</g>
+          <g class="bs-hts"><rect x="8" y="${Y0 + 4}" width="30" height="${TOP * BH - 8}" rx="15" fill="rgba(16,42,84,.36)" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><circle id="bsMyH" cx="23" cy="${bandY(2)}" r="12" fill="${RC_COLS[1]}" stroke="#fff" stroke-width="2"/>${[1, 2, 3, 4, 5].map(h => `<text x="23" y="${bandY(h) + 5}" text-anchor="middle" class="bs-hn">${h}</text>`).join('')}</g>
         </svg>
         <div class="rc-hud"><button class="rc-back" data-gx="leave">← Pack up the balloon</button><span class="g-bar-sp"></span><div class="rc-score"><b id="blRound"></b><small>round</small></div><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
       </div>
       <div class="bs-prog"><span class="bs-pl">Start</span><div class="bs-track" id="bsTrack"></div><span class="bs-pl">Finish</span></div></div>
       <div class="rc-main"><div class="rc-board"><div class="rc-bh"><span id="rcTag"></span><span id="blHint"></span></div><p id="rcQ"></p></div>
         <div class="rc-ans" id="rcAns"></div>
-        <div class="rc-foot"><div class="rc-meter" id="rcMeter"></div><div class="rc-feed" id="rcFeed">Every height blows at its own speed, and more chevrons mean a stronger wind. Answer right to move into the fastest wind, fly over the hills and keep clear of the storms.</div></div></div>`;
+        <div class="rc-foot"><div class="rc-meter" id="rcMeter"></div><div class="rc-feed" id="rcFeed">Every height blows at its own speed, and more chevrons mean a stronger wind. Right answers add burner fuel and let you change height, but climbing burns fuel. Balloons flying close together at one height share its wind and go slower.</div></div></div>`;
     place(); round();
   }
   const me = () => R0.ps.find(p => p.me);
@@ -171,6 +242,7 @@ const GM_BALLOON = (() => {
     r.k++;
     if (r.k > r.N * 3){ finish(); return; }
     $('#blRound').textContent = r.k;
+    r.h0 = new Map(r.ps.map(p => [p, p.h]));
     draw();
     if (me().fin){ watch(); return; }
     ask();
@@ -191,7 +263,7 @@ const GM_BALLOON = (() => {
     const r = R0, m = me(); if (r.locked || r.done || r.stage !== 'q') return; r.locked = true;
     const ok = gmRecord(r.q, i);
     [...ST.querySelectorAll('[data-gans]')].forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
-    if (ok){ r.right++; m.right++; m.streak++; r.stage = 'pick'; gmLater(() => options(gmFeedHtml(r.q, i)), 700); }
+    if (ok){ r.right++; m.right++; m.streak++; m.fuel = Math.min(FMAX, m.fuel + 1); r.stage = 'pick'; gmLater(() => options(gmFeedHtml(r.q, i)), 700); }
     else {
       m.streak = 0; r.stage = 'wrong';
       const s = sink(m);
@@ -202,58 +274,73 @@ const GM_BALLOON = (() => {
   }
   // after a right answer: the heights you can reach, never into a hill
   function reach(p){ const k = p.streak >= 3 ? 2 : 1, lo = Math.max(1, floorAt(p.x) + 1, p.h - k), out = []; for (let h = Math.min(TOP, p.h + k); h >= lo; h--) out.push(h); return out; }
+  // balloons flying at height h close to p right now (they may still move)
+  const near = (p, h, hs) => R0.ps.filter(q => q !== p && !q.fin && (hs ? hs.get(q) : q.h) === h && Math.abs(q.x - p.x) < CR).length;
   function options(fb){
     const r = R0, m = me(), k = m.streak >= 3 ? 2 : 1;
     $('#blHint').textContent = 'Pick your height';
     $('#rcAns').innerHTML = `<div class="bl-opts">${reach(m).map(h => {
-      const w = wind(m.x, h), s = sim(m, h), verb = h > m.h ? (h - m.h > 1 ? 'Big burn to' : 'Climb to') : h < m.h ? (m.h - h > 1 ? 'Vent down to' : 'Drop to') : 'Stay at';
-      const what = s.fin ? '<em class="bs-ok">Crosses the finish line!</em>' : s.ev === 'hill' ? '<em class="bs-warn">You would fly into the hill and stop</em>' : s.ev === 'storm' ? '<em class="bs-warn">Storm: you would drop 2 heights and stop</em>' : s.ev === 'warm' ? '<em class="bs-ok">Warm air lifts you a height</em>' : '';
-      return `<button class="bl-opt${s.ev === 'hill' || s.ev === 'storm' ? ' risk' : ''}" data-blh="${h}"><span class="bl-ic">${blIcon(h > m.h ? 'up' : h < m.h ? 'down' : 'hold')}</span><span><b>${verb} height ${h}</b><small>${w.n} wind · ${km(s.x - m.x)} forward</small>${what ? `<small>${what}</small>` : ''}</span><svg class="bs-chv" viewBox="0 0 44 18" aria-hidden="true">${chev(4, 9, w.c, '#1f5aa8')}</svg></button>`;
+      const w = wind(m.x, h), lo = sim(m, h, G_LO), hi = sim(m, h, G_HI), c = cost(m, h), can = c <= m.fuel, n = near(m, h, r.h0);
+      const verb = h > m.h ? (h - m.h > 1 ? 'Big burn to' : 'Climb to') : h < m.h ? (m.h - h > 1 ? 'Vent down to' : 'Drop to') : 'Stay at';
+      const ev = (e, sure, maybe) => lo.ev === e ? sure : hi.ev === e ? maybe : '';
+      const what = [lo.fin ? '<em class="bs-ok">Crosses the finish line!</em>' : hi.fin ? '<em class="bs-ok">A gust could carry you over the finish line</em>' : '',
+        ev('hill', '<em class="bs-warn">You would fly into the hill and stop</em>', '<em class="bs-warn">A strong gust could push you into the hill</em>'),
+        ev('storm', '<em class="bs-warn">Storm: you would drop 2 heights and stop</em>', '<em class="bs-warn">A strong gust could push you into the storm</em>'),
+        lo.ev === 'warm' && hi.ev === 'warm' ? '<em class="bs-ok">Warm air lifts you a height and adds fuel</em>' : lo.ev === 'warm' || hi.ev === 'warm' ? '<em class="bs-ok">You might land in warm air</em>' : ''].filter(Boolean);
+      const dist = lo.ev === 'hill' || lo.ev === 'storm' ? `${km(lo.x - m.x)} forward` : `${km(lo.x - m.x)} to ${km(hi.x - m.x)} forward`;
+      const fuel = c ? `Burns ${c} fuel` : 'No fuel', crowd = n ? ` · ${n === 1 ? '1 balloon' : `${n} balloons`} there now` : '';
+      return `<button class="bl-opt${/bs-warn/.test(what.join('')) ? ' risk' : ''}${can ? '' : ' off'}" data-blh="${h}"${can ? '' : ' disabled'}><span class="bl-ic">${blIcon(h > m.h ? 'up' : h < m.h ? 'down' : 'hold')}</span><span><b>${verb} height ${h}</b><small>${w.n} wind · ${dist}</small><small>${can ? fuel + crowd : `<em class="bs-warn">Needs ${c} fuel, you have ${m.fuel}</em>`}</small>${can ? what.map(x => `<small>${x}</small>`).join('') : ''}</span><svg class="bs-chv" viewBox="0 0 44 18" aria-hidden="true">${chev(4, 9, w.c, '#1f5aa8')}</svg></button>`;
     }).join('')}</div>`;
-    feed(fb + (k > 1 ? ' <b class="rc-good">Three in a row: you can move two heights at once.</b>' : ' Pick a height.'));
+    feed(fb + ` <b class="rc-good">+1 fuel.</b>` + (k > 1 ? ' <b class="rc-good">Three in a row: you can move two heights at once.</b>' : ' Pick a height.'));
   }
   function blIcon(k){
     const d = {up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6', hold: 'M5 12h14'}[k];
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   }
-  // a dashed line from your balloon to where a height would carry you
+  // a dashed line from your balloon to where a height would carry you, and the stretch a gust could add or take away
   function preview(h){
     const g = $('#bsPrev'); if (!g) return; const m = me();
     if (h == null || m.fin){ g.innerHTML = ''; return; }
-    const s = sim(m, h), y0 = bandY(m.h) - 8, y1 = bandY(h) - 8, bad = s.ev === 'hill' || s.ev === 'storm', c = bad ? '#e5383b' : RC_COLS[1];
-    const mid = m.x + Math.min(60, (s.x - m.x) / 2);
-    g.innerHTML = `<path d="M${f0(m.x)} ${f0(y0)} C${f0(mid)} ${f0(y0)} ${f0(mid)} ${f0(y1)} ${f0(Math.max(mid, s.x))} ${f0(y1)}" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".75"/><path d="M${f0(m.x)} ${f0(y0)} C${f0(mid)} ${f0(y0)} ${f0(mid)} ${f0(y1)} ${f0(Math.max(mid, s.x))} ${f0(y1)}" stroke="${c}" stroke-width="4" stroke-dasharray="10 8" fill="none" stroke-linecap="round"/>
-      ${bad ? `<path d="M${f0(s.x - 9)} ${f0(y1 - 9)} l18 18 M${f0(s.x + 9)} ${f0(y1 - 9)} l-18 18" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : `<circle cx="${f0(s.x)}" cy="${f0(y1)}" r="10" fill="none" stroke="${c}" stroke-width="4"/>`}`;
+    const lo = sim(m, h, G_LO), hi = sim(m, h, G_HI), y0 = bandY(m.h) - 8, y1 = bandY(h) - 8, bad = lo.ev === 'hill' || lo.ev === 'storm', c = bad ? '#e5383b' : RC_COLS[1];
+    const mid = m.x + Math.min(60, (lo.x - m.x) / 2), path = `M${f0(m.x)} ${f0(y0)} C${f0(mid)} ${f0(y0)} ${f0(mid)} ${f0(y1)} ${f0(Math.max(mid, lo.x))} ${f0(y1)}`;
+    g.innerHTML = `${hi.x > lo.x + 2 ? `<path d="M${f0(lo.x)} ${f0(y1)} H${f0(hi.x)}" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".5"/><path d="M${f0(lo.x)} ${f0(y1)} H${f0(hi.x)}" stroke="${hi.ev === 'hill' || hi.ev === 'storm' ? '#e5383b' : c}" stroke-width="8" stroke-linecap="round" opacity=".55"/>` : ''}
+      <path d="${path}" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".75"/><path d="${path}" stroke="${c}" stroke-width="4" stroke-dasharray="10 8" fill="none" stroke-linecap="round"/>
+      ${bad ? `<path d="M${f0(lo.x - 9)} ${f0(y1 - 9)} l18 18 M${f0(lo.x + 9)} ${f0(y1 - 9)} l-18 18" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : ''}`;
   }
   function choose(h){
-    const r = R0, m = me(); if (r.stage !== 'pick' || r.done) return; r.stage = 'drift';
-    const was = m.h; m.h = h;
+    const r = R0, m = me(); if (r.stage !== 'pick' || r.done || cost(m, h) > m.fuel) return; r.stage = 'drift';
+    const was = m.h; m.fuel -= cost(m, h); m.h = h;
     preview(null);
     $('#rcAns').innerHTML = '';
     resolve(h === was ? `You hold at height ${h}.` : `You ${h > was ? 'fire the burner and climb' : 'open the vent and drop'} to height ${h}.`);
   }
-  // the others answer too: a right answer lets them pick the height that carries them furthest
+  // the others answer too, at the same time as you: a right answer adds fuel and lets them pick the height that looks best,
+  // weighing distance against fuel, crowds and the risk of a gust
   function botMove(p){
     if (p.fin) return;
     if (Math.random() >= p.acc){ p.streak = 0; sink(p); return; }
-    p.right++; p.streak++;
-    const opts = reach(p);
+    p.right++; p.streak++; p.fuel = Math.min(FMAX, p.fuel + 1);
+    const opts = reach(p).filter(h => cost(p, h) <= p.fuel);
     let best = p.h, bv = -1e9;
-    opts.forEach(h => { const s = sim(p, h); const v = s.x + (s.ev === 'warm' ? 40 : 0) - (s.ev === 'storm' ? 60 : 0) + rnd(-25, 25); if (v > bv){ bv = v; best = h; } });
-    if (Math.random() < .14) best = pick(opts);
-    p.h = best;
+    opts.forEach(h => {
+      const s = sim(p, h, 1, shareOf(near(p, h, R0.h0))), hi = sim(p, h, G_HI);
+      const v = s.x - cost(p, h) * rnd(25, 50) + (s.ev === 'warm' ? 50 : 0) - (s.ev === 'storm' ? 90 : 0) - (hi.ev === 'storm' || hi.ev === 'hill' ? 25 : 0) + rnd(-25, 25);
+      if (v > bv){ bv = v; best = h; }
+    });
+    if (Math.random() < .12) best = pick(opts);
+    p.fuel -= cost(p, best); p.h = best;
   }
+  // everyone drifts: each height gets its own gust this round, and balloons close together at one height share its wind
   function moveAll(){
-    const r = R0, res = new Map();
-    r.ps.forEach(p => {
-      if (p.fin) return;
-      const s = sim(p, p.h); res.set(p, s);
+    const r = R0, res = new Map(), live = r.ps.filter(p => !p.fin), gust = [1, 2, 3, 4, 5, 6].map(() => rnd(G_LO, G_HI));
+    live.forEach(p => { const k = live.filter(q => q !== p && q.h === p.h && Math.abs(q.x - p.x) < CR).length, s = sim(p, p.h, gust[p.h - 1], shareOf(k)); s.g = gust[p.h - 1]; s.k = k; res.set(p, s); });
+    res.forEach((s, p) => {
       if (s.fin){ p.fin = true; p.ft = r.k - 1 + s.t; }
       p.x = p.fin ? Math.min(s.x, r.G.FX + 90 + p.i * 14) : s.x; p.stall = false;
     });
     return res;
   }
-  function settle(res){ res.forEach((s, p) => { p.h = s.h2; }); }
+  function settle(res){ res.forEach((s, p) => { p.h = s.h2; if (s.ev === 'warm') p.fuel = Math.min(FMAX, p.fuel + 1); }); }
   function resolve(note){
     const r = R0, m = me(), was = placeOf(m);
     r.ps.forEach(p => { if (!p.me) botMove(p); });
@@ -268,8 +355,9 @@ const GM_BALLOON = (() => {
         if (s.fin) ev.push(p.me ? '<b class="rc-good">You cross the finish line!</b>' : `${who} crosses the finish line.`);
         else if (s.ev === 'hill') ev.push(p.me ? '<b class="rc-bad">You fly into the hill and stop at its foot. Climb higher to get over it.</b>' : `${who} ran into a hill.`);
         else if (s.ev === 'storm') ev.push(p.me ? `<b class="rc-bad">The storm knocks you down to height ${p.h}.</b>` : `${who} got caught in a storm.`);
-        else if (s.ev === 'warm' && p.me) ev.push(`<b class="rc-good">Warm air lifts you to height ${p.h}!</b>`);
+        else if (s.ev === 'warm' && p.me) ev.push(`<b class="rc-good">Warm air lifts you to height ${p.h} and warms your burner (+1 fuel)!</b>`);
         else if (s.ev === 'stall' && p.me) ev.push('You sit on the hilltop this round.');
+        if (p.me && !s.fin && s.ev !== 'stall' && s.ev !== 'hill' && s.ev !== 'storm'){ if (s.k) ev.push(`You shared the wind with ${s.k === 1 ? 'another balloon' : `${s.k} other balloons`}, which slowed you down.`); if (s.g > 1.15) ev.push('A gust carried you further.'); else if (s.g < .85) ev.push('The wind eased off.'); }
       });
       draw();
       const now = placeOf(m);
@@ -291,7 +379,7 @@ const GM_BALLOON = (() => {
   function skip(){
     const r = R0; if (r.done) return;
     r.timers.forEach(f => f()); r.timers.length = 0;
-    while (r.ps.some(p => !p.fin) && r.k < r.N * 3){ r.k++; r.ps.forEach(p => { if (!p.me) botMove(p); }); settle(moveAll()); }
+    while (r.ps.some(p => !p.fin) && r.k < r.N * 3){ r.k++; r.h0 = new Map(r.ps.map(p => [p, p.h])); r.ps.forEach(p => { if (!p.me) botMove(p); }); settle(moveAll()); }
     draw(); finish();
   }
 
@@ -330,6 +418,8 @@ const GM_BALLOON = (() => {
     $('#bsWorld').style.transform = `translate(${-cx}px, 0px)`;
     $('#bsWinds').style.transform = `translate(${-cx}px, 0px)`;
     $('#bsFar').style.transform = `translate(${f0(-cx * .3)}px, 0px)`;
+    $('#bsMts').style.transform = `translate(${f0(-cx * .12)}px, 0px)`;
+    $('#bsClouds').style.transform = `translate(${f0(-cx * .06)}px, 0px)`;
     // balloons that have crossed park in a row past the line, in the order they finished
     const fins = r.ps.filter(p => p.fin).sort((a, b) => a.ft - b.ft);
     const tags = r.ps.map(p => (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : '')),
@@ -345,10 +435,11 @@ const GM_BALLOON = (() => {
       const rc = b.querySelector('.bs-tagw rect'); rc.setAttribute('width', tw); rc.setAttribute('x', -tw / 2);
     });
     const mine = $('#bsMine'); mine.setAttribute('y', GY - m.h * BH); mine.style.opacity = m.fin ? 0 : '';
+    const mh = $('#bsMyH'); mh.setAttribute('cy', bandY(m.h)); mh.style.opacity = m.fin ? 0 : '';
     $('#bsTrack').innerHTML = r.ps.map((p, i) => `<i class="${p.me ? 'me' : ''}" style="left:${Math.min(100, Math.max(0, (p.x - X0) / (r.G.FX - X0) * 100)).toFixed(1)}%;background:${RC_COLS[i]}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>`).join('');
     place();
     const mt = $('#rcMeter');
-    if (mt) mt.innerHTML = m.fin ? `<span>Across the line in round ${Math.ceil(m.ft)}</span>` : `<span>Height ${m.h} · ${wind(m.x, m.h).n} wind</span><span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < Math.min(3, m.streak) ? 'on' : ''}"></i>`).join('')}</span><span>${m.streak >= 3 ? 'Big burn ready' : `${3 - m.streak} more in a row to move 2 heights`}</span><span>· ${km(left(m))} to go</span>`;
+    if (mt) mt.innerHTML = m.fin ? `<span>Across the line in round ${Math.ceil(m.ft)}</span>` : `<span class="bs-fuel" title="Burner fuel: right answers add 1, climbing burns 2 (a big burn 3)">Fuel <span class="rc-bars">${Array.from({length: FMAX}, (_, k) => `<i class="${k < m.fuel ? 'on' : ''}"></i>`).join('')}</span></span><span>Height ${m.h} · ${wind(m.x, m.h).n} wind</span><span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < Math.min(3, m.streak) ? 'on' : ''}"></i>`).join('')}</span><span>${m.streak >= 3 ? 'Big burn ready' : `${3 - m.streak} more in a row to move 2 heights`}</span><span>· ${km(left(m))} to go</span>`;
   }
   function place(){ const e = $('#rcPlace'); if (e) e.textContent = `${gmOrd(placeOf(me()))} place`; }
   function finish(){
@@ -376,4 +467,4 @@ const GM_BALLOON = (() => {
 })();
 GM_PLAYS['balloon-race'] = () => GM_BALLOON;
 GM_LEN['balloon-race'] = [['Short', 10], ['Normal', 14], ['Long', 18]];
-GM_HOW['balloon-race'] = 'Watch the race from the side. The sky has five heights, and each one blows you forward at its own speed: more chevrons and faster streaks mean a stronger wind, and the speeds change every stretch. Answer right to climb, hold or drop a height; three right in a row lets you move two. A wrong answer cools the air and you sink a height. After every question all the balloons drift forward. Hills block the low heights, so fly into one and you stop at its foot. Storm clouds up high knock you down 2 heights and stop you. Warm air over the golden fields lifts low balloons. The first balloon across the finish line wins. No timer.';
+GM_HOW['balloon-race'] = 'Watch the race from the side. The sky has five heights, and each one blows you forward at its own speed: more chevrons and faster streams mean a stronger wind, and the speeds change every stretch. Answer right to add burner fuel and climb, hold or drop a height. Climbing burns fuel (2 for a height, 3 for a big burn of two after three right in a row), so you can’t always sit in the fastest wind. A wrong answer cools the air and you sink a height. Everyone picks at the same time, then all the balloons drift. Gusts make each height blow a bit harder or softer than its forecast, and balloons close together at one height share its wind and go slower. Hills block the low heights, storm clouds up high knock you down 2 heights, and warm air over the wheat fields lifts low balloons and adds fuel. First balloon across the finish line wins. No timer.';

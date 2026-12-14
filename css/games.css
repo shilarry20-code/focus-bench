@@ -402,3 +402,10 @@ body.gm-on{overflow:hidden}
 .gm-bt-beam{animation:btBeam 3s ease-in-out infinite}@keyframes btBeam{50%{opacity:.12}}
 .gm-bt-glints{animation:btGlint 2.4s ease-in-out infinite alternate}@keyframes btGlint{to{opacity:.15;transform:translateX(8px)}}
 .gm-sfxbtn{right:74px}.gm-sfxbtn[aria-pressed=false]{color:#9aa3ad}
+.gm-snd{position:fixed;right:16px;bottom:74px;z-index:960;width:min(300px,calc(100vw - 32px));background:#fff;color:#1b1d24;border-radius:18px;padding:12px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px}
+.gm-snd-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.gm-snd-h b{font-size:16px;font-weight:800}
+.gm-snd-on{display:inline-flex;align-items:center;gap:8px;border:0;background:#eef1f5;color:#5a6472;border-radius:99px;padding:5px 12px 5px 6px;font-weight:800;cursor:pointer}
+.gm-snd-on i{width:30px;height:18px;border-radius:99px;background:#c5ccd6;position:relative;transition:background .15s}.gm-snd-on i::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.gm-snd-on.on{color:#1b6b34;background:#e3f6e8}.gm-snd-on.on i{background:#2fae5a}.gm-snd-on.on i::after{left:14px}
+.gm-snd-row{display:grid;grid-template-columns:104px 1fr 42px;align-items:center;gap:8px;margin-top:8px;font-weight:700}
+.gm-snd-row input{width:100%;accent-color:#ff7a45}.gm-snd-row b{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:#5a6472}

@@ -292,6 +292,7 @@ function gmPlay(g, id, st, replay){
   GMR.replay = !!replay;
   if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); gsPlay('start'); }
   GM_PLAYS[id]().start(GMR, st);
+  if (typeof GMUS === 'object') GMUS.start(id);
 }
 /* ---- a game's start screen, in the game's own look: what it is, how to play, its options, and what to play with ---- */
 const GM_HOW = {
@@ -370,8 +371,9 @@ function gmEnd(silent){
   const r = GMR; if (!r) return;
   gmSave();
   r.timers.forEach(f => f()); GMR = null;
+  if (typeof GMUS === 'object') GMUS.stop();
   if (r.log.some(l => l.q.src)) try { saveGuides(); } catch(e){}
-  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on'); const cb = $('#gmCalc'); if (cb) cb.remove(); const sb = $('#gmSfx'); if (sb) sb.remove(); if (r.sfx) r.sfx.disconnect();
+  const st = $('#gmStage'); if (st) st.remove(); document.body.classList.remove('gm-on'); const cb = $('#gmCalc'); if (cb) cb.remove(); const sb = $('#gmSfx'); if (sb) sb.remove(); if (typeof gsPanel === 'function') gsPanel(true); if (r.sfx) r.sfx.disconnect();
   if (!silent && gView && typeof renderGuides === 'function') renderGuides();
 }
 function gmRec(id, fn){ const r = GM.rec[id] || (GM.rec[id] = {plays: 0}); r.plays++; fn(r); gmSave(); }
