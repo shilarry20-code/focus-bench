@@ -1380,11 +1380,8 @@ GB['monster-battle'] = (() => {
   }
   function lose(){
     if (B.done) return; B.done = B.over = true; const lost = Math.floor(J.coins / 2); J.coins -= lost;
-    J.mons.forEach(m => m.hp = mbStats(m).max);
-    // you step back off the stop you lost at and keep the rest of the trail, so you can try it again or take another way
-    const M = J.map; if (M && M.cur){ if (M.path[M.path.length - 1] === M.cur) M.path.pop(); M.pos = M.path.length ? M.path[M.path.length - 1] : null; delete M.cur; }
-    save(); gsPlay('lose');
-    pan(`<div class="mb-card"><h2>Your team is worn out</h2><p>You step back down the trail to rest, and you dropped ${lost} coins on the way. Your team is healed. The stop is still there when you’re ready to try it again.</p><div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
+    J.mons.forEach(m => m.hp = mbStats(m).max); newMap(J.reg); save(); gsPlay('lose');
+    pan(`<div class="mb-card"><h2>Your team is worn out</h2><p>You head back to the entrance of ${esc(MB_REG[J.reg].v[0].n)} to rest. You dropped ${lost} coins on the way. Your team is healed, and the trail has changed.</p><div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the entrance</button></div></div>`);
   }
   function nextRegion(){
     if (J.reg >= MB_REG.length - 1){ journeyDone(); return; }
