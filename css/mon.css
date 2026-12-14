@@ -287,7 +287,7 @@
 @keyframes mbAuto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){.mb-autobar i{animation:none;transform:none;opacity:.5}}
 /* evolution: it glows white, flickers between its old and new shapes faster and faster, then bursts into the new form */
-.mb-evoov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(14,16,30,.82);animation:gmPop .3s}
+.mb-evoov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#2b2552,#0e101e 70%);animation:gmPop .3s}
 .mb-evobox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 26px 22px;text-align:center;color:#fff}
 .mb-evostage{position:relative;width:240px;height:220px;display:grid;place-items:center}
 .mb-evostage>div{grid-area:1/1}
