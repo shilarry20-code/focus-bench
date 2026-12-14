@@ -30,8 +30,8 @@ const GM_ROCKET = (() => {
   ];
   const PRICE = [0, 250, 550];
   const CRUISE = [11, 12.5, 14], BONUS = [3, 5, 7], BRAKE = [72, 88, 104], CAP = [1, 2, 3], LFUEL = [3, 4, 5], KEEP = [.5, .67, .8], HSPD = [70, 95, 120];
-  const PERF = 16 * Math.PI / 180, GOOD = 40 * Math.PI / 180;
-  const KIND = {moon: {r: 13, sl: 0, w: 1.7, n: 'moon'}, planet: {r: 23, sl: 1.5, w: 1.25, n: 'planet'}, giant: {r: 38, sl: 3, w: .85, n: 'giant planet'}, home: {r: 34, sl: 0, w: 1.05, n: 'home'}, dest: {r: 62, sl: 0, w: 0, n: 'planet'}};
+  const PERF = 20 * Math.PI / 180, GOOD = 40 * Math.PI / 180;
+  const KIND = {moon: {r: 13, sl: 0, w: 1.45, n: 'moon'}, planet: {r: 23, sl: 1.5, w: 1.25, n: 'planet'}, giant: {r: 38, sl: 3, w: .85, n: 'giant planet'}, home: {r: 34, sl: 0, w: 1.05, n: 'home'}, dest: {r: 62, sl: 0, w: 0, n: 'planet'}};
   const NAMES = {moon: ['Pip', 'Nib', 'Tock', 'Wisp', 'Fennel', 'Dot', 'Quill', 'Brisk', 'Lumo', 'Sprig'],
     planet: ['Kessa', 'Mirro', 'Pell', 'Zuri', 'Ondo', 'Lyre', 'Teska', 'Varn', 'Corra', 'Isel'],
     giant: ['Vasta', 'Orrum', 'Belloc', 'Tyrian', 'Magnor', 'Halvane', 'Grendal']};
@@ -431,6 +431,8 @@ const GM_ROCKET = (() => {
   }
   function pop(t, cls){
     const e = $('#rkPop'); if (!e) return;
+    const m = me(), r = R0, x = m.land ? m.land.x : m.x - r.cx, y = m.land ? GY - m.land.alt - 80 : m.y - 52;
+    e.setAttribute('x', f0(Math.max(130, Math.min(W - 130, x)))); e.setAttribute('y', f0(Math.max(36, Math.min(H - 24, y))));
     e.textContent = t; e.setAttribute('class', `rk-pop ${cls}`); e.getBoundingClientRect(); e.setAttribute('class', `rk-pop ${cls} go`);
   }
   function banner(t, s){
@@ -484,8 +486,16 @@ const GM_ROCKET = (() => {
     });
     if (!landView){
       const up = r.ps.filter(p => !p.land).sort((a, b) => !!b.me - !!a.me);
-      untangle(up.map(p => ({el: p.tagEl || (p.tagEl = p.el && p.el.querySelector('.rk-tagw')), opts: [0, -60, 16], box: d => ({x1: p.x - 31, x2: p.x + 31, y1: p.y + 22 + d, y2: p.y + 39 + d})})),
-        up.map(p => ({x1: p.x - 14, x2: p.x + 14, y1: p.y - 16, y2: p.y + 16})));
+      const rk = up.map(p => ({x1: p.x - 14, x2: p.x + 14, y1: p.y - 16, y2: p.y + 16}));
+      const names = [r.G.home, ...r.G.bodies, r.G.dest].map(b => {  // a world's name sits below it, or above when a rocket covers it
+        const q = wpos(b), big = b.k === 'dest', w = b.name.length * (big ? 5.2 : 4.1) + 4, yb = BR(b) + (b.k === 'giant' ? 32 : 20) + (big ? 0 : 6), ya = -BR(b) - 10;
+        const box = y => ({x1: q.x - w, x2: q.x + w, y1: q.y + y - (big ? 15 : 12), y2: q.y + y + 3});
+        const y = rk.some(o => hitB(box(yb), o)) && !rk.some(o => hitB(box(ya), o)) ? ya : yb;
+        setT(b.nEl || (b.nEl = b.el && b.el.querySelector('.rk-bn')), y === yb ? '' : `translate(0 ${f1(ya - yb)})`);
+        return box(y);
+      });
+      untangle(up.map(p => ({el: p.tagEl || (p.tagEl = p.el && p.el.querySelector('.rk-tagw')), opts: [0, -60, 16, -84, 40], box: d => ({x1: p.x - 31, x2: p.x + 31, y1: p.y + 22 + d, y2: p.y + 39 + d})})),
+        [...rk, ...names]);
     }
     // your launch window: green for a perfect launch, yellow for a fair one, and where you'd head if you launched now
     if (tg){
@@ -532,34 +542,36 @@ const GM_ROCKET = (() => {
     } else if (m.st === 'fly') mt = `<span>Flying to <b>${esc(m.tgt.name)}</b></span><span>Speed <b>${f1(m.sp || m.v)}</b> km/s</span>${m.sputT > 0 ? '<span class="rk-hot">Engine sputtering</span>' : m.boostT > 0 ? '<span class="rk-cool">Boosting</span>' : m.belt ? '<span class="rk-hot">In the asteroid belt</span>' : ''}`;
     else mt = `<span>${m.at.k === 'home' ? 'Circling' : 'In orbit around'} <b>${esc(m.at.name)}</b></span>${m.armed ? `<span class="rk-cool">Launch armed: launch at the green mark</span>` : deep(m) ? `<span class="rk-hot">${m.climb ? '1 more right answer to break free' : 'Deep gravity: 2 right answers in a row to break free'}</span>` : '<span>Answer right to arm your launch</span>'}`;
     html('#rcMeter', mt);
+    if (r.bmode === 'q' && !r.locked) txt('#rkHint', hintOf(m));  // a question asked in flight counts for orbit once you arrive
     html('#rkTrack', r.ps.map(p => `<i class="${p.me ? 'me' : ''}" style="left:${(prog(p) * 100).toFixed(1)}%;background:${p.col}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>`).join(''));
   }
 
   /* ---- the board under the chart: a question, or where to aim once your launch is armed ---- */
   function board(){
     const r = R0, m = me(); if (r.stage !== 'race') return;
-    if (m.st === 'roll' || m.st === 'done'){ r.bmode = 'msg'; $('#rcAns').innerHTML = ''; $('#rcTag').textContent = ''; $('#rkHint').textContent = ''; $('#rcQ').textContent = m.st === 'roll' ? 'Driving over to the landing pad.' : `You landed on ${r.G.dest.name}.`; return; }
+    if (m.st === 'roll' || m.st === 'done'){ r.bmode = 'msg'; $('#rcAns').innerHTML = ''; $('#rcTag').textContent = ''; R0.cache['#rkHint'] = null; $('#rkHint').textContent = ''; $('#rcQ').textContent = m.st === 'roll' ? 'Driving over to the landing pad.' : `You landed on ${r.G.dest.name}.`; return; }
     if (m.st === 'orbit' && m.armed){ if (r.bmode !== 'pick' || r.pickFor !== m.at) aimBoard(); return; }
     if (r.bmode === 'q' && !r.locked) return;  // the question on the board still counts
     ask();
   }
+  const hintOf = m => m.st === 'orbit' ? (deep(m) && m.climb ? '1 more right answer breaks free' : deep(m) ? 'Two right in a row break free' : 'A right answer arms your launch') : m.st === 'fly' ? 'A right answer stores a boost' : 'A right answer adds landing fuel';
   function ask(){
     const r = R0, m = me();
     r.q = gmNextQ(); r.locked = false; r.bmode = 'q';
     $('#rcTag').textContent = r.q.tag || '';
-    $('#rkHint').textContent = m.st === 'orbit' ? (deep(m) && m.climb ? '1 more right answer breaks free' : 'A right answer arms your launch') : m.st === 'fly' ? 'A right answer stores a boost' : 'A right answer adds landing fuel';
+    txt('#rkHint', hintOf(m));
     $('#rcQ').innerHTML = qInline(r.q.q);
-    $('#rcAns').innerHTML = r.q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('');
+    $('#rcAns').innerHTML = r.q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${i + 1}</span><span>${qInline(c)}</span></button>`).join('');
   }
   function aimBoard(){
     const r = R0, m = me(); r.bmode = 'pick'; r.pickFor = m.at;
     const o = orbitXY(m, m.a);
-    $('#rcTag').textContent = 'Launch armed'; $('#rkHint').textContent = 'Launch at the green mark for a perfect boost';
+    $('#rcTag').textContent = 'Launch armed'; R0.cache['#rkHint'] = null; $('#rkHint').textContent = 'Launch at the green mark for a perfect boost';
     $('#rcQ').textContent = m.at.c + 1 > r.G.NC ? `Next stop: ${r.G.dest.name}. Launch when you pass the green mark.` : 'Pick a world in the next column, then launch when you pass the green mark.';
-    $('#rcAns').innerHTML = `<div class="rk-picks">${bodiesIn(m.at.c + 1).map(b => {
+    $('#rcAns').innerHTML = `<div class="rk-picks">${bodiesIn(m.at.c + 1).map((b, j) => {
       const q = wpos(b), belt = b.k !== 'dest' && segBelt(o.x, o.y, q.x, q.y);
       const note = b.k === 'dest' ? 'The far planet: land on it to finish' : b.k === 'giant' ? 'Flings you 3 km/s faster next hop, but needs 2 right answers in a row to leave' : b.k === 'planet' ? 'Flings you 1.5 km/s faster next hop' : 'Circles fast, so your next launch window comes round often';
-      return `<button class="rk-pick${b === m.tgt ? ' on' : ''}" data-rkt="${b.id}" aria-pressed="${b === m.tgt}"><b>${esc(b.name)}</b><small>${KIND[b.k].n[0].toUpperCase() + KIND[b.k].n.slice(1)}. ${note}.</small>${belt ? '<em>Asteroid belt in the way right now</em>' : ''}</button>`;
+      return `<button class="rk-pick${b === m.tgt ? ' on' : ''}" data-rkt="${b.id}" aria-pressed="${b === m.tgt}"><b><span class="rk-key">${j + 1}</span>${esc(b.name)}</b><small>${KIND[b.k].n[0].toUpperCase() + KIND[b.k].n.slice(1)}. ${note}.</small>${belt ? '<em>Asteroid belt in the way right now</em>' : ''}</button>`;
     }).join('')}</div>`;
   }
   function aimAt(id){
@@ -597,7 +609,7 @@ const GM_ROCKET = (() => {
     const r = R0, m = me(); if (m.st !== 'done' || r.stage !== 'race') { board(); return; }
     r.stage = 'end';
     banner('Landed!', `You touched down on ${r.G.dest.name} in ${gmClock(Math.round(m.ft))}.`);
-    $('#rcAns').innerHTML = ''; $('#rcQ').textContent = `You landed on ${r.G.dest.name}.`; $('#rkHint').textContent = ''; $('#rcTag').textContent = '';
+    $('#rcAns').innerHTML = ''; $('#rcQ').textContent = `You landed on ${r.G.dest.name}.`; R0.cache['#rkHint'] = null; $('#rkHint').textContent = ''; $('#rcTag').textContent = '';
     gmLater(finish, 2600);
   }
   function finish(){
@@ -646,13 +658,19 @@ const GM_ROCKET = (() => {
   document.addEventListener('keydown', e => {
     if (!mine() || R0.stage !== 'race' || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest && e.target.closest('.calc, input, textarea, select')) return;
+    const n = '1234'.indexOf(e.key);
+    if (n >= 0 && e.key.length === 1){  // 1 to 4 answer the question, or pick a world once your launch is armed
+      const b = R0.bmode === 'q' ? ST.querySelector(`[data-gans="${n}"]`) : R0.bmode === 'pick' ? ST.querySelectorAll('[data-rkt]')[n] : null;
+      if (b && !b.disabled){ e.preventDefault(); b.click(); }
+      return;
+    }
     const k = KEYS[e.key]; if (!k) return;
     const m = me();
     if (m.st === 'land'){ e.preventDefault(); setHold(k, true); return; }
     if (k === 'up'){ e.preventDefault(); if (!e.repeat) upNow(); }
   });
   document.addEventListener('keyup', e => { if (!mine() || !R0.hold) return; const k = KEYS[e.key]; if (k) setHold(k, false); });
-  return {start, _peek: () => R0, _ts: n => { if (R0) R0.ts = n; }, _launch: launchNow, _fire: () => fire(me()), _aim: (p, a, b) => aimOf(p, a, b), _hold: setHold};
+  return {start, art: rocketArt, cols: COLS, _peek: () => R0, _ts: n => { if (R0) R0.ts = n; }, _launch: launchNow, _fire: () => fire(me()), _aim: (p, a, b) => aimOf(p, a, b), _hold: setHold};
 })();
 // the race's own sounds
 Object.assign(GS, {
@@ -665,7 +683,10 @@ Object.assign(GS, {
 GM_PLAYS['rocket-race'] = () => GM_ROCKET;
 GM_LEN['rocket-race'] = [['Short', 3], ['Normal', 4], ['Long', 6]];
 GM_HOW['rocket-race'] = 'Start in the rocket workshop. Answer 8 questions at your own pace: each right answer earns credits, and more while your streak lasts. Spend them on an engine (flight speed), boosters (how much a perfect launch adds, and your landing brakes), a fuel tank (how many boosts you store, and your landing fuel) and fins and hull (how much asteroid belts slow you, and landing steering). Better parts are heavier, and weight slows you a little. Then the race runs live for everyone at once, and no question has a clock. You start circling Homeport. A right answer arms your launch: pick a world in the next column and launch as you pass the green mark on your orbit for a perfect boost (yellow is a fair launch). Planets and giants fling you faster, but a giant needs two right answers in a row to leave. In flight, a right answer stores a boost you fire when you like. At the far planet, hold the brake, steer to the pad and touch down at 6 m/s or slower. A wrong answer keeps you circling, or makes your engine sputter for a few seconds. First rocket down on the pad wins.';
-// music: a drifting trip across the star chart, and a tense, quicker version for the landing
+// music, in words: the trip across the star chart should feel like floating through a calm, wide night, curious and
+// a little lonely, with a bell-like tune that climbs as you swing from world to world and a soft, steady pulse underneath.
+// The landing changes mood: quicker and tense, a plucked tune over a driving bass and busy hi-hats, like a countdown
+// you can't stop, until you touch down.
 GM_MUSIC['rocket-race'] = {
   main: {
     bpm: 92, lead: 'bell', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 3, 6, 10, 13], compV: 'pluck', vol: .9,
