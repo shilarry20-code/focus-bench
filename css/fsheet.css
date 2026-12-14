@@ -32,3 +32,13 @@
 .fs-del.sure{background:#d64545}.fs-pic.big .fs-del{position:sticky;float:right}
 .fs-empty{color:var(--muted,#777);font-size:13.5px;line-height:1.5;padding:10px 0}.fs-empty b{color:var(--ink)}
 .fsheet.drop{outline:3px dashed var(--accent);outline-offset:-6px}
+
+/* quiz timer */
+.g-qzt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}.g-qzt-l{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px}
+.g-qzt select{font:inherit;font-weight:500;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.qx-time{display:inline-flex;align-items:center;gap:4px;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--ink);border:0;margin-right:10px;white-space:nowrap}
+button.qx-time{cursor:pointer}.qx-time.hid{font-weight:600;color:var(--muted,#777)}.qx-time small{font-weight:500;opacity:.75}
+.qx-time.warn{background:#fff1d6;color:#9a5b00}.qx-time.low{background:#fde2e2;color:#c22b2b;animation:qtPulse 1s ease-in-out infinite}
+@keyframes qtPulse{50%{opacity:.6}}
+.qz-time-sub{margin:-4px 0 10px;font-size:13.5px}.qh-t{margin-left:8px;color:var(--muted,#777)}
+@media (prefers-reduced-motion:reduce){.qx-time.low{animation:none}}
