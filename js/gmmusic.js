@@ -69,8 +69,25 @@ const GMUS = (() => {
     lute: (f, t, d, v, o) => { const L = Math.min(d, .9) + .35; osc('sawtooth', f, t, L, v * .42, o, {lp: 3400, lp2: 420, q: 1.2}); osc('triangle', f, t, L, v * .5, o, {det: 5, lp: 2600, lp2: 500}); },
     // a recorder: breathy and plain, no vibrato, a little chiff at the start of each note
     recorder: (f, t, d, v, o) => { osc('sine', f, t, d, v * .9, o, {a: .025, sus: 1}); osc('square', f, t, d, v * .07, o, {a: .03, sus: 1, lp: 1500}); hit(t, .05, v * .35, o, 'bandpass', f * 3, 2); },
+    // a kalimba: a soft thumb-plucked tine, with a faint metallic overtone that fades first
+    kalimba: (f, t, d, v, o) => { const L = Math.min(d, .8) + .5; osc('sine', f, t, L, v, o, {a: .004}); osc('sine', f * 5.4, t, .12, v * .12, o); hit(t, .015, v * .25, o, 'highpass', 4000); },
+    // a harp: a bright pluck that rings on and mellows
+    harp: (f, t, d, v, o) => { const L = d * 1.4 + .7; osc('triangle', f, t, L, v, o, {lp: 4200, lp2: 1100}); osc('sine', f * 2, t, L * .5, v * .2, o); },
+    // brass: a horn whose tone opens up as the note swells
+    brass: (f, t, d, v, o) => { osc('sawtooth', f, t, d, v * .5, o, {a: .045, sus: 1, lp: 650, lp2: 2600, q: 1.5}); osc('square', f, t, d, v * .15, o, {a: .05, sus: 1, lp: 1400, det: 6}); },
+    // a marimba: a woody mallet note, short and round
+    marimba: (f, t, d, v, o) => { const L = Math.min(d, .45) + .15; osc('sine', f, t, L, v, o, {a: .003}); osc('sine', f * 4, t, .07, v * .3, o, {a: .002}); },
+    // a pipe organ: steady stacked pipes, no fade
+    organ: (f, t, d, v, o) => { [[1, .6], [2, .3], [3, .15], [4, .1]].forEach(([k, a]) => osc('sine', f * k, t, d, v * a, o, {a: .03, sus: 1})); osc('square', f / 2, t, d, v * .06, o, {a: .04, sus: 1, lp: 600}); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
+  // the wind: a soft rush of filtered noise that swells and fades
+  function breeze(t, d, v, o){
+    const s = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain();
+    s.buffer = noise; s.loop = true; fl.type = 'bandpass'; fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(1400, t + d / 2); fl.frequency.linearRampToValueAtTime(600, t + d); fl.Q.value = .6;
+    s.connect(fl); fl.connect(g); g.connect(o); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + d / 2); g.gain.linearRampToValueAtTime(.0001, t + d);
+    s.start(t, Math.random() * .5); s.stop(t + d + .05);
+  }
   function bassV(kind, f, t, d, v, o){
     if (kind === 'saw') osc('sawtooth', f, t, d, v * .6, o, {sus: 1, lp: 900, lp2: 260, q: 3});
     else osc('triangle', f, t, d, v, o, {sus: 1, a: .01});
@@ -93,20 +110,27 @@ const GMUS = (() => {
     // pad: the chord, held for the bar (or half of it)
     if (tr.pad && ch && (s === 0 || (s === n / 2 && bar.ch(0) !== ch))){
       const len = (bar.ch(0) !== bar.ch(n - 1) ? n / 2 : n) * dt;
-      ch.pcs.slice(0, 3).forEach(pc => { const f = hz(inRange(pc, 55) + T + (tr.padOct || 0)); [-7, 7].forEach(det => osc('triangle', f, t, len, .028 * tr.pad * V, o, {a: .35, sus: 1, lp: 1100, det})); });
+      ch.pcs.slice(0, 3).forEach(pc => { const f = hz(inRange(pc, 55) + T + (tr.padOct || 0));
+        // a choir: soft voices on "ah", slow to swell, with a little vibrato
+        if (tr.padV === 'choir') [-5, 5].forEach(det => { osc('sine', f, t, len, .03 * tr.pad * V, o, {a: .5, sus: 1, vib: 1, det}); osc('triangle', f * 2, t, len, .006 * tr.pad * V, o, {a: .6, sus: 1, lp: 1800, det}); });
+        else [-7, 7].forEach(det => osc('triangle', f, t, len, .028 * tr.pad * V, o, {a: .35, sus: 1, lp: 1100, det})); });
     }
+    // wind: a breeze that swells through every other bar
+    if (tr.wind && s === 0 && p.bar % 2 === 0) breeze(t, n * dt * 2, (tr.wind.v || .04) * V, o);
     // drone: notes held under every bar, like a hurdy-gurdy or bagpipe drone
     if (tr.drone && s === 0) tr.drone.notes.forEach(nm => { const f = hz(midi(nm) + T), len = n * dt + .05;
       osc('sawtooth', f, t, len, (tr.drone.v || .03) * V, o, {a: .2, sus: 1, lp: tr.drone.lp || 650}); osc('square', f, t, len, (tr.drone.v || .03) * .35 * V, o, {a: .2, sus: 1, lp: 900, det: 6}); });
     // broken chords on a lute: the chord's tones, up then down
     if (tr.arp && ch){ const i = tr.arp.at.indexOf(s);
-      if (i >= 0){ const tones = ch.pcs.slice(0, 3).map(pc => inRange(pc, tr.arp.lo || 50)).sort((a, b) => a - b), seq = [tones[0], tones[1], tones[2], tones[0] + 12, tones[2], tones[1]];
+      if (i >= 0){ const tn = ch.pcs.slice(0, 3).map(pc => inRange(pc, tr.arp.lo || 50)).sort((a, b) => a - b), ext = [...tn, ...tn.map(x => x + 12)];
+        // up then down (default), or climbing two octaves like a harp run ('up')
+        const seq = (tr.arp.up ? [0, 1, 2, 3, 4, 5, 4, 2] : [0, 1, 2, 3, 2, 1]).map(k => ext[k]);
         (LEAD[tr.arp.voice] || LEAD.lute)(hz(seq[i % seq.length] + T), t, dt * 2.2, (tr.arp.v || .05) * V, o); } }
     // melody
     bar.mel.filter(e => e.s === s).forEach(e => (LEAD[p.var.lead || tr.lead] || LEAD.bell)(hz(e.m + T), t, e.l * dt * .95, .13 * (tr.leadVol || 1) * V, o));
     // bass and chord stabs
     (tr.bass || []).forEach(([bs, iv, l]) => { if (bs === s && ch) bassV(tr.bassType, hz(inRange(ch.bass, 36) + iv + T), t, l * dt * .9, .3 * V, o); });
-    if (tr.comp && ch && tr.comp.includes(s)) ch.pcs.slice(0, 3).forEach(pc => (tr.compV === 'bell' ? LEAD.bell : LEAD.pluck)(hz(inRange(pc, 60) + T), t, dt * 1.4, .045 * V, o));
+    if (tr.comp && ch && tr.comp.includes(s)) ch.pcs.slice(0, 3).forEach(pc => (LEAD[tr.compV] || LEAD.pluck)(hz(inRange(pc, 60) + T), t, dt * 1.4, .045 * V, o));
     // drums
     Object.entries(tr.drums || {}).forEach(([k, pat]) => { const c = pat[s % pat.length]; if (c === 'x' || c === 'X') drum(k, t, (c === 'X' ? 1 : .75) * (tr.drumVol || 1) * V, o); });
     if (++p.step >= n){ p.step = 0; p.bar++; }
@@ -153,44 +177,57 @@ const GMUS = (() => {
 })();
 
 /* ---- the tracks ---- */
-// Balloon race: a gentle waltz in F, like drifting over fields
+// What Balloon race is: drifting over the countryside on the wind, racing other balloons at a summer fair.
+// Its music, in words: airy, weightless, sunlit, unhurried but hopeful; floating in F Lydian (the raised fourth, B,
+//   is what floats); a kalimba melody over rising harp runs and a soft choir, a breeze that swells and fades, and no
+//   drums at all, so nothing pins it to the ground.
 GM_MUSIC['balloon-race'] = {main: {
-  bpm: 104, n: 12, lead: 'bell', pad: 1, bassType: 'tri', comp: [4, 8], compV: 'pluck', vol: .95,
-  chords: ['F', 'C/E', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'C', 'F', 'F'],
-  mel: ['A4:4 C5:4 F5:4', 'E5:6 D5:2 C5:4', 'D5:4 F5:4 A5:4', 'G5:8 F5:4', 'A5:4 G5:2 F5:2 C5:4', 'E5:4 G5:4 C5:4', 'D5:4 F5:2 E5:2 D5:4', 'C5:12',
-    'F5:4 E5:2 D5:2 A4:4', 'C5:4 E5:4 A5:4', 'Bb5:6 A5:2 G5:4', 'A5:8 F5:4', 'G5:4 Bb5:4 D5:4', 'C5:4 E5:4 G5:4', 'F5:8 A5:4', 'F5:12'],
-  bass: [[0, 0, 4]], drums: {m: '..x...x...x.', k: 'x...........'}, drumVol: .7,
+  bpm: 84, lead: 'kalimba', leadVol: 1.15, vol: .9, pad: .9, padV: 'choir', bass: [[0, 0, 16]], bassType: 'tri',
+  arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 53, v: .04, voice: 'harp', up: 1}, wind: {v: .05},
+  chords: ['F', 'G', 'Am', 'F', 'Dm', 'G', 'C', 'C', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'F', 'F'],
+  mel: ['C5:3 F5:3 A5:2 G5:4 F5:4', 'B5:6 A5:2 G5:4 D5:4', 'E5:3 A5:3 C6:2 B5:4 A5:4', 'A5:8 G5:4 F5:4',
+    'F5:3 A5:3 D6:2 C6:4 A5:4', 'B5:4 D6:4 B5:4 G5:4', 'C6:6 B5:2 G5:4 E5:4', 'G5:12 r:4',
+    'A5:3 C6:3 F6:2 E6:4 C6:4', 'D6:6 B5:2 G5:8', 'E5:3 G5:3 B5:2 E6:4 D6:4', 'C6:8 A5:4 E5:4',
+    'F5:4 A5:4 D6:4 C6:4', 'B5:6 C6:2 D6:4 B5:4', 'A5:4 G5:4 F5:4 E5:4', 'F5:16'],
 }};
-// Monster battle: an adventure theme on the map (each region plays it its own way), a fast fight theme, and a heavy boss theme
+// What Monster battle is: a young trainer's adventure across six regions with a team of monsters, from town to town,
+//   catching and battling.
+// The map, in words: bright, bouncy, heroic, a marching band on the open road; a brass fanfare over marimba off-beats,
+//   an oom-pah tuba bass and a marching snare, B-flat major. Each region plays it on its own instrument.
+// A battle, in words: urgent, punchy, a duel; a driving marimba ostinato under brass punches, E minor, fast.
+// A boss, in words: ominous, towering, cathedral-dark, relentless; pipe organ and choir in C minor, a limping 7/8
+//   beat with heavy toms.
 GM_MUSIC['monster-battle'] = {
   map: {
-    bpm: 118, lead: 'pluck', pad: 1, bassType: 'tri', comp: [2, 6, 10, 14], vol: .9,
-    chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F|G', 'C', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'C', 'G'],
-    mel: ['E5:2 G5:2 C6:4 B5:2 G5:2 E5:4', 'D5:2 G5:2 B5:4 A5:2 G5:2 D5:4', 'C5:2 E5:2 A5:4 G5:2 E5:2 C5:2 E5:2', 'F5:4 A5:4 G5:2 F5:2 E5:4',
-      'E5:2 G5:2 C6:4 D6:2 C6:2 G5:4', 'B5:2 D6:2 G6:4 F6:2 D6:2 B5:4', 'A5:4 C6:4 B5:4 D6:4', 'C6:8 r:4 G5:2 A5:2',
-      'A5:6 G5:2 F5:4 A5:4', 'G5:6 F5:2 D5:4 B4:4', 'E5:4 G5:4 B5:4 G5:4', 'A5:6 G5:2 E5:4 C5:4',
-      'D5:4 F5:4 A5:4 C6:4', 'B5:4 A5:2 G5:2 F5:4 D5:4', 'E5:2 G5:2 C6:2 E6:2 D6:4 C6:4', 'B5:4 G5:4 D5:4 r:4'],
-    bass: [[0, 0, 3], [4, 7, 2], [8, 0, 3], [12, 7, 2]],
-    drums: {k: 'x.......x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.'}, drumVol: .8,
-    // Meadow, Coral, Crystal, Ember, Shadow, Summit
-    vars: [{}, {tr: 2, lead: 'bell'}, {tr: 4, lead: 'bell', bpm: .95}, {tr: -3, lead: 'square'}, {tr: -2, lead: 'flute', bpm: .85}, {tr: 3, lead: 'flute'}],
+    bpm: 112, lead: 'brass', leadVol: .95, comp: [2, 6, 10, 14], compV: 'marimba', vol: .9, bassType: 'tri',
+    chords: ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb|F', 'Bb', 'Eb', 'F', 'Dm', 'Gm', 'Cm', 'F', 'Bb', 'F'],
+    mel: ['F5:2 F5:2 Bb5:4 D6:4 Bb5:4', 'C6:2 C6:2 F6:4 Eb6:2 D6:2 C6:4', 'D6:3 Bb5:1 G5:4 Bb5:4 D6:4', 'Eb6:4 D6:2 C6:2 Bb5:8',
+      'F5:2 Bb5:2 D6:2 F6:2 F6:4 D6:4', 'Eb6:2 D6:2 C6:2 A5:2 F5:4 A5:4', 'G5:4 Bb5:4 A5:4 C6:4', 'Bb5:8 r:4 F5:2 F5:2',
+      'G5:3 Bb5:1 Eb6:4 D6:4 C6:4', 'A5:3 C6:1 F6:4 Eb6:4 C6:4', 'D6:4 F6:4 A5:4 D6:4', 'Bb5:6 A5:2 G5:8',
+      'C6:2 Eb6:2 G6:4 F6:2 Eb6:2 C6:4', 'D6:2 C6:2 A5:2 F5:2 A5:4 C6:4', 'D6:2 F6:2 Bb6:4 A6:2 F6:2 D6:4', 'C6:4 A5:4 F5:4 r:4'],
+    bass: [[0, 0, 2], [4, 7, 2], [8, 0, 2], [12, 7, 2]],
+    drums: {k: 'x.......x.......', s: '....x.x.....x.xx'}, drumVol: .65,
+    // Meadow, Coral Beach, Crystal Caves, Ember Volcano, Shadow Woods, Summit City
+    vars: [{}, {tr: 2, lead: 'marimba'}, {tr: 4, lead: 'bell', bpm: .9}, {tr: -3, lead: 'organ'}, {tr: -2, lead: 'flute', bpm: .85}, {tr: 3, bpm: 1.05}],
   },
   battle: {
-    bpm: 150, lead: 'square', pad: .6, bassType: 'saw', leadVol: .85,
-    chords: ['Am', 'F', 'G', 'E', 'Am', 'F', 'Dm', 'E', 'F', 'G', 'Am', 'Am', 'F', 'G', 'E', 'E'],
-    mel: ['A5:2 C6:2 E6:2 A5:2 C6:2 E6:2 D6:2 C6:2', 'C6:4 A5:4 F5:4 A5:4', 'B5:2 D6:2 G6:2 D6:2 B5:2 D6:2 C6:2 B5:2', 'G#5:4 B5:4 E6:6 r:2',
-      'A5:2 B5:2 C6:2 D6:2 E6:4 A6:4', 'G6:2 F6:2 E6:2 D6:2 C6:4 A5:4', 'D6:4 F6:4 E6:2 D6:2 C6:4', 'B5:4 G#5:4 E5:8',
-      'F5:2 A5:2 C6:2 F6:2 E6:4 C6:4', 'G5:2 B5:2 D6:2 G6:2 F6:4 D6:4', 'E6:6 D6:2 C6:4 B5:4', 'A5:12 r:4',
-      'A5:2 C6:2 F6:4 E6:2 C6:2 A5:4', 'B5:2 D6:2 G6:4 F6:2 D6:2 B5:4', 'G#5:2 B5:2 E6:4 D6:2 B5:2 G#5:4', 'E6:4 B5:4 G#5:2 A5:2 B5:4'],
-    bass: [[0, 0, 1], [2, 0, 1], [4, 12, 1], [6, 0, 1], [8, 0, 1], [10, 0, 1], [12, 12, 1], [14, 7, 1]],
-    drums: {k: 'x...x...x...x..x', s: '....x.......x.x.', h: 'xxxxxxxxxxxxxxxx'}, drumVol: .85,
+    bpm: 156, lead: 'brass', leadVol: .9, bassType: 'saw', vol: .95,
+    arp: {at: [...Array(16).keys()], lo: 57, v: .045, voice: 'marimba', up: 1},
+    chords: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'Em', 'B'],
+    mel: ['E5:2 r:2 E5:2 G5:2 B5:4 A5:2 G5:2', 'E5:2 r:2 E5:2 G5:2 C6:4 B5:2 A5:2', 'F#5:2 r:2 F#5:2 A5:2 D6:4 C6:2 A5:2', 'B5:6 A5:2 F#5:4 D#5:4',
+      'G5:2 B5:2 E6:4 D6:2 B5:2 G5:4', 'E6:4 C6:4 G5:4 E5:4', 'A5:2 C6:2 E6:4 D6:2 C6:2 A5:4', 'D#6:4 B5:4 F#5:8',
+      'G5:4 C6:4 E6:4 D6:4', 'F#5:4 A5:4 D6:4 C6:4', 'B5:2 C6:2 B5:2 A5:2 G5:4 E5:4', 'E5:12 r:4',
+      'A5:2 A5:2 C6:4 E6:4 A6:4', 'F#6:4 D#6:4 B5:4 F#5:4', 'G6:2 F#6:2 E6:2 D6:2 B5:4 G5:4', 'F#5:4 B5:4 D#6:4 r:4'],
+    bass: [[0, 0, 2], [2, 0, 2], [4, 0, 2], [6, 12, 2], [8, 0, 2], [10, 0, 2], [12, 7, 2], [14, 12, 2]],
+    drums: {k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.'}, drumVol: .8,
   },
   boss: {
-    bpm: 140, lead: 'square', pad: 1, padOct: -12, bassType: 'saw', leadVol: .9,
-    chords: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'Gm', 'A'],
-    mel: ['D5:4 F5:4 A5:4 D6:4', 'F6:6 D6:2 Bb5:8', 'C6:4 E6:4 G6:4 E6:4', 'C#6:8 A5:4 E5:4',
-      'D6:2 C6:2 D6:2 F6:2 A6:4 F6:4', 'G6:4 F6:4 D6:4 Bb5:4', 'Bb5:4 D6:4 G6:4 F6:4', 'E6:4 C#6:4 A5:8'],
-    bass: [[0, 0, 2], [3, 0, 1], [6, 0, 2], [8, 0, 2], [11, 0, 1], [14, 12, 2]],
-    drums: {k: 'x..x..x.x..x.x..', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', t: '............x.xx'}, drumVol: .9,
+    bpm: 132, n: 14, lead: 'organ', leadVol: .85, pad: 1, padV: 'choir', padOct: -12, bassType: 'saw', vol: .95,
+    chords: ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Bb', 'G'],
+    mel: ['C5:4 Eb5:2 G5:4 C6:4', 'Eb6:6 C6:2 Ab5:6', 'F5:2 Ab5:2 C6:4 F6:4 Eb6:2', 'D6:6 B5:4 G5:4',
+      'C6:2 D6:2 Eb6:2 G6:4 Eb6:4', 'F6:4 Eb6:2 C6:4 Ab5:4', 'Bb5:4 D6:4 F6:6', 'G6:4 F6:2 D6:4 B5:4'],
+    bass: [[0, 0, 3], [4, 0, 3], [8, 7, 3], [11, 0, 3]],
+    drums: {k: 'x...x...x..x..', t: '......x.....xx', s: '....x......x..'}, drumVol: .9,
   },
 };
+
