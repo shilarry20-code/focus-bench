@@ -246,3 +246,7 @@
 .mb-quiet{font:inherit;font-weight:700;font-size:14px;background:transparent;color:inherit;border:2px solid currentColor;border-radius:10px;padding:7px 14px;cursor:pointer;opacity:.75}
 .mb-quiet:hover,.mb-quiet:focus-visible{opacity:1}
 .mb-ask p{margin:6px 0 4px;line-height:1.45}
+.mb-autobar{height:6px;border-radius:3px;background:rgba(43,47,58,.15);overflow:hidden;margin-top:8px}
+.mb-autobar i{display:block;height:100%;width:100%;background:#2f9bd0;transform-origin:left;animation:mbAuto var(--ms) linear forwards}
+@keyframes mbAuto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.mb-autobar i{animation:none;transform:none;opacity:.5}}

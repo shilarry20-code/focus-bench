@@ -1247,6 +1247,7 @@ GB['monster-battle'] = (() => {
       return `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small>${n} shake${n > 1 ? 's' : ''} to catch${k === 'gold' && !B.legend ? ', and it holds through one wrong answer' : ''}</small></div><button class="mb-b sm" data-gb="orbt${k}">Throw</button></div>`; }).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div></div>`);
   }
+  const MB_AUTO_MS = 2500;   // how long a right answer's result stays up before the next shake
   function throwOrb(k){
     if (B.busy || !J.bag[k] || B.kind !== 'wild' || !alive(fo())) return;
     B.busy = true; R.orbK = k; J.bag[k]--; if (!J.bag[k]) delete J.bag[k]; save();
@@ -1261,8 +1262,10 @@ GB['monster-battle'] = (() => {
         else if (hold){ hold = false; orbFx('hold'); line = 'The gold orb trembles, but it holds!'; lab = 'Keep going'; go = ask; }
         else { orbFx('free'); line = `${esc(mbName(f))} breaks free!`; go = () => turn({kind: 'item', line}); }
         const bw = S.querySelector('.mb-chainbar'); if (bw) bw.outerHTML = bar();
-        S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-orbl">${line}</p><div class="mb-btns"><button class="mb-go1" data-gb="elgo">${lab}</button></div>`;
-        R.elGo = go; }, {tag: MB_ITEMS[k].n}); };
+        // a right answer moves on by itself after a short pause; a break-free waits so you can read why
+        const auto = res.ok || go === ask;
+        S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-orbl">${line}</p>` + (auto ? `<div class="mb-autobar" style="--ms:${MB_AUTO_MS}ms"><i></i></div>` : `<div class="mb-btns"><button class="mb-go1" data-gb="elgo">${lab}</button></div>`);
+        R.elGo = go; if (auto) gmLater(() => { if (R.elGo === go){ R.elGo = null; go(); } }, MB_AUTO_MS); }, {tag: MB_ITEMS[k].n}); };
     const caught = () => { orbFx('caught'); B.over = true; B.lines.push(`<b>${esc(mbName(f))}</b> is caught!`);
       gmLater(() => { const m = {...f, id: 'm' + (J.nextId = (J.nextId || 1) + 1)}; m.hp = Math.max(1, m.hp); addMon(m); B.joined = m; win(true); }, 1100); };
     orbFx('in'); gmLater(ask, 700);
