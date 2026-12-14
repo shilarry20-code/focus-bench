@@ -113,7 +113,7 @@ const GM_ROCKET = (() => {
     const r = R0, k = r.kit;
     $('#rkParts').innerHTML = SLOTS.map(s => `<div class="rk-slot"><h3>${s.n}</h3><div class="rk-opts">${[1, 2, 3].map(L => {
       const on = k[s.k] === L, cost = PRICE[L - 1] - PRICE[k[s.k] - 1], can = on || cost <= r.cr, tk = {...k, [s.k]: L};
-      const price = on ? 'Fitted' : cost < 0 ? `Swap back for ${-cost} credits` : L === 1 ? 'Free' : can ? `${cost} credits` : `${cost} credits (${cost - r.cr} more)`;
+      const price = on ? 'Fitted' : cost < 0 ? `Swap back and get ${-cost} credits back` : L === 1 ? 'Free' : can ? `${cost} credits` : `${cost} credits (${cost - r.cr} more)`;
       return `<button class="rk-opt${on ? ' on' : ''}${can ? '' : ' no'}" data-rkp="${s.k}:${L}" aria-pressed="${on}"${can ? '' : ' disabled'}><svg viewBox="${VB}" aria-hidden="true">${rocketArt(tk, COLS[r.col])}</svg><span><b>${s.lv[L - 1]}</b><small>${s.tip[L - 1]}</small><em>${price}</em></span></button>`;
     }).join('')}</div></div>`).join('');
   }
@@ -142,7 +142,7 @@ const GM_ROCKET = (() => {
     // the rivals answer their own questions at the same time, and buy what they can afford
     r.bots.forEach(b => { if (Math.random() < b.acc){ b.streak++; b.cr += gainOf(b.streak); } else b.streak = 0; botBuy(b); });
     r.qn++;
-    $('#rkQfb').innerHTML = `${fb} ${note}${ok ? '' : ` <button class="rc-next" data-gnext>${r.qn >= NQ ? 'Done →' : 'Next question →'}</button>`}`;
+    $('#rkQfb').innerHTML = `<span>${fb}</span> ${note}${ok ? '' : ` <button class="rc-next" data-gnext>${r.qn >= NQ ? 'Done →' : 'Next question →'}</button>`}`;
     shopBay(); shopParts(); shopRivals();
     if (ok) gmLater(() => { if (R0 === r && r.stage === 'shop') shopQ(); }, 1100);
   }
