@@ -76,10 +76,10 @@ const GM_BALLOON = (() => {
       const x0 = si * S;
       if (si) out.push(`<path d="M${x0} ${Y0 + 4} V${GY - 4}" stroke="url(#bsDivG)" stroke-width="2"/>`);
       row.forEach((l, b) => {
-        const v = LV[l], y = bandY(b + 1), dur = (3.2 / v.s).toFixed(2), dash = f0(26 + v.s * 22);
+        const v = LV[l], y = bandY(b + 1), dur = (4.8 / v.s).toFixed(2), dash = 34 + Math.round(v.s * 34);
         for (let k = 0; k < v.c; k++){
-          const yy = y - 20 + (k + .5) * 40 / v.c + rnd(-3, 3);
-          out.push(`<path class="bs-flow" style="--d:${dur}s;animation-delay:${(-rnd(0, 3)).toFixed(2)}s" d="${wave(x0 + 6, x0 + S - 6, yy, 3 + v.s * 2.5)}" stroke="#fff" stroke-width="${(1.4 + v.s * 1.1).toFixed(1)}" stroke-dasharray="${dash} ${120 - dash}" fill="none" stroke-linecap="round"/>`);
+          const yy = y - 22 + (k + .5) * 44 / v.c + rnd(-4, 4);
+          out.push(`<path class="bs-flow" style="--d:${dur}s;animation-delay:${(-rnd(0, 5)).toFixed(2)}s" d="${wave(x0 + 6, x0 + S - 6, yy, 3 + v.s * 2.5)}" stroke="#fff" stroke-width="${(1.3 + v.s * .9).toFixed(1)}" stroke-dasharray="${dash} ${240 - dash}" fill="none" stroke-linecap="round"/>`);
         }
         const cx = x0 + 34 + ((b * 137 + si * 61) % 140);
         out.push(`<g transform="translate(${f0(cx)} ${f0(y)})" opacity=".9">${chev(1, 2, v.c, 'rgba(20,60,120,.3)')}${chev(0, 0, v.c)}</g>`);
@@ -170,9 +170,10 @@ const GM_BALLOON = (() => {
   function storms(G){
     return G.storms.map((s, si) => {
       const top = GY - Math.max(...s.b) * BH + 4, bot = GY - (Math.min(...s.b) - 1) * BH - 8, w = s.x1 - s.x0, hh = bot - top, xm = (s.x0 + s.x1) / 2;
-      const n = Math.max(3, Math.round(w / 38)), puffs = Array.from({length: n}, (_, k) => { const u = (k + .5) / n, r = hh * .3 * (.78 + Math.sin(u * Math.PI) * .42) * rnd(.88, 1.08); return [s.x0 + u * w, top + r + (1 - Math.sin(u * Math.PI)) * hh * .14, r]; });
-      const ns = Math.max(3, Math.round(w / 26));
-      const shape = `${puffs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}"/>`).join('')}<rect x="${f0(s.x0 + 4)}" y="${f0(top + hh * .32)}" width="${f0(w - 8)}" height="${f0(hh * .68 - 10)}" rx="18"/>${Array.from({length: ns}, (_, k) => `<circle cx="${f0(s.x0 + 14 + k * (w - 28) / (ns - 1))}" cy="${f0(bot - 13)}" r="${f0(rnd(11, 15))}"/>`).join('')}`;
+      const n = Math.max(3, Math.round(w / 34)), puffs = Array.from({length: n}, (_, k) => { const u = (k + .5) / n, sn = Math.sin(u * Math.PI), r = hh * (.2 + sn * .2) * rnd(.85, 1.15); return [s.x0 + 6 + u * (w - 12) + rnd(-6, 6), top + r + (1 - sn) * hh * .22 + rnd(-4, 4), r]; });
+      [[s.x0 + hh * .12, top + hh * .58, hh * .2], [s.x1 - hh * .12, top + hh * .55, hh * .21]].forEach(q => puffs.push(q));
+      const ns = Math.max(3, Math.round(w / 24));
+      const shape = `${puffs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}"/>`).join('')}<rect x="${f0(s.x0 + hh * .1)}" y="${f0(top + hh * .3)}" width="${f0(w - hh * .2)}" height="${f0(hh * .7 - 12)}" rx="${f0(hh * .2)}"/>${Array.from({length: ns}, (_, k) => `<circle cx="${f0(s.x0 + hh * .14 + k * (w - hh * .28) / (ns - 1))}" cy="${f0(bot - 14)}" r="${f0(rnd(12, 17))}"/>`).join('')}`;
       return `<g class="bs-storm"><defs><linearGradient id="bsSG${si}" gradientUnits="userSpaceOnUse" x1="0" y1="${f0(top)}" x2="0" y2="${f0(bot)}"><stop offset="0" stop-color="#aab0c3"/><stop offset=".5" stop-color="#727a91"/><stop offset="1" stop-color="#454b60"/></linearGradient></defs>
         ${Array.from({length: Math.round(w / 14)}, (_, k) => `<path class="bs-rain" style="animation-delay:${(-rnd(0, .9)).toFixed(2)}s" d="M${f0(s.x0 + 8 + k * 14 + rnd(-4, 4))} ${f0(bot - 4 + rnd(0, 8))} l-6 22" stroke="#a7b8d8" stroke-width="2" stroke-linecap="round"/>`).join('')}
         <g fill="#2c3042" opacity=".3" transform="translate(5 8)">${shape}</g><g fill="url(#bsSG${si})">${shape}</g>
