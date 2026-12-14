@@ -139,13 +139,15 @@ const GM_BALLOON = (() => {
     // (none where a hill stands, so nothing pokes out from under it)
     const underHill = x => G.hills.some(hl => x > hl.x0 - HM - 110 && x < hl.x1 + HM + 70);
     for (let x = -200; x < end; x += rnd(55, 120)) if (!underHill(x)) out.push(Math.random() < .16 ? house(x, GY + 10) : [0, 1, 2].slice(0, 1 + Math.floor(Math.random() * 3)).map(k => tree(x + k * 15, GY + 10 - (k % 2) * 3, rnd(.75, 1.1))).join(''));
-    // warm air: a golden wheat field with heat shimmering up into the two lowest heights
+    // warm air: a golden wheat field set into the strip of fields like the others (same slant, hedges on both
+    // ends), with a soft haze and heat shimmer rising out of it into the two lowest heights
     G.warm.forEach(w => {
-      const wd = w.x1 - w.x0, xm = (w.x0 + w.x1) / 2;
-      out.push(`<path d="M${f0(w.x0 - 10)} ${GY} L${f0(w.x0 - 10)} ${f0(GY - BH * 1.3)} Q${f0(xm)} ${f0(GY - BH * 2.4)} ${f0(w.x1 + 10)} ${f0(GY - BH * 1.3)} L${f0(w.x1 + 10)} ${GY}Z" fill="url(#bsHeat)" filter="url(#bsSoft)"/>
-        <path d="M${f0(w.x0)} ${GY + 2} H${f0(w.x1)} L${f0(w.x1 + 16)} ${GY + 48} H${f0(w.x0 + 16)}Z" fill="url(#bsWheat)"/>
-        ${Array.from({length: Math.floor(wd / 9)}, (_, k) => { const x = w.x0 + 5 + k * 9; return `<path d="M${f0(x)} ${GY + 4} v-13" stroke="#c99a1f" stroke-width="1.6"/><ellipse cx="${f0(x)}" cy="${GY - 11}" rx="2.4" ry="4.5" fill="#f5cf55"/>`; }).join('')}
-        ${Array.from({length: Math.max(2, Math.floor(wd / 40))}, (_, k) => { const x = w.x0 + 20 + k * (wd - 40) / Math.max(1, Math.floor(wd / 40) - 1); return `<path class="bs-heat" style="animation-delay:${(-(k * .7) % 2.4).toFixed(2)}s" d="M${f0(x)} ${GY - 18} q6 -10 0 -20 q-6 -10 0 -20 q6 -10 0 -20" stroke="#ff9a3c" stroke-width="3" fill="none" stroke-linecap="round"/>`; }).join('')}`);
+      const wd = w.x1 - w.x0, T = GY + 16, B = GY + 48, sl = y => (y - T) / (B - T) * 16;
+      out.push(`<path d="M${f0(w.x0 - 4)} ${T} C${f0(w.x0 - 14)} ${f0(GY - BH * .9)} ${f0(w.x0 + wd * .2)} ${f0(GY - BH * 1.7)} ${f0(w.x0 + wd / 2 + 8)} ${f0(GY - BH * 1.7)} C${f0(w.x1 - wd * .2 + 16)} ${f0(GY - BH * 1.7)} ${f0(w.x1 + 30)} ${f0(GY - BH * .9)} ${f0(w.x1 + 20)} ${T}Z" fill="url(#bsHeat)" filter="url(#bsSoft)"/>
+        <path d="M${f0(w.x0)} ${T} H${f0(w.x1)} L${f0(w.x1 + 16)} ${B} H${f0(w.x0 + 16)}Z" fill="url(#bsWheat)"/>
+        ${[T + 6, T + 15, T + 25].map((y, r) => { const s = .8 + r * .25, step = 8 + r * 2; return Array.from({length: Math.floor((wd - 8) / step)}, (_, k) => { const x = w.x0 + 6 + sl(y) + k * step; return `<path d="M${f0(x)} ${f0(y + 4 * s)} v${f0(-6 * s)}" stroke="#b8891c" stroke-width="${(1.2 * s).toFixed(1)}"/><ellipse cx="${f0(x)}" cy="${f0(y - 3 * s)}" rx="${(1.8 * s).toFixed(1)}" ry="${(3.4 * s).toFixed(1)}" fill="#f7d566"/>`; }).join(''); }).join('')}
+        <path d="M${f0(w.x0)} ${T} L${f0(w.x0 + 16)} ${B} M${f0(w.x1)} ${T} L${f0(w.x1 + 16)} ${B}" stroke="#4f8a3c" stroke-width="4" stroke-linecap="round"/>
+        ${Array.from({length: Math.max(2, Math.floor(wd / 40))}, (_, k) => { const x = w.x0 + 24 + k * (wd - 40) / Math.max(1, Math.floor(wd / 40) - 1); return `<path class="bs-heat" style="animation-delay:${(-(k * .7) % 2.4).toFixed(2)}s" d="M${f0(x)} ${GY + 6} q6 -10 0 -20 q-6 -10 0 -20 q6 -10 0 -20" stroke="#ffa94d" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; }).join('')}`);
     });
     // hills: steep sides, so a balloon too low stops at the foot. Each is a rounded mound standing in the front fields: its
     // base curves toward you over the field strip, it is lit from the left and shaded on the right, and crop rows wrap over it
@@ -209,7 +211,7 @@ const GM_BALLOON = (() => {
           <defs><linearGradient id="bsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d8bd9"/><stop offset=".45" stop-color="#78b8ee"/><stop offset=".8" stop-color="#c9e6fb"/><stop offset="1" stop-color="#fde6c4"/></linearGradient>
           <radialGradient id="bsSun"><stop offset="0" stop-color="#fffbe8"/><stop offset=".22" stop-color="#fff2bd" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
           <linearGradient id="bsHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f2fb" stop-opacity="0"/><stop offset="1" stop-color="#e6f2fb" stop-opacity=".85"/></linearGradient>
-          <linearGradient id="bsHeat" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".5"/><stop offset=".6" stop-color="#ffc46b" stop-opacity=".2"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>
+          <linearGradient id="bsHeat" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb04a" stop-opacity=".34"/><stop offset=".55" stop-color="#ffd27a" stop-opacity=".14"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient>
           <linearGradient id="bsGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcb5f"/><stop offset="1" stop-color="#5a9a40"/></linearGradient>
           <linearGradient id="bsHillA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#97d26b"/><stop offset="1" stop-color="#5e9b44"/></linearGradient>
           <linearGradient id="bsHillB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#84bd5d"/><stop offset="1" stop-color="#4b8136"/></linearGradient>
