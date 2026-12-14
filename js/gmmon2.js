@@ -73,7 +73,7 @@ GB['monster-battle'] = (() => {
       J.open = o; delete J.row; delete J.at; J.v = 2; newMap(o); save(); }
     if (J && !J.caught){ J.caught = {}; J.mons.forEach(m => J.caught[m.sp] = 1); J.dexr = 0; save(); }
     if (J && J.done){ J.ng = (J.ng || 0) + 1; J.badges = []; J.open = 0; J.done = false; newMap(0); J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
-    if (!J) starter(); else if (J.tut) worldScreen(); else mapScreen();
+    if (!J) starter(); else if (J.tut) worldScreen(); else if (!resumeStop()) mapScreen();
   }
   const frame = (scene, vs) => { gbFrame(S, scene, '← Save and leave', '', vs || ''); S.querySelector('#gbMain').innerHTML = `<div class="mb-pan" id="mbPan"></div>`; S.querySelector('.rc-top').classList.add('mb-top');
     MB_REG.forEach((_, k) => S.classList.toggle('mb-r' + k, k === (J ? J.reg : 0))); S.classList.toggle('mb-v1', !!(J && J.map && J.map.variant)); };   // the ground below the scene matches the region
@@ -179,23 +179,32 @@ GB['monster-battle'] = (() => {
   }
   function enterRegion(i){
     if (J.tut || i > (J.open || 0) || !MB_REG[i]) return;
-    if (i === J.reg && !J.map.won && !J.map.deep && J.map.pos !== null){ mapScreen(); return; }
+    if (i === J.reg && !J.map.won && !J.map.deep && J.map.pos !== null){ if (!resumeStop()) mapScreen(); return; }
     if (!(i === J.reg && !J.map.won && !J.map.deep)) newMap(i); save(); mapScreen(`You arrive at <b>${esc(reg().n)}</b>. ${esc(reg().flavor)}`);
     gmEvent(S, {icon: 'flag', kicker: `Level ${reg().lv[0]}–${reg().lv[1]}`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1600});
   }
   function go(k){
     const M = J.map; if (!mbMapReach(M).includes(k)) return;
-    M.path.push(k); M.pos = k; save();
+    M.path.push(k); M.pos = k; M.cur = k; delete M.tres; save(); enterStop(k);
+  }
+  // a stop counts as done only once its outcome is in (M.cur is cleared then), so leaving halfway and coming back reopens it
+  function enterStop(k){
+    const M = J.map;
     if (k === 'boss'){ battle('boss'); return; }
     const n = M.nodes[k], d = n.d || {};
     if (n.t === 'wild') battle('wild', d); else if (n.t === 'legend') battle('wild', {...d, legend: 1}); else if (n.t === 'trainer' || n.t === 'elite') battle(d.ace ? 'trainer' : n.t === 'elite' ? 'wild' : 'trainer', {...d, elite: n.t === 'elite' ? 1 : 0});
     else if (n.t === 'camp') camp(); else if (n.t === 'shop') shop(); else if (n.t === 'mystery') event(d.ev); else if (n.t === 'treasure') treasure();
   }
-  const finishStop = msg => { save(); mapScreen(msg); };
+  const stopDone = () => { if (J && J.map) delete J.map.cur; };
+  const finishStop = msg => { stopDone(); if (J && J.map) delete J.map.tres; save(); mapScreen(msg); };
+  // an unfinished stop from last time, if there is one: true if it was reopened
+  const resumeStop = () => { const M = J.map, k = M && M.cur; if (!k || (k !== 'boss' && !M.nodes[k]) || M.pos !== k || (k === 'boss' && M.won)){ if (M) delete M.cur; return false; } enterStop(k); return true; };
   // a chest halfway up: coins, and a held item or something for the bag
   function treasure(){
-    const coins = 30 + J.reg * 20 + (J.map.deep || 0) * 15, h = Math.random() < .6 ? pick(heldPool()) : pick(['gold', 'super', 'revive', 'snack']);
-    J.coins += coins; J.bag[h] = (J.bag[h] || 0) + 1; save(); gsPlay('coin');
+    const M = J.map;
+    if (!M.tres){ const coins = 30 + J.reg * 20 + (M.deep || 0) * 15, h = Math.random() < .6 ? pick(heldPool()) : pick(['gold', 'super', 'revive', 'snack']);
+      M.tres = {coins, h}; J.coins += coins; J.bag[h] = (J.bag[h] || 0) + 1; save(); }
+    const {coins, h} = M.tres; gsPlay('coin');
     frame(eventScene('chest'));
     pan(`<div class="mb-card"><h2>Treasure</h2><p>You dig the chest out and lift the lid.</p><div class="mb-joined">${mbItemIcon(h, false, 56)}<div><b>${coins} coins and a ${MB_ITEMS[h].n}</b><small>${MB_ITEMS[h].tip}.</small></div></div><div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div></div>`);
   }
@@ -351,7 +360,7 @@ GB['monster-battle'] = (() => {
   };
   function event(ev){
     const k = EVENTS[ev] ? ev : pick(Object.keys(EVENTS)), e = EVENTS[k]; frame(eventScene(k));
-    if (k === 'berries'){ team().forEach(m => { if (alive(m)) m.hp = Math.min(mbStats(m).max, m.hp + Math.round(mbStats(m).max * .3)); }); save();
+    if (k === 'berries'){ if (!J.map.tres){ team().forEach(m => { if (alive(m)) m.hp = Math.min(mbStats(m).max, m.hp + Math.round(mbStats(m).max * .3)); }); J.map.tres = {berries: 1}; save(); }
       pan(`<div class="mb-card"><h2>${e.t}</h2><p>${e.d} Everyone on your team heals 30%.</p>${teamStrip()}<div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div></div>`); return; }
     let n = 0, right = 0; const rounds = k === 'sage' ? 3 : 1;
     const one = () => {
@@ -368,7 +377,7 @@ GB['monster-battle'] = (() => {
         if (k === 'satchel'){ if (res.ok){ const g = J.reg >= 1 && Math.random() < .5 ? 'scroll' : 'snack'; J.bag[g] = (J.bag[g] || 0) + 1; out = `The buckles click open. Inside: a <b>${MB_ITEMS[g].n}</b>. ${MB_ITEMS[g].tip}.`; gsPlay('coin'); }
           else out = 'The lock stays shut. You leave the satchel for its owner.'; }
         if (k === 'sage'){ const msgs = []; team().forEach(m => msgs.push(...grantXp(m, right * 12))); out = `${right} of 3 right: your team gains <b>${right * 12} XP</b> each.${msgs.length ? ' ' + msgs.join(' ') : ''}`; }
-        save(); S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${out}</p><div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div>`;
+        stopDone(); save(); S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${out}</p><div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div>`;
       });
     };
     one();
@@ -1315,7 +1324,7 @@ GB['monster-battle'] = (() => {
     if (joined && B.joined) extra += `<div class="mb-joined">${mbThumb(B.joined, 80)}<div><b>${esc(mbName(B.joined))} joined you!</b><small>${J.team.includes(B.joined.id) ? 'It’s on your team.' : 'It’s waiting in your Den.'}</small></div></div>${dexNote()}`;
     const tut = B.tut; if (tut){ J.tut = 0; J.bag.charm = (J.bag.charm || 0) + 3; R.toWorld = 1;
       extra += `<div class="mb-card mb-tut">${hazel(`<p>Well done! That’s all there is to it. Three monsters can travel with you, and the rest wait in your Den. You can swap them whenever you rest at a camp.</p><p>Take these 3 capture orbs. Sunny Meadow is just north of here, your first real stop. Good luck out there!</p>`, 60)}</div>`; }
-    gsPlay('win'); save();
+    stopDone(); gsPlay('win'); save();
     const last = J.reg >= MB_REG.length - 1, wait = boss ? ' disabled title="Pick a reward first"' : '';
     pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : boss ? 'Region boss beaten!' : mini ? 'Alpha beaten!' : 'You won!'}</h2><p>+${coins} coins${lucky ? ' (lucky coin +40%)' : ''} · +${xp} XP to each monster that fought, half to the rest of your team · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
       <div class="mb-btns">${B.kind === 'boss' ? `<button class="mb-go1" data-gb="nextreg"${wait}>${last ? 'Finish the journey' : `Next region: ${esc(MB_REG[J.reg + 1].v[0].n)}`}</button><button class="mb-b" data-gb="deeper"${wait}>Venture deeper</button>` : `<button class="mb-go1" data-gb="won">${tut ? 'Set out' : 'Back to the map'}</button>`}</div></div>`);
@@ -1383,7 +1392,7 @@ GB['monster-battle'] = (() => {
   function actClick(a){
     if (!J){ if (a.startsWith('st')){ newJourney(a.slice(2)); gmEvent(S, {icon: 'flag', title: `${MB_SP[a.slice(2)].n[0]} joins you!`, tone: 'gold', text: 'Warden Hazel is waiting for you in Pebbleford.', ms: 1600}); worldScreen(); } return; }
     if (a.startsWith('go')){ if (B && !B.over) return; go(a.slice(2)); return; }
-    if (a === 'map'){ mapScreen(); return; }
+    if (a === 'map'){ if (!B || B.over ? !resumeStop() : true) mapScreen(); return; }
     if (a === 'tutgo'){ if (J.tut) tutBattle(); return; }
     if (a === 'town'){ if (B && !B.over) return; if (J.tut) townScreen(); else townVisit(); return; }
     if (a === 'tutskip'){ J.tut = 0; save(); worldScreen(`You set out from Pebbleford with ${J.bag.charm} capture orbs in your bag.`); return; }
