@@ -1,0 +1,79 @@
+/* ---------- Start scenes for reworked games (js/gmmenus.js) ----------
+   The scene fills the left, a column of things from the game's world sits on the right. The corner buttons (calculator,
+   sound, formula sheet) sit bottom right, so the column keeps clear of the bottom 90px. */
+.gm-menu{position:relative;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px)}
+.gm-mscene{grid-column:1;grid-row:1;width:100%;height:100vh;position:sticky;top:0;display:block}
+.gm-mhud{position:absolute;left:16px;top:14px;z-index:2}
+.gm-mback{background:rgba(20,24,36,.72);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
+.gm-mback:hover{background:rgba(20,24,36,.9)}
+.gm-mside{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;padding:16px 18px 100px;overflow:auto;max-height:100vh;box-sizing:border-box}
+.gm-msay{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:12px 14px}
+.gm-mface{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;display:block}
+.gm-mface svg{width:100%;height:100%;display:block}
+.gm-msay b{display:block;font-size:15px;margin-bottom:2px}
+.gm-msay p{margin:0 0 6px;font-size:14px;line-height:1.42}.gm-msay p:last-child{margin:0}
+.gm-mbox{border-radius:16px;padding:12px 14px}
+.gm-mh{display:block;font-size:12px;letter-spacing:.09em;text-transform:uppercase;margin-bottom:8px}
+.gm-mall{float:right;margin-top:-26px;background:none;border:0;font-weight:700;font-size:13px;text-decoration:underline;padding:0}
+.gm-msrcs{display:flex;flex-direction:column;gap:7px;clear:both}
+.gm-msrc{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 10px;cursor:pointer;transition:transform .12s,opacity .12s}
+.gm-msrc input{width:18px;height:18px;flex:none;margin:0}
+.gm-msrc span.gm-mic{flex:none;width:30px;height:30px}.gm-mic svg{width:100%;height:100%;display:block}
+.gm-msrc span.gm-mtx{flex:1;min-width:0;text-align:left}.gm-mtx b{display:block;font-size:14.5px;overflow-wrap:anywhere}.gm-msrc .gm-mtx small{display:block;font-size:12.5px;opacity:.75;text-align:left}
+.gm-msrc:not(.on){opacity:.62}.gm-msrc:not(.on) .gm-mic{filter:grayscale(.8)}
+.gm-msrc.on{transform:translateX(3px)}
+.gm-mnone{margin:0;font-size:14px}
+/* the start button sits on the left, so the corner buttons never cover it, and stays in view while the column scrolls */
+.gm-mgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto;position:sticky;bottom:-100px;padding:10px 0 100px;margin-bottom:-100px;z-index:3}
+.gm-mgo small{flex:1;font-size:14px;font-weight:600;max-width:150px}
+.gm-mstart{border:0;border-radius:16px;padding:13px 26px;font-size:18px;font-weight:800}
+.gm-mstart:disabled{opacity:.5;cursor:not-allowed}
+.gm-mbob{animation:gmMbob 4.5s ease-in-out infinite alternate}@keyframes gmMbob{to{transform:translateY(-14px)}}
+.gm-mflag{animation:gmMflag 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}@keyframes gmMflag{to{transform:scaleX(.82) skewY(-4deg)}}
+.gm-msock{animation:gmMflag 2.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
+@media (prefers-reduced-motion:reduce){.gm-mbob,.gm-mflag,.gm-msock{animation:none}}
+@media (max-width:760px){
+  .gm-menu{grid-template-columns:1fr;min-height:0}
+  .gm-mscene{height:40vh;position:relative}
+  .gm-mside{grid-column:1;grid-row:2;max-height:none;overflow:visible;padding:14px 12px 100px}
+}
+
+/* ---- Balloon race: the launch field ---- */
+.gm-mballoon{background:#e9f4d8;font-family:'Baloo 2',Figtree,sans-serif;color:#1f3a5a}
+.gm-mballoon .gm-mside{background:linear-gradient(#fdf6e6,#f3ead0);border-left:4px solid #c9a46a}
+.gm-mballoon .gm-msay{background:#fff;border:3px solid #cfe6fa;box-shadow:0 4px 0 #cfe6fa}
+.gm-mballoon .gm-mface{background:#cfe6fa;border:3px solid #3f7ac0}
+.gm-mballoon .gm-msay b{color:#c0392b}
+.gm-mpost{background:none;padding:0}
+.gm-mpost .gm-mh{color:#7a5a2a}
+.gm-mplanks{display:flex;flex-direction:column;gap:8px;position:relative;padding-left:14px}
+.gm-mplanks::before{content:'';position:absolute;left:0;top:-6px;bottom:-10px;width:10px;border-radius:4px;background:#8a5f32;box-shadow:inset -3px 0 0 #6a4522}
+.gm-mplank{text-align:left;color:#3a2410;background:repeating-linear-gradient(90deg,#c98f55 0 46px,#bf8650 46px 48px);border:3px solid #6a4522;border-radius:6px 22px 22px 6px;padding:7px 14px;box-shadow:0 4px 0 #6a4522;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,0 100%);transition:transform .12s}
+.gm-mplank b{display:block;font-size:16.5px;font-weight:800}.gm-mplank small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.gm-mplank:hover{transform:translateX(4px)}
+.gm-mplank.on{background:repeating-linear-gradient(90deg,#ffcf5a 0 46px,#f2be45 46px 48px);transform:translateX(8px)}
+.gm-mcharts{background:#d9b98a;border:3px solid #7a5a2a;box-shadow:inset 0 0 0 3px #e9cfa3,0 4px 0 #7a5a2a;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.05) 0 6px,transparent 6px 12px)}
+.gm-mcharts .gm-mh{color:#4a3014}.gm-mcharts .gm-mall{color:#4a3014}
+.gm-mcharts .gm-msrc{background:#fbf1d8;border:2px solid #b9955e}
+.gm-mcharts .gm-msrc input{accent-color:#ff7a45}
+.gm-mballoon .gm-mgo small{color:#3a5a2a}.gm-mballoon .gm-mgo{background:linear-gradient(rgba(243,234,208,0),#f3ead0 14px)}
+.gm-mmon .gm-mgo{background:linear-gradient(rgba(244,241,232,0),#f4f1e8 14px)}
+.gm-mballoon .gm-mstart{background:#ff7a45;color:#fff;box-shadow:0 5px 0 #b34a1f}
+.gm-mballoon .gm-mstart:hover:not(:disabled){background:#ff8a5a}
+
+/* ---- Monster battle: Pebbleford ---- */
+.gm-mmon{background:#5fae45;color:#2a2230}
+.gm-mmon .gm-mside{background:#f4f1e8;border-left:4px solid #2a2230}
+.gm-mmon .gm-msay{background:#fff;border:3px solid #2a2230;box-shadow:0 4px 0 #2a2230}
+.gm-mmon .gm-mface{background:#cfe9c0;border:3px solid #3f7a4a}
+.gm-mmon .gm-msay b{color:#3f7a4a}
+.gm-mcard{background:linear-gradient(135deg,#3f7ac0,#2f5f9a);color:#fff;border:3px solid #1c3a62;box-shadow:0 4px 0 #1c3a62}
+.gm-mcard .gm-mh{color:#cfe2ff}
+.gm-mteam{display:flex;gap:8px;margin-bottom:10px}.gm-mteam span{background:rgba(255,255,255,.92);border-radius:12px;padding:2px;display:block}.gm-mteam svg{display:block}
+.gm-mstats{display:grid;grid-template-columns:repeat(4,auto);gap:6px 12px}.gm-mstats span{min-width:0}.gm-mstats b{display:block;font-size:16px;overflow-wrap:anywhere}.gm-mstats small{font-size:11.5px;opacity:.8}
+.gm-mpack{background:#c0563a;border:3px solid #6e2a1a;box-shadow:inset 0 0 0 3px #d9765a,0 4px 0 #6e2a1a;border-radius:22px 22px 14px 14px}
+.gm-mpack .gm-mh,.gm-mpack .gm-mall{color:#fff3e6}
+.gm-mpack .gm-msrc{background:#fff8ee;border:2px solid #6e2a1a}
+.gm-mpack .gm-msrc input{accent-color:#e5383b}
+.gm-mmon .gm-mstart{background:#e5383b;color:#fff;box-shadow:0 5px 0 #8a1d22}
+.gm-mmon .gm-mstart:hover:not(:disabled){background:#f0484b}
