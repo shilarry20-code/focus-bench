@@ -3,8 +3,10 @@
    player (answer right to make your move); Jeopardy board is you and two other players at a TV quiz board.
    The word games use short answers: a guide's terms, and quiz answers that are a word or short phrase. */
 
-// words for the word games: {clue, word, q}; the word is what you spell, the clue is its meaning or question
-function gzWords(r){
+// words for the word games: {clue, word, q}; the word is what you spell, the clue is its meaning or question.
+// They stay in the pool's order (ones you haven't had in a while first), and each game marks a word seen when it shows
+// it, so the next game starts with others instead of the same few. max: the longest answer that fits the game.
+function gzWords(r, max = 18){
   const out = [], seen = new Set();
   r.pool.forEach(q => {
     let word, clue;
@@ -16,10 +18,10 @@ function gzWords(r){
     if (!q.card && (q.ch || []).length <= 2) return;
     if (/^(true|false|yes|no|right|wrong|correct|incorrect|fact|myth|both|neither|none|all)$/i.test(word.replace(/[^A-Za-z]/g, ''))) return;
     if (clue.toLowerCase().includes(word.toLowerCase())) return;
-    if (!/^[A-Za-z][A-Za-z '\-]{1,17}$/.test(word) || word.replace(/[^A-Za-z]/g, '').length < 3) return;
+    if (word.length > max || !/^[A-Za-z][A-Za-z '\-]+$/.test(word) || word.replace(/[^A-Za-z]/g, '').length < 3) return;
     const k = word.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({clue, word, q});
   });
-  return gmShuffle(out);
+  return out;
 }
 // count a word-game answer toward the quiz question it came from
 function gzRecord(w, ok){ const q = w.q; if (q.src) gmRecord(q, ok ? q.ok : -1); else GMR.log.push({q, pick: ok ? q.ok : -1, ok}); }
@@ -50,7 +52,7 @@ GB['word-scramble'] = (() => {
   }
   function next(){
     const r = R; if (r.done) return; r.wi++; if (r.wi >= r.words.length){ r.words = gmShuffle(r.words); r.wi = 0; }
-    const w = r.words[r.wi], L = gzLetters(w.word); r.cur = w; r.slots = L.map(c => /[A-Z]/.test(c) ? null : c);
+    const w = r.words[r.wi], L = gzLetters(w.word); r.cur = w; gmSeen(w.q); r.slots = L.map(c => /[A-Z]/.test(c) ? null : c);
     let tiles = L.map((c, k) => ({c, k})).filter(t => /[A-Z]/.test(t.c)); do { tiles = gmShuffle(tiles); } while (tiles.length > 2 && tiles.map(t => t.c).join('') === L.filter(c => /[A-Z]/.test(c)).join(''));
     r.tiles = tiles.map(t => ({c: t.c, used: false}));
     S.querySelector('#wsClue').textContent = w.clue; draw();
@@ -96,7 +98,7 @@ GB['flower-hangman'] = (() => {
   let R, S;
   const flower = n => `<g transform="translate(720 250)">${Array.from({length: 6}, (_, k) => `<ellipse class="fh-pet${k < n ? '' : ' gone'}" cx="0" cy="-46" rx="20" ry="36" transform="rotate(${k * 60})" fill="${['#ff8fb1', '#ffb35a', '#ff8fb1', '#ffb35a', '#ff8fb1', '#ffb35a'][k]}" stroke="#b3366a" stroke-width="3"/>`).join('')}<circle r="22" fill="#ffd34d" stroke="#b38a00" stroke-width="3"/><circle cx="-7" cy="-4" r="3" fill="#5a3a1a"/><circle cx="7" cy="-4" r="3" fill="#5a3a1a"/><path d="M-7 6 Q0 ${n > 2 ? 13 : 2} 7 6" stroke="#5a3a1a" stroke-width="3" fill="none"/></g>`;
   function start(r, st){
-    R = r; S = st; r.words = gzWords(r).slice(0, r.len || 5); r.wi = -1; r.solved = 0;
+    R = r; S = st; r.words = gzWords(r, 26).slice(0, r.len || 5); r.wi = -1; r.solved = 0;
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#fbe7d6"/><rect x="460" y="20" width="520" height="330" fill="#bfe6ff" stroke="#fff" stroke-width="16"/><path d="M720 20 V350 M460 185 H980" stroke="#fff" stroke-width="10"/><circle cx="860" cy="90" r="34" fill="#fff3a8"/>
       <rect y="340" width="1440" height="80" fill="#d9a466"/><rect y="334" width="1440" height="12" fill="#c48a50"/><path d="M720 264 V340" stroke="#3d8a2a" stroke-width="8"/><path d="M720 310 q-40 -10 -50 -36 q30 0 50 26 M720 300 q40 -10 50 -36 q-30 0 -50 26" fill="#62b84a"/>
       <path d="M660 340 L680 410 H760 L780 340Z" fill="#c4583a" stroke="#8a3a22" stroke-width="4"/><rect x="650" y="330" width="140" height="18" rx="4" fill="#d9683f" stroke="#8a3a22" stroke-width="4"/><g id="fhFlower">${flower(6)}</g></svg>`, '← Leave the windowsill', '');
@@ -108,7 +110,7 @@ GB['flower-hangman'] = (() => {
   }
   function next(){
     const r = R; r.wi++; if (r.wi >= r.words.length){ finish(); return; }
-    r.cur = r.words[r.wi]; r.petals = 6; r.guess = new Set(); r.over = false;
+    r.cur = r.words[r.wi]; gmSeen(r.cur.q); r.petals = 6; r.guess = new Set(); r.over = false;
     S.querySelector('#fhClue').textContent = r.cur.clue; draw();
   }
   function draw(){
@@ -251,8 +253,8 @@ GB['jeopardy-board'] = (() => {
     R = r; S = st; const bots = gmBots(2); r.ps = [{me: true, name: 'You', pts: 0}, ...bots.map(b => ({...b, pts: 0}))]; r.ctl = 0;
     // up to 5 categories (one per quiz or term set; a single big source is split), five squares each
     const by = {}; r.pool.forEach(q => (by[q.tag] = by[q.tag] || []).push(q));
-    let cats = Object.entries(by).map(([t, qs]) => ({t, qs: gmShuffle(qs)}));
-    if (cats.length < 3){ const all = gmShuffle(r.pool.slice()), n = Math.min(4, Math.max(2, Math.floor(all.length / 3))); cats = Array.from({length: n}, (_, k) => ({t: n > 1 ? `${cats.length === 1 ? cats[0].t : 'Mixed'} ${k + 1}` : 'Mixed', qs: all.filter((_, j) => j % n === k)})); }
+    let cats = Object.entries(by).map(([t, qs]) => ({t, qs}));
+    if (cats.length < 3){ const all = r.pool.slice(), n = Math.min(4, Math.max(2, Math.floor(all.length / 3))); cats = Array.from({length: n}, (_, k) => ({t: n > 1 ? `${cats.length === 1 ? cats[0].t : 'Mixed'} ${k + 1}` : 'Mixed', qs: all.filter((_, j) => j % n === k)})); }
     r.cats = cats.slice(0, 5).map(c => ({t: c.t, sq: [100, 200, 300, 400, 500].map((v, k) => c.qs[k] ? {v, q: c.qs[k], open: true} : null)}));
     // one hidden Daily Double, worth twice its value
     const big = r.cats.flatMap(c => c.sq.filter(q => q && q.v >= 300)); if (big.length) big[Math.floor(Math.random() * big.length)].dd = true;
@@ -273,13 +275,13 @@ GB['jeopardy-board'] = (() => {
     if (r.ctl === 0){ draw(true); S.querySelector('#gbTag').textContent = 'You’re in control'; S.querySelector('#gbQt').textContent = 'Pick a square on the board.'; gbFeed(S, 'Right adds the value and you keep control. Wrong takes it away and control passes on.'); r.stage = 'pick'; return; }
     const p = r.ps[r.ctl]; draw(false); S.querySelector('#gbTag').textContent = `${p.name} is in control`; S.querySelector('#gbQt').textContent = `${p.name} is choosing…`; r.stage = 'wait';
     gmLater(() => { const opts = r.cats.flatMap((c, ci) => c.sq.map((s, k) => s && s.open ? [ci, k] : null).filter(Boolean)), [ci, k] = opts[Math.floor(Math.random() * opts.length)], s = r.cats[ci].sq[k];
-      s.open = false; s.val = s.dd ? s.v * 2 : s.v; if (s.dd) gmEvent(S, {icon: 'dd', kicker: esc(p.name), title: 'Daily Double!', tone: 'info', text: `${esc(p.name)} found it: <b>$${s.val}</b> on the line.`, ms: 1700}); draw(false); S.querySelector('#gbQt').innerHTML = `${esc(p.name)} picked <b>${esc(r.cats[ci].t)} for $${s.v}</b>: ${qInline(s.q.q)}`;
+      s.open = false; gmSeen(s.q); s.val = s.dd ? s.v * 2 : s.v; if (s.dd) gmEvent(S, {icon: 'dd', kicker: esc(p.name), title: 'Daily Double!', tone: 'info', text: `${esc(p.name)} found it: <b>$${s.val}</b> on the line.`, ms: 1700}); draw(false); S.querySelector('#gbQt').innerHTML = `${esc(p.name)} picked <b>${esc(r.cats[ci].t)} for $${s.v}</b>: ${qInline(s.q.q)}`;
       gmLater(() => { const ok = Math.random() < p.acc; p.pts += ok ? s.val : -s.val; gbFeed(S, ok ? `${esc(p.name)} got it right: <b>+$${s.val}</b>. The answer was ${qInline(s.q.ch[s.q.ok])}.` : `${esc(p.name)} got it wrong: <b>−$${s.val}</b>. The answer was ${qInline(s.q.ch[s.q.ok])}.`);
         if (!ok) r.ctl = (r.ctl + 1) % r.ps.length; draw(false); gmLater(turn, 1800); }, gmBotDelay(p) + (s.dd ? 1700 : 0)); }, 1200);
   }
   function act(a){
     const r = R; if (r.stage !== 'pick' || a[0] !== 'q') return; const [ci, k] = a.slice(1).split('_').map(Number), s = r.cats[ci].sq[k]; if (!s || !s.open) return;
-    s.open = false; r.cur = s; r.stage = 'q'; draw(false); s.val = s.dd ? s.v * 2 : s.v;
+    s.open = false; gmSeen(s.q); r.cur = s; r.stage = 'q'; draw(false); s.val = s.dd ? s.v * 2 : s.v;
     if (s.dd) gmEvent(S, {icon: 'dd', kicker: `${esc(r.cats[ci].t)} · $${s.v}`, title: 'Daily Double!', tone: 'gold', text: `This one is worth <b>$${s.val}</b>. Right doubles it, wrong costs it.`, ms: 2000});
     r.q = s.q; r.qAt = Date.now(); r.locked = false;
     S.querySelector('#gbTag').textContent = `${r.cats[ci].t} · $${s.val}${s.dd ? ' · Daily Double' : ''}`; S.querySelector('#gbQt').innerHTML = qInline(s.q.q);

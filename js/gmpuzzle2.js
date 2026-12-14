@@ -191,16 +191,16 @@ GB['bingo'] = (() => {
   function start(r, st){
     R = r; S = st;
     const byA = new Map(); r.pool.forEach(q => { const a = gmPlain(q.ch[q.ok]); if (a.length <= 48 && !byA.has(normAns(a))) byA.set(normAns(a), {a, qs: []}); const e = byA.get(normAns(a)); if (e) e.qs.push(q); });
-    const all = gmShuffle([...byA.values()]); r.n = all.length >= 26 ? 5 : all.length >= 18 ? 4 : 3; const cells = r.n * r.n - (r.n % 2 ? 1 : 0);
+    const all = [...byA.values()]; r.n = all.length >= 26 ? 5 : all.length >= 18 ? 4 : 3; const cells = r.n * r.n - (r.n % 2 ? 1 : 0);
     gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#3a1f5c"/>${Array.from({length: 40}, (_, k) => `<circle cx="${(k * 97) % 1440}" cy="${(k * 53) % 200 + 10}" r="${3 + k % 4}" fill="#ffd34d" opacity="${.3 + (k % 5) / 10}"/>`).join('')}
       <g transform="translate(720 220)"><circle r="120" fill="#ffd34d" opacity=".15"/><circle r="92" fill="none" stroke="#c9a24a" stroke-width="10"/><circle r="92" fill="rgba(255,255,255,.12)"/>${[[-40, -20, '#e5383b'], [20, -40, '#3d7bf0'], [36, 20, '#3fbf6a'], [-20, 36, '#f0a500'], [0, 0, '#8b5cf6']].map(([x, y, c]) => `<g class="bn-ball" style="--x:${x}px;--y:${y}px"><circle cx="${x}" cy="${y}" r="22" fill="${c}"/><circle cx="${x}" cy="${y}" r="12" fill="#fff"/></g>`).join('')}<rect x="-40" y="90" width="80" height="80" fill="#c9a24a"/></g>
       <rect y="320" width="1440" height="100" fill="#2a1446"/><text x="720" y="380" text-anchor="middle" font-family="'Archivo Black', sans-serif" font-size="44" fill="#ffd34d" letter-spacing="14">BINGO</text></svg>`, '← Leave the hall', '');
     if (all.length < cells + 2){ gzNone(S, 'Bingo'); S.querySelector('#gbMain h2').textContent = 'Not enough different answers'; S.querySelector('#gbMain p').textContent = `Bingo needs at least ${cells + 2} different answers for a card. Pick more quizzes or terms on the start screen.`; r.done = true; return; }
-    const card = n => { const pick = gmShuffle(all).slice(0, cells), out = []; let k = 0; for (let i = 0; i < r.n * r.n; i++) out.push(r.n % 2 && i === (r.n * r.n - 1) / 2 ? null : pick[k++]); return out; };
+    const card = n => { const pick = gmShuffle(all.slice(0, cells)), out = []; let k = 0; for (let i = 0; i < r.n * r.n; i++) out.push(r.n % 2 && i === (r.n * r.n - 1) / 2 ? null : pick[k++]); return out; };
     r.card = card(); r.marks = new Set(r.n % 2 ? [(r.n * r.n - 1) / 2] : []);
     r.ps = [{me: true, name: 'You'}, ...gmBots(3).map(b => ({...b}))]; r.ps.forEach((p, k) => { if (k){ p.card = card(); p.marks = new Set(r.n % 2 ? [(r.n * r.n - 1) / 2] : []); } });
     // calls: every answer, in a random order, with one of its questions
-    r.calls = gmShuffle(all).map(e => ({e, q: gmShuffle(e.qs)[0]})); r.ci = -1;
+    r.calls = gmShuffle(all).map(e => ({e, q: e.qs[0]})); r.ci = -1;
     S.querySelector('#gbMain').innerHTML = `<div class="bn-wrap"><div class="bn-caller rc-board"><div class="rc-bh"><span id="bnN"></span><span class="rc-timer" id="gbTimer"></span></div><p id="gbQt"></p></div>
       <div class="bn-card" id="bnCard" style="--n:${r.n}"></div><div class="bn-btns"><button class="rc-back" data-gb="none">Not on my card</button></div>
       <div class="bn-others" id="bnOthers"></div></div><div class="rc-foot"><div class="rc-meter" id="gbMeter"></div><div class="rc-feed" id="gbFeed">Tap the answer if it’s on your card, or press Not on my card. A wrong tap costs you the call.</div></div>`;
@@ -216,7 +216,7 @@ GB['bingo'] = (() => {
   function call(){
     const r = R; if (r.done) return; r.ci++;
     if (r.ci >= r.calls.length){ finish(null); return; }
-    const c = r.calls[r.ci]; r.q = c.q; r.qAt = Date.now(); r.wind = 12; r.stage = 'call';
+    const c = r.calls[r.ci]; r.q = c.q; gmSeen(c.q); r.qAt = Date.now(); r.wind = 12; r.stage = 'call';
     S.querySelector('#bnN').textContent = `Call ${r.ci + 1}`; S.querySelector('#gbQt').innerHTML = qInline(c.q.q);
     S.querySelectorAll('.bn-c').forEach(b => b.classList.remove('miss', 'bad'));
     // the other players daub their cards in their own time
@@ -364,6 +364,7 @@ GB['crossword'] = (() => {
     S.querySelector('.rc-top').classList.add('cw-top');
     const P = words.length >= 3 ? cwBuild(words) : [];
     if (P.length < 3){ gzNone(S, 'Crossword'); r.done = true; return; }
+    P.forEach(p => gmSeen(p.q));
     // number the starting squares, top to bottom, left to right
     const starts = [...new Set(P.map(p => p.y * 100 + p.x))].sort((a, b) => a - b); P.forEach(p => { p.n = starts.indexOf(p.y * 100 + p.x) + 1; p.got = ''; p.bad = 0; p.rev = 0; p.done = false; });
     r.P = P; r.W = Math.max(...P.map(p => p.x + (p.d ? 1 : p.a.length))); r.H = Math.max(...P.map(p => p.y + (p.d ? p.a.length : 1)));
@@ -439,7 +440,8 @@ GB['sort-it'] = (() => {
       ${Array.from({length: 6}, (_, c) => Array.from({length: 4}, (_, rr) => `<rect x="${1020 + c * 60}" y="${40 + rr * 60}" width="52" height="52" fill="#a8723f" stroke="#6e3d18" stroke-width="3"/><rect x="${1026 + c * 60}" y="${70 + rr * 60}" width="40" height="${(c * rr) % 3 ? 16 : 0}" fill="#f6e2b4"/>`).join('')).join('')}
       <path d="M620 0 H820 L780 300 H660Z" fill="#9aa3ad" stroke="#5b616b" stroke-width="6"/><path d="M640 0 L676 300 M800 0 L764 300" stroke="#c9ccd2" stroke-width="4"/><rect y="330" width="1440" height="90" fill="#8a6a3a"/></svg>`, '← Leave the mailroom', gbChip(0, 'sorted'));
     if (gs.length < 2){ gzNone(S, 'Sort it'); S.querySelector('#gbMain h2').textContent = 'Nothing to sort yet'; S.querySelector('#gbMain p').textContent = 'Sort it needs at least two groups: guide sections with glossary terms in them, or two or more quizzes. Pick more on the start screen.'; r.done = true; return; }
-    r.gs = gs; r.items = gmShuffle(gs.flatMap((x, k) => x.items.map(it => ({...it, k})))).slice(0, r.len || 16); r.ii = -1; r.right = 0; r.speed = 9;
+    const at = new Map(r.pool.map((q, i) => [q, i]));
+    r.gs = gs; r.items = gmShuffle(gs.flatMap((x, k) => x.items.map(it => ({...it, k}))).sort((a, b) => at.get(a.q) - at.get(b.q)).slice(0, r.len || 16)); r.ii = -1; r.right = 0; r.speed = 9;
     S.querySelector('#gbMain').innerHTML = `<div class="so-chute"><div class="so-env" id="soEnv"></div></div><div class="so-bins" style="--n:${gs.length}">${gs.map((x, k) => `<button class="so-bin" data-gb="b${k}"><span class="so-slot"></span><b>${esc(x.g)}</b><small>${k + 1}</small></button>`).join('')}</div>
       <div class="rc-foot"><div class="rc-meter" id="gbMeter"></div><div class="rc-feed" id="gbFeed">Tap the right slot before the envelope reaches the bottom.</div></div>`;
     next();
@@ -447,7 +449,7 @@ GB['sort-it'] = (() => {
   }
   function next(){
     const r = R; if (r.done) return; r.ii++; if (r.ii >= r.items.length){ finish(); return; }
-    const it = r.items[r.ii]; r.stage = 'fall'; r.at = Date.now(); r.speed = Math.max(4, 9 - r.ii * .35);
+    const it = r.items[r.ii]; gmSeen(it.q); r.stage = 'fall'; r.at = Date.now(); r.speed = Math.max(4, 9 - r.ii * .35);
     const e = S.querySelector('#soEnv'); e.className = 'so-env'; e.style.setProperty('--f', 0); e.innerHTML = `<span class="so-stamp"></span>${qInline(it.t)}`;
     gbMeter(S, `<span>Envelope</span><b class="gb-big">${r.ii + 1}</b><span>of ${r.items.length}</span>`);
   }
