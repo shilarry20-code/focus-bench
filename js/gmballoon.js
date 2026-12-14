@@ -191,11 +191,11 @@ const GM_BALLOON = (() => {
       const shape = `${puffs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}"/>`).join('')}<rect x="${f0(s.x0 + bh * .3)}" y="${f0(bt)}" width="${f0(w - bh * .6)}" height="${f0(bh)}" rx="${f0(bh * .5)}"/>${Array.from({length: ns}, (_, k) => `<circle cx="${f0(s.x0 + bh * .5 + k * (w - bh) / (ns - 1))}" cy="${f0(bb - 2)}" r="${f0(rnd(10, 14))}"/>`).join('')}`;
       return `<g class="bs-storm"><defs><linearGradient id="bsSG${si}" gradientUnits="userSpaceOnUse" x1="0" y1="${f0(top)}" x2="0" y2="${f0(bot)}"><stop offset="0" stop-color="#aab0c3"/><stop offset=".5" stop-color="#727a91"/><stop offset="1" stop-color="#454b60"/></linearGradient></defs>
         ${Array.from({length: Math.round(w / 14)}, (_, k) => `<path class="bs-rain" style="animation-delay:${(-rnd(0, .9)).toFixed(2)}s" d="M${f0(s.x0 + 8 + k * 14 + rnd(-4, 4))} ${f0(bot - 4 + rnd(0, 8))} l-6 22" stroke="#a7b8d8" stroke-width="2" stroke-linecap="round"/>`).join('')}
+        <path class="bs-bolt" d="M${f0(s.x0 + w * .45)} ${f0(bb - 6)} l-14 34 h12 l-8 30 l26 -42 h-12 l8 -22Z" fill="#ffe066" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/>
         <g fill="#2c3042" opacity=".3" transform="translate(5 8)">${shape}</g><g fill="url(#bsSG${si})">${shape}</g>
         <g fill="#d3d8e4" opacity=".5">${puffs.map(([x, y, r]) => `<circle cx="${f0(x - r * .25)}" cy="${f0(y - r * .32)}" r="${f0(r * .5)}"/>`).join('')}</g>
         <ellipse cx="${f0(xm)}" cy="${f0(bot - 12)}" rx="${f0(w * .4)}" ry="8" fill="#2f3346" opacity=".4"/>
-        <g class="bs-flash" fill="#fff">${shape}</g>
-        <path class="bs-bolt" d="M${f0(s.x0 + w * .45)} ${f0(bot - 20)} l-14 30 h12 l-8 28 l26 -38 h-12 l8 -20Z" fill="#ffe066" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/></g>`;
+        <g class="bs-flash" fill="#fff">${shape}</g></g>`;
     }).join('');
   }
   const balloon = (p, i) => `<g class="bs-env">${RC_SPR.balloon(RC_COLS[i])}</g>`;
