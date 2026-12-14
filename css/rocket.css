@@ -119,3 +119,7 @@
   .rk-ctl{right:6px;bottom:6px;gap:5px}.rk-st{width:44px;height:44px}.rk-boost,.rk-brake{min-width:76px;padding:3px 8px}.rk-launch{min-width:96px;padding:4px 10px}
 }
 @media (prefers-reduced-motion:reduce){.rk-tw,.rk-pad svg,.rk-blink,.rk-r .rk-fl,.rk-lr .rk-fl,.rk-bd.tgt .rk-ring{animation:none}}
+/* the chart keeps its shape but shrinks on short screens, so the question and the world picks stay in view */
+.bs-top.rk-top{max-width:min(1320px,max(620px,calc((100svh - 360px) * 2.143 + 36px)))}
+.rk-key{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:7px;border-radius:6px;background:#3b5b8a;color:#fff;font-size:12px;vertical-align:1px}
+.rk-pick.on .rk-key{background:#2f9e5a}

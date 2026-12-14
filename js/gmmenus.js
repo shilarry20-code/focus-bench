@@ -82,3 +82,63 @@ GM_MENU['monster-battle'] = g => {
       <div class="gm-mgo"><button class="gm-mstart" data-gsgo>${J ? 'Set out' : 'Begin your journey'}</button><small id="gsN" data-unit="questions packed" data-few="Pack journals with at least # questions"></small></div>
     </div></div>`;
 };
+
+/* ---- Rocket race ----
+   What it is: a live race across a star chart. You build your rocket from parts you earn with right answers, then hop
+   from world to world on their orbits, timing each launch for a boost, and finish by landing on the far planet.
+   Its start, in words: a launch base at night under a sky full of worlds, searchlights sweeping, your rocket standing
+   on its pad beside the steel tower, rival rockets lit up on the far pads. Flight director Tamsin, with her headset
+   and clipboard, talks you through the mission. The routes are star routes you pick on the board, your quizzes are
+   mission files you load into the flight case, and you head into the workshop to build your rocket. */
+GM_MENU['rocket-race'] = g => {
+  const id = 'rocket-race', lens = GM_LEN[id], len = GM.opt[id] || lens[1][1];
+  const ROUTE = [['The near run', 'A quick dash to the closest planet'], ['The standard run', 'Out past the moons and planets'], ['The deep run', 'The long way, past the giant worlds']];
+  let col = 0; try { const sv = store.get('fb.rocket', null); if (sv && sv.col >= 0) col = sv.col; } catch(e){}
+  const C = GM_ROCKET.cols, art = (k, c, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${GM_ROCKET.art(k, c)}</g>`;
+  const file = '<svg viewBox="0 0 32 32"><path d="M4 9 A2 2 0 0 1 6 7 H13 L16 10 H26 A2 2 0 0 1 28 12 V24 A2 2 0 0 1 26 26 H6 A2 2 0 0 1 4 24Z" fill="#3be0ff" stroke="#0b3a5a" stroke-width="2"/><path d="M9 16 H23 M9 20 H18" stroke="#0b3a5a" stroke-width="2" stroke-linecap="round"/></svg>';
+  const route = n => `<svg viewBox="0 0 ${n * 18 + 16} 20" aria-hidden="true"><path d="M8 10 H${n * 18 + 8}" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>${Array.from({length: n + 1}, (_, k) => `<circle cx="${8 + k * 18}" cy="10" r="${k === n ? 6.5 : 4}" fill="${k === 0 ? '#7dc36b' : k === n ? '#ff7a45' : '#cfe6ff'}"/>`).join('')}</svg>`;
+  // Tamsin, the flight director: headset, navy jacket, clipboard
+  const tamsin = `<g><ellipse cy="4" rx="30" ry="7" fill="#000" opacity=".3"/><path d="M-14 0 L-11 -46 L11 -46 L14 0Z" fill="#232a3e"/><path d="M-22 -40 Q-24 -92 0 -94 Q24 -92 22 -40Z" fill="#2f4a7a" stroke="#141a2a" stroke-width="3"/>
+    <path d="M0 -92 V-44" stroke="#ffd34d" stroke-width="3"/><circle cx="-10" cy="-78" r="4" fill="#ffd34d"/>
+    <path d="M20 -84 Q34 -76 30 -58" stroke="#2f4a7a" stroke-width="10" fill="none" stroke-linecap="round"/><g transform="translate(24 -62) rotate(-14)"><rect x="-13" y="-17" width="26" height="34" rx="3" fill="#e8dcc0" stroke="#5a4a32" stroke-width="2.5"/><rect x="-6" y="-20" width="12" height="6" rx="2" fill="#8a8f9a"/><path d="M-7 -6 H7 M-7 0 H7 M-7 6 H3" stroke="#5a6070" stroke-width="2"/></g>
+    <path d="M-20 -82 Q-30 -62 -24 -44" stroke="#2f4a7a" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <circle cy="-110" r="18" fill="#c68a5c" stroke="#6a4226" stroke-width="3"/><circle cx="-6" cy="-111" r="2.4" fill="#1a1420"/><circle cx="6" cy="-111" r="2.4" fill="#1a1420"/><path d="M-6 -103 Q0 -98 6 -103" stroke="#1a1420" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M-19 -112 Q-22 -134 0 -134 Q22 -134 19 -112 Q14 -126 0 -126 Q-14 -126 -19 -112Z" fill="#2a1a14"/><path d="M14 -128 Q24 -124 26 -112" stroke="#2a1a14" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M-20 -112 Q-20 -136 0 -136 Q20 -136 20 -112" stroke="#3a3f4d" stroke-width="4" fill="none"/><rect x="-25" y="-118" width="9" height="14" rx="4" fill="#3a3f4d"/><rect x="16" y="-118" width="9" height="14" rx="4" fill="#3a3f4d"/><path d="M-21 -106 Q-18 -96 -8 -98" stroke="#3a3f4d" stroke-width="2.5" fill="none"/><circle cx="-8" cy="-98" r="2.6" fill="#ff7a45"/></g>`;
+  const face = `<svg viewBox="-28 -142 56 56" aria-hidden="true">${tamsin}</svg>`;
+  const stars = Array.from({length: 120}, (_, k) => `<circle cx="${(k * 397) % 1000}" cy="${(k * 151) % 560}" r="${(k % 5) * .35 + .5}" fill="#fff" opacity="${.3 + (k % 7) / 10}"${k % 11 ? '' : ' class="rk-tw"'}/>`).join('');
+  const tower = Array.from({length: 12}, (_, k) => `<path d="M580 ${846 - k * 40} L630 ${806 - k * 40} M630 ${846 - k * 40} L580 ${806 - k * 40}" stroke="#7a8296" stroke-width="3"/>`).join('');
+  const scene = `<svg class="gm-mscene" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMax slice" aria-label="The launch base at night: your rocket on its pad beside the tower, rival rockets on the far pads, and worlds in the sky">
+    <defs><linearGradient id="rmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a24"/><stop offset=".6" stop-color="#16224f"/><stop offset="1" stop-color="#3b3a78"/></linearGradient>
+      <radialGradient id="rmGlow"><stop offset="0" stop-color="#7b4cc9" stop-opacity=".45"/><stop offset="1" stop-color="#7b4cc9" stop-opacity="0"/></radialGradient>
+      <linearGradient id="rmBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c8" stop-opacity=".35"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></linearGradient>
+      <radialGradient id="rmShade" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+    <rect width="1000" height="900" fill="url(#rmSky)"/>
+    <ellipse cx="300" cy="220" rx="380" ry="200" fill="url(#rmGlow)"/>${stars}
+    <g transform="translate(190 170)"><ellipse rx="96" ry="22" fill="none" stroke="#e8d07a" stroke-width="7" opacity=".7" transform="rotate(-16)"/><circle r="58" fill="#c49be8"/><circle r="58" fill="url(#rmShade)"/><path d="M-92 26 A96 22 -16 0 1 92 -26" fill="none" stroke="#e8d07a" stroke-width="7"/></g>
+    <g transform="translate(840 120)"><circle r="26" fill="#7cc6a0"/><circle r="26" fill="url(#rmShade)"/></g>
+    <g transform="translate(700 260)"><circle r="12" fill="#e9a35c"/><circle r="12" fill="url(#rmShade)"/></g>
+    <path d="M440 300 Q560 240 700 260 Q770 210 840 120" fill="none" stroke="#7dff9a" stroke-width="2" stroke-dasharray="4 8" opacity=".5"/>
+    <path class="rm-beam" d="M120 900 L60 300 L180 300Z" fill="url(#rmBeam)"/><path class="rm-beam b2" d="M900 900 L860 320 L980 330Z" fill="url(#rmBeam)"/>
+    <path d="M0 700 L90 640 L200 680 L310 620 L420 690 L560 650 L700 700 L820 630 L1000 690 V760 H0Z" fill="#1a1f3a"/>
+    ${art({eng: 1, bst: 2, tank: 1, fin: 1}, C[(col + 1) % C.length], 150, 650, 1)}${art({eng: 3, bst: 1, tank: 2, fin: 2}, C[(col + 2) % C.length], 860, 650, .9)}
+    <path d="M110 700 H190 M820 700 H900" stroke="#5a6070" stroke-width="8"/>
+    <rect y="740" width="1000" height="160" fill="#2a2f45"/><path d="M0 740 H1000" stroke="#4a5068" stroke-width="4"/>
+    ${Array.from({length: 6}, (_, k) => `<path d="M${k * 190 - 40} 900 L${k * 190 + 40} 760" stroke="#ffd34d" stroke-width="6" stroke-dasharray="22 18" opacity=".35"/>`).join('')}
+    <path d="M580 850 V370 M630 850 V370" stroke="#9aa2b6" stroke-width="7"/>${tower}<path d="M560 370 H650" stroke="#9aa2b6" stroke-width="8"/><circle class="rk-blink" cx="605" cy="358" r="7" fill="#ff5d5d"/>
+    <path d="M630 560 H560 M630 700 H560" stroke="#9aa2b6" stroke-width="6"/>
+    <rect x="360" y="826" width="220" height="24" rx="4" fill="#3a3f4d" stroke="#141a2a" stroke-width="3"/><rect x="376" y="826" width="188" height="8" fill="#ffd34d"/>
+    <g class="gm-mbob" style="animation-duration:3s">${art({eng: 2, bst: 2, tank: 2, fin: 2}, C[col], 470, 700, 2.9)}</g>
+    <g transform="translate(790 870)">${tamsin}</g>
+  </svg>`;
+  return `<div class="gm-menu gm-mrocket">${scene}
+    <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to games</button></div>
+    <div class="gm-mside">
+      <div class="gm-msay"><span class="gm-mface">${face}</span><div><b>Flight director Tamsin</b>
+        <p>Welcome to the base, pilot. First stop is the workshop: every right answer earns credits for a better engine, boosters, tank and fins.</p>
+        <p>Then everyone launches at once. You circle each world until you answer right, then launch as you pass the green mark for a perfect boost. Answers in flight store boosts. At the far planet, brake gently and touch down on the pad. Nobody’s timing your answers.</p></div></div>
+      <div class="gm-mbox gm-mroutes"><b class="gm-mh">Pick your star route</b><div class="gm-mrlist">${lens.map(([l, v], i) => `<button class="gm-mroute${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}">${route(v + 1)}<b>${ROUTE[i] ? ROUTE[i][0] : esc(l)}</b><small>${ROUTE[i] ? ROUTE[i][1] + ' · ' : ''}${v + 1} hops</small></button>`).join('')}</div></div>
+      <div class="gm-mbox gm-mcase" id="gsSrc"><b class="gm-mh">Mission files in the flight case</b>${gmMenuSrc(g, {ic: file, all: ['Load every file', 'Unload them all']})}</div>
+      <div class="gm-mgo"><button class="gm-mstart" data-gsgo>To the workshop</button><small id="gsN" data-unit="questions loaded" data-few="Load files with at least # questions"></small></div>
+    </div></div>`;
+};
