@@ -145,9 +145,9 @@ const GM_BALLOON = (() => {
           <g mask="url(#bsEdge)"><g id="bsWinds" class="bs-cam">${winds(G)}</g></g>
           <g id="bsWorld" class="bs-cam">
             <g>${ground(G)}</g>
+            <g>${storms(G)}</g>
             <g id="bsPrev"></g>
             <g id="bsBalloons">${r.ps.map((p, i) => [p, i]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p, i]) => `<g class="bs-b${p.me ? ' me' : ''}" data-b="${i}"><g transform="scale(.5)">${balloon(p, i)}</g><g class="bs-tagw"><rect x="-32" y="34" width="64" height="18" rx="9" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bs-tag${p.me ? ' me' : ''}" y="47" text-anchor="middle"></text></g></g>`).join('')}</g>
-            <g>${storms(G)}</g>
           </g>
           <g class="bs-hts">${[1, 2, 3, 4, 5].map(h => `<g transform="translate(22 ${bandY(h)})"><circle r="13" fill="#1f5aa8" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" class="bs-hn">${h}</text></g>`).join('')}</g>
         </svg>
@@ -320,13 +320,17 @@ const GM_BALLOON = (() => {
     $('#bsWorld').style.transform = `translate(${-cx}px, 0px)`;
     $('#bsWinds').style.transform = `translate(${-cx}px, 0px)`;
     $('#bsFar').style.transform = `translate(${f0(-cx * .3)}px, 0px)`;
-    const lay = spread(r.ps);
+    // balloons that have crossed park in a row past the line, in the order they finished
+    const fins = r.ps.filter(p => p.fin).sort((a, b) => a.ft - b.ft);
+    const lay = spread(r.ps.map(p => p.fin ? {...p, x: r.G.FX + 56 + fins.indexOf(p) * 62} : p));
     r.ps.forEach((p, i) => {
       const b = ST.querySelector(`.bs-b[data-b="${i}"]`); if (!b) return;
       b.style.transform = `translate(${lay[i].x.toFixed(1)}px, ${(bandY(p.h) - 8).toFixed(1)}px)`;
       b.querySelector('.bs-tagw').style.transform = lay[i].low ? 'translate(0px, 19px)' : '';
       b.classList.toggle('fin', p.fin);
-      b.querySelector('.bs-tag').textContent = (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : '');
+      const tag = (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : ''), tw = Math.max(64, Math.round(tag.length * 6.6 + 16));
+      b.querySelector('.bs-tag').textContent = tag;
+      const rc = b.querySelector('.bs-tagw rect'); rc.setAttribute('width', tw); rc.setAttribute('x', -tw / 2);
     });
     const mine = $('#bsMine'); mine.setAttribute('y', GY - m.h * BH); mine.style.opacity = m.fin ? 0 : '';
     $('#bsTrack').innerHTML = r.ps.map((p, i) => `<i class="${p.me ? 'me' : ''}" style="left:${Math.min(100, Math.max(0, (p.x - X0) / (r.G.FX - X0) * 100)).toFixed(1)}%;background:${RC_COLS[i]}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>`).join('');
