@@ -67,7 +67,7 @@
 .kg-svg[data-z="near"] .kg-ll{opacity:.4}
 .kg-zoom{position:absolute;right:14px;bottom:84px;display:flex;flex-direction:column;gap:6px}
 .kg-zoom button{width:40px;height:40px;border-radius:10px;border:2px solid #c9a24a;background:#2c3a2e;color:#f3e7c9;font:800 20px Figtree,sans-serif}
-.kg-side{width:330px;flex:none;background:#f3e7c9;border-left:3px solid #c9a24a;padding:16px 16px 84px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.kg-side{width:330px;flex:none;background:#f3e7c9;border-left:3px solid #c9a24a;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 .kg-advice{display:flex;gap:10px;align-items:flex-start;background:#fbf3dc;border:1.5px solid #c9a24a;border-radius:12px;padding:8px 10px}
 .kg-advice p{margin:0;font-size:13.5px;line-height:1.45;color:#4a3d2a;font-style:italic}
 .kg-advice i{font-style:normal;font-weight:700;color:#8a6512}
@@ -147,3 +147,8 @@
   .kg-bar .kg-res{display:none}
   .kg-view{min-height:300px}
 }
+.kg-lore{margin:-4px 0 12px;font-size:14px;line-height:1.4;color:#5a4a30}.kg-lore b{color:#2b2418}
+.kg-side::after{content:'';flex:none;height:68px}
+.kg-svg[data-n="many"]:not([data-z="near"]) .kg-ls{display:none}
+.kg-svg[data-n="many"]:not([data-z="near"]) .kg-lt{font-size:calc(var(--k) * 14px)}
+.kg-side .kg-council{position:sticky;bottom:68px;z-index:2;box-shadow:0 -6px 14px #f3e7c9}
