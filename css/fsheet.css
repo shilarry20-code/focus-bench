@@ -42,3 +42,8 @@ button.qx-time{cursor:pointer}.qx-time.hid{font-weight:600;color:var(--muted,#77
 @keyframes qtPulse{50%{opacity:.6}}
 .qz-time-sub{margin:-4px 0 10px;font-size:13.5px}.qh-t{margin-left:8px;color:var(--muted,#777)}
 @media (prefers-reduced-motion:reduce){.qx-time.low{animation:none}}
+
+/* a table inside a question (a statement or data the question is about) */
+.q-tbl{border-collapse:collapse;margin:8px 0;font-size:.92em;max-width:100%;display:block;overflow-x:auto}
+.q-tbl th,.q-tbl td{border:1px solid var(--line);padding:4px 10px;text-align:left;font-weight:500}.q-tbl th{background:var(--soft);font-weight:700}
+.q-tbl td.n{text-align:right;font-variant-numeric:tabular-nums}
