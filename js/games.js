@@ -313,6 +313,13 @@ function gmSrcHtml(g){
   return `<div class="gs-srch"><b>Play with</b>${qs.length > 1 ? `<button class="gs-link" data-gsall>${all ? 'Unselect all' : 'Select all'}</button>` : ''}</div>
     <div class="gs-srcs">${src.map(s => `<label class="gs-src${sel.includes(s.key) ? ' on' : ''}"><input type="checkbox" data-gssrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span>${esc(s.title)}</span><small>${s.n}${s.kind === 'terms' ? ' terms' : ' Qs'} · ${esc(s.note)}</small></label>`).join('')}</div>`;
 }
+// ticking a box (or Select all) updates the list where it is: drawing it again would scroll it back to the top
+function gmSrcSync(g){
+  const box = $('#gsSrc'); if (!box) return;
+  const sel = gmSel(g), qs = gmSources(g).filter(s => s.kind === 'quiz');
+  box.querySelectorAll('[data-gssrc]').forEach(i => { i.checked = sel.includes(i.dataset.gssrc); const l = i.closest('.gs-src'); if (l) l.classList.toggle('on', i.checked); });
+  const a = box.querySelector('[data-gsall]'); if (a) a.textContent = qs.length && qs.every(s => sel.includes(s.key)) ? 'Unselect all' : 'Select all';
+}
 function gmSetup(g, id, st){
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
@@ -335,7 +342,7 @@ function gmSetupCount(){
 document.addEventListener('change', e => {
   const c = e.target.closest('#gmStage [data-gssrc]'); if (!c || !GMR) return;
   const g = guideById(GMR.gid); GM.sel[g.id] = [...$('#gmStage').querySelectorAll('[data-gssrc]:checked')].map(i => i.dataset.gssrc); gmSave();
-  $('#gsSrc').innerHTML = gmSrcHtml(g); gmSetupCount();
+  gmSrcSync(g); gmSetupCount();
 });
 document.addEventListener('click', e => {
   if (!GMR || !e.target.closest('#gmStage')) return;
@@ -343,7 +350,7 @@ document.addEventListener('click', e => {
   const xo = e.target.closest('[data-gsx]'); if (xo){ GM.opt[GMR.id + ':' + xo.dataset.gsx] = isNaN(+xo.dataset.v) ? xo.dataset.v : +xo.dataset.v; gmSave(); st.querySelectorAll(`[data-gsx="${xo.dataset.gsx}"]`).forEach(b => { const on = b === xo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); gmSetup(g, GMR.id, st); return; }
   const l = e.target.closest('[data-gslen]'); if (l){ GM.opt[GMR.id] = +l.dataset.gslen; gmSave(); st.querySelectorAll('[data-gslen]').forEach(b => { const on = b === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
   if (e.target.closest('[data-gsall]')){ const src = gmSources(g), qs = src.filter(s => s.kind === 'quiz').map(s => s.key), sel = gmSel(g), all = qs.every(k => sel.includes(k));
-    GM.sel[g.id] = all ? sel.filter(k => !qs.includes(k) && k !== 'miss') : [...new Set(sel.concat(qs))]; gmSave(); $('#gsSrc').innerHTML = gmSrcHtml(g); gmSetupCount(); return; }
+    GM.sel[g.id] = all ? sel.filter(k => !qs.includes(k) && k !== 'miss') : [...new Set(sel.concat(qs))]; gmSave(); gmSrcSync(g); gmSetupCount(); return; }
   if (e.target.closest('[data-gsgo]')) gmPlay(g, GMR.id, st);
 });
 // the next question from the pool (it goes round again when it runs out)
