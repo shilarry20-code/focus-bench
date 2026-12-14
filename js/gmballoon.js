@@ -148,7 +148,7 @@ const GM_BALLOON = (() => {
     // hills: steep sides, so a balloon too low stops at the foot
     G.hills.forEach(hl => {
       const w = hl.x1 - hl.x0, xm = (hl.x0 + hl.x1) / 2, top = GY - hl.h * BH + 12, P0 = [hl.x0 + w * .14, top + 20], C = [xm, top - 22], P2 = [hl.x1 - w * .14, top + 20];
-      const d = `M${f0(hl.x0)} ${GY} L${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} L${f0(hl.x1)} ${GY}Z`;
+      const L = hl.x0 - HM - 26, Rr = hl.x1 + HM + 26, d = `M${f0(L)} ${GY} C${f0(L + 34)} ${GY} ${f0(hl.x0 - 4)} ${f0(top + 46)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 4)} ${f0(top + 46)} ${f0(Rr - 34)} ${GY} ${f0(Rr)} ${GY}Z`;
       const on = u => [0, 1].map(i => (1 - u) * (1 - u) * P0[i] + 2 * u * (1 - u) * C[i] + u * u * P2[i]);
       out.push(`<path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round"/><path d="${d}" fill="url(#bsHillShade)"/>
         <path d="M${f0(hl.x0 + w * .2)} ${f0(top + 34)} Q${f0(xm)} ${f0(top + 4)} ${f0(hl.x1 - w * .2)} ${f0(top + 34)}" stroke="#b6e08a" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
@@ -170,15 +170,17 @@ const GM_BALLOON = (() => {
   function storms(G){
     return G.storms.map((s, si) => {
       const top = GY - Math.max(...s.b) * BH + 4, bot = GY - (Math.min(...s.b) - 1) * BH - 8, w = s.x1 - s.x0, hh = bot - top, xm = (s.x0 + s.x1) / 2;
-      const n = Math.max(3, Math.round(w / 34)), puffs = Array.from({length: n}, (_, k) => { const u = (k + .5) / n, sn = Math.sin(u * Math.PI), r = hh * (.2 + sn * .2) * rnd(.85, 1.15); return [s.x0 + 6 + u * (w - 12) + rnd(-6, 6), top + r + (1 - sn) * hh * .22 + rnd(-4, 4), r]; });
-      [[s.x0 + hh * .12, top + hh * .58, hh * .2], [s.x1 - hh * .12, top + hh * .55, hh * .21]].forEach(q => puffs.push(q));
-      const ns = Math.max(3, Math.round(w / 24));
-      const shape = `${puffs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}"/>`).join('')}<rect x="${f0(s.x0 + hh * .1)}" y="${f0(top + hh * .3)}" width="${f0(w - hh * .2)}" height="${f0(hh * .7 - 12)}" rx="${f0(hh * .2)}"/>${Array.from({length: ns}, (_, k) => `<circle cx="${f0(s.x0 + hh * .14 + k * (w - hh * .28) / (ns - 1))}" cy="${f0(bot - 14)}" r="${f0(rnd(12, 17))}"/>`).join('')}`;
+      // a wide, flat-bottomed thunderhead: a rounded body, puffs along its top that never stick out past its sides, scallops under it
+      const bt = top + hh * .36, bb = bot - 14, bh = bb - bt, n = Math.max(3, Math.round(w / 42)), pr = Math.min(w / n * .62, hh * .3);
+      const puffs = Array.from({length: n}, (_, k) => { const u = (k + .5) / n, sn = Math.sin(u * Math.PI), r = pr * (.72 + .38 * sn) * rnd(.9, 1.1); return [s.x0 + pr * .7 + u * (w - pr * 1.4) + rnd(-5, 5), bt + r * .25 - sn * hh * .1 + rnd(-3, 3), r]; });
+      [[s.x0 + bh * .5, bt + bh * .45, bh * .52], [s.x1 - bh * .5, bt + bh * .42, bh * .55]].forEach(q => puffs.push(q));
+      const ns = Math.max(3, Math.round(w / 26));
+      const shape = `${puffs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}"/>`).join('')}<rect x="${f0(s.x0 + bh * .3)}" y="${f0(bt)}" width="${f0(w - bh * .6)}" height="${f0(bh)}" rx="${f0(bh * .5)}"/>${Array.from({length: ns}, (_, k) => `<circle cx="${f0(s.x0 + bh * .5 + k * (w - bh) / (ns - 1))}" cy="${f0(bb - 2)}" r="${f0(rnd(10, 14))}"/>`).join('')}`;
       return `<g class="bs-storm"><defs><linearGradient id="bsSG${si}" gradientUnits="userSpaceOnUse" x1="0" y1="${f0(top)}" x2="0" y2="${f0(bot)}"><stop offset="0" stop-color="#aab0c3"/><stop offset=".5" stop-color="#727a91"/><stop offset="1" stop-color="#454b60"/></linearGradient></defs>
         ${Array.from({length: Math.round(w / 14)}, (_, k) => `<path class="bs-rain" style="animation-delay:${(-rnd(0, .9)).toFixed(2)}s" d="M${f0(s.x0 + 8 + k * 14 + rnd(-4, 4))} ${f0(bot - 4 + rnd(0, 8))} l-6 22" stroke="#a7b8d8" stroke-width="2" stroke-linecap="round"/>`).join('')}
         <g fill="#2c3042" opacity=".3" transform="translate(5 8)">${shape}</g><g fill="url(#bsSG${si})">${shape}</g>
         <g fill="#d3d8e4" opacity=".5">${puffs.map(([x, y, r]) => `<circle cx="${f0(x - r * .25)}" cy="${f0(y - r * .32)}" r="${f0(r * .5)}"/>`).join('')}</g>
-        <ellipse cx="${f0(xm)}" cy="${f0(bot - 12)}" rx="${f0(w * .42)}" ry="9" fill="#2f3346" opacity=".4"/>
+        <ellipse cx="${f0(xm)}" cy="${f0(bot - 12)}" rx="${f0(w * .4)}" ry="8" fill="#2f3346" opacity=".4"/>
         <g class="bs-flash" fill="#fff">${shape}</g>
         <path class="bs-bolt" d="M${f0(s.x0 + w * .45)} ${f0(bot - 20)} l-14 30 h12 l-8 28 l26 -38 h-12 l8 -20Z" fill="#ffe066" stroke="#c48a00" stroke-width="2" stroke-linejoin="round"/></g>`;
     }).join('');
