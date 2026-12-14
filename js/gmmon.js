@@ -32,6 +32,8 @@ const MB_SP = {
 };
 const MB_SPS = Object.keys(MB_SP);   // every line you can meet (js/gmmonsp.js adds the rest; legendaries are in MB_LEG)
 const MB_LEG = [];
+// a rare line: one that never evolves (legendaries aside). Rare ones turn up less often and take more shakes to catch
+const mbRare = sp => !!MB_SP[sp] && (MB_SP[sp].n || []).length === 1 && !MB_LEG.includes(sp);
 // natures: each raises one stat 10% and lowers another (the four where they match change nothing)
 const MB_NATN = {max: 'Health', atk: 'Attack', def: 'Defense', spd: 'Speed'};
 const MB_NAT = {
@@ -78,11 +80,12 @@ const MB_ITEMS = {
   super:    {n: 'Super potion', tip: 'Heals one monster fully', price: 70, kind: 'bag', reg: 1},
   revive:   {n: 'Revive', tip: 'Brings back a knocked-out monster at half health', price: 80, kind: 'bag', reg: 0},
   focus:    {n: 'Focus drink', tip: 'Fills the Focus meter, so your special is ready', price: 50, kind: 'bag', reg: 1},
-  charm:    {n: 'Bond charm', tip: 'Throw at a wild monster to ask it to join you. Weaker monsters say yes more often', price: 40, kind: 'bag', reg: 0},
+  charm:    {n: 'Capture orb', tip: 'Throw it at a wild monster, then answer: each right answer is a shake, and enough shakes catch it', price: 35, kind: 'bag', reg: 0},
+  silver:   {n: 'Silver orb', tip: 'A capture orb that needs one shake fewer', price: 75, kind: 'bag', reg: 1},
   tonic:    {n: 'Cure-all tonic', tip: 'Clears every status from one monster in battle: burns, jinxes, sleep, traps, chills and the rest', price: 35, kind: 'bag', reg: 0},
   review:   {n: 'Review card', tip: 'Your next strike asks a question you got wrong earlier in the journey. Get it right and that strike is 50% stronger', price: 45, kind: 'bag', reg: 1},
   tea:      {n: 'Calm tea', tip: 'For your next 2 answers, a wrong one won’t break your streak', price: 55, kind: 'bag', reg: 2},
-  gold:     {n: 'Golden charm', tip: 'A Bond charm with twice the chance that a wild monster joins you', price: 110, kind: 'bag', reg: 3},
+  gold:     {n: 'Gold orb', tip: 'A capture orb that needs two shakes fewer and holds through one wrong answer', price: 140, kind: 'bag', reg: 3},
   dust:     {n: 'Puzzle dust', tip: 'The other side’s next answer is twice as likely to be wrong', price: 55, kind: 'bag', reg: 2},
   recall:   {n: 'Recall deck', tip: 'Uses your turn for 3 quick true-or-false questions: each right one heals 10% and adds to your streak', price: 65, kind: 'bag', reg: 2},
   glass:    {n: 'Narrowing glass', tip: 'On a question: crosses out half the wrong choices (not for true-or-false or numbers). The move does 25% less', price: 40, kind: 'q', reg: 0},

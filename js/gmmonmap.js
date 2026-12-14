@@ -12,7 +12,7 @@ const MB_NT = {
   trainer: {n: 'Trainer', c: '#2f86e0', about: 'A rival with a team. Coins if you win'},
   elite: {n: 'Elite', c: '#e5383b', about: 'An alpha monster or an ace trainer, 3 levels higher'},
   camp: {n: 'Camp', c: '#f08a24', about: 'Rest your team, or train one monster'},
-  shop: {n: 'Shop', c: '#d9a400', about: 'Potions, revives, charms and more'},
+  shop: {n: 'Shop', c: '#d9a400', about: 'Potions, revives, orbs and more'},
   treasure: {n: 'Treasure', c: '#a0702a', about: 'A chest, half buried'},
   mystery: {n: 'Mystery', c: '#7b52c4', about: 'Could be good, could be trouble'},
   legend: {n: 'Legendary', c: '#1f9e96', about: 'A rare monster. Strong, and hard to recruit'},
@@ -30,6 +30,7 @@ const MB_ICON = {
 const MB_EVENTS = ['egg', 'cave', 'sage', 'berries', 'satchel'];
 function mbRng(s){ return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const mbPickR = (R, a) => a[Math.floor(R() * a.length)];
+const mbPickWild = (R, a) => { const w = a.map(sp => mbRare(sp) ? 1 : 3); let x = R() * w.reduce((p, q) => p + q, 0); return a.find((_, i) => (x -= w[i]) < 0) || a[a.length - 1]; };
 
 // ---- the generator: paths climb from the bottom, each step up-left, up or up-right, never crossing another ----
 // deep = 0: a region's main map (14 floors, 6 paths, the boss at the top); 1, 2, …: a side area (6 floors, 3 paths,
@@ -85,7 +86,7 @@ function mbGenMap(ri, seed, deep, variant, leg){
   const pool = r.wild[variant], L = r.lv.map(x => x + deep * 3);
   for (const n of Object.values(nodes)){
     const lv = Math.round(L[0] + (L[1] - L[0]) * n.f / (FLOORS - 1));
-    if (n.t === 'wild') n.d = {sp: mbPickR(R, pool), lv};
+    if (n.t === 'wild') n.d = {sp: mbPickWild(R, pool), lv};
     if (n.t === 'elite') n.d = R() < .5 ? {sp: mbPickR(R, pool), lv: lv + 3, alpha: 1} : {lv: lv + 3, size: 3, ace: 1};
     if (n.t === 'trainer') n.d = {lv, size: 1 + Math.floor(R() * Math.min(3, 1 + n.f / 5))};
     if (n.t === 'mystery') n.d = {ev: mbPickR(R, MB_EVENTS)};
