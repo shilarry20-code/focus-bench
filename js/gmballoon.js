@@ -96,7 +96,7 @@ const GM_BALLOON = (() => {
           <g>${ground(G)}</g>${launch(G.s)}${target(G.t)}<g>${G.therm.map(thermal).join('')}</g>
           <g id="blTrails"></g><g id="blShadows">${r.ps.map((p, i) => `<ellipse class="bl-sh" data-s="${i}" rx="20" ry="13" fill="#000"/>`).join('')}</g>
           <g id="blPrev"></g>
-          <g id="blBalloons">${r.ps.map((p, i) => `<g class="bl-b${p.me ? ' me' : ''}" data-b="${i}"><g class="bl-bi"></g><g class="bl-tagw"><rect class="bl-tagbg" x="-30" y="30" width="60" height="20" rx="10" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bl-tag${p.me ? ' me' : ''}" y="44" text-anchor="middle">${p.me ? 'You' : esc(p.name.split(' ')[0].slice(0, 9))}</text></g><g class="bl-hb"><circle cx="22" cy="-22" r="11" fill="#1b1d24" stroke="#fff" stroke-width="2"/><text class="bl-hn" x="22" y="-17" text-anchor="middle"></text></g></g>`).join('')}</g>
+          <g id="blBalloons">${r.ps.map((p, i) => `<g class="bl-b${p.me ? ' me' : ''}" data-b="${i}"><g class="bl-bi"></g><g class="bl-tagw"><rect class="bl-tagbg" x="-36" y="30" width="72" height="20" rx="10" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bl-tag${p.me ? ' me' : ''}" y="44" text-anchor="middle">${p.me ? 'You' : esc(p.name.split(' ')[0].slice(0, 8))}</text></g><g class="bl-hb"><circle cx="22" cy="-22" r="11" fill="#1b1d24" stroke="#fff" stroke-width="2"/><text class="bl-hn" x="22" y="-17" text-anchor="middle"></text></g></g>`).join('')}</g>
           <g id="blStorm" class="bl-storm">${storm()}</g>
           <g class="bl-sky">${[[160, 120, 1], [700, 60, .8], [1000, 380, 1.1], [420, 470, .9]].map(([x, y, s], k) => `<g class="bl-puff" style="animation-delay:${-k * 9}s"><g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="60" ry="22" fill="#fff" opacity=".5"/><ellipse cx="-24" cy="-12" rx="30" ry="20" fill="#fff" opacity=".5"/><ellipse cx="18" cy="-14" rx="34" ry="22" fill="#fff" opacity=".5"/></g></g>`).join('')}</g>
         </svg>
@@ -157,7 +157,7 @@ const GM_BALLOON = (() => {
     $('#rcAns').innerHTML = `<div class="bl-opts">${reach(m).map(h => {
       if (h === 0) return `<button class="bl-opt land" data-blh="0"><span class="bl-ic">${blIcon('land')}</span><span><b>Land here</b><small>Touch down ${km(toT(m))} from the target</small></span></button>`;
       const w = G.winds[h - 1], verb = h > m.h ? (h - m.h > 1 ? 'Big burn to' : 'Climb to') : h < m.h ? (m.h - h > 1 ? 'Vent down to' : 'Drop to') : 'Stay at';
-      return `<button class="bl-opt" data-blh="${h}"><span class="bl-ic">${blIcon(h > m.h ? 'up' : h < m.h ? 'down' : 'hold')}</span><span><b>${verb} height ${h}</b><small>${w.w} wind · ${km(toT(after(m, h)))} to go after</small></span>${arrow(w.a, w.s)}</button>`;
+      return `<button class="bl-opt" data-blh="${h}"><span class="bl-ic">${blIcon(h > m.h ? 'up' : h < m.h ? 'down' : 'hold')}</span><span><b>${verb} height ${h}</b><small>${w.w} wind · ${km(toT(after(m, h)))} away after</small></span>${arrow(w.a, w.s)}</button>`;
     }).join('')}</div>`;
     feed(fb + (k > 1 ? ' <b class="rc-good">Three in a row: you can move two heights at once.</b>' : ''));
   }
@@ -201,8 +201,8 @@ const GM_BALLOON = (() => {
     r.ps.forEach(p => { if (p.landed) return; const a = after(p, p.h); p.x = a.x; p.y = a.y; p.trail.push([p.x, p.y]); });
     const tw = G.winds[TOP - 1], sd = G.D * .55;
     let sx = G.storm.x + Math.cos(tw.a) * sd, sy = G.storm.y + Math.sin(tw.a) * sd;
-    if (sx < 90 || sx > W - 90) sx = G.storm.x - Math.cos(tw.a) * sd; if (sy < 70 || sy > H - 70) sy = G.storm.y - Math.sin(tw.a) * sd;
-    G.storm.x = Math.max(90, Math.min(W - 90, sx)); G.storm.y = Math.max(70, Math.min(H - 70, sy));
+    if (sx < 90 || sx > W - 90) sx = G.storm.x - Math.cos(tw.a) * sd; if (sy < 100 || sy > H - 70) sy = G.storm.y - Math.sin(tw.a) * sd;
+    G.storm.x = Math.max(90, Math.min(W - 90, sx)); G.storm.y = Math.max(100, Math.min(H - 70, sy));
     draw();
     const was = placeOf(m);
     gmLater(() => {
