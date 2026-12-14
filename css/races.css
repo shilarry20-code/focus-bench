@@ -175,16 +175,26 @@
 .bs-env .rc-burn{opacity:.9}
 .bs-b.me .bs-env{filter:drop-shadow(0 0 6px rgba(255,255,255,.95))}
 .bs-tag{font:800 11px Figtree,sans-serif;fill:#fff}.bs-tag.me{fill:#1a0d05}
-.bs-hn{font:800 14px Figtree,sans-serif;fill:#fff}
+.bs-hn{font:800 13px Figtree,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(10,30,60,.25);stroke-width:2px}
 .bs-sign{font:800 12px 'Baloo 2',sans-serif;fill:#3a2414;letter-spacing:.06em}.bs-sign.light{font-size:16px;fill:#fff}
-.bs-ws{animation:bsWind var(--d,2s) linear infinite;opacity:0}
-@keyframes bsWind{0%{transform:translateX(-30px);opacity:0}30%{opacity:.85}100%{transform:translateX(50px);opacity:0}}
-.bs-up{animation:blUp 1.6s ease-in-out infinite}
-@keyframes blUp{0%{transform:translateY(10px);opacity:0}40%{opacity:1}100%{transform:translateY(-12px);opacity:0}}
+.bs-flow{animation:bsFlow var(--d,2s) linear infinite;opacity:.32}
+@keyframes bsFlow{to{stroke-dashoffset:-480}}
+.bs-drift{animation:bsDrift 70s ease-in-out infinite alternate}
+@keyframes bsDrift{to{transform:translateX(70px)}}
+.bs-heat{animation:bsHeat 2.4s ease-in-out infinite;opacity:0}
+@keyframes bsHeat{0%{transform:translateY(14px);opacity:0}35%{opacity:.8}100%{transform:translateY(-34px);opacity:0}}
+.bs-glint{animation:bsGlint 6s linear infinite}
+@keyframes bsGlint{to{stroke-dashoffset:-140}}
 .bs-rain{animation:bsRain .9s linear infinite}
-@keyframes bsRain{0%{transform:translate(0,0);opacity:0}30%{opacity:.9}100%{transform:translate(-5px,18px);opacity:0}}
+@keyframes bsRain{0%{transform:translate(0,0);opacity:0}30%{opacity:.85}100%{transform:translate(-5px,18px);opacity:0}}
 .bs-bolt{animation:blBolt 2.8s infinite}
 @keyframes blBolt{0%,84%,100%{opacity:0}87%,93%{opacity:1}}
+.bs-flash{animation:bsFlash 2.8s infinite;opacity:0}
+@keyframes bsFlash{0%,84%,90%,100%{opacity:0}87%{opacity:.22}93%{opacity:.14}}
+#bsMyH{transition:cy .6s ease-in-out,opacity .4s}
+.bs-fuel{display:inline-flex;align-items:center;gap:6px;font-weight:800}.bs-fuel .rc-bars i{width:10px;border-radius:3px}.bs-fuel .rc-bars i.on{background:#ff8a2a}
+.bl-opt.off{opacity:.55;cursor:not-allowed}.bl-opt.off:hover{transform:none;border-color:#cfe6fa}
+@media (prefers-reduced-motion:reduce){.bs-flow,.bs-drift,.bs-heat,.bs-glint,.bs-flash{animation:none}.bs-heat{opacity:.6}}
 .bs-prog{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;font-weight:800;color:var(--muted,#4a6078)}
 .bs-track{position:relative;flex:1;height:10px;border-radius:99px;background:rgba(31,90,168,.15);margin:0 12px;background-image:linear-gradient(90deg,transparent calc(100% - 10px),#1b1d24 calc(100% - 10px))}
 .bs-track i{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:14px;height:16px;border-radius:99px;border:2px solid #2b2f3a;font-style:normal;font-size:10px;font-weight:800;line-height:12px;padding:0 4px;color:#1a0d05;box-sizing:border-box;transition:left 1.4s ease-in-out}

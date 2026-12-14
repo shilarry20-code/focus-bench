@@ -4,7 +4,10 @@
    shooter…), a jingle when a game starts, sounds for event cards and banners, and a fanfare (or a softer tune) on the
    results. There's a speaker button in the corner of every game to turn them off; the choice is remembered. */
 
-const GSFX = {on: (() => { try { return store.get('fb.gsfx', 1) !== 0; } catch(e){ return true; } })(), vol: .55};
+// sound levels, 0 to 1: everything, music and sound effects (set in the sound panel in the corner of every game)
+const GSFX = {on: (() => { try { return store.get('fb.gsfx', 1) !== 0; } catch(e){ return true; } })(),
+  lv: Object.assign({all: 1, mus: .8, fx: 1}, (() => { try { return store.get('fb.gvol', null) || {}; } catch(e){ return {}; } })()),
+  get vol(){ return .55 * this.lv.all * this.lv.fx; }};
 function gsCtx(){ if (!GSFX.on) return null; return typeof ac === 'function' ? ac() : null; }
 // a tone: frequency (and an optional slide), waveform, start offset, length, loudness
 function gsTone(f, type, at, dur, vol, f2){ const A = gsCtx(); if (!A) return; const t = A.currentTime + .01 + at, o = A.createOscillator(), g = A.createGain();
@@ -136,11 +139,29 @@ function gsAnswer(ok){
 // the corner speaker button
 function gsButton(){
   let b = document.getElementById('gmSfx');
-  if (!b){ document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn gm-sfxbtn" id="gmSfx" aria-label="Game sounds"></button>'); b = document.getElementById('gmSfx');
-    b.addEventListener('click', () => { GSFX.on = !GSFX.on; try { store.set('fb.gsfx', GSFX.on ? 1 : 0); } catch(e){} gsButton(); if (GSFX.on) gsPlay('ding'); }); }
-  b.title = GSFX.on ? 'Game sounds on (click to mute)' : 'Game sounds off (click to turn on)'; b.setAttribute('aria-pressed', String(GSFX.on));
+  if (!b){ document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn gm-sfxbtn" id="gmSfx" aria-label="Sound settings" aria-haspopup="dialog"></button>'); b = document.getElementById('gmSfx');
+    b.addEventListener('click', e => { e.stopPropagation(); gsPanel(); }); }
+  b.title = GSFX.on ? 'Sound settings' : 'Sound is off (click for sound settings)'; b.setAttribute('aria-pressed', String(GSFX.on));
   b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${GSFX.on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
 }
+// the sound panel: sound on or off, and sliders for everything, the music and the sound effects
+function gsPanel(close){
+  let p = document.getElementById('gmSnd');
+  if (p || close){ if (p) p.remove(); return; }
+  const row = (k, n) => `<label class="gm-snd-row"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${Math.round(GSFX.lv[k] * 100)}" data-gsv="${k}" aria-label="${n} volume"><b>${Math.round(GSFX.lv[k] * 100)}%</b></label>`;
+  document.body.insertAdjacentHTML('beforeend', `<div class="gm-snd" id="gmSnd" role="dialog" aria-label="Sound settings"><div class="gm-snd-h"><b>Sound</b><button class="gm-snd-on${GSFX.on ? ' on' : ''}" data-gson role="switch" aria-checked="${GSFX.on}"><i></i>${GSFX.on ? 'On' : 'Off'}</button></div>
+    ${row('all', 'Overall')}${row('mus', 'Music')}${row('fx', 'Sound effects')}</div>`);
+  p = document.getElementById('gmSnd');
+  p.addEventListener('click', e => { e.stopPropagation(); if (!e.target.closest('[data-gson]')) return;
+    GSFX.on = !GSFX.on; try { store.set('fb.gsfx', GSFX.on ? 1 : 0); } catch(e){} gsButton(); if (GSFX.on) gsPlay('ding'); if (typeof GMUS === 'object') GMUS.sync();
+    const t = e.target.closest('[data-gson]'); t.classList.toggle('on', GSFX.on); t.setAttribute('aria-checked', GSFX.on); t.lastChild.textContent = GSFX.on ? 'On' : 'Off'; });
+  p.addEventListener('input', e => { const k = e.target.dataset.gsv; if (!k) return; GSFX.lv[k] = +e.target.value / 100; e.target.nextElementSibling.textContent = `${e.target.value}%`;
+    try { store.set('fb.gvol', GSFX.lv); } catch(x){} if (typeof GMUS === 'object') GMUS.level(); });
+  p.addEventListener('change', e => { const k = e.target.dataset.gsv; if (k && k !== 'mus' && GSFX.on) gsPlay('ding'); });
+}
+document.addEventListener('click', e => { if (!e.target.closest('#gmSnd')) gsPanel(true); });
+// Escape closes only the sound panel, not the game behind it
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('gmSnd')){ e.preventDefault(); e.stopImmediatePropagation(); gsPanel(true); } }, true);
 // listen for results appearing on the stage: a fanfare when you won, a happy tune for a good run, a soft one otherwise
 function gsWatch(st){
   const seen = new WeakSet();
