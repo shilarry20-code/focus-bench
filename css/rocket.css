@@ -1,0 +1,75 @@
+/* Rocket race: the workshop, the star chart and the landing */
+.gm-rocket-race .rc-feed .gm-ok,.gm-rocket-race .rc-good{color:#7dff9a}.gm-rocket-race .rc-feed .gm-no,.gm-rocket-race .rc-bad{color:#ff8a8a}.gm-rocket-race .rc-feed .gm-rev{color:#ffb38a}
+.gm-rocket-race .rc-feed{color:#d6ecff}
+
+/* the workshop */
+.rk-shop{position:relative;max-width:1180px;margin:0 auto;padding:18px 18px 28px;color:#e8f6ff}
+.rk-sky{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}.rk-sky svg{width:100%;height:100%}
+.rk-shop>*{position:relative;z-index:1}
+.rk-shead{display:flex;align-items:flex-start;gap:16px;margin-bottom:14px}
+.rk-shead h2{margin:0;font:800 30px VT323,monospace;letter-spacing:.04em;color:#3be0ff;text-shadow:0 0 12px rgba(59,224,255,.55)}
+.rk-shead p{margin:2px 0 0;font-size:14px;opacity:.85}
+.rk-sbody{display:grid;grid-template-columns:330px 1fr;gap:18px}
+.rk-bay{background:linear-gradient(#0a1a2e,#14284a);border:2px solid #3b5b8a;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.rk-pad{height:250px;border-radius:12px;background:radial-gradient(ellipse at 50% 92%,rgba(59,224,255,.35),transparent 55%),repeating-linear-gradient(90deg,rgba(59,224,255,.08) 0 1px,transparent 1px 28px),#081428;display:grid;place-items:center}
+.rk-pad svg{height:230px;width:auto;animation:rkHover 3s ease-in-out infinite;filter:drop-shadow(0 10px 8px rgba(0,0,0,.5))}
+@keyframes rkHover{0%,100%{transform:translateY(-4px)}50%{transform:translateY(4px)}}
+.rk-sum{margin:0;padding:0;list-style:none;font-size:13px;display:grid;gap:5px}.rk-sum b{color:#3be0ff}
+.rk-paint{display:flex;align-items:center;gap:10px;font-size:13px}.rk-paint>div{display:flex;gap:7px;flex-wrap:wrap}
+.rk-sw{width:28px;height:28px;border-radius:50%;background:var(--c);border:3px solid #0a1a2e;box-shadow:0 0 0 2px #3b5b8a;cursor:pointer;padding:0}
+.rk-sw.on{box-shadow:0 0 0 3px #fff,0 0 10px var(--c)}
+.rk-go{font-size:17px;padding:11px 18px}
+.rk-parts{display:grid;gap:12px}
+.rk-slot h3{margin:0 0 6px;font:800 22px VT323,monospace;letter-spacing:.05em;color:#bff6ff}
+.rk-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rk-opt{display:flex;align-items:center;gap:8px;text-align:left;background:#16243f;color:#e8f6ff;border:2px solid #3b5b8a;border-radius:14px;padding:6px 10px 6px 4px;cursor:pointer;transition:transform .1s,border-color .1s}
+.rk-opt:hover{transform:translateY(-2px);border-color:#3be0ff}
+.rk-opt.on{border-color:#3be0ff;background:#123355;box-shadow:0 0 0 2px rgba(59,224,255,.35),0 0 14px rgba(59,224,255,.3)}
+.rk-opt svg{flex:none;width:46px;height:70px}
+.rk-opt b{display:block;font-size:14px}.rk-opt small{display:block;font-size:12px;opacity:.82;line-height:1.3}
+.rk-rivals{margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px}
+.rk-rivals>b{color:#bff6ff}
+.rk-rival{display:flex;align-items:center;gap:6px;background:rgba(22,36,63,.8);border:1px solid #3b5b8a;border-radius:12px;padding:3px 10px 3px 2px}
+.rk-rival svg{width:30px;height:46px}.rk-rival b{display:block}.rk-rival small{opacity:.75;font-size:11.5px}
+@media (max-width:900px){.rk-sbody{grid-template-columns:1fr}.rk-pad{height:200px}.rk-pad svg{height:180px}.rk-opts{grid-template-columns:1fr}}
+
+/* the star chart */
+.rk-mapw{background:#060a22;border-color:#3b5b8a}
+.rk-map{display:block;width:100%;height:auto;aspect-ratio:1200/560}
+.rk-live .rk-cam,.rk-live .rk-bd,.rk-live .rk-r,.rk-live .rk-lr,.rk-live #rkMyAlt{transition:transform 1.4s ease-in-out}
+.rk-live .rk-rot{transition:transform .6s ease}
+.rk-r.gone{opacity:0;transition:opacity .5s}
+.rk-r .rk-fl,.rk-lr .rk-fl{opacity:0;transition:opacity .3s}
+.rk-r.burn .rk-fl,.rk-lr.burn .rk-fl{opacity:1;animation:rkFlick .18s steps(2) infinite}
+@keyframes rkFlick{50%{transform:scaleY(.85)}}
+.rk-r.me{filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}
+.rk-lr.me{filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+
+.rk-tag{font:800 11px Figtree,sans-serif;fill:#fff}.rk-tag.me{fill:#1a0d05}
+.rk-bn{font:700 13px Figtree,sans-serif;fill:#cfe6ff;paint-order:stroke;stroke:#060a22;stroke-width:3px}.rk-bn.big{font-size:17px;font-weight:800;fill:#fff}
+
+
+.rk-tw{animation:rkTw 3s ease-in-out infinite}
+@keyframes rkTw{50%{opacity:.2}}
+#rkChart{transition:opacity .8s}#rkChart.rk-dim{opacity:0}
+#rkLand{transition:opacity .8s}#rkLand.rk-off{opacity:0;pointer-events:none}
+.rk-padt{font:800 13px VT323,monospace;fill:#ffd34d;letter-spacing:.14em}
+.rk-an{font:700 12px Figtree,sans-serif;fill:#fff;opacity:.75}
+.rk-blink{animation:rkTw 1.2s steps(2) infinite}
+.gm-rocket-race .rk-meter{position:absolute;left:14px;bottom:10px;z-index:2;background:rgba(6,10,34,.8);color:#e8f6ff;border:2px solid rgba(59,224,255,.6);border-radius:12px;padding:6px 12px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;max-width:calc(100% - 28px)}
+.gm-rocket-race .rk-meter:empty{display:none}
+.gm-rocket-race .rk-meter .rc-bars i{width:9px;height:12px;border-radius:2px}.gm-rocket-race .rk-meter .rc-bars i.on{background:#3be0ff}
+.rk-hot{color:#ffb38a;font-weight:800}.rk-cool{color:#7dff9a}
+.rk-sh{padding:1px 8px;border-radius:99px;border:1px solid #8fd3ff;opacity:.55;font-size:12px}.rk-sh.on{opacity:1;background:rgba(143,211,255,.18)}
+.gm-rocket-race .bs-prog{color:#bff6ff}
+.gm-rocket-race .bs-track{background-color:rgba(59,224,255,.18)}
+
+/* choices on the board */
+.gm-rocket-race .bl-opt{background:#16243f;color:#e8f6ff;border-color:#3b5b8a;box-shadow:0 5px 0 #0a1a2e}
+.gm-rocket-race .bl-opt:hover{border-color:#3be0ff}
+.gm-rocket-race .bl-opt.risk{border-color:#a8484f;box-shadow:0 5px 0 #3d1520}
+.gm-rocket-race .bs-warn{color:#ff9a9a}.gm-rocket-race .bs-ok{color:#7dff9a}
+.gm-rocket-race .bl-ic{background:#3be0ff;color:#0a1a2e}
+.rk-ic{flex:none;width:48px;height:48px;border-radius:50%;background:#060a22;border:2px solid #3b5b8a;display:grid;place-items:center;overflow:hidden}.rk-ic svg{width:46px;height:46px}
+@media (max-width:640px){.gm-rocket-race .rk-meter{left:6px;bottom:6px;padding:4px 8px;font-size:11px}}
+@media (prefers-reduced-motion:reduce){.rk-spin,.rk-tw,.rk-pad svg,.rk-blink{animation:none}}

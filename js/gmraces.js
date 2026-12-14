@@ -417,7 +417,7 @@ function gmRaceGame(id){
     if (id === 'swim-relay'){ const lap = Math.floor(p.pos / C.lapLen), f = (p.pos % C.lapLen) / C.lapLen, back = lap % 2 === 1; return [back ? 1290 - 1150 * f : 140 + 1150 * f, L, back]; }
     return [200 + 1040 * k, L];
   };
-  function start(r, st){
+  function start(r, st){ r.rcOwn = id;
     R0 = r; ST = st;
     const bots = gmBots(two ? 1 : 3);
     if (two){ bots[0].acc = Math.min(.92, bots[0].acc + .12); bots[0].spd = Math.max(2.4, bots[0].spd * .75); }   // the hare is quick
@@ -569,7 +569,7 @@ function gmRaceGame(id){
       <div class="rc-btns"><button class="rc-back" data-gx="done">Back to games</button><button class="rc-back" data-gx="copy">Copy results</button><button class="rc-go" data-gx="again">Race again</button></div></div>`;
   }
   document.addEventListener('click', e => {
-    if (!GMR || GMR.id !== id || !e.target.closest('#gmStage')) return;
+    if (!GMR || GMR.id !== id || GMR.rcOwn !== id || !e.target.closest('#gmStage')) return;
     const a = e.target.closest('[data-gans]'); if (a){ answer(+a.dataset.gans); return; }
     const n = e.target.closest('[data-gnext]'); if (n){ const m = me(); if (m.lock && Date.now() < m.lock) return; ask(); }
   });
