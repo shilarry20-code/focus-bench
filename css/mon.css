@@ -75,7 +75,10 @@
 .mb-askh b{font-family:'Baloo 2',Fredoka,sans-serif;font-size:20px}.mb-askh small{width:100%;opacity:.75}
 .mb-wait{display:flex;gap:8px;justify-content:center;padding:10px}.mb-wait span{width:12px;height:12px;border-radius:50%;background:#fff;animation:mbDot 1s infinite}.mb-wait span:nth-child(2){animation-delay:.15s}.mb-wait span:nth-child(3){animation-delay:.3s}
 @keyframes mbDot{50%{transform:translateY(-6px);opacity:.5}}
-.mb-fb{margin-top:8px}.mb-fb:empty{display:none}.mb-out{font-weight:700}
+.mb-fb{margin-top:8px}.mb-fb:empty{display:none}
+/* feedback that sits straight on the battle scene gets its own paper card, so dark text never lands on the dark backdrop */
+.mb-pan>.mb-fb{margin-top:0;background:#fffdf5;color:#1b1d24;border:4px solid #2b2f3a;border-radius:14px;padding:12px 16px;line-height:1.45;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #e2d6b8,0 6px 0 #1b2230}
+.mb-pan>.mb-fb p{margin:6px 0 0}.mb-out{font-weight:700}
 /* health boxes on the scene: foe top-left, yours bottom-right */
 /* each health box sits beside its own monster: theirs top right (by theirs), yours bottom left (by yours) */
 .gb-mb-box.mb-box.them{right:3%;left:auto;top:18%;bottom:auto}
