@@ -1,5 +1,5 @@
 /* ---------- Games: Puzzle & strategy (part 2) ----------
-   Board game and Bingo are you against three other players; Kingdom, Factory, Crossword, Sort it and Fill the timeline
+   Board game and Bingo are you against three other players; Factory, Crossword, Sort it and Fill the timeline
    are solo. Every special moment gets an event card (gmevents.js). */
 
 const gzPick = (S, html) => { S.querySelector('#gbAns').innerHTML = html; };
@@ -98,84 +98,6 @@ GB['board-game'] = (() => {
       gmRec('board-game', x => { if (place === 1) x.wins = (x.wins || 0) + 1; x.best = x.best ? Math.min(x.best, place) : place; });
       gbResult(S, r, {medal: gmOrd(place), cls: 'p' + place, title: place === 1 ? 'You won the board game!' : `You came ${gmOrd(place)}.`, sub: `${r.round} round${r.round === 1 ? '' : 's'} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}`, list: order.map((q, j) => ({...q, rank: j + 1, note: q.pos >= BG_N - 1 ? 'finished' : `space ${q.pos + 1}`})), again: 'Play again'}); }, 1600);
     return true;
-  }
-  return {start, act, answer, next(){}};
-})();
-
-/* =========================================================================================
-   Kingdom: you sit on the throne. Each day a visitor asks for something. Answer a question first: right and your advisor
-   tells you what yes and no would do; wrong and you decide blind. Keep gold, people and happiness above zero.
-   ========================================================================================= */
-const KD_ASK = [
-  ['Farmer', 'My fields flooded. Could the crown pay to rebuild them?', {g: -15, p: 8, h: 6}, {h: -8}],
-  ['Merchant', 'Let me open a market in the square. I’ll pay a fee.', {g: 15, h: 4}, {}],
-  ['General', 'The army needs new armor.', {g: -20, p: 6}, {p: -10}],
-  ['Jester', 'Throw a festival! Everyone loves a festival.', {g: -12, h: 14}, {h: -6}],
-  ['Tax collector', 'Shall I raise taxes this year?', {g: 20, h: -12}, {g: -4}],
-  ['Doctor', 'Fund a hospital for the village.', {g: -18, p: 12, h: 4}, {p: -8}],
-  ['Stranger', 'I have a map to buried treasure… for a price.', {g: 18, h: -4, p: -4}, {}],
-  ['Builder', 'A new bridge would bring travellers.', {g: -14, p: 10}, {}],
-  ['Baker', 'Bread prices are too high. Lower them?', {g: -8, h: 10}, {h: -6}],
-  ['Teacher', 'Build a school for the children.', {g: -12, p: 6, h: 6}, {h: -4}],
-  ['Neighbor king', 'Join our alliance. We ask for a gift of gold.', {g: -16, p: 8}, {p: -6, h: -2}],
-  ['Miner', 'We found silver! Lend us workers to dig.', {g: 22, p: -8}, {}],
-  ['Priest', 'The old temple needs repairs.', {g: -10, h: 10}, {h: -8}],
-  ['Inventor', 'Fund my windmill and the farms will thrive.', {g: -15, p: 10, h: 4}, {}],
-  ['Guard captain', 'Bandits on the road! Send soldiers?', {p: -6, h: 8, g: 6}, {g: -12, h: -6}],
-  ['Noble', 'Host a royal ball for the court.', {g: -14, h: 8}, {h: -4, p: -2}],
-];
-const KD_STAT = [['g', 'Gold', '#ffc21a'], ['p', 'People', '#3d7bf0'], ['h', 'Happiness', '#ff6b9a']];
-GB['kingdom'] = (() => {
-  let R, S;
-  const hue = n => ['#c0392b', '#2f6fd6', '#2f9e4a', '#8b5cf6', '#d97706', '#0e7490'][n % 6];
-  const person = (n, role) => `<svg viewBox="0 0 120 160" class="kd-guest"><ellipse cx="60" cy="154" rx="40" ry="6" fill="#000" opacity=".2"/><path d="M22 154 Q24 92 60 90 Q96 92 98 154Z" fill="${hue(n)}" stroke="#2b1a0e" stroke-width="4"/><circle cx="60" cy="62" r="28" fill="${['#f2c9a0', '#c98b5a', '#8a5a3a', '#f7dcc0'][n % 4]}" stroke="#2b1a0e" stroke-width="4"/>
-    ${role === 'General' || role === 'Guard captain' ? '<path d="M30 52 Q60 14 90 52Z" fill="#9aa3ad" stroke="#2b1a0e" stroke-width="4"/>' : role === 'Jester' ? '<path d="M32 50 L22 18 L48 40 L60 12 L72 40 L98 18 L88 50Z" fill="#8b5cf6" stroke="#2b1a0e" stroke-width="4"/>' : role === 'Noble' || role === 'Neighbor king' ? '<path d="M36 44 L36 26 L48 36 L60 22 L72 36 L84 26 L84 44Z" fill="#ffd34d" stroke="#2b1a0e" stroke-width="4"/>' : role === 'Baker' ? '<ellipse cx="60" cy="34" rx="30" ry="16" fill="#fff" stroke="#2b1a0e" stroke-width="4"/>' : `<path d="M30 50 Q60 ${30 + n % 3 * 6} 90 50 L94 42 Q60 20 26 42Z" fill="${hue(n + 2)}" stroke="#2b1a0e" stroke-width="4"/>`}
-    <circle cx="50" cy="64" r="3.5" fill="#2b1a0e"/><circle cx="70" cy="64" r="3.5" fill="#2b1a0e"/><path d="M50 76 Q60 82 70 76" stroke="#2b1a0e" stroke-width="3" fill="none"/></svg>`;
-  function start(r, st){
-    R = r; S = st; r.st = {g: 50, p: 50, h: 50}; r.day = 0; r.days = r.len || 20; r.deck = gmShuffle(KD_ASK.slice());
-    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#5a2a3a"/>
-      ${[160, 440, 1000, 1280].map(x => `<rect x="${x - 50}" y="40" width="100" height="220" rx="50" fill="#2b1a3a" stroke="#d4a64a" stroke-width="6"/><path d="M${x} 60 V240 M${x - 46} 150 H${x + 46}" stroke="#d4a64a" stroke-width="3"/>`).join('')}
-      ${[300, 1140].map(x => `<path d="M${x - 40} 30 H${x + 40} V200 L${x} 230 L${x - 40} 200Z" fill="#b3263a" stroke="#d4a64a" stroke-width="4"/><path d="M${x - 12} 90 L${x} 70 L${x + 12} 90 L${x} 130Z" fill="#ffd34d"/>`).join('')}
-      <path d="M620 250 V110 Q620 70 660 70 H780 Q820 70 820 110 V250" fill="#b3263a" stroke="#d4a64a" stroke-width="8"/><path d="M650 70 L670 30 L700 56 L720 20 L740 56 L770 30 L790 70" fill="#ffd34d" stroke="#a36a00" stroke-width="4"/>
-      <rect x="600" y="240" width="240" height="40" rx="8" fill="#d4a64a"/><rect y="280" width="1440" height="140" fill="#7a3a2a"/><path d="M560 280 H880 L940 420 H500Z" fill="#c0392b"/><path d="M580 280 H860 L912 420 H528Z" fill="none" stroke="#ffd34d" stroke-width="4"/></svg>`, '← Leave the throne room', '');
-    S.querySelector('#gbMain').innerHTML = `<div class="kd-stats" id="kdStats"></div><div class="kd-court"><div id="kdGuest"></div><div class="kd-talk rc-board"><div class="rc-bh"><span id="kdWho"></span><span id="kdDay"></span></div><p id="kdAsk"></p></div></div>` + gbPanel();
-    next();
-  }
-  function stats(fx){ const r = R; S.querySelector('#kdStats').innerHTML = KD_STAT.map(([k, n, c]) => `<div class="kd-stat${r.st[k] <= 20 ? ' low' : ''}" style="--c:${c}"><b>${n}</b><span class="kd-bar"><i style="width:${r.st[k]}%"></i></span><em>${r.st[k]}${fx && fx[k] ? ` <small class="${fx[k] > 0 ? 'up' : 'dn'}">${fx[k] > 0 ? '+' : ''}${fx[k]}</small>` : ''}</em></div>`).join(''); }
-  function next(){
-    const r = R; if (r.done) return; r.day++; if (r.day > r.days){ finish(true); return; }
-    // every fifth day something happens to the whole kingdom
-    if (r.day > 1 && r.day % 5 === 1 && !r.evDay){ r.evDay = true; const e = gmShuffle([[{h: 12, g: 4}, 'burst', 'Harvest festival!', 'good', 'The crops came in. Everyone celebrates.'], [{g: -14, p: -8}, 'alert', 'A dragon attacks!', 'bad', 'It burned the treasury and scared people away.'], [{p: 10}, 'flag', 'Travellers arrive', 'good', 'New families settle in your kingdom.'], [{h: -10}, 'trap', 'A long winter', 'bad', 'Cold and gloomy. Spirits are low.'], [{g: 16}, 'coins', 'Gold in the river!', 'good', 'Lucky panners fill the treasury.']])[0];
-      apply(e[0]); gmEvent(S, {icon: e[1], kicker: `Day ${r.day}`, title: e[2], tone: e[3], text: `${e[4]} ${fx(e[0])}`, ms: 2000, after: () => { r.day--; next(); }}); return; }
-    r.evDay = false;
-    if (!r.deck.length) r.deck = gmShuffle(KD_ASK.slice()); r.cur = r.deck.pop(); r.n = (r.n || 0) + 1; r.stage = 'q';
-    S.querySelector('#kdGuest').innerHTML = person(r.n, r.cur[0]); S.querySelector('#kdWho').textContent = `The ${r.cur[0].toLowerCase()}`; S.querySelector('#kdDay').textContent = `Day ${r.day} of ${r.days}`;
-    S.querySelector('#kdAsk').textContent = `“${r.cur[1]}”`; stats();
-    gbAsk(r, S); S.querySelector('#gbTag').textContent = 'Your advisor asks first';
-    gbFeed(S, 'Answer right and your advisor tells you what yes and no would do. Wrong, and you decide blind.');
-  }
-  const fx = e => Object.entries(e).filter(([, v]) => v).map(([k, v]) => `${KD_STAT.find(s => s[0] === k)[1]} ${v > 0 ? '+' : ''}${v}`).join(', ');
-  function chips(e, show){ return show ? (Object.keys(e).filter(k => e[k]).length ? Object.entries(e).filter(([, v]) => v).map(([k, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${KD_STAT.find(s => s[0] === k)[1]} ${v > 0 ? '+' : ''}${v}</i>`).join('') : '<i>no change</i>') : '<i>?</i>'; }
-  function answer(i){
-    const r = R; if (r.locked || r.stage !== 'q') return; const ok = gbMark(r, S, i); r.stage = 'pick';
-    gbFeed(S, gmFeedHtml(r.q, i) + (ok ? ' <b>Your advisor whispers what each choice would do.</b>' : ' <b>No advice this time: choose carefully.</b>'));
-    gmLater(() => { S.querySelector('#gbTag').textContent = 'Your decision'; S.querySelector('#gbQt').textContent = `Do you say yes to the ${r.cur[0].toLowerCase()}?`;
-      gzPick(S, `<button class="rc-a kd-yes" data-gb="y"><span class="rc-k">✓</span><span><b>Yes</b><span class="kd-fx">${chips(r.cur[2], ok)}</span></span></button><button class="rc-a kd-no" data-gb="n"><span class="rc-k">✗</span><span><b>No</b><span class="kd-fx">${chips(r.cur[3], ok)}</span></span></button>`); }, ok ? 900 : 2000);
-  }
-  function apply(e){ const r = R; Object.entries(e).forEach(([k, v]) => { r.st[k] = Math.max(0, Math.min(100, r.st[k] + v)); }); stats(e); }
-  function act(a){
-    const r = R; if (r.stage !== 'pick' || (a !== 'y' && a !== 'n')) return; r.stage = 'wait';
-    const e = a === 'y' ? r.cur[2] : r.cur[3]; apply(e); gzPick(S, '');
-    gbFeed(S, `You said <b>${a === 'y' ? 'yes' : 'no'}</b>. ${fx(e) || 'Nothing changed.'}`);
-    const dead = KD_STAT.find(([k]) => r.st[k] <= 0);
-    if (dead){ gmEvent(S, {icon: 'skull', title: {g: 'The treasury is empty!', p: 'Everyone has left!', h: 'The people revolt!'}[dead[0]], tone: 'bad', text: `${dead[1]} hit zero. Your reign is over.`, ms: 2200, after: () => finish(false)}); return; }
-    const low = KD_STAT.find(([k]) => r.st[k] <= 15); if (low) gmToast(S, {icon: 'alert', html: `${low[1]} is getting dangerously low!`, tone: 'bad'});
-    gmLater(next, 1300);
-  }
-  function finish(ok){
-    const r = R; if (r.done) return; r.done = true; const days = ok ? r.days : r.day, prev = (GM.rec.kingdom || {}).best || 0;
-    gmRec('kingdom', x => { x.best = Math.max(x.best || 0, days); });
-    gbResult(S, r, {medal: ok ? '♛' : days, cls: ok ? 'p1' : 'p3', title: ok ? 'Long live the ruler!' : `Your reign lasted ${days} day${days === 1 ? '' : 's'}.`, sub: `Gold ${r.st.g} · People ${r.st.p} · Happiness ${r.st.h} · ${r.log.filter(l => l.ok).length} right out of ${r.log.length}${!ok ? ` · your best: ${Math.max(prev, days)} days` : ''}`, again: 'Rule again'});
   }
   return {start, act, answer, next(){}};
 })();
@@ -540,17 +462,15 @@ GB['fill-the-timeline'] = (() => {
   return {start, act, answer(){}, next(){}};
 })();
 
-GM_LEN['kingdom'] = [['10 days', 10], ['20 days', 20], ['30 days', 30]];
 GM_LEN['factory'] = [['3 min', 3], ['5 min', 5], ['7 min', 7]];
 GM_LEN['sort-it'] = [['10 envelopes', 10], ['16 envelopes', 16], ['24 envelopes', 24]];
 GM_LEN['fill-the-timeline'] = [['1 board', 1], ['3 boards', 3], ['5 boards', 5]];
 Object.assign(GM_FOES, {'board-game': 3, 'bingo': 3});
 Object.assign(GM_HOW, {
   'board-game': 'You and three other players race around the board. Roll, move, and the space decides what happens: blue asks a question (right moves you 2 more, wrong back 1), red is a trap (answer right to dodge it, or go back 3), gold is a shortcut, green rolls again, purple swaps places with whoever is just ahead. First to the finish wins.',
-  'kingdom': 'You rule a kingdom. Each day a visitor asks for something. Answer your advisor’s question first: right and you see what yes and no would do to your gold, people and happiness; wrong and you decide blind. If any of the three hits zero, your reign is over. Last the whole time to win.',
   'bingo': 'Your card is full of answers. The caller reads a question: tap its answer if it’s on your card, or press Not on my card. A wrong tap costs you the call. Three other players have cards too. First to a full line (across, down or diagonal) wins.',
   'factory': 'Right answers earn cash. Spend it on workers, who earn money every second, or level up the ones you have. Watch out for glitches: outages, raccoons and lunch breaks (and the odd rush order). Make as much as you can before the shift ends.',
   'crossword': 'A crossword built from your terms and short answers; the meanings are the clues. Tap a square or a clue, then type (or use the keys). Tap the same square again, or press space, to switch between across and down. A word turns green when it’s right. Stuck? Reveal a letter.',
   'sort-it': 'Envelopes slide down the chute, each with a term or answer on it. Drop it in the right slot (the guide section or quiz it comes from) by tapping it, before it reaches the bottom. They come faster as you go.',
   'fill-the-timeline': 'Index cards with steps or events are pinned in a jumble. Tap them in order to pin them on the timeline, then check. Uses this guide’s step-by-step blocks, timelines (@ lines) and numbered lists, so it doesn’t need the quizzes ticked below.'});
-['board-game', 'kingdom', 'bingo', 'factory', 'crossword', 'sort-it', 'fill-the-timeline'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
+['board-game', 'bingo', 'factory', 'crossword', 'sort-it', 'fill-the-timeline'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
