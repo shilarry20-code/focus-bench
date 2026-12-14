@@ -134,10 +134,10 @@ GB['monster-battle'] = (() => {
   /* ---- team and collection ---- */
   function teamScreen(sel){
     const others = J.mons.filter(m => !J.team.includes(m.id));
-    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChip(sp.type)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${!m.evo ? ` · evolves at level ${MB_EVO}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP · attack ${Math.round(s.atk)} · defense ${Math.round(s.def)} · speed ${Math.round(s.spd)}</small><small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small></div>`; };
+    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChip(sp.type)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${!m.evo ? ` · evolves at level ${MB_EVO}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP · attack ${Math.round(s.atk)} · defense ${Math.round(s.def)} · speed ${Math.round(s.spd)}</small><small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small>${m.held && MB_ITEMS[m.held] ? `<small class="mb-held">${mbItemIcon(m.held, false, 18)} Holding ${MB_ITEMS[m.held].n}${m.held === 'badge' && m.badgeF ? ` (${MB_FMTN[m.badgeF]})` : ''}</small>` : ''}</div>`; };
     pan(`<div class="mb-card"><h2>Your team</h2><p>Up to three travel with you and fight; the first one leads. ${others.length ? 'Tap a monster in your collection to bring it onto the team.' : 'Recruit wild monsters with a Bond charm to grow your collection.'}</p>
-      <div class="mb-list">${team().map((m, k) => `<div class="mb-row">${card(m)}<div class="mb-rb">${k ? `<button class="mb-b sm" data-gb="lead${m.id}">Make lead</button>` : '<span class="mb-lead">Leads</span>'}<button class="mb-b sm" data-gb="moves${m.id}">Moves</button>${J.team.length > 1 && others.length ? `<button class="mb-b sm" data-gb="bench${m.id}">To collection</button>` : ''}</div></div>`).join('')}</div>
-      ${others.length ? `<h3>Collection</h3><div class="mb-list">${others.map(m => `<div class="mb-row">${card(m)}<div class="mb-rb"><button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="join${m.id}"${J.team.length >= 3 ? ' disabled title="Your team is full: send one to the collection first"' : ''}>Add to team</button></div></div>`).join('')}</div>` : ''}
+      <div class="mb-list">${team().map((m, k) => `<div class="mb-row">${card(m)}<div class="mb-rb">${k ? `<button class="mb-b sm" data-gb="lead${m.id}">Make lead</button>` : '<span class="mb-lead">Leads</span>'}<button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="hold${m.id}">Item</button>${J.team.length > 1 && others.length ? `<button class="mb-b sm" data-gb="bench${m.id}">To collection</button>` : ''}</div></div>`).join('')}</div>
+      ${others.length ? `<h3>Collection</h3><div class="mb-list">${others.map(m => `<div class="mb-row">${card(m)}<div class="mb-rb"><button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="hold${m.id}">Item</button><button class="mb-b sm" data-gb="join${m.id}"${J.team.length >= 3 ? ' disabled title="Your team is full: send one to the collection first"' : ''}>Add to team</button></div></div>`).join('')}</div>` : ''}
       <h3>Monster log</h3><div class="mb-log">${MB_SPS.map(sp => J.seen[sp] ? `<span class="mb-logm" title="${MB_SP[sp].n[0]}">${mbThumb({sp, evo: 0}, 40)}<small>${MB_SP[sp].n[0]}</small></span>` : '<span class="mb-logm unk"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="16" fill="#d7d2c6"/><text x="20" y="27" text-anchor="middle" font-size="20" fill="#8a8478">?</text></svg><small>Not met</small></span>').join('')}</div>
       <div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
   }
@@ -151,6 +151,36 @@ GB['monster-battle'] = (() => {
       ${soon.length ? `<p class="mb-soon">Next: ${soon.map(([l, n]) => `<b>${esc(n)}</b> at level ${l}`).join(', ')}.</p>` : ''}
       <div class="mb-btns"><button class="mb-go1" data-gb="team">Back to the team</button></div></div>`);
   }
+  // a monster's held item: one at a time, given and taken back on the trail; the old one goes back in the bag
+  const tipOf = k => MB_ITEMS[k].tip.replace(/^(Held|On a question): /, '');
+  function heldScreen(id, msg){
+    const m = monById(id); if (!m) return; const have = MB_HELD.filter(k => J.bag[k]), h = m.held && MB_ITEMS[m.held];
+    pan(`<div class="mb-card"><h2>${esc(mbName(m))}’s held item</h2>${msg ? `<p class="mb-out">${msg}</p>` : ''}
+      <p>${h ? `It holds a <b>${h.n}</b>${m.held === 'badge' && m.badgeF ? ` for ${MB_FMTN[m.badgeF]} questions` : ''}: ${tipOf(m.held)}.` : 'It isn’t holding anything.'} A monster holds one item at a time; give it a new one and the old one goes back in your bag.</p>
+      ${have.length ? `<div class="mb-shop">${have.map(k => `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small>${tipOf(k)}</small></div><button class="mb-b sm" data-gb="give${k}:${m.id}">Give</button></div>`).join('')}</div>` : '<p>You have no held items in your bag. Shops from Coral Beach on sell a few, and each region boss gives you one.</p>'}
+      <div class="mb-btns">${h ? `<button class="mb-b" data-gb="take${m.id}">Take it back</button>` : ''}<button class="mb-go1" data-gb="team">Back to the team</button></div></div>`);
+  }
+  // the Specialist badge works for one way of asking, picked when it's given
+  function badgeScreen(id){
+    const m = monById(id); if (!m) return;
+    pan(`<div class="mb-card"><h2>Specialist badge for ${esc(mbName(m))}</h2><p>Pick the way of asking it specializes in. Its moves hit 20% harder whenever the question is asked that way.</p>
+      <div class="mb-next">${Object.entries(MB_FMTN).map(([f, n]) => `<button class="mb-go" data-gb="bdg${f}:${m.id}" style="--nc:#7b52c4"><span><b>${n}</b></span></button>`).join('')}</div>
+      <div class="mb-btns"><button class="mb-b" data-gb="hold${m.id}">Back</button></div></div>`);
+  }
+  function giveHeld(k, id, f){
+    const m = monById(id); if (!m || !J.bag[k] || MB_ITEMS[k].kind !== 'held') return;
+    const old = m.held; if (old) J.bag[old] = (J.bag[old] || 0) + 1;
+    J.bag[k]--; if (!J.bag[k]) delete J.bag[k]; m.held = k; if (f) m.badgeF = f; else delete m.badgeF; save(); gsPlay('ok');
+    heldScreen(id, `${esc(mbName(m))} now holds the <b>${MB_ITEMS[k].n}</b>.${old ? ` The ${MB_ITEMS[old].n} went back in your bag.` : ''}`);
+  }
+  // a Move scroll teaches a move from its own list before it reaches that level
+  const scrollMoves = m => { const t = m.taught || [], seen = new Set(mbCanKnow(m)), out = []; mbLearnset(m.sp).forEach(([l, n]) => { if (l > m.lv && !t.includes(n) && !seen.has(n)){ seen.add(n); out.push([l, n]); } }); return out; };
+  function scrollScreen(id){
+    const m = monById(id); if (!m) return; const list = scrollMoves(m);
+    pan(`<div class="mb-card"><h2>Move scroll: teach ${esc(mbName(m))}</h2><p>Pick a move from its list to learn now, before its level.${mbKnown(m).length >= MB_SLOTS ? ` It already fights with ${MB_SLOTS} moves, so the new one goes to its learned moves; swap it in from Moves.` : ''}</p>
+      <div class="mb-moves">${list.map(([l, n]) => mvCard(mbMove(n), 0, `sl${m.id}|${n}`).replace('</small></button>', ` · learns it at level ${l}</small></button>`)).join('')}</div>
+      <div class="mb-btns"><button class="mb-b" data-gb="bag">Cancel</button></div></div>`);
+  }
   // a monster that already knows 5 moves levelled up and wants to learn another
   function learnScreen(msg){
     const q = J.learnQ[0], m = monById(q.id); if (!m){ J.learnQ.shift(); mapScreen(msg); return; }
@@ -159,16 +189,21 @@ GB['monster-battle'] = (() => {
       <div class="mb-moves">${mvCard(nw, 1, 'none')}</div><h3>Forget one</h3><div class="mb-moves">${mbKnown(m).map((n, k) => mvCard(mbMove(n), 0, `lf${k}`)).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="lskip">Don’t learn it</button></div></div>`);
   }
-  function bagScreen(){
-    const ks = Object.keys(MB_ITEMS).filter(k => J.bag[k]);
-    pan(`<div class="mb-card"><h2>Bag</h2>${ks.length ? `<div class="mb-shop">${ks.map(k => `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small>${MB_ITEMS[k].tip}</small></div>${['potion', 'super', 'revive'].includes(k) ? `<button class="mb-b sm" data-gb="use${k}">Use</button>` : '<small class="mb-inb">In battle</small>'}</div>`).join('')}</div>` : '<p>Your bag is empty. Shops sell potions, revives and charms.</p>'}
+  function bagScreen(msg){
+    const ks = Object.keys(MB_ITEMS).filter(k => J.bag[k]), I = MB_ITEMS;
+    const how = k => ['potion', 'super', 'revive', 'snack', 'scroll'].includes(k) ? `<button class="mb-b sm" data-gb="use${k}">Use</button>` : `<small class="mb-inb">${I[k].kind === 'held' ? 'Give it on Team' : I[k].kind === 'q' ? 'On a question' : 'In battle'}</small>`;
+    pan(`${msg ? `<div class="mb-note">${msg}</div>` : ''}<div class="mb-card"><h2>Bag</h2>${ks.length ? `<div class="mb-shop">${ks.map(k => `<div class="mb-item">${mbItemIcon(k)}<div><b>${I[k].n} ×${J.bag[k]}</b><small>${I[k].tip}</small></div>${how(k)}</div>`).join('')}</div>` : '<p>Your bag is empty. Shops sell potions, revives and charms.</p>'}
       <div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
   }
   // choose who gets a potion (on the map or in battle)
+  // what a Cure-all tonic clears
+  const BAD = ['burn', 'curse', 'sleep', 'skip', 'trap', 'slow', 'blind', 'soak', 'defDown', 'gaze', 'dread', 'grumble', 'stare', 'noGuard'];
+  const sick = m => !!(B && B.st[m.id] && (BAD.some(k => B.st[m.id][k] > 0) || (B.st[m.id].smolder || []).length));
   function useOn(k, then){
-    const can = team().filter(m => k === 'revive' ? !alive(m) : alive(m) && m.hp < mbStats(m).max);
-    if (!can.length){ gmEvent(S, {icon: 'flag', title: k === 'revive' ? 'No one needs reviving' : 'Everyone’s at full health', tone: 'info', ms: 1100}); return false; }
-    pan(`<div class="mb-card"><h2>${MB_ITEMS[k].n}: who gets it?</h2><div class="mb-list">${can.map(m => `<button class="mb-pickm" data-gb="on${k}:${m.id}">${mbThumb(m, 56)}<span><b>${esc(mbName(m))}</b><small>${Math.max(0, m.hp)} / ${mbStats(m).max} HP</small></span></button>`).join('')}</div><div class="mb-btns"><button class="mb-b" data-gb="${then}">Cancel</button></div></div>`);
+    const train = MB_ITEMS[k].kind === 'train';
+    const can = (train ? J.mons : team()).filter(m => k === 'revive' ? !alive(m) : k === 'tonic' ? alive(m) && sick(m) : k === 'snack' ? true : k === 'scroll' ? scrollMoves(m).length : alive(m) && m.hp < mbStats(m).max);
+    if (!can.length){ gmEvent(S, {icon: 'flag', title: {revive: 'No one needs reviving', tonic: 'No one needs curing', scroll: 'No one has a move to learn early'}[k] || 'Everyone’s at full health', tone: 'info', ms: 1100}); return false; }
+    pan(`<div class="mb-card"><h2>${MB_ITEMS[k].n}: who gets it?</h2><div class="mb-list">${can.map(m => `<button class="mb-pickm" data-gb="on${k}:${m.id}">${mbThumb(m, 56)}<span><b>${esc(mbName(m))}</b><small>${train ? `Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP` : `${Math.max(0, m.hp)} / ${mbStats(m).max} HP`}</small></span></button>`).join('')}</div><div class="mb-btns"><button class="mb-b" data-gb="${then}">Cancel</button></div></div>`);
     return true;
   }
   function applyItem(k, id){
@@ -176,6 +211,8 @@ GB['monster-battle'] = (() => {
     if (k === 'potion'){ const h = Math.min(max - m.hp, Math.round(max * .4)); m.hp += h; return `${mbName(m)} healed ${h}.`; }
     if (k === 'super'){ const h = max - m.hp; m.hp = max; return `${mbName(m)} healed ${h}.`; }
     if (k === 'revive'){ m.hp = Math.round(max / 2); return `${mbName(m)} is back on its feet!`; }
+    if (k === 'tonic'){ const s = stOf(m); BAD.forEach(x => s[x] = 0); s.smolder = []; s.trapD = 0; s.coil = 0; s.skipWhy = ''; return `${mbName(m)} drinks a Cure-all tonic and shakes off everything on it.`; }
+    if (k === 'snack'){ const msgs = grantXp(m, 150); return `${esc(mbName(m))} eats a Brain snack: +${m.held === 'glasses' ? 188 : 150} XP.${msgs.length ? ' ' + msgs.join(' ') : ''}`; }
     return '';
   }
 
@@ -197,10 +234,17 @@ GB['monster-battle'] = (() => {
     };
     one();
   }
+  // a random held item from those sold so far (or from Coral Beach's, early on)
+  const heldPool = () => MB_HELD.filter(k => MB_ITEMS[k].reg <= Math.max(1, J.reg));
+  const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   function shop(){
     frame(shopScene());
+    const stock = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind !== 'held' && MB_ITEMS[k].reg <= J.reg);
+    const held = J.reg >= 1 ? shuffle(heldPool()).slice(0, Math.random() < .5 ? 2 : 3) : [];
+    R.shopStock = stock.concat(held);
+    const row = k => { const it = MB_ITEMS[k]; return `<div class="mb-item">${mbItemIcon(k)}<div><b>${it.n}</b> <small>You have ${J.bag[k] || 0}</small><small>${it.tip}</small></div><button class="mb-b sm" data-gb="buy${k}"${J.coins < it.price ? ' disabled' : ''}>${it.price} coins</button></div>`; };
     const draw = msg => pan(`<div class="mb-card mb-maphead"><div><h2>Shop</h2><p>${msg || 'Prices are fair. Mostly.'}</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
-      <div class="mb-shop">${Object.entries(MB_ITEMS).map(([k, it]) => `<div class="mb-item">${mbItemIcon(k)}<div><b>${it.n}</b> <small>You have ${J.bag[k] || 0}</small><small>${it.tip}</small></div><button class="mb-b sm" data-gb="buy${k}"${J.coins < it.price ? ' disabled' : ''}>${it.price} coins</button></div>`).join('')}</div>
+      <div class="mb-shop">${stock.map(row).join('')}</div>${held.length ? `<h3 class="mb-shoph">Held items this visit</h3><div class="mb-shop">${held.map(row).join('')}</div>` : ''}
       <div class="mb-btns"><button class="mb-go1" data-gb="leaveshop">Leave the shop</button></div>`);
     R.shopDraw = draw; draw();
   }
@@ -209,6 +253,7 @@ GB['monster-battle'] = (() => {
     cave: {t: 'A dark cave', d: 'Three paths lead in, and one is a trap. Spot the wrong statement to find the safe way through. There might be treasure.', fmt: 'spot'},
     sage: {t: 'A wandering sage', d: '“Answer me three true-or-false questions, traveller, and your team will learn from it.”', fmt: 'tf'},
     berries: {t: 'A berry bush', d: 'Ripe berries, free for the taking. Your team eats well.'},
+    satchel: {t: 'A lost satchel', d: 'A satchel lies by the trail, buckled shut with a puzzle lock. Match the pairs to open it.', fmt: 'match'},
   };
   function event(){
     const k = pick(Object.keys(EVENTS)), e = EVENTS[k]; frame(eventScene(k));
@@ -224,8 +269,10 @@ GB['monster-battle'] = (() => {
         let out = '';
         if (k === 'egg'){ if (res.ok){ const sp = pick(MB_SPS), m = mkMon(sp, reg().lv[0] + lvAdd(), true); addMon(m); out = `The egg cracks open: it’s a <b>${MB_SP[sp].n[0]}</b>! It joins ${J.team.includes(m.id) ? 'your team' : 'your collection'}.`; gsPlay('win'); }
           else out = 'The egg rolls away into the bushes. Maybe next time.'; }
-        if (k === 'cave'){ if (res.ok){ J.coins += 40; J.bag.charm = (J.bag.charm || 0) + 1; out = 'You found the safe path, and a chest: <b>40 coins and a Bond charm</b>.'; gsPlay('coin'); }
+        if (k === 'cave'){ if (res.ok){ const h = pick(heldPool()); J.coins += 40; J.bag[h] = (J.bag[h] || 0) + 1; out = `You found the safe path, and a chest: <b>40 coins and a ${MB_ITEMS[h].n}</b>. Give it to a monster on the Team screen.`; gsPlay('coin'); }
           else { team().forEach(m => { if (alive(m)) m.hp = Math.max(1, m.hp - Math.round(mbStats(m).max * .15)); }); out = 'Rocks fall on the wrong path! Your team loses 15% health.'; } }
+        if (k === 'satchel'){ if (res.ok){ const g = J.reg >= 1 && Math.random() < .5 ? 'scroll' : 'snack'; J.bag[g] = (J.bag[g] || 0) + 1; out = `The buckles click open. Inside: a <b>${MB_ITEMS[g].n}</b>. ${MB_ITEMS[g].tip}.`; gsPlay('coin'); }
+          else out = 'The lock stays shut. You leave the satchel for its owner.'; }
         if (k === 'sage'){ const msgs = []; team().forEach(m => msgs.push(...grantXp(m, right * 12))); out = `${right} of 3 right: your team gains <b>${right * 12} XP</b> each.${msgs.length ? ' ' + msgs.join(' ') : ''}`; }
         save(); S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-out">${out}</p><div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div>`;
       });
@@ -235,11 +282,11 @@ GB['monster-battle'] = (() => {
 
   /* ---- levels and evolution ---- */
   function grantXp(m, n){
-    const msgs = []; if (!n) return msgs; m.xp += n;
+    const msgs = []; if (!n) return msgs; if (m.held === 'glasses') n = Math.round(n * 1.25); m.xp += n;
     while (m.xp >= mbXpNeed(m.lv)){ m.xp -= mbXpNeed(m.lv); const before = mbStats(m).max; m.lv++; m.hp = Math.min(mbStats(m).max, m.hp + (mbStats(m).max - before) + 4);
       msgs.push(`<b>${esc(mbName(m))}</b> reached level ${m.lv}!`);
       const known = mbKnown(m);
-      mbNewAt(m.sp, m.lv).filter(n => !known.includes(n)).forEach(n => { if (known.length < MB_SLOTS){ known.push(n); msgs.push(`<b>${esc(mbName(m))}</b> learned <b class="mb-newmv">${esc(n)}</b>!`); }
+      mbNewAt(m.sp, m.lv).filter(n => !known.includes(n) && !(m.taught || []).includes(n)).forEach(n => { if (known.length < MB_SLOTS){ known.push(n); msgs.push(`<b>${esc(mbName(m))}</b> learned <b class="mb-newmv">${esc(n)}</b>!`); }
         else { (J.learnQ = J.learnQ || []).push({id: m.id, mv: n}); msgs.push(`<b>${esc(mbName(m))}</b> wants to learn <b class="mb-newmv">${esc(n)}</b>.`); } });
       if (m.lv >= MB_EVO && !m.evo){ const was = mbName(m); m.evo = 1; m.hp = Math.min(mbStats(m).max, m.hp + 18); msgs.push(`<b class="mb-evo">${esc(was)} evolved into ${esc(mbName(m))}!</b>`); (R.evos = R.evos || []).push(m.id); } }
     return msgs;
@@ -258,8 +305,11 @@ GB['monster-battle'] = (() => {
     B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: [], streak: 0, fstreak: 0,
       side: [{mist: 0, spikes: 0}, {mist: 0, spikes: 0}], wx: null, last: [null, null], free: 0, windN: 0, held: null,
       // answers this battle (yours, then theirs): the newer mind moves read them
-      askN: 0, rightN: 0, missN: 0, missQ: [], lastOk: null, faskN: 0, frightN: 0, fmissN: 0, flastOk: null, fcast: null};
+      askN: 0, rightN: 0, missN: 0, missQ: [], lastOk: null, faskN: 0, frightN: 0, fmissN: 0, flastOk: null, fcast: null,
+      // items: Calm tea answers left, Puzzle dust on them, a Review card waiting, the Mistake journal's count, a Narrowing glass's cut, the Soft scarf used
+      tea: 0, dust: 0, review: 0, jn: 0, jnNow: 0, glassCut: 0, scarfUsed: 0};
     B.fought.add(team()[B.mi].id);
+    if (hold(team()[B.mi], 'lens')) B.focus[0] = 1;
     frame(arena(), op && !op.boss ? gmVs(op) : '');
     if (op && !op.boss) gmVsSet(1, `<b>${foes.length}</b> monster${foes.length > 1 ? 's' : ''}`);
     drawBoxes(); sendOut(1, true); sendOut(0, true);
@@ -268,6 +318,10 @@ GB['monster-battle'] = (() => {
     B.lines = [intro]; menu();
   }
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
+  // held items: only your monsters hold them
+  const hold = (m, k) => !!(m && m.held === k && J.mons.includes(m));
+  const streakCap = () => hold(me(), 'band') ? 7 : 5;
+  const fastS = fmt => GF_FAST[fmt] + (hold(me(), 'cap') ? 5 : 0);
   // what a monster has on it in battle. Counted in turns unless noted; most are cleared when it switches out
   const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, skipWhy: '', sleep: 0, tail: 0, trap: 0, trapD: 0, coil: 0,
     defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0, cling: 0, forecast: 0, spring: 0, dread: 0, grumble: 0, stare: 0, limber: 0, cry: 0});
@@ -299,10 +353,11 @@ GB['monster-battle'] = (() => {
       const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'jinxed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
         st.guard ? `walled${st.guard > 1 ? ' ×' + st.guard : ''}` : '', st.atkUp ? 'heated up' : '', st.defUp ? 'defense up' : '', st.defDown ? 'defense down' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '',
         st.blind ? 'in smoke' : '', st.tail ? 'slipstream' : '', st.first ? 'updraft' : '', st.root ? 'rooted' : '', st.seed ? 'seeded' : '', st.gaze ? 'dreading' : '', st.sfield ? 'static field' : '',
-        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', st.grumble ? `attack down ×${st.grumble}` : '', st.stare ? `stared down ×${st.stare}` : '', st.limber ? `limbered up ×${st.limber}` : '', st.cry ? 'battle cry' : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
-      e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
+        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', st.grumble ? `attack down ×${st.grumble}` : '', st.stare ? `stared down ×${st.stare}` : '', st.limber ? `limbered up ×${st.limber}` : '', st.cry ? 'battle cry' : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : '',
+        !side && B.tea ? `calm tea ×${B.tea}` : '', !side && B.review ? 'review card ready' : '', side && B.dust ? 'puzzle dust' : ''].filter(Boolean);
+      e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}${!side && m.held && MB_ITEMS[m.held] ? `<span class="mb-hold" title="Holding ${MB_ITEMS[m.held].n}">${mbItemIcon(m.held, false, 18)}</span>` : ''}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
         <small>${Math.max(0, m.hp)} / ${s.max} HP${tags.length ? ' · ' + tags.join(', ') : ''}</small>
-        <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; specials need it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 5% stronger, up to 25%">${B.streak} in a row · +${Math.min(5, B.streak) * 5}%</span>` : ''}`}</span>`;
+        <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; specials need it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 5% stronger, up to ${streakCap() * 5}%">${B.streak} in a row · +${Math.min(streakCap(), B.streak) * 5}%</span>` : ''}`}</span>`;
     });
     if (B.op && !B.op.boss) gmVsSet(1, `<b>${B.foes.filter(alive).length}</b> left`);
     drawWx();
@@ -358,23 +413,33 @@ GB['monster-battle'] = (() => {
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>`);
   }
   // the heading over a question
-  const askHead = (mv, it, note) => `<div class="mb-askh" style="--tc:${MB_TC[mv.type]}"><b>${esc(mv.name)}</b> ${mbTypeChip(mv.type)} <small>${note || (mv.pw ? `Answer right to land it${GF_FAST[it.fmt] ? `, within ${GF_FAST[it.fmt]} seconds for a critical hit` : ''}.` : 'Answer right to use it.')}${B.free ? ' Extra turn: a harder question.' : ''}</small></div>`;
+  const askHead = (mv, it, note) => `<div class="mb-askh" style="--tc:${MB_TC[mv.type]}"><b>${esc(mv.name)}</b> ${mbTypeChip(mv.type)} <small>${note || (mv.pw ? `Answer right to land it${GF_FAST[it.fmt] ? `, within ${fastS(it.fmt)} seconds for a critical hit` : ''}.` : 'Answer right to use it.')}${B.free ? ' Extra turn: a harder question.' : ''}</small></div>`;
   // an extra turn from Second wind asks a harder way
   const HARDER = {tf: 'pick', pick: 'match', match: 'build', spot: 'match', order: 'order', build: 'build'};
   // right answers in a row make your attacks stronger (5% each, up to 25%); a miss resets it. A right answer also feeds
   // a Static bank and lets a Seedbed heal you.
+  // a wrong answer is counted (for the mind moves, Review cards and the Mistake journal) whether or not the streak breaks
+  function missed(){
+    B.askN++; B.lastOk = false; B.missN++;
+    const it = gfShow.last, q = it && it.q; if (q && q.ch && q.ok != null && !B.missQ.includes(q)) B.missQ = B.missQ.concat([q]).slice(-8);
+    if (q && q.q && q.ch && q.ok != null) J.missQ = (J.missQ || []).filter(x => x !== q.q).concat([q.q]).slice(-30);
+    if (hold(me(), 'journal') && B.jn < 3){ B.jn++; B.lines.push(`Your mistake journal notes it: your next right answer hits ${B.jn * 10}% harder.`); }
+  }
   function streakUp(ok, mv){
-    B.askN++; B.lastOk = ok;
-    if (!ok){ B.missN++;
-      const it = gfShow.last, q = it && it.q; if (q && q.ch && q.ok != null && !B.missQ.includes(q)) B.missQ = B.missQ.concat([q]).slice(-8);
+    const tea = B.tea > 0; if (tea) B.tea--;
+    if (!ok){ missed();
+      if (tea){ if (B.streak) B.lines.push(`The calm tea keeps your streak of ${B.streak} alive.`); return; }
       // a Battle cry keeps the streak alive through a miss
       if (stOf(me()).cry){ if (B.streak) B.lines.push(`Your battle cry keeps your streak of ${B.streak} alive.`); return; }
       const fs = alive(fo()) && stOf(fo()); if (fs && fs.dread){ fs.dread = 0; B.lines.push('Your streak breaks, and the dread on them lifts.'); }
       if (B.streak >= 3) B.lines.push(`Your streak of ${B.streak} ends.`); B.streak = 0; return; }
+    B.askN++; B.lastOk = true;
+    if (B.jn){ B.jnNow = B.jn; B.jn = 0; }
     const was = B.streak; B.rightN++; B.streak += mv && mv.fx && mv.fx.bump ? 2 : 1;
     if (B.streak - was > 1) B.lines.push(`Shoulder bump counts twice: ${B.streak} in a row.`);
     if (was < 3 && B.streak >= 3 && B.streak < 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 15% stronger. Keep it going!', ms: 1300});
-    if (was < 5 && B.streak >= 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 25% stronger.', ms: 1400});
+    if (was < 5 && B.streak >= 5 && B.streak < 7) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: `5 right in a row: your attacks are 25% stronger.${streakCap() > 5 ? ' Your streak band can take it to 35%.' : ''}`, ms: 1400});
+    if (was < 7 && B.streak >= 7 && streakCap() > 5) gmEvent(S, {icon: 'burst', kicker: 'Streak band', title: 'Seven in a row!', tone: 'gold', text: 'Your attacks are 35% stronger.', ms: 1400});
     const m = me(), st = stOf(m), max = mbStats(m).max;
     if (st.bank != null && !(mv && mv.el === 'spark') && st.bank < 48){ st.bank = Math.min(48, st.bank + 8); B.lines.push(`The static bank crackles: ${st.bank} power stored.`); }
     if (st.seed && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .06)); m.hp += h; B.lines.push(`The seedbed heals your ${esc(mbName(m))} ${h}.`); }
@@ -386,14 +451,64 @@ GB['monster-battle'] = (() => {
     if (ok){ B.frightN++; const m = me(); if (stOf(fo()).cling && alive(m) && m.hp > 1){ const d = Math.min(m.hp - 1, Math.max(1, Math.round(mbStats(m).max * .05))); m.hp -= d; B.lines.push(`Static cling zaps your ${esc(mbName(m))} (−${d}).`); } }
     else { B.fmissN++; const s = stOf(me()); if (s.dread && !cry){ s.dread = 0; B.lines.push('Their streak breaks, and the dread on you lifts.'); } }
   }
+  // a question you missed earlier in the journey, for a Review card (they're kept by their wording)
+  const reviewQ = () => { const pool = (GMR && GMR.pool) || [], keep = (J.missQ || []).filter(t => pool.some(x => x.q === t && x.ch)); J.missQ = keep;
+    const t = keep[Math.floor(Math.random() * keep.length)]; return t ? pool.find(x => x.q === t && x.ch) : null; };
   // you picked a move: answer to land it
   function useMove(k){
     if (B.busy) return; const m = me(), mv = kit(m)[k]; if (!mv || lockOf(m, mv)) return;
     B.busy = true;
     if (mv.el){ (ELX.has(mv.el) ? elMove2 : elMove)(mv); return; }
-    const it = gfMake(B.free ? HARDER[mv.fmt] || mv.fmt : mv.fmt);
-    pan(askHead(mv, it) + '<div id="mbQ"></div>');
-    gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
+    let it = gfMake(B.free ? HARDER[mv.fmt] || mv.fmt : mv.fmt), rq = null, note = '';
+    // a Review card: a strike asks a question you got wrong before, and a right answer makes it 50% stronger
+    if (B.review && mv.pw){ B.review = 0; rq = reviewQ(); if (rq){ it = {fmt: 'pick', q: rq}; note = 'Review card: a question you got wrong earlier. Get it right this time and this strike is 50% stronger.'; } }
+    pan(askHead(mv, it, note) + '<div id="mbQ"></div>');
+    askQ(S.querySelector('#mbQ'), it, res => { if (rq && res.ok){ J.missQ = (J.missQ || []).filter(t => t !== rq.q); res = {...res, review: 1}; } turn({kind: 'move', mv, res}); }, {tag: mv.name, noSwap: !!rq});
+  }
+  // the question items: used on a one-question move while it's up, one per question, without using your turn
+  const QITEMS = ['glass', 'second', 'hourglass', 'swap'];
+  // a Swap token trades the question for an easier way of asking
+  const EASIER = {build: 'pick', order: 'match', match: 'pick', spot: 'tf', pick: 'tf'};
+  const canGlass = it => ['pick', 'spot', 'match', 'order'].includes(it.fmt) || (it.fmt === 'build' && it.kind !== 'num');
+  // a Narrowing glass on the question on screen: it crosses out half the wrong choices (or does half the work); false if it can't now
+  function narrow(host, it){
+    const all = sel => [...host.querySelectorAll(sel)], click = el => el && el.click();
+    if (it.fmt === 'pick'){ const bad = shuffle(all('[data-gfa]').filter(b => +b.dataset.gfa !== it.q.ok && !b.disabled)); if (!bad.length) return false;
+      bad.slice(0, Math.ceil(bad.length / 2)).forEach(b => { b.disabled = true; b.classList.add('gf-cut'); }); return true; }
+    if (it.fmt === 'spot'){ const ok = all('[data-gfs]').filter(b => +b.dataset.gfs !== it.bad); if (!ok.length) return false; const b = pick(ok); b.disabled = true; b.classList.add('gf-cut'); return true; }
+    if (it.fmt === 'match'){ const left = all('[data-gml]').filter(b => !b.classList.contains('done')), n = Math.max(1, Math.floor(it.pairs.length / 2));
+      if (left.length < 2) return false;
+      shuffle(left).slice(0, Math.min(n, left.length - 1)).forEach(b => { const i = b.dataset.gml; click(host.querySelector(`[data-gml="${i}"]`)); click(host.querySelector(`[data-gmr="${i}"]`)); }); return true; }
+    if (it.fmt === 'order'){ if (host.querySelector('[data-gos]')) return false; const n = Math.max(1, Math.floor(it.items.length / 2));
+      for (let k = 0; k < n; k++) click(host.querySelector(`[data-got="${k}"]`)); return true; }
+    if (it.fmt === 'build'){ if (it.slots.some(c => c && typeof c === 'object')) return false; const W = it.word.toUpperCase(), idx = [...W].map((c, j) => j).filter(j => /[A-Z]/.test(W[j]));
+      idx.slice(0, Math.max(1, Math.floor(idx.length / 2))).forEach(j => { const t = all('[data-gwt]').find(b => !b.disabled && b.textContent === W[j]); click(t); }); return true; }
+    return false;
+  }
+  // your question in battle, with the question items you carry under it
+  function askQ(host, it, done, o){
+    o = o || {}; const opts = {tag: o.tag, fastAdd: hold(me(), 'cap') ? 5 : 0};
+    let cur = it, used = '', usedNote = '', second = false, over = false;
+    const bar = document.createElement('div'); bar.className = 'mb-qbar'; host.after(bar);
+    const can = k => J.bag[k] && (k === 'glass' ? canGlass(cur) : k === 'swap' ? !o.noSwap && !!EASIER[cur.fmt] : true);
+    const draw = () => { if (over) return; const ks = QITEMS.filter(can);
+      bar.innerHTML = used ? `<small class="mb-qused">${mbItemIcon(used, false, 20)} ${usedNote}</small>` : ks.length ? `<small>Use an item on this question (it won’t use your turn):</small><span>${ks.map(k => `<button class="mb-qi" data-gb="qi${k}" title="${esc(tipOf(k))}">${mbItemIcon(k, false, 22)}<span>${MB_ITEMS[k].n} ×${J.bag[k]}</span></button>`).join('')}</span>` : ''; };
+    const spend = k => { J.bag[k]--; if (!J.bag[k]) delete J.bag[k]; used = k; save(); gsPlay('tap'); };
+    const fin = res => {
+      res = {...res, fmt: cur.fmt};
+      if (!res.ok && second){ second = false; missed(); drawBoxes();
+        bar.innerHTML = `<p class="mb-out">Second look: that miss won’t break your streak. One more try, with a new question.</p><div class="mb-btns"><button class="mb-go1" data-gb="qiretry">Try again</button></div>`;
+        R.qRetry = () => { R.qRetry = null; cur = gfMake(cur.fmt); usedNote = 'Second try.'; draw(); gfShow(host, cur, fin, opts); };
+        return; }
+      over = true; bar.remove(); R.qNow = null; done(res); };
+    R.qNow = {use(k){
+      if (used || over || !QITEMS.includes(k) || !can(k)) return;
+      if (k === 'glass'){ if (!narrow(host, cur)){ gmEvent(S, {icon: 'flag', title: 'Use it before you start answering', tone: 'info', ms: 1100}); return; } B.glassCut = 1; spend(k); usedNote = 'Narrowing glass: half the wrong choices are gone, and this move does 25% less.'; }
+      else if (k === 'second'){ second = true; spend(k); usedNote = 'Second look: if you miss, you get one more try.'; }
+      else if (k === 'hourglass'){ opts.fast = true; spend(k); usedNote = 'Steady hourglass: a right answer counts as fast, so it’s a critical hit.'; }
+      else if (k === 'swap'){ const nw = gfMake(EASIER[cur.fmt]); if (!nw || nw.fmt === cur.fmt) return; cur.over = true; cur = nw; spend(k); usedNote = `Swap token: now it’s ${MB_FMTN[cur.fmt]}${GF_FAST[cur.fmt] ? `, fast within ${fastS(cur.fmt)} seconds` : ''}.`; gfShow(host, cur, fin, opts); }
+      draw(); }};
+    gfShow(host, cur, fin, opts); draw();
   }
   // the mind moves: each type uses your answers its own way
   function elMove(mv){
@@ -418,13 +533,13 @@ GB['monster-battle'] = (() => {
       ask(); return;
     }
     const base = {ice: 'build', leaf: 'pick', spark: 'tf', wind: 'tf', shadow: 'pick'}[t], it = gfMake(B.free ? HARDER[base] : base);
-    const note = {ice: `Build it within ${GF_FAST[it.fmt]} seconds to freeze them for 2 turns; right but slower freezes them for 1.`,
+    const note = {ice: `Build it within ${fastS(it.fmt)} seconds to freeze them for 2 turns; right but slower freezes them for 1.`,
       leaf: 'Answer right to plant seeds: for 5 turns, every right answer you give heals you 6%.',
       spark: st.bank == null ? 'Answer right to open the bank: every right answer after this adds 8 power, up to 48.' : `Answer right to let out all ${st.bank} power at once; a miss lets out half.`,
       wind: 'Answer right to hit and take another turn at once.',
       shadow: `Answer right to spend your streak: ${Math.min(40, 8 * Math.min(5, B.streak + 1))} power, and you heal half the damage.`}[t];
-    pan(`${askHead(mv, it, note)}${t === 'ice' ? `<div class="mb-clock" style="--s:${GF_FAST[it.fmt]}s"><i></i></div>` : ''}<div id="mbQ"></div>`);
-    gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
+    pan(`${askHead(mv, it, note)}${t === 'ice' ? `<div class="mb-clock" style="--s:${fastS(it.fmt)}s"><i></i></div>` : ''}<div id="mbQ"></div>`);
+    askQ(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
   }
   // the newer mind moves (two more per type): each asks its own way, then the turn runs as usual
   const ELX = new Set(['flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'bloom', 'twin', 'rush', 'cling', 'forecast', 'vane', 'ebb', 'spring', 'wager', 'dread', 'double']);
@@ -432,7 +547,7 @@ GB['monster-battle'] = (() => {
   function elMove2(mv){
     const t = mv.el, st = stOf(me()), hard = f => B.free ? HARDER[f] || f : f;
     const fin = (res, extra) => turn({kind: 'move', mv, res: {...res, ...(extra || {})}});
-    const show = (it, note, extra) => { pan(`${askHead(mv, it, note)}<div id="mbQ"></div>`); gfShow(S.querySelector('#mbQ'), it, res => fin(res, typeof extra === 'function' ? extra(res) : extra), {tag: mv.name}); };
+    const show = (it, note, extra) => { pan(`${askHead(mv, it, note)}<div id="mbQ"></div>`); askQ(S.querySelector('#mbQ'), it, res => fin(res, typeof extra === 'function' ? extra(res) : extra), {tag: mv.name, noSwap: ['flash', 'mosaic', 'refreeze'].includes(t)}); };
     const one = (fmt, note, extra) => show(gfMake(hard(fmt)), note, extra);
     const pick = (list, f) => { R.elPick = j => { R.elPick = null; f(j); }; return `<div class="mb-btns">${list.map((lab, j) => `<button class="${j ? 'mb-b' : 'mb-go1'}" data-gb="elc${j}">${lab}</button>`).join('')}</div>`; };
     const choose = (note, list, f) => pan(`${askHead(mv, {fmt: 'pick'}, note)}${pick(list, f)}`);
@@ -523,6 +638,7 @@ GB['monster-battle'] = (() => {
     B.turn++; B.lines = []; B.fb = mine.res ? mine.res.fb : '';
     if (mine.kind === 'move' && !mine.res.streaked){ streakUp(mine.res.ok, mine.mv); if (mine.res.ok) B.focus[0] = mine.mv.focus ? 0 : Math.min(3, B.focus[0] + 1); }
     else if (mine.kind === 'move' && mine.res.ok && mine.mv.focus) B.focus[0] = 0;
+    if (mine.kind === 'move' && mine.res.ok && mine.res.fast && hold(me(), 'pin') && B.focus[0] < 3){ B.focus[0]++; B.lines.push('Fast and right: your scholar’s pin adds 1 Focus.'); }
     let order, acts;
     if (free){ acts = {0: mine, 1: B.held}; order = B.held ? [0, 1] : [0]; B.held = null; }
     else {
@@ -563,8 +679,10 @@ GB['monster-battle'] = (() => {
         if (!--s.trap){ s.trapD = 0; s.coil = 0; B.lines.push(`${Who(side)} breaks free.`); } }
       if (s.dread){ hurt(.04 * Math.pow(2, s.dread - 1), `Creeping dread grips ${who(side)} (−#).`); s.dread = Math.min(3, s.dread + 1); }
       if (s.root && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .08)); m.hp += h; B.lines.push(`${Who(side)}’s roots heal it ${h}.`); }
+      if (!side && hold(m, 'mix') && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.max(1, Math.round(max * .05))); m.hp += h; B.lines.push(`Your ${esc(mbName(m))} snacks on its trail mix and heals ${h}.`); }
       ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed', 'cling', 'forecast', 'cry'].forEach(k => { if (s[k] > 0) s[k]--; }); });
     [0, 1].forEach(sd => { if (B.side[sd].mist > 0) B.side[sd].mist--; });
+    B.glassCut = 0; B.jnNow = 0;
     if (B.wx && !--B.wx.n){ B.lines.push(B.wx.k === 'snow' ? 'The snow stops falling.' : 'The rain stops.'); B.wx = null; }
     drawBoxes(); save();
     if (faintCheck(menu)) return; menu();
@@ -573,6 +691,7 @@ GB['monster-battle'] = (() => {
   const Who = side => { const w = who(side); return w[0].toUpperCase() + w.slice(1); };
   // the other side picks from the moves it knows, like a player would, and answers at its own accuracy
   function foeChoose(again){
+    const A = B.dust ? Math.max(.05, 1 - 2 * (1 - B.acc)) : B.acc; B.dust = 0;
     const f = fo(), t = MB_SP[f.sp].type, st = stOf(f), myT = MB_SP[me().sp].type, max = mbStats(f).max, ms = stOf(me());
     // a trainer sometimes switches out of a bad matchup
     if (!again && B.kind !== 'wild' && mbEff(myT, t) > 1 && !st.trap && !st.root && Math.random() < .3){ const k = B.foes.findIndex((x, j) => j !== B.fi && alive(x) && mbEff(myT, MB_SP[x.sp].type) <= 1); if (k >= 0) return {kind: 'fswap', to: k}; }
@@ -599,18 +718,18 @@ GB['monster-battle'] = (() => {
     let m = ks[0], tot = ks.reduce((a, x) => a + score(x), 0), r = Math.random() * tot;
     for (const x of ks){ r -= score(x); if (r <= 0){ m = x; break; } }
     const hard = {quick: 1, main: .92, util: .88, sp: .8, el: .9}[m.k];
-    const a = {kind: 'move', mv: m, ok: Math.random() < B.acc * hard, crit: Math.random() < .06, fast: Math.random() < .35};
+    const a = {kind: 'move', mv: m, ok: Math.random() < A * hard, crit: Math.random() < .06, fast: Math.random() < .35};
     // mind moves that ask more than one question
-    if (m.el === 'fire' || m.el === 'rock'){ let n = 0; while (n < 3 && Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
-    if (m.el === 'water'){ let n = 0; for (let j = 0; j < 3; j++) if (Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
-    const roll = () => Math.random() < B.acc;
-    if (m.el === 'flash'){ const j = Math.floor(Math.random() * 3); a.pw = [15, 25, 40][j]; a.ok = Math.random() < B.acc * [1, .92, .8][j]; }
+    if (m.el === 'fire' || m.el === 'rock'){ let n = 0; while (n < 3 && Math.random() < A) n++; a.n = n; a.ok = n > 0; }
+    if (m.el === 'water'){ let n = 0; for (let j = 0; j < 3; j++) if (Math.random() < A) n++; a.n = n; a.ok = n > 0; }
+    const roll = () => Math.random() < A;
+    if (m.el === 'flash'){ const j = Math.floor(Math.random() * 3); a.pw = [15, 25, 40][j]; a.ok = Math.random() < A * [1, .92, .8][j]; }
     if (m.el === 'landfall'){ const want = 2 + Math.floor(Math.random() * 3); let n = 0; while (n < want){ if (roll()) n++; else { n = 0; break; } } a.n = n; a.ok = n > 0; }
     if (m.el === 'mosaic') a.q = a.ok ? (Math.random() < .6 ? 1 : .5) : 0;
     if (m.el === 'refreeze') a.re = B.fmissN ? 1 : 0;
     if (m.el === 'twin'){ a.h1 = roll(); a.h2 = roll(); a.ok = a.h1 || a.h2; }
     if (m.el === 'rush'){ let n = 0; while (n < 6 && roll()) n++; a.n = n; a.ok = n > 0; }
-    if (m.el === 'vane') a.sure = B.acc >= .75 || Math.random() < .3;
+    if (m.el === 'vane') a.sure = A >= .75 || Math.random() < .3;
     if (m.el === 'ebb') a.prev = B.flastOk;
     if (m.el === 'wager') a.ok = roll() && roll();
     if (m.el === 'double' && !a.ok){ a.ok = roll(); a.half = a.ok ? 1 : 0; }
@@ -642,6 +761,7 @@ GB['monster-battle'] = (() => {
     if (side){ B.fstreak = ok ? (B.fstreak || 0) + (mv.fx.bump ? 2 : 1) : st.cry ? B.fstreak || 0 : 0; foeAnswered(ok, st.cry); }
     // a stored Wellspring: a wrong answer still lands at full power
     if (!ok && st.spring && !mv.el){ st.spring = 0; ok = true; pre = `The wellspring carries ${side ? 'its' : 'your'} miss through! `; a = side ? {...a, ok: true} : {...a, res: {...a.res, ok: true, quality: 1, fast: false}}; }
+    if (!side && !ok && mv.pw && !mv.el && hold(m, 'scarf') && !B.scarfUsed){ B.scarfUsed = 1; ok = true; pre += 'Your soft scarf catches the miss: it lands at half power. '; a = {...a, res: {...a.res, ok: true, quality: .5, fast: false}}; }
     if (mv.name !== 'Arc lash') st.arc = 0;
     // a Static bank lets out half on a miss, so it doesn't fizzle
     if (!ok) st.arc = 0;
@@ -790,7 +910,13 @@ GB['monster-battle'] = (() => {
     if (fx.onBurn && (ost.burn || ost.smolder.length)){ n *= 1.5; boost += ' (on the burn +50%)'; }
     if (fx.night && (ost.sleep || ost.skip || ost.curse)){ n *= 2; boost += ' (nightmare ×2)'; }
     if (res && res.quality != null && res.quality < 1) n *= Math.max(.5, res.quality);
-    if (!side && B.streak >= 2){ n *= 1 + Math.min(5, B.streak) * .05; boost += ` (streak +${Math.min(5, B.streak) * 5}%)`; }
+    if (!side && B.streak >= 2){ const c = Math.min(streakCap(), B.streak); n *= 1 + c * .05; boost += ` (streak +${c * 5}%)`; }
+    if (!side && hold(m, 'crest') && mv.type === MB_SP[m.sp].type){ n *= 1.15; boost += ' (crest +15%)'; }
+    if (!side && hold(m, 'badge') && m.badgeF && ((res && res.fmt) || mv.fmt) === m.badgeF){ n *= 1.2; boost += ' (badge +20%)'; }
+    if (!side && B.jnNow){ n *= 1 + .1 * B.jnNow; boost += ` (journal +${B.jnNow * 10}%)`; B.jnNow = 0; }
+    if (!side && res && res.review){ n *= 1.5; boost += ' (review +50%)'; }
+    if (!side && B.glassCut){ n *= .75; boost += ' (narrowed −25%)'; B.glassCut = 0; }
+    if (side && hold(o, 'hide') && eff > 1){ n *= .8; boost += ' (thick hide −20%)'; }
     if (fx.ramp) st.arc++;
     let note = ex.note || '';
     if (fx.pierce && ost.guard){ ost.guard = 0; note += ' It smashes through the wall!'; }
@@ -882,15 +1008,15 @@ GB['monster-battle'] = (() => {
     B.busy = true; turn({kind: 'swapped', line});
   }
   // a Bond charm: answer to throw it well, then it may join you
-  function charm(){
-    if (B.busy || !J.bag.charm) return; B.busy = true; const it = gfMake('pick');
-    pan(`<div class="mb-askh" style="--tc:#e0457a"><b>Throw a Bond charm</b> <small>Answer right to throw it true.</small></div><div id="mbQ"></div>`);
-    gfShow(S.querySelector('#mbQ'), it, res => { J.bag.charm--; if (!J.bag.charm) delete J.bag.charm; turn({kind: 'charm', res}); }, {tag: 'Bond charm'});
+  function charm(gold){
+    const k = gold ? 'gold' : 'charm'; if (B.busy || !J.bag[k] || B.kind !== 'wild') return; B.busy = true; const it = gfMake('pick');
+    pan(`<div class="mb-askh" style="--tc:${gold ? '#d4a017' : '#e0457a'}"><b>Throw a ${MB_ITEMS[k].n}</b> <small>Answer right to throw it true.${gold ? ' It’s twice as likely to work as a Bond charm.' : ''}</small></div><div id="mbQ"></div>`);
+    gfShow(S.querySelector('#mbQ'), it, res => { J.bag[k]--; if (!J.bag[k]) delete J.bag[k]; turn({kind: 'charm', res, gold}); }, {tag: MB_ITEMS[k].n});
   }
   function charmThrow(a){
     const f = fo(), s = mbStats(f), st = stOf(f);
     if (!a.res.ok) return {line: 'The charm flies wide and lands in the grass.', wait: 900};
-    const ch = Math.min(.95, .25 + .7 * (1 - f.hp / s.max) + (st.burn || st.curse || st.skip || st.slow ? .1 : 0));
+    const ch = Math.min(.95, (.25 + .7 * (1 - f.hp / s.max) + (st.burn || st.curse || st.skip || st.slow ? .1 : 0)) * (a.gold ? 2 : 1));
     fxCharm();
     if (Math.random() < ch){
       gmLater(() => { const m = {...f, id: 'm' + (J.nextId = (J.nextId || 1) + 1)}; m.hp = Math.max(1, m.hp); addMon(m); B.joined = m; win(true); }, 1500);
@@ -899,24 +1025,46 @@ GB['monster-battle'] = (() => {
     return {line: `The charm glows… but ${esc(mbName(f))} shakes it off! (${Math.round(ch * 100)}% chance${ch < .5 ? ': weaken it more first' : ''})`, wait: 1300};
   }
   function bagMenu(){
-    const ks = ['potion', 'super', 'revive', 'focus'].filter(k => J.bag[k]);
-    pan(`${feed()}<div class="mb-card"><h3>Bag</h3>${ks.length ? `<div class="mb-shop">${ks.map(k => `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small>${MB_ITEMS[k].tip}. Uses your turn.</small></div><button class="mb-b sm" data-gb="bu${k}">Use</button></div>`).join('')}</div>` : '<p>Nothing to use in battle.</p>'}<div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div></div>`);
+    const ks = ['potion', 'super', 'revive', 'focus', 'tonic', 'review', 'tea', 'dust', 'recall', ...(B.kind === 'wild' ? ['gold'] : [])].filter(k => J.bag[k]), qs = QITEMS.filter(k => J.bag[k]);
+    const off = k => k === 'review' && !reviewQ() ? 'You haven’t missed a question yet on this journey' : k === 'review' && B.review ? 'One is already waiting' : k === 'tea' && B.tea ? 'You’re already calm' : k === 'dust' && B.dust ? 'They’re already dusted' : '';
+    pan(`${feed()}<div class="mb-card"><h3>Bag</h3>${ks.length ? `<div class="mb-shop">${ks.map(k => { const why = off(k); return `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small>${MB_ITEMS[k].tip}. ${k === 'gold' ? 'Throwing it uses your turn.' : 'Uses your turn.'}${why ? ` <em>${why}.</em>` : ''}</small></div><button class="mb-b sm" data-gb="bu${k}"${why ? ' disabled' : ''}>Use</button></div>`; }).join('')}</div>` : '<p>Nothing to use from the bag in battle.</p>'}
+      ${qs.length ? `<p class="mb-soon">${qs.map(k => MB_ITEMS[k].n).join(', ')}: these show under a question when you pick a move, and don’t use your turn.</p>` : ''}<div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div></div>`);
+  }
+  // a Recall deck: your turn goes on 3 quick true-or-false questions, each right one heals 10% and adds to your streak
+  function recall(){
+    if (B.busy || !J.bag.recall) return; B.busy = true; J.bag.recall--; if (!J.bag.recall) delete J.bag.recall; save();
+    let k = 0, n = 0, h = 0; const hits = [];
+    const bar = () => `<div class="mb-chainbar">${[0, 1, 2].map(j => `<i class="${j < k ? (hits[j] ? 'on' : 'off') : j === k ? 'now' : ''}"></i>`).join('')}</div>`;
+    const ask = () => { const it = gfMake('tf');
+      pan(`<div class="mb-askh" style="--tc:#2f86e0"><b>Recall deck</b> <small>Question ${k + 1} of 3: each right answer heals ${esc(mbName(me()))} 10%.</small></div>${bar()}<div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
+      gfShow(S.querySelector('#mbQ'), it, res => { hits[k] = res.ok; k++; streakUp(res.ok, null);
+        if (res.ok){ n++; const m = me(), max = mbStats(m).max, d = Math.min(max - m.hp, Math.round(max * .1)); m.hp += d; h += d; }
+        drawBoxes(); const bw = S.querySelector('.mb-chainbar'); if (bw) bw.outerHTML = bar();
+        const done = k >= 3, line = `You flip through a recall deck: ${n} of 3 right${h ? `, and your ${esc(mbName(me()))} heals ${h}` : ''}.`;
+        S.querySelector('#mbQf').innerHTML = res.fb + `<div class="mb-btns"><button class="mb-go1" data-gb="elgo">${done ? 'Continue' : 'Next card'}</button></div>`;
+        R.elGo = done ? () => turn({kind: 'item', line}) : ask; }, {tag: 'Recall deck'}); };
+    ask();
   }
 
   /* ---- winning, losing ---- */
   function win(joined){
     if (B.done) return; B.done = B.over = true;
-    const rg = reg(), coins = B.kind === 'wild' ? 8 + rg.lv[0] * 2 : B.kind === 'trainer' ? 20 + B.foes.length * 10 + J.reg * 10 : 60 + J.reg * 30;
-    J.coins += coins; J.wins++; const xp = (B.xp || []).reduce((a, b) => a + b, 0) || 10, ids = [...B.fought];
+    const rg = reg(), ids = [...B.fought], lucky = team().some(m => ids.includes(m.id) && hold(m, 'coin'));
+    const coins = Math.round((B.kind === 'wild' ? 8 + rg.lv[0] * 2 : B.kind === 'trainer' ? 20 + B.foes.length * 10 + J.reg * 10 : 60 + J.reg * 30) * (lucky ? 1.4 : 1));
+    J.coins += coins; J.wins++; const xp = (B.xp || []).reduce((a, b) => a + b, 0) || 10;
     const msgs = []; R.evos = [];
     team().forEach(m => { if (!ids.includes(m.id)) return; msgs.push(...grantXp(m, alive(m) ? xp : Math.round(xp / 2))); });
     team().forEach(m => { if (alive(m)) m.hp = Math.min(mbStats(m).max, m.hp + Math.round(mbStats(m).max * .15)); });   // they catch their breath
     let extra = '';
     if (B.kind === 'boss'){ J.badges.push(rg.id); extra = `<div class="mb-badge">${mbBadge(J.reg)}<div><b>${esc(rg.n)} badge!</b><small>You beat ${esc(rg.boss.n)}.</small></div></div>`; gmRec('monster-battle', x => { x.best = Math.max(x.best || 0, J.badges.length); x.wins = (x.wins || 0) + 1; }); }
+    if (B.kind === 'trainer' && Math.random() < .25){ const k = pick(Object.keys(MB_ITEMS).filter(x => ['bag', 'q'].includes(MB_ITEMS[x].kind) && MB_ITEMS[x].reg <= J.reg)); J.bag[k] = (J.bag[k] || 0) + 1;
+      extra += `<div class="mb-joined">${mbItemIcon(k, false, 56)}<div><b>${esc(B.op.name)} left you a ${MB_ITEMS[k].n}!</b><small>${MB_ITEMS[k].tip}.</small></div></div>`; }
+    if (B.kind === 'boss'){ R.bossPick = shuffle(heldPool()).slice(0, 3);
+      extra += `<div class="mb-bpick"><b>${esc(rg.boss.n)} offers you a reward. Pick one:</b>${R.bossPick.map(k => `<button class="mb-item mb-pickit" data-gb="bp${k}">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n}</b><small>${MB_ITEMS[k].tip}</small></div></button>`).join('')}</div>`; }
     if (joined && B.joined) extra += `<div class="mb-joined">${mbThumb(B.joined, 80)}<div><b>${esc(mbName(B.joined))} joined you!</b><small>${J.team.includes(B.joined.id) ? 'It’s on your team.' : 'It went to your collection: swap it in from Team.'}</small></div></div>`;
     gsPlay('win'); save();
-    pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : B.kind === 'boss' ? 'Region boss beaten!' : 'You won!'}</h2><p>+${coins} coins · +${xp} XP to each monster that fought · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-      <div class="mb-btns"><button class="mb-go1" data-gb="${B.kind === 'boss' ? 'nextreg' : 'won'}">${B.kind === 'boss' ? (J.reg >= MB_REG.length - 1 ? 'Finish the journey' : `On to ${esc(MB_REG[J.reg + 1].n)}`) : 'Back to the map'}</button></div></div>`);
+    pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : B.kind === 'boss' ? 'Region boss beaten!' : 'You won!'}</h2><p>+${coins} coins${lucky ? ' (lucky coin +40%)' : ''} · +${xp} XP to each monster that fought · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      <div class="mb-btns"><button class="mb-go1" data-gb="${B.kind === 'boss' ? 'nextreg' : 'won'}"${B.kind === 'boss' ? ' disabled title="Pick a reward first"' : ''}>${B.kind === 'boss' ? (J.reg >= MB_REG.length - 1 ? 'Finish the journey' : `On to ${esc(MB_REG[J.reg + 1].n)}`) : 'Back to the map'}</button></div></div>`);
     if (R.evos.length){ const m = monById(R.evos[0]); gmLater(() => { gmEvent(S, {icon: 'flag', kicker: 'Evolution', title: `${MB_SP[m.sp].n[0]} evolved into ${MB_SP[m.sp].n[1]}!`, tone: 'gold', text: 'Bigger, stronger, and its special hits harder.', ms: 2200}); evoFx(m); }, 500); }
   }
   function lose(){
@@ -971,14 +1119,22 @@ GB['monster-battle'] = (() => {
     if (a.startsWith('lead')){ const id = a.slice(4); J.team = [id, ...J.team.filter(x => x !== id)]; save(); teamScreen(id); return; }
     if (a.startsWith('bench')){ const id = a.slice(5); if (J.team.length > 1) J.team = J.team.filter(x => x !== id); save(); teamScreen(); return; }
     if (a.startsWith('join')){ const id = a.slice(4); if (J.team.length < 3 && !J.team.includes(id)) J.team.push(id); save(); teamScreen(id); return; }
-    if (a.startsWith('use') && !B){ const k = a.slice(3); if (!useOn(k, 'bag')) return; return; }
-    if (a.startsWith('on')){ const [k, id] = a.slice(2).split(':'); const line = applyItem(k, id); save();
-      if (B && !B.over){ B.busy = true; turn({kind: 'item', line}); } else { bagScreen(); gmEvent(S, {icon: 'flag', title: line, tone: 'good', ms: 1100}); } return; }
+    if (a.startsWith('use') && (!B || B.over)){ const k = a.slice(3); if (!useOn(k, 'bag')) return; return; }
+    if (a.startsWith('on')){ const [k, id] = a.slice(2).split(':'); if (k === 'scroll'){ if (J.bag.scroll) scrollScreen(id); return; }
+      const line = applyItem(k, id); if (!line) return; save();
+      if (B && !B.over){ B.busy = true; turn({kind: 'item', line}); } else bagScreen(line); return; }
+    if (a.startsWith('sl')){ const [id, n] = a.slice(2).split('|'), m = monById(id); if (!m || !J.bag.scroll || !scrollMoves(m).some(x => x[1] === n)) return;
+      J.bag.scroll--; if (!J.bag.scroll) delete J.bag.scroll; m.taught = (m.taught || []).concat([n]); const known = mbKnown(m), inB = known.length < MB_SLOTS; if (inB) known.push(n); save(); gsPlay('ok');
+      bagScreen(`<b>${esc(mbName(m))}</b> learned <b class="mb-newmv">${esc(n)}</b> from the scroll!${inB ? ' It’s in its moves for battle.' : ' Swap it in from Team → Moves.'}`); return; }
+    if (a.startsWith('hold')){ heldScreen(a.slice(4)); return; }
+    if (a.startsWith('give')){ const [k, id] = a.slice(4).split(':'); if (k === 'badge'){ if (J.bag.badge) badgeScreen(id); return; } giveHeld(k, id); return; }
+    if (a.startsWith('bdg')){ const [f, id] = a.slice(3).split(':'); if (MB_FMTN[f]) giveHeld('badge', id, f); return; }
+    if (a.startsWith('take')){ const m = monById(a.slice(4)); if (!m || !m.held) return; const k = m.held; J.bag[k] = (J.bag[k] || 0) + 1; delete m.held; delete m.badgeF; save(); gsPlay('tap'); heldScreen(m.id, `The ${MB_ITEMS[k].n} went back in your bag.`); return; }
     if (a === 'rest'){ J.mons.forEach(m => m.hp = mbStats(m).max); gsPlay('ok'); finishStop('Your team rests by the fire. Everyone is back to full health.'); return; }
     if (a === 'train'){ pan(`<div class="mb-card"><h2>Who trains?</h2><div class="mb-list">${team().map(m => `<button class="mb-pickm" data-gb="tr${m.id}">${mbThumb(m, 56)}<span><b>${esc(mbName(m))}</b><small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP</small></span></button>`).join('')}</div></div>`); return; }
     if (a.startsWith('tr')){ train(a.slice(2)); return; }
     if (a === 'tnext'){ const f = R.tnext; R.tnext = null; if (f) f(); return; }
-    if (a.startsWith('buy')){ const k = a.slice(3), it = MB_ITEMS[k]; if (!it || J.coins < it.price) return; J.coins -= it.price; J.bag[k] = (J.bag[k] || 0) + 1; save(); gsPlay('coin'); R.shopDraw(`Bought a ${it.n}.`); return; }
+    if (a.startsWith('buy')){ const k = a.slice(3), it = MB_ITEMS[k]; if (!it || J.coins < it.price || !(R.shopStock || []).includes(k)) return; J.coins -= it.price; J.bag[k] = (J.bag[k] || 0) + 1; save(); gsPlay('coin'); R.shopDraw(`Bought a ${it.n}.`); return; }
     if (a === 'leaveshop' || a === 'evdone'){ finishStop(); return; }
     if (a.startsWith('lf')){ const q = J.learnQ && J.learnQ[0], m = q && monById(q.id); if (m){ const k = +a.slice(2), old = mbKnown(m)[k]; m.mv[k] = q.mv; J.learnQ.shift(); save(); gsPlay('ok'); mapScreen(`<b>${esc(mbName(m))}</b> forgot ${esc(old)} and learned <b>${esc(q.mv)}</b>!`); } return; }
     if (a === 'lskip'){ const q = J.learnQ && J.learnQ.shift(), m = q && monById(q.id); save(); mapScreen(m ? `${esc(mbName(m))} didn’t learn ${esc(q.mv)}. You can teach it any time from Team.` : ''); return; }
@@ -989,19 +1145,31 @@ GB['monster-battle'] = (() => {
     // battle
     if (!B) return;
     if (a === 'won'){ finishStop(); return; }
-    if (a === 'nextreg'){ J.map[J.row][J.at].done = true; nextRegion(); return; }
+    if (a === 'nextreg'){ if (R.bossPick) return; J.map[J.row][J.at].done = true; nextRegion(); return; }
+    if (a.startsWith('bp')){ const k = a.slice(2); if (!R.bossPick || !R.bossPick.includes(k)) return; R.bossPick = null; J.bag[k] = (J.bag[k] || 0) + 1; save(); gsPlay('coin');
+      const e = S.querySelector('.mb-bpick'); if (e) e.innerHTML = `<div class="mb-joined">${mbItemIcon(k, false, 56)}<div><b>You took the ${MB_ITEMS[k].n}.</b><small>Give it to a monster on the Team screen.</small></div></div>`;
+      const b = S.querySelector('[data-gb="nextreg"]'); if (b){ b.disabled = false; b.removeAttribute('title'); } return; }
     if (B.over) return;
     if (a === 'fight' && !B.busy){ moveMenu(); return; }
     if (a === 'back' && !B.busy){ menu(); return; }
     if (a.startsWith('mv')){ useMove(+a.slice(2)); return; }
     if (a === 'elgo'){ const f = R.elGo; R.elGo = null; if (f) f(); return; }
     if (a.startsWith('elc')){ const f = R.elPick; if (f) f(+a.slice(3)); return; }
+    if (a === 'qiretry'){ const f = R.qRetry; if (f) f(); return; }
+    if (a.startsWith('qi')){ const q = R.qNow; if (q) q.use(a.slice(2)); return; }
     if (a === 'swap' && !B.busy){ swapMenu(false); return; }
     if (a.startsWith('sw')){ const forced = a.endsWith('f'); doSwap(parseInt(a.slice(2)), forced); return; }
     if (a === 'bbag' && !B.busy){ bagMenu(); return; }
     if (a.startsWith('bu') && !B.busy){ const k = a.slice(2);
-      if (k === 'focus'){ J.bag.focus--; if (!J.bag.focus) delete J.bag.focus; B.focus[0] = 3; save(); B.busy = true; turn({kind: 'item', line: 'You drink a Focus drink. Your special is ready!'}); return; }
-      useOn(k, 'back'); return; }
+      if (!J.bag[k]) return;
+      const spend = (line, f) => { J.bag[k]--; if (!J.bag[k]) delete J.bag[k]; if (f) f(); save(); B.busy = true; turn({kind: 'item', line}); };
+      if (k === 'focus'){ spend('You drink a Focus drink. Your special is ready!', () => B.focus[0] = 3); return; }
+      if (k === 'tea'){ if (!B.tea) spend('You sip a calm tea. For your next 2 answers, a miss won’t break your streak.', () => B.tea = 2); return; }
+      if (k === 'dust'){ if (!B.dust) spend(`You toss puzzle dust at ${who(1)}. Its next answer is twice as likely to be wrong.`, () => B.dust = 1); return; }
+      if (k === 'review'){ if (!B.review && reviewQ()) spend('You pull out a review card. Your next strike asks a question you got wrong before.', () => B.review = 1); return; }
+      if (k === 'recall'){ recall(); return; }
+      if (k === 'gold'){ charm(true); return; }
+      if (['potion', 'super', 'revive', 'tonic'].includes(k)) useOn(k, 'back'); return; }
     if (a === 'charm'){ charm(); return; }
     if (a === 'stunned' && !B.busy){ B.busy = true; turn({kind: 'stunned'}); return; }
     if (a === 'run' && !B.busy && B.kind === 'wild'){ B.over = true; save(); finishStop(`You slipped away from the wild ${esc(mbName(fo()))}.`); return; }
@@ -1054,20 +1222,45 @@ function campScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-
   <g transform="translate(860 330)"><path d="M-40 20 L40 0 M-40 0 L40 20" stroke="#6e4c2e" stroke-width="12" stroke-linecap="round"/><g class="mb-fire">${mbFlame(0, -24, 2.4, '#ff8a2e', '#ffe066')}</g><circle r="160" fill="#ffb02e" opacity=".08"/></g></svg>`; }
 function shopScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-hidden="true"><rect width="1440" height="420" fill="#f3e2c0"/><rect y="300" width="1440" height="120" fill="#b07a48"/>${Array.from({length: 12}, (_, k) => `<rect x="${k * 120}" y="300" width="118" height="120" fill="${k % 2 ? '#a06c3c' : '#b07a48'}"/>`).join('')}
   <path d="M220 60 H1220 L1180 130 H260Z" fill="#c0392b"/>${Array.from({length: 10}, (_, k) => `<path d="M${260 + k * 92} 130 q46 30 92 0" fill="${k % 2 ? '#fff' : '#c0392b'}" stroke="#8a2318" stroke-width="2"/>`).join('')}
-  <rect x="300" y="200" width="840" height="110" rx="8" fill="#8a5a2e" stroke="#5a3408" stroke-width="6"/>${Object.keys(MB_ITEMS).map((k, i) => `<g transform="translate(${400 + i * 160} 186) scale(1.8)">${mbItemIcon(k, true)}</g>`).join('')}</svg>`; }
+  <rect x="300" y="200" width="840" height="110" rx="8" fill="#8a5a2e" stroke="#5a3408" stroke-width="6"/>${['potion', 'super', 'revive', 'focus', 'charm'].map((k, i) => `<g transform="translate(${400 + i * 160} 186) scale(1.8)">${mbItemIcon(k, true)}</g>`).join('')}</svg>`; }
 function eventScene(k){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-hidden="true">${mbBg(0, true)}<g transform="translate(720 280)">${{
   egg: '<ellipse cy="10" rx="90" ry="18" fill="#000" opacity=".2"/><path d="M0 -110 Q70 -100 70 -10 Q70 30 0 30 Q-70 30 -70 -10 Q-70 -100 0 -110Z" fill="#fff6e4" stroke="#2a2230" stroke-width="6"/><path d="M-40 -60 l20 10 l14 -14 l18 14 l20 -10" stroke="#e0457a" stroke-width="6" fill="none"/><circle cx="30" cy="-20" r="10" fill="#7cc8ff"/><circle cx="-26" cy="-2" r="8" fill="#ffd34d"/>',
   cave: '<path d="M-240 40 Q-200 -160 0 -170 Q200 -160 240 40Z" fill="#5a5a66" stroke="#2a2230" stroke-width="6"/><path d="M-90 40 Q-80 -90 0 -96 Q80 -90 90 40Z" fill="#1a1620"/><circle cx="-30" cy="-40" r="6" fill="#ffe27a"/><circle cx="30" cy="-40" r="6" fill="#ffe27a"/>',
   sage: '<ellipse cy="40" rx="80" ry="14" fill="#000" opacity=".2"/><path d="M-50 40 L-30 -80 L30 -80 L50 40Z" fill="#4b3f8a" stroke="#2a2230" stroke-width="6"/><circle cy="-110" r="34" fill="#f3d2b0" stroke="#2a2230" stroke-width="6"/><path d="M-30 -96 Q0 -40 30 -96" fill="#fff" stroke="#2a2230" stroke-width="4"/><path d="M-46 -130 L0 -200 L46 -130Z" fill="#4b3f8a" stroke="#2a2230" stroke-width="6"/><path d="M70 40 L90 -140" stroke="#8a5a2e" stroke-width="10" stroke-linecap="round"/><circle cx="92" cy="-146" r="14" fill="#7cc8ff" stroke="#2a2230" stroke-width="4"/>',
+  satchel: '<ellipse cy="40" rx="110" ry="14" fill="#000" opacity=".2"/><path d="M-60 -70 Q0 -130 60 -70" stroke="#6e4c2e" stroke-width="10" fill="none"/><rect x="-90" y="-70" width="180" height="110" rx="18" fill="#a0683a" stroke="#2a2230" stroke-width="6"/><path d="M-90 -40 Q0 0 90 -40 V-60 Q90 -70 80 -70 H-80 Q-90 -70 -90 -60Z" fill="#c98a4a" stroke="#2a2230" stroke-width="6"/><rect x="-18" y="-34" width="36" height="30" rx="6" fill="#ffd34d" stroke="#2a2230" stroke-width="5"/><circle cy="-21" r="5" fill="#2a2230"/>',
   berries: '<circle r="110" cy="-40" fill="#3f8a2e" stroke="#2a2230" stroke-width="6"/>' + Array.from({length: 14}, (_, i) => `<circle cx="${Math.round(Math.cos(i * 2.4) * 70)}" cy="${Math.round(-40 + Math.sin(i * 2.4) * 70)}" r="12" fill="#c0306a" stroke="#2a2230" stroke-width="3"/>`).join(''),
 }[k]}</g></svg>`; }
-const mbItemIcon = (k, raw) => { const s = {
+const mbItemIcon = (k, raw, size) => { const s = {
   potion: '<path d="M-6 -16 h12 v6 l8 10 v14 q0 4 -4 4 h-20 q-4 0 -4 -4 v-14 l8 -10Z" fill="#ff7aa8" stroke="#2a2230" stroke-width="2.5"/><rect x="-7" y="-20" width="14" height="5" fill="#8a5a2e"/>',
   super: '<path d="M-6 -16 h12 v6 l8 10 v14 q0 4 -4 4 h-20 q-4 0 -4 -4 v-14 l8 -10Z" fill="#7b52c4" stroke="#2a2230" stroke-width="2.5"/><rect x="-7" y="-20" width="14" height="5" fill="#ffd34d"/><path d="M-4 4 h8 M0 0 v8" stroke="#fff" stroke-width="3"/>',
   revive: '<path d="M0 -16 L5 -5 L17 -4 L8 4 L11 16 L0 10 L-11 16 L-8 4 L-17 -4 L-5 -5Z" fill="#ffd34d" stroke="#2a2230" stroke-width="2.5"/>',
   focus: '<rect x="-9" y="-16" width="18" height="32" rx="5" fill="#2f86e0" stroke="#2a2230" stroke-width="2.5"/><path d="M2 -8 l-6 9 h6 l-4 9" stroke="#ffe14d" stroke-width="3" fill="none"/>',
   charm: '<circle r="15" fill="#ff7aa8" stroke="#2a2230" stroke-width="2.5"/><path d="M-15 0 h30" stroke="#2a2230" stroke-width="2.5"/><circle r="5" fill="#fff" stroke="#2a2230" stroke-width="2.5"/>',
-}[k]; return raw ? s : `<svg viewBox="-22 -22 44 44" width="40" height="40" aria-hidden="true">${s}</svg>`; };
+  tonic: '<path d="M-5 -17 h10 v7 q9 4 9 14 q0 13 -14 13 q-14 0 -14 -13 q0 -10 9 -14Z" fill="#3fc1a8" stroke="#2a2230" stroke-width="2.5"/><rect x="-6" y="-21" width="12" height="5" rx="1" fill="#e8e0cc" stroke="#2a2230" stroke-width="2.5"/><path d="M-6 3 h12 M0 -3 v12" stroke="#fff" stroke-width="3"/>',
+  review: '<rect x="-15" y="-12" width="30" height="24" rx="3" fill="#fff6e4" stroke="#2a2230" stroke-width="2.5" transform="rotate(-8)"/><path d="M-9 -3 h14 M-9 3 h10" stroke="#8a8478" stroke-width="2.5" transform="rotate(-8)"/><path d="M5 2 q8 -8 10 4 l-3 -1 m3 1 l2 -3" stroke="#e5383b" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  tea: '<path d="M-14 -6 h22 v8 q0 12 -11 12 q-11 0 -11 -12Z" fill="#9bd47a" stroke="#2a2230" stroke-width="2.5"/><path d="M8 -2 q8 0 8 6 q0 6 -9 6" stroke="#2a2230" stroke-width="2.5" fill="none"/><path d="M-8 -11 q3 -4 0 -8 M-1 -11 q3 -4 0 -8" stroke="#8a8478" stroke-width="2" fill="none"/><rect x="-16" y="14" width="26" height="3" rx="1.5" fill="#2a2230"/>',
+  gold: '<circle r="15" fill="#ffcc33" stroke="#2a2230" stroke-width="2.5"/><path d="M-15 0 h30" stroke="#2a2230" stroke-width="2.5"/><circle r="5" fill="#fff6c0" stroke="#2a2230" stroke-width="2.5"/><path d="M-9 -9 l3 3 M10 -11 l-2 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
+  dust: '<path d="M-10 -14 h20 l-3 8 q8 4 8 12 q0 10 -15 10 q-15 0 -15 -10 q0 -8 8 -12Z" fill="#c9a6ff" stroke="#2a2230" stroke-width="2.5"/><circle cx="-5" cy="4" r="1.8" fill="#fff"/><circle cx="3" cy="8" r="1.8" fill="#fff"/><circle cx="6" cy="0" r="1.8" fill="#fff"/><circle cx="-1" cy="-2" r="1.8" fill="#fff"/><circle cx="-7" cy="10" r="1.8" fill="#fff"/>',
+  recall: '<rect x="-12" y="-15" width="22" height="28" rx="3" fill="#7cc8ff" stroke="#2a2230" stroke-width="2.5" transform="rotate(10 0 0)"/><rect x="-14" y="-14" width="22" height="28" rx="3" fill="#2f86e0" stroke="#2a2230" stroke-width="2.5"/><path d="M-6 -3 h8 M-2 -7 v8" stroke="#fff" stroke-width="3"/><path d="M-8 8 h12" stroke="#fff" stroke-width="2.5"/>',
+  glass: '<circle cx="-4" cy="-4" r="11" fill="#d8f0ff" stroke="#2a2230" stroke-width="2.5"/><path d="M4 4 l11 11" stroke="#2a2230" stroke-width="5" stroke-linecap="round"/><path d="M-10 -4 h12" stroke="#e5383b" stroke-width="2.5"/>',
+  second: '<circle cx="-7" cy="0" r="7" fill="#fff" stroke="#2a2230" stroke-width="2.5"/><circle cx="8" cy="0" r="7" fill="#fff" stroke="#2a2230" stroke-width="2.5"/><circle cx="-6" cy="1" r="3" fill="#2a2230"/><circle cx="9" cy="1" r="3" fill="#2a2230"/><path d="M-12 -12 a14 14 0 0 1 22 -2 l2 -5 m-2 5 l-5 -1" stroke="#2f86e0" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  hourglass: '<path d="M-11 -16 h22 M-11 16 h22" stroke="#8a5a2e" stroke-width="4" stroke-linecap="round"/><path d="M-8 -14 q0 10 8 14 q-8 4 -8 14 h16 q0 -10 -8 -14 q8 -4 8 -14Z" fill="#fff6e4" stroke="#2a2230" stroke-width="2.5"/><path d="M-5 13 q5 -6 10 0Z" fill="#ffb02e"/><path d="M-5 -10 h10 q-2 5 -5 7 q-3 -2 -5 -7Z" fill="#ffb02e"/>',
+  swap: '<circle r="15" fill="#ffb02e" stroke="#2a2230" stroke-width="2.5"/><path d="M-7 -4 h12 l-4 -4 M7 4 h-12 l4 4" stroke="#2a2230" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  crest: '<path d="M0 -17 L15 -10 V2 Q15 13 0 18 Q-15 13 -15 2 V-10Z" fill="#e0457a" stroke="#2a2230" stroke-width="2.5"/><path d="M0 -8 L4 0 L0 8 L-4 0Z" fill="#fff"/>',
+  band: '<ellipse rx="16" ry="9" fill="none" stroke="#2a2230" stroke-width="8"/><ellipse rx="16" ry="9" fill="none" stroke="#ffd34d" stroke-width="4.5"/><path d="M-4 -12 l6 -6 l-2 6 h5 l-7 7 l2 -6Z" fill="#e5383b" stroke="#2a2230" stroke-width="2.5" stroke-width="1.5"/>',
+  scarf: '<path d="M-15 -8 q15 -8 30 0 v6 q-15 -8 -30 0Z" fill="#ff7aa8" stroke="#2a2230" stroke-width="2.5"/><path d="M4 -4 l3 18 l6 -2 l-3 -14" fill="#ff7aa8" stroke="#2a2230" stroke-width="2.5"/><path d="M5 6 h6 M6 11 h6" stroke="#fff" stroke-width="2"/>',
+  mix: '<path d="M-13 -8 h26 l-3 22 h-20Z" fill="#c98a4a" stroke="#2a2230" stroke-width="2.5"/><path d="M-13 -8 l4 -6 h18 l4 6" fill="#e8c08a" stroke="#2a2230" stroke-width="2.5"/><circle cx="-5" cy="2" r="3" fill="#6e4c2e"/><circle cx="4" cy="6" r="3" fill="#ffd34d"/><circle cx="3" cy="-2" r="2.5" fill="#e5383b"/>',
+  lens: '<circle r="14" fill="#7b52c4" stroke="#2a2230" stroke-width="2.5"/><circle r="8" fill="#c9b6ff" stroke="#2a2230" stroke-width="2.5"/><circle cx="-3" cy="-3" r="2.5" fill="#fff"/><path d="M0 -14 v-4 M0 14 v4 M-14 0 h-4 M14 0 h4" stroke="#2a2230" stroke-width="2.5"/>',
+  hide: '<path d="M-15 -10 Q0 -18 15 -10 L13 10 Q0 18 -13 10Z" fill="#a07a52" stroke="#2a2230" stroke-width="2.5"/><path d="M-8 -6 q3 3 0 6 M2 -8 q3 4 0 8 M8 0 q2 3 0 6" stroke="#6e4c2e" stroke-width="2" fill="none"/>',
+  coin: '<circle r="15" fill="#ffd34d" stroke="#2a2230" stroke-width="2.5"/><circle r="10" fill="none" stroke="#d4a017" stroke-width="2"/><path d="M0 -6 c4 -4 9 0 0 8 c-9 -8 -4 -12 0 -8Z" fill="#3f8f3a" stroke="#2a2230" stroke-width="1.5"/><path d="M0 2 v6" stroke="#2a2230" stroke-width="2"/>',
+  glasses: '<circle cx="-8" cy="2" r="7" fill="#d8f0ff" stroke="#2a2230" stroke-width="2.5"/><circle cx="8" cy="2" r="7" fill="#d8f0ff" stroke="#2a2230" stroke-width="2.5"/><path d="M-1 1 q1 -2 2 0 M-15 0 l-4 -4 M15 0 l4 -4" stroke="#2a2230" stroke-width="2.5" fill="none"/><path d="M-11 -1 l3 -2 M5 -1 l3 -2" stroke="#fff" stroke-width="2"/>',
+  journal: '<rect x="-12" y="-16" width="24" height="32" rx="3" fill="#c0392b" stroke="#2a2230" stroke-width="2.5"/><rect x="-12" y="-16" width="6" height="32" fill="#8a2318" stroke="#2a2230" stroke-width="2.5"/><path d="M-2 -6 l8 8 M6 -6 l-8 8" stroke="#fff" stroke-width="2.5"/>',
+  pin: '<path d="M0 -16 L14 -8 L0 0 L-14 -8Z" fill="#2a2230" stroke="#2a2230" stroke-width="2"/><path d="M-8 -5 v8 q8 5 16 0 v-8" fill="#4a4258" stroke="#2a2230" stroke-width="2.5"/><path d="M12 -7 v10" stroke="#ffd34d" stroke-width="2.5"/><circle cx="12" cy="5" r="3" fill="#ffd34d"/>',
+  badge: '<path d="M-8 6 l-5 12 l6 -2 l3 5 l4 -10 M8 6 l5 12 l-6 -2 l-3 5 l-4 -10" fill="#2f86e0" stroke="#2a2230" stroke-width="2.5" stroke-width="2"/><circle cy="-3" r="12" fill="#ffd34d" stroke="#2a2230" stroke-width="2.5"/><path d="M0 -10 l2 5 h5 l-4 3 l2 5 l-5 -3 l-5 3 l2 -5 l-4 -3 h5Z" fill="#fff"/>',
+  cap: '<path d="M-14 6 q0 -20 14 -20 q14 0 14 20Z" fill="#4caf3f" stroke="#2a2230" stroke-width="2.5"/><path d="M-18 6 h36" stroke="#2a2230" stroke-width="4" stroke-linecap="round"/><circle cy="-15" r="3" fill="#ffd34d" stroke="#2a2230" stroke-width="2.5" stroke-width="1.5"/><path d="M-4 -4 q2 -4 4 0 q2 4 4 0" stroke="#fff" stroke-width="2" fill="none"/>',
+  snack: '<path d="M-14 -4 q0 -12 14 -12 q14 0 14 12 q0 16 -14 16 q-14 0 -14 -16Z" fill="#ff9ec0" stroke="#2a2230" stroke-width="2.5"/><path d="M-6 -6 q-3 6 2 10 M4 -8 q4 6 -1 12 M-8 4 q8 4 16 0" stroke="#d0608a" stroke-width="2" fill="none"/>',
+  scroll: '<rect x="-11" y="-13" width="22" height="26" fill="#fff1c8" stroke="#2a2230" stroke-width="2.5"/><rect x="-15" y="-17" width="30" height="6" rx="3" fill="#c98a4a" stroke="#2a2230" stroke-width="2.5"/><rect x="-15" y="11" width="30" height="6" rx="3" fill="#c98a4a" stroke="#2a2230" stroke-width="2.5"/><path d="M-6 -4 h12 M-6 1 h12 M-6 6 h7" stroke="#8a8478" stroke-width="2"/>',
+}[k] || ''; return raw ? s : `<svg viewBox="-22 -22 44 44" width="${size || 40}" height="${size || 40}" aria-hidden="true">${s}</svg>`; };
 const mbBadge = ri => `<svg viewBox="-30 -30 60 60" width="56" height="56" aria-hidden="true"><path d="M0 -26 L22 -13 L22 13 L0 26 L-22 13 L-22 -13Z" fill="${['#4caf3f', '#2f86e0', '#f0652f', '#e8b414'][ri]}" stroke="#2a2230" stroke-width="3"/><path d="M0 -14 L4 -4 L14 -4 L6 3 L9 13 L0 7 L-9 13 L-6 3 L-14 -4 L-4 -4Z" fill="#fff"/></svg>`;
 
 GM_PLAYS['monster-battle'] = () => GB['monster-battle']; GM_LEN['monster-battle'] = [];

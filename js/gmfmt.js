@@ -93,8 +93,10 @@ function gfLog(q, ok){
 
 // draw an item into host; done({ok, quality, ms, fb}) when it's answered. opts.tag shows above the question.
 function gfShow(host, it, done, opts){
+  // opts (all optional): tag, a label in the corner; fast, count the answer as fast (an item can set it while the question is up);
+  // fastAdd, extra seconds to count as fast
   opts = opts || {}; const t0 = Date.now(), r = GMR; gfShow.last = it;   // (the item on screen: tests read it)
-  const fin = (ok, quality, fb) => { if (it.over) return; it.over = true; host.querySelectorAll('button').forEach(b => { if (!b.classList.contains('gf-keep')) b.disabled = true; }); done({ok, quality: quality == null ? (ok ? 1 : 0) : quality, ms: Date.now() - t0, fb, fast: (Date.now() - t0) / 1000 <= GF_FAST[it.fmt]}); };
+  const fin = (ok, quality, fb) => { if (it.over) return; it.over = true; host.querySelectorAll('button').forEach(b => { if (!b.classList.contains('gf-keep')) b.disabled = true; }); done({ok, quality: quality == null ? (ok ? 1 : 0) : quality, ms: Date.now() - t0, fb, fmt: it.fmt, fast: !!opts.fast || (Date.now() - t0) / 1000 <= GF_FAST[it.fmt] + (opts.fastAdd || 0)}); };
   const head = (q) => `<div class="gf-head"><span class="gf-fmt gf-${it.fmt}">${GF_NAME[it.fmt]}</span>${opts.tag ? `<span class="gf-tag">${opts.tag}</span>` : ''}</div><p class="gf-q">${q}</p>`;
   if (it.fmt === 'pick' || (it.fmt === 'tf' && it.real)){
     const q = it.q; host.innerHTML = `<div class="gf gf-box">${head(qInline(q.q))}<div class="gf-ch">${q.ch.map((c, i) => `<button class="gf-a" data-gfa="${i}"><span class="gf-k">${it.fmt === 'tf' ? (i ? 'F' : 'T') : 'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('')}</div></div>`;

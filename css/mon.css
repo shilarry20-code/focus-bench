@@ -148,3 +148,12 @@
 .mb-snow{animation:mbSnow 4s linear infinite}@keyframes mbSnow{to{transform:translate(-30px,440px)}}
 #mbWx .mb-rain{animation:mbRainFall .6s linear infinite}@keyframes mbRainFall{to{transform:translate(-40px,440px)}}
 @media (prefers-reduced-motion:reduce){.mb-snow,#mbWx .mb-rain,.mb-clock i{animation:none}}
+/* items: held items on the team and in battle, the question items bar, the boss's reward */
+.mb-held{display:flex!important;align-items:center;gap:4px;font-weight:700;opacity:1!important}.mb-held svg,.mb-hold svg{flex:none}
+.mb-hold{display:inline-flex;vertical-align:middle;margin-left:4px}
+.mb-qbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px}.mb-qbar:empty{display:none}.mb-qbar>small{font-size:12px;opacity:.75;width:100%}.mb-qbar>span{display:flex;flex-wrap:wrap;gap:6px}
+.mb-qi{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:800;background:#fff;color:#1b1d24;border:2px solid #2b2f3a;border-radius:999px;padding:3px 10px 3px 4px;cursor:pointer;box-shadow:0 2px 0 #2b2f3a}
+.mb-qi:hover{transform:translateY(-1px)}.mb-qused{display:flex!important;align-items:center;gap:6px;font-size:13px!important;font-weight:700;opacity:1!important}
+.gf-a.gf-cut,.gf-st.gf-cut{opacity:.35;text-decoration:line-through}
+.mb-shoph{margin:12px 0 6px}
+.mb-bpick{display:flex;flex-direction:column;gap:8px;margin:12px auto;max-width:520px;text-align:left}.mb-pickit{font:inherit;color:inherit;cursor:pointer;text-align:left}.mb-pickit:hover{border-color:#2b2f3a}
