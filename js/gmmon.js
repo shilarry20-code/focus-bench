@@ -108,15 +108,28 @@ const MB_ITEMS = {
 const MB_HELD = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind === 'held');
 
 // the four regions of the journey: levels, wild monsters, weather (boosts one type) and the boss at the end
+// Six regions, unlocked in order by beating each boss. Each has two versions (a fresh map every visit picks one),
+// with their own name, weather, wild monsters (js/gmmonsp.js) and boss. lv: the level range from the bottom of a
+// region's map to the top.
 const MB_REG = [
-  {id: 'meadow',  n: 'Sunny Meadow',  boost: 'leaf',  lv: [2, 3],  wild: ['sprout', 'puff', 'zap', 'pebble'],
-    boss: {n: 'Ranger Juniper', t: 'Keeper of the meadow', team: [['puff', 4], ['sprout', 4]], acc: .78, coat: '#4e8f3a'}, sky: 'Warm sun: Leaf moves hit 20% harder'},
-  {id: 'beach',   n: 'Coral Beach',   boost: 'water', lv: [4, 5],  wild: ['splash', 'pebble', 'puff', 'zap'],
-    boss: {n: 'Captain Marlo', t: 'Captain of the bay', team: [['zap', 6], ['pebble', 6], ['splash', 7]], acc: .82, coat: '#2a5c9a'}, sky: 'Sea spray: Water moves hit 20% harder'},
-  {id: 'volcano', n: 'Ember Volcano', boost: 'fire',  lv: [6, 7],  wild: ['ember', 'pebble', 'shade', 'frost'],
-    boss: {n: 'Forgemaster Pyra', t: 'Smith of the volcano', team: [['pebble', 8], ['shade', 8], ['ember', 9]], acc: .85, coat: '#a83a1c'}, sky: 'Heat haze: Fire moves hit 20% harder'},
-  {id: 'storm',   n: 'Storm Peak',    boost: 'spark', lv: [8, 10], wild: ['zap', 'frost', 'puff', 'shade'],
-    boss: {n: 'Sage Tempest', t: 'Master of the peak', team: [['frost', 11], ['shade', 11], ['zap', 12]], acc: .88, coat: '#4b3f8a'}, sky: 'Thunderstorm: Spark moves hit 20% harder'},
+  {id: 'meadow', lv: [2, 8], land: '#7cc35a', mascot: 'sprout', types: ['leaf', 'wind', 'spark', 'rock'], v: [
+    {n: 'Sunny Meadow', boost: 'leaf', sky: 'Warm sun: Leaf moves hit 20% harder', flavor: 'Warm sun, tall grass, and the hum of bees.', boss: {n: 'Ranger Juniper', t: 'Keeper of the meadow', acc: .78, coat: '#4e8f3a'}},
+    {n: 'Misty Meadow', boost: 'wind', sky: 'Drifting fog: Wind moves hit 20% harder', flavor: 'Fog hangs low over the grass. Something moves in it.', boss: {n: 'Ranger Ash', t: 'Watcher in the fog', acc: .78, coat: '#5e7a68'}}]},
+  {id: 'beach', lv: [8, 14], land: '#f0d38e', mascot: 'splash', types: ['water', 'rock', 'wind', 'spark'], v: [
+    {n: 'Coral Beach', boost: 'water', sky: 'Sea spray: Water moves hit 20% harder', flavor: 'Waves roll in over the warm sand.', boss: {n: 'Captain Marlo', t: 'Captain of the bay', acc: .82, coat: '#2a5c9a'}},
+    {n: 'Stormy Shore', boost: 'spark', sky: 'Charged air: Spark moves hit 20% harder', flavor: 'Dark clouds churn over the shore.', boss: {n: 'Captain Gale', t: 'Captain of the storm fleet', acc: .82, coat: '#4a5f78'}}]},
+  {id: 'caves', lv: [14, 20], land: '#9fb4d4', mascot: 'pebble', types: ['rock', 'ice', 'shadow', 'spark'], v: [
+    {n: 'Crystal Caves', boost: 'rock', sky: 'Humming crystals: Rock moves hit 20% harder', flavor: 'Crystals glow along the cave walls.', boss: {n: 'Miner Opal', t: 'Keeper of the deep seams', acc: .84, coat: '#5a6a8c'}},
+    {n: 'Echo Caves', boost: 'shadow', sky: 'Endless dark: Shadow moves hit 20% harder', flavor: 'Every footstep echoes back from the dark.', boss: {n: 'Hermit Quartz', t: 'The voice in the echoes', acc: .84, coat: '#4e546c'}}]},
+  {id: 'volcano', lv: [20, 27], land: '#a5523a', mascot: 'ember', types: ['fire', 'rock', 'shadow', 'ice'], v: [
+    {n: 'Ember Volcano', boost: 'fire', sky: 'Heat haze: Fire moves hit 20% harder', flavor: 'The ground is hot underfoot. Lava glows between the rocks.', boss: {n: 'Forgemaster Pyra', t: 'Smith of the volcano', acc: .86, coat: '#a83a1c'}},
+    {n: 'Ash Fields', boost: 'rock', sky: 'Falling ash: Rock moves hit 20% harder', flavor: 'Ash drifts down like snow.', boss: {n: 'Smith Cinder', t: 'Keeper of the cooling forge', acc: .86, coat: '#6a6058'}}]},
+  {id: 'woods', lv: [27, 34], land: '#5b4a8c', mascot: 'shade', types: ['shadow', 'leaf', 'water', 'ice'], v: [
+    {n: 'Shadow Woods', boost: 'shadow', sky: 'Deep shade: Shadow moves hit 20% harder', flavor: 'Twisted trees crowd out the sky.', boss: {n: 'Witch Nyx', t: 'Witch of the twisted trees', acc: .88, coat: '#4a3d72'}},
+    {n: 'Moonlit Grove', boost: 'ice', sky: 'Cold moonlight: Ice moves hit 20% harder', flavor: 'Moonlight falls through the branches.', boss: {n: 'Warden Luna', t: 'Warden of the grove', acc: .88, coat: '#3e5a7a'}}]},
+  {id: 'storm', lv: [34, 40], land: '#8790a6', mascot: 'zap', types: ['spark', 'wind', 'ice', 'shadow'], v: [
+    {n: 'Storm Peak', boost: 'spark', sky: 'Thunderstorm: Spark moves hit 20% harder', flavor: 'Wind howls around the peak. Thunder rolls below.', boss: {n: 'Sage Tempest', t: 'Master of the peak', acc: .9, coat: '#4b3f8a'}},
+    {n: 'Thunder Spire', boost: 'wind', sky: 'Howling gale: Wind moves hit 20% harder', flavor: 'Lightning strikes the spire again and again.', boss: {n: 'Sage Volt', t: 'Master of the spire', acc: .9, coat: '#3a3458'}}]},
 ];
 
 // stats at a level (evolved monsters are bigger and stronger)
@@ -127,7 +140,7 @@ function mbStats(m){
   if (n && n[0] !== n[1]){ r[n[0]] *= 1.1; r[n[1]] *= .9; }
   r.max = Math.round(r.max); return r;
 }
-const mbName = m => m.nick || MB_SP[m.sp].n[Math.min(m.evo || 0, MB_SP[m.sp].n.length - 1)];
+const mbName = m => m.nick || (m.alpha ? 'Alpha ' : '') + MB_SP[m.sp].n[Math.min(m.evo || 0, MB_SP[m.sp].n.length - 1)];
 const mbXpNeed = lv => 30 + lv * 20;
 
 /* ---- drawing the monsters ---- */
