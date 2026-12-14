@@ -117,12 +117,10 @@ GB['monster-battle'] = (() => {
   }
 
   /* ---- the map ---- */
-  // the banner over the map: the region's scenery, your team on the trail, and where you are
+  // the banner over the map: just the region's scenery (the card below names the place)
   function mapBanner(){
-    const M = J.map, rg = reg(), tm = team(), name = M.deep ? `${rg.n}: deep trail ${M.deep}` : rg.n;
-    return `<svg class="rc-scene mb-arena mb-banner" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg, true, M.variant)}
-      ${tm.map((m, k) => `<g transform="translate(${560 + k * 170} ${300 - k * 6}) scale(.8)"${alive(m) ? '' : ' opacity=".45"'}><g transform="scale(-1 1)">${mbArt(m.sp, m.evo, {d: -k * .4})}</g></g>`).join('')}
-      <g transform="translate(720 52)"><rect x="${-(name.length * 9 + 60)}" y="-24" width="${name.length * 18 + 120}" height="48" rx="24" fill="rgba(20,16,30,.6)"/><text y="9" text-anchor="middle" class="mb-rt">${esc(name)}</text></g></svg>`;
+    const M = J.map;
+    return `<svg class="rc-scene mb-arena mb-banner" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg, true, M.variant)}</svg>`;
   }
   const stopName = k => k === 'boss' ? J.map.boss.n : MB_NT[J.map.nodes[k].t].n;
   const stopAbout = k => { if (k === 'boss') return J.map.boss.t;
@@ -166,7 +164,18 @@ GB['monster-battle'] = (() => {
     pan(`<div class="mb-card mb-maphead"><div><h2>World map</h2><p>${J.badges.length} of ${MB_REG.length} badges</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
       ${msg ? `<div class="mb-note">${msg}</div>` : ''}
       <div class="mb-card mb-wcard">${mbWorldSvg(J.tut ? -1 : open, J.badges, J.tut ? -1 : J.reg)}</div>
-      ${!J.tut && (J.map.pos !== null || J.map.won) ? `<div class="mb-btns"><button class="mb-go1" data-gb="map">Back to ${esc(reg().n)}</button></div>` : ''}`);
+      ${!J.tut && (J.map.pos !== null || J.map.won) ? `<div class="mb-btns"><button class="mb-go1" data-gb="map">Back to ${esc(reg().n)}</button></div>` : ''}
+      <div class="mb-btns mb-redo"><button class="mb-quiet" data-gb="restart">Start over</button></div>`);
+  }
+  // starting over wipes the journey, so it asks first
+  function restartAsk(){
+    const n = J.mons.length;
+    pan(`<div class="mb-card mb-ask"><h2>Start over?</h2><p>This deletes your whole journey: ${n} monster${n === 1 ? '' : 's'}, ${J.badges.length} badge${J.badges.length === 1 ? '' : 's'}, your bag and ${J.coins} coins. You'll meet Warden Hazel again and pick a new first monster. This can't be undone.</p>
+      <div class="mb-btns"><button class="mb-quiet" data-gb="world">Keep my journey</button><button class="mb-go1" data-gb="restartyes">Yes, start over</button></div></div>`);
+  }
+  function restart(){
+    const all = store.get(KEY, {}) || {}; delete all[R.gid]; store.set(KEY, all);
+    J = null; B = null; starter();
   }
   function enterRegion(i){
     if (J.tut || i > (J.open || 0) || !MB_REG[i]) return;
@@ -1376,6 +1385,8 @@ GB['monster-battle'] = (() => {
     if (a === 'town'){ if (B && !B.over) return; if (J.tut) townScreen(); else townVisit(); return; }
     if (a === 'tutskip'){ J.tut = 0; save(); worldScreen(`You set out from Pebbleford with ${J.bag.charm} capture orbs in your bag.`); return; }
     if (a === 'world'){ if (B && !B.over) return; worldScreen(); return; }
+    if (a === 'restart'){ if (B && !B.over) return; restartAsk(); return; }
+    if (a === 'restartyes'){ if (B && !B.over) return; restart(); return; }
     if (a.startsWith('reg')){ if (B && !B.over) return; enterRegion(+a.slice(3)); return; }
     if (a === 'nextreg' && J.map.won && !R.bossPick){ B = null; nextRegion(); return; }
     if (a === 'deeper' && J.map.won && !R.bossPick){ B = null; deeper(); return; }
@@ -1526,13 +1537,13 @@ function mbPad(x, y, rx, ry, ri){
   const c = [['#7cc35a', '#4f9a3a'], ['#f6e2b0', '#c9a868'], ['#4a5a6a', '#4fc3e8'], ['#5a4a46', '#ff7a2e'], ['#3a3048', '#7b52c4'], ['#9aa4b8', '#eef3ff']][ri] || ['#7cc35a', '#4f9a3a'];
   return `<g transform="translate(${x} ${y})"><ellipse cy="10" rx="${rx + 10}" ry="${ry + 8}" fill="rgba(0,0,0,.25)"/><ellipse rx="${rx}" ry="${ry}" fill="${c[0]}" stroke="${c[1]}" stroke-width="6"/><ellipse cx="${-rx * .25}" cy="${-ry * .2}" rx="${rx * .5}" ry="${ry * .4}" fill="#fff" opacity=".18"/></g>`;
 }
-function campScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-hidden="true"><rect width="1440" height="420" fill="#1e2440"/>${Array.from({length: 40}, (_, k) => `<circle cx="${(k * 137) % 1440}" cy="${(k * 53) % 200}" r="${k % 5 ? 1.5 : 3}" fill="#fff" class="${k % 6 ? '' : 'rc-tw'}"/>`).join('')}<path d="M0 260 Q720 220 1440 262 V420 H0Z" fill="#2e4a2a"/>
+function campScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#1e2440"/>${Array.from({length: 40}, (_, k) => `<circle cx="${(k * 137) % 1440}" cy="${(k * 53) % 200}" r="${k % 5 ? 1.5 : 3}" fill="#fff" class="${k % 6 ? '' : 'rc-tw'}"/>`).join('')}<path d="M0 260 Q720 220 1440 262 V420 H0Z" fill="#2e4a2a"/>
   <g transform="translate(560 300)"><path d="M-120 40 L0 -120 L120 40Z" fill="#d07a12" stroke="#5a3408" stroke-width="6"/><path d="M-20 40 L0 -20 L20 40Z" fill="#3a2008"/></g>
   <g transform="translate(860 330)"><path d="M-40 20 L40 0 M-40 0 L40 20" stroke="#6e4c2e" stroke-width="12" stroke-linecap="round"/><g class="mb-fire">${mbFlame(0, -24, 2.4, '#ff8a2e', '#ffe066')}</g><circle r="160" fill="#ffb02e" opacity=".08"/></g></svg>`; }
-function shopScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-hidden="true"><rect width="1440" height="420" fill="#f3e2c0"/><rect y="300" width="1440" height="120" fill="#b07a48"/>${Array.from({length: 12}, (_, k) => `<rect x="${k * 120}" y="300" width="118" height="120" fill="${k % 2 ? '#a06c3c' : '#b07a48'}"/>`).join('')}
+function shopScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#f3e2c0"/><rect y="300" width="1440" height="120" fill="#b07a48"/>${Array.from({length: 12}, (_, k) => `<rect x="${k * 120}" y="300" width="118" height="120" fill="${k % 2 ? '#a06c3c' : '#b07a48'}"/>`).join('')}
   <path d="M220 60 H1220 L1180 130 H260Z" fill="#c0392b"/>${Array.from({length: 10}, (_, k) => `<path d="M${260 + k * 92} 130 q46 30 92 0" fill="${k % 2 ? '#fff' : '#c0392b'}" stroke="#8a2318" stroke-width="2"/>`).join('')}
   <rect x="300" y="200" width="840" height="110" rx="8" fill="#8a5a2e" stroke="#5a3408" stroke-width="6"/>${['potion', 'super', 'revive', 'focus', 'charm'].map((k, i) => `<g transform="translate(${400 + i * 160} 186) scale(1.8)">${mbItemIcon(k, true)}</g>`).join('')}</svg>`; }
-function eventScene(k){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-hidden="true">${mbBg(0, true)}<g transform="translate(720 280)">${{
+function eventScene(k){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0, true)}<g transform="translate(720 280)">${{
   egg: '<ellipse cy="10" rx="90" ry="18" fill="#000" opacity=".2"/><path d="M0 -110 Q70 -100 70 -10 Q70 30 0 30 Q-70 30 -70 -10 Q-70 -100 0 -110Z" fill="#fff6e4" stroke="#2a2230" stroke-width="6"/><path d="M-40 -60 l20 10 l14 -14 l18 14 l20 -10" stroke="#e0457a" stroke-width="6" fill="none"/><circle cx="30" cy="-20" r="10" fill="#7cc8ff"/><circle cx="-26" cy="-2" r="8" fill="#ffd34d"/>',
   cave: '<path d="M-240 40 Q-200 -160 0 -170 Q200 -160 240 40Z" fill="#5a5a66" stroke="#2a2230" stroke-width="6"/><path d="M-90 40 Q-80 -90 0 -96 Q80 -90 90 40Z" fill="#1a1620"/><circle cx="-30" cy="-40" r="6" fill="#ffe27a"/><circle cx="30" cy="-40" r="6" fill="#ffe27a"/>',
   sage: '<ellipse cy="40" rx="80" ry="14" fill="#000" opacity=".2"/><path d="M-50 40 L-30 -80 L30 -80 L50 40Z" fill="#4b3f8a" stroke="#2a2230" stroke-width="6"/><circle cy="-110" r="34" fill="#f3d2b0" stroke="#2a2230" stroke-width="6"/><path d="M-30 -96 Q0 -40 30 -96" fill="#fff" stroke="#2a2230" stroke-width="4"/><path d="M-46 -130 L0 -200 L46 -130Z" fill="#4b3f8a" stroke="#2a2230" stroke-width="6"/><path d="M70 40 L90 -140" stroke="#8a5a2e" stroke-width="10" stroke-linecap="round"/><circle cx="92" cy="-146" r="14" fill="#7cc8ff" stroke="#2a2230" stroke-width="4"/>',

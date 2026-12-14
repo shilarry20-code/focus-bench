@@ -236,3 +236,13 @@
 .mb-act.charm.glow{animation:mbGlow 1.2s ease-in-out infinite}
 @keyframes mbGlow{50%{box-shadow:0 0 0 6px rgba(47,155,208,.45),0 5px 0 rgba(0,0,0,.25)}}
 @media (prefers-reduced-motion:reduce){.mb-ed.nx,.mb-act.charm.glow{animation:none}.mb-ndi{transition:none}}
+
+/* the scene above the game always reaches both edges: its height follows the width, capped, and the picture fills it */
+.gm-monster-battle .mb-top{container-type:inline-size}
+.gm-monster-battle .mb-top .rc-scene{aspect-ratio:auto;width:100%;max-width:none;height:min(29.2cqw,440px);max-height:none}
+.gm-monster-battle .mb-top .mb-banner{height:min(10.5cqw,150px)}
+@media (max-width:640px){.gm-monster-battle .mb-top .rc-scene{height:min(46.7cqw,440px)}.gm-monster-battle .mb-top .mb-banner{height:min(16cqw,120px)}}
+.mb-redo{justify-content:center;margin-top:14px}
+.mb-quiet{font:inherit;font-weight:700;font-size:14px;background:transparent;color:inherit;border:2px solid currentColor;border-radius:10px;padding:7px 14px;cursor:pointer;opacity:.75}
+.mb-quiet:hover,.mb-quiet:focus-visible{opacity:1}
+.mb-ask p{margin:6px 0 4px;line-height:1.45}
