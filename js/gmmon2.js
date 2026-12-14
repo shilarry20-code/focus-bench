@@ -6,8 +6,8 @@
    Battles: each monster fights with up to 5 moves it has learned (js/gmmonmv.js has every move, how each animates and
    sounds, and who learns what at which level). Pick a move, then answer to land it; the kind of move decides how you
    answer (js/gmfmt.js): a quick move is a true-or-false and goes first, a strike a normal question, a technique a match
-   / order / spot / build, a special (needs a full Focus meter) a build-it, and each type's mind move uses your
-   answers its own way. A wrong answer fizzles the move; a fast right answer is a critical hit; right answers in a row
+   / order / spot / build, a special (needs a full Focus meter) a build-it, and each type's three mind moves use your
+   answers their own way. A wrong answer fizzles the move; a fast right answer is a critical hit; right answers in a row
    make attacks 5% stronger each, up to 25%. Teams of up to three, switching, eight types, statuses, weather, items,
    levels, and evolution at level 5. */
 
@@ -256,7 +256,9 @@ GB['monster-battle'] = (() => {
     foes.forEach(f => J.seen[f.sp] = 1);
     const lead = team().findIndex(alive);
     B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: [], streak: 0, fstreak: 0,
-      side: [{mist: 0, spikes: 0}, {mist: 0, spikes: 0}], wx: null, last: [null, null], free: 0, windN: 0, held: null};
+      side: [{mist: 0, spikes: 0}, {mist: 0, spikes: 0}], wx: null, last: [null, null], free: 0, windN: 0, held: null,
+      // answers this battle (yours, then theirs): the newer mind moves read them
+      askN: 0, rightN: 0, missN: 0, missQ: [], lastOk: null, faskN: 0, frightN: 0, fmissN: 0, flastOk: null, fcast: null};
     B.fought.add(team()[B.mi].id);
     frame(arena(), op && !op.boss ? gmVs(op) : '');
     if (op && !op.boss) gmVsSet(1, `<b>${foes.length}</b> monster${foes.length > 1 ? 's' : ''}`);
@@ -268,8 +270,8 @@ GB['monster-battle'] = (() => {
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
   // what a monster has on it in battle. Counted in turns unless noted; most are cleared when it switches out
   const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, skipWhy: '', sleep: 0, tail: 0, trap: 0, trapD: 0, coil: 0,
-    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0});
-  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc'];
+    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0, cling: 0, forecast: 0, spring: 0, dread: 0});
+  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc', 'cling', 'forecast', 'spring', 'dread'];
   const leaveFx = m => { if (!m || !B.st[m.id]) return; const s = B.st[m.id]; LEAVE.forEach(k => s[k] = 0); s.bank = null; };
   const kit = m => mbKnown(m).map(mbMove).filter(Boolean);
   function arena(){
@@ -297,7 +299,7 @@ GB['monster-battle'] = (() => {
       const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'jinxed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
         st.guard ? `walled${st.guard > 1 ? ' ×' + st.guard : ''}` : '', st.atkUp ? 'heated up' : '', st.defUp ? 'defense up' : '', st.defDown ? 'defense down' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '',
         st.blind ? 'in smoke' : '', st.tail ? 'slipstream' : '', st.first ? 'updraft' : '', st.root ? 'rooted' : '', st.seed ? 'seeded' : '', st.gaze ? 'dreading' : '', st.sfield ? 'static field' : '',
-        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
+        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
       e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
         <small>${Math.max(0, m.hp)} / ${s.max} HP${tags.length ? ' · ' + tags.join(', ') : ''}</small>
         <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; specials need it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 5% stronger, up to 25%">${B.streak} in a row · +${Math.min(5, B.streak) * 5}%</span>` : ''}`}</span>`;
@@ -319,7 +321,10 @@ GB['monster-battle'] = (() => {
     const ms = stOf(me());
     if (ms.skip || ms.sleep){ pan(`${feed()}<div class="mb-card"><p><b>Your ${esc(mbName(me()))} is ${ms.sleep ? 'fast asleep' : ms.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move this turn.</b></p><div class="mb-btns"><button class="mb-go1" data-gb="stunned">Continue</button></div></div>`); return; }
     const m = me(), others = team().filter((x, k) => k !== B.mi && alive(x)), stuck = ms.trap ? 'It’s trapped' : ms.root ? 'It’s rooted in place' : '';
-    pan(`${feed()}${B.free ? `<div class="mb-note mb-extra">Second wind! You get another turn before they move, and it asks a harder way.</div>` : ''}<div class="mb-acts"><button class="mb-act fight" data-gb="fight"><b>Fight</b><small>Pick a move, then answer</small></button>
+    let fc = '';
+    if (ms.forecast && !B.free && alive(fo())){ if (!B.fcast) B.fcast = foeChoose(); const c = B.fcast;
+      fc = `<div class="mb-note mb-extra">Forecast: ${c.kind === 'fswap' ? `${esc(B.op.name)} is about to switch out.` : `${who(1)} is about to use <b>${esc(c.mv.name)}</b>.`}</div>`; }
+    pan(`${feed()}${fc}${B.free ? `<div class="mb-note mb-extra">Second wind! You get another turn before they move, and it asks a harder way.</div>` : ''}<div class="mb-acts"><button class="mb-act fight" data-gb="fight"><b>Fight</b><small>Pick a move, then answer</small></button>
       <button class="mb-act" data-gb="swap"${others.length && !stuck ? '' : ' disabled'}><b>Switch</b><small>${stuck || (others.length ? `${others.length} ready` : 'No one else can fight')}</small></button>
       <button class="mb-act" data-gb="bbag"><b>Bag</b><small>${Object.values(J.bag).reduce((a, b) => a + b, 0)} items</small></button>
       ${B.kind === 'wild' ? `<button class="mb-act charm" data-gb="charm"${J.bag.charm ? '' : ' disabled'}><b>Bond charm</b><small>${J.bag.charm ? `${J.bag.charm} left · weaker = likelier` : 'None left'}</small></button><button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>` : ''}</div>`);
@@ -338,12 +343,17 @@ GB['monster-battle'] = (() => {
     if (x.el === 'shadow') return `Power ${Math.min(40, 8 * Math.min(5, B.streak + 1))} now`;
     if (x.el === 'water') return '12 power per right answer';
     if (x.el === 'fire' || x.el === 'rock') return '';
+    if (ELX.has(x.el)){ const acc = B.askN ? B.rightN / B.askN : 0;
+      return {flash: 'Power 15, 25 or 40', backdraft: B.missN ? `Power ${Math.min(40, 8 * B.missN)} now` : 'No misses to burn yet', landfall: 'Up to 50 power', mosaic: 'Up to 36 power',
+        refreeze: B.missQ.length ? 'Power 30 now' : 'Power 18 now', hoard: `Power ${Math.min(45, 3 * (B.rightN + 1))} if right`, bloom: B.askN ? `${Math.round(acc * 100)}% right: heals ${Math.round(acc * 50)}%` : '',
+        twin: '', rush: '6 power per right answer', cling: st.cling ? 'Clinging now' : '', forecast: st.forecast ? 'Forecast on' : '', vane: 'Power 22, or 44 if sure',
+        ebb: B.lastOk === false ? 'Power 30 now' : 'Heals 25% now', spring: st.spring ? 'Spring stored' : '', wager: 'Power 36', dread: ''}[x.el] || ''; }
     return x.pw ? `Power ${x.pw + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.hits ? ` × ${x.fx.hits}` : ''}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
   }
   function moveMenu(){
     const m = me(), ft = MB_SP[fo().sp].type;
     pan(`${feed()}<div class="mb-moves">${kit(m).map((x, k) => { const lock = lockOf(m, x), eff = x.pw || x.el ? mbEff(x.type, ft) : 1, pn = powNote(m, x);
-      return `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${pn}${pn && (eff !== 1 && (x.pw || x.el === 'water' || x.el === 'shadow' || x.el === 'spark')) ? (eff > 1 ? ' · <em class="sup">super effective</em>' : ' · <em class="weak">not very effective</em>') : ''}${pn ? ' · ' : ''}${esc(x.tip)}${lock ? ` · ${lock}` : ''}</small></button>`; }).join('')}</div>
+      return `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${pn}${pn && (eff !== 1 && (x.pw || EL_HIT.has(x.el))) ? (eff > 1 ? ' · <em class="sup">super effective</em>' : ' · <em class="weak">not very effective</em>') : ''}${pn ? ' · ' : ''}${esc(x.tip)}${lock ? ` · ${lock}` : ''}</small></button>`; }).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>`);
   }
   // the heading over a question
@@ -353,19 +363,30 @@ GB['monster-battle'] = (() => {
   // right answers in a row make your attacks stronger (5% each, up to 25%); a miss resets it. A right answer also feeds
   // a Static bank and lets a Seedbed heal you.
   function streakUp(ok, mv){
-    if (!ok){ if (B.streak >= 3) B.lines.push(`Your streak of ${B.streak} ends.`); B.streak = 0; return; }
-    B.streak++;
+    B.askN++; B.lastOk = ok;
+    if (!ok){ B.missN++;
+      const it = gfShow.last, q = it && it.q; if (q && q.ch && q.ok != null && !B.missQ.includes(q)) B.missQ = B.missQ.concat([q]).slice(-8);
+      const fs = alive(fo()) && stOf(fo()); if (fs && fs.dread){ fs.dread = 0; B.lines.push('Your streak breaks, and the dread on them lifts.'); }
+      if (B.streak >= 3) B.lines.push(`Your streak of ${B.streak} ends.`); B.streak = 0; return; }
+    B.rightN++; B.streak++;
     if (B.streak === 3) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 15% stronger. Keep it going!', ms: 1300});
     if (B.streak === 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 25% stronger.', ms: 1400});
     const m = me(), st = stOf(m), max = mbStats(m).max;
     if (st.bank != null && !(mv && mv.el === 'spark') && st.bank < 48){ st.bank = Math.min(48, st.bank + 8); B.lines.push(`The static bank crackles: ${st.bank} power stored.`); }
     if (st.seed && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .06)); m.hp += h; B.lines.push(`The seedbed heals your ${esc(mbName(m))} ${h}.`); }
+    const f = fo(); if (st.cling && alive(f) && f.hp > 1){ const d = Math.min(f.hp - 1, Math.max(1, Math.round(mbStats(f).max * .05))); f.hp -= d; B.lines.push(`Static cling zaps ${who(1)} (−${d}).`); }
+  }
+  // the same for the other side's answers
+  function foeAnswered(ok){
+    B.faskN++; B.flastOk = ok;
+    if (ok){ B.frightN++; const m = me(); if (stOf(fo()).cling && alive(m) && m.hp > 1){ const d = Math.min(m.hp - 1, Math.max(1, Math.round(mbStats(m).max * .05))); m.hp -= d; B.lines.push(`Static cling zaps your ${esc(mbName(m))} (−${d}).`); } }
+    else { B.fmissN++; const s = stOf(me()); if (s.dread){ s.dread = 0; B.lines.push('Their streak breaks, and the dread on you lifts.'); } }
   }
   // you picked a move: answer to land it
   function useMove(k){
     if (B.busy) return; const m = me(), mv = kit(m)[k]; if (!mv || lockOf(m, mv)) return;
     B.busy = true;
-    if (mv.el){ elMove(mv); return; }
+    if (mv.el){ (ELX.has(mv.el) ? elMove2 : elMove)(mv); return; }
     const it = gfMake(B.free ? HARDER[mv.fmt] || mv.fmt : mv.fmt);
     pan(askHead(mv, it) + '<div id="mbQ"></div>');
     gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
@@ -401,6 +422,84 @@ GB['monster-battle'] = (() => {
     pan(`${askHead(mv, it, note)}${t === 'ice' ? `<div class="mb-clock" style="--s:${GF_FAST[it.fmt]}s"><i></i></div>` : ''}<div id="mbQ"></div>`);
     gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
   }
+  // the newer mind moves (two more per type): each asks its own way, then the turn runs as usual
+  const ELX = new Set(['flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'bloom', 'twin', 'rush', 'cling', 'forecast', 'vane', 'ebb', 'spring', 'wager', 'dread']);
+  const EL_HIT = new Set(['water', 'shadow', 'spark', 'flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'twin', 'rush', 'vane', 'ebb', 'wager']);
+  function elMove2(mv){
+    const t = mv.el, st = stOf(me()), hard = f => B.free ? HARDER[f] || f : f;
+    const fin = (res, extra) => turn({kind: 'move', mv, res: {...res, ...(extra || {})}});
+    const show = (it, note, extra) => { pan(`${askHead(mv, it, note)}<div id="mbQ"></div>`); gfShow(S.querySelector('#mbQ'), it, res => fin(res, typeof extra === 'function' ? extra(res) : extra), {tag: mv.name}); };
+    const one = (fmt, note, extra) => show(gfMake(hard(fmt)), note, extra);
+    const pick = (list, f) => { R.elPick = j => { R.elPick = null; f(j); }; return `<div class="mb-btns">${list.map((lab, j) => `<button class="${j ? 'mb-b' : 'mb-go1'}" data-gb="elc${j}">${lab}</button>`).join('')}</div>`; };
+    const choose = (note, list, f) => pan(`${askHead(mv, {fmt: 'pick'}, note)}${pick(list, f)}`);
+    // after an answer in a run of questions: its feedback, a line, and what to do next
+    const after = (fb, out, list) => { const e = S.querySelector('#mbQf'); if (e) e.innerHTML = fb + (out ? `<p class="mb-out">${out}</p>` : '') + pick(list.map(x => x[0]), j => list[j][1]()); };
+    const end = (fb, extra) => turn({kind: 'move', mv, res: {fb, streaked: 1, ...extra}});
+    const chain = (count, fmt, noteOf, then) => { let k = 0; const hits = [];
+      const bar = () => `<div class="mb-chainbar">${Array.from({length: count}, (_, j) => `<i class="${j < k ? (hits[j] ? 'on' : 'off') : j === k ? 'now' : ''}"></i>`).join('')}</div>`;
+      const ask = () => { const it = gfMake(hard(fmt)); pan(`${askHead(mv, it, noteOf(k, hits))}${bar()}<div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
+        gfShow(S.querySelector('#mbQ'), it, res => { hits[k] = res.ok; k++; streakUp(res.ok, mv); if (res.ok) B.focus[0] = Math.min(3, B.focus[0] + 1); drawBoxes();
+          const bw = S.querySelector('.mb-chainbar'); if (bw) bw.outerHTML = bar(); then(res, k, hits, ask); }, {tag: mv.name}); };
+      ask(); };
+    if (t === 'flash'){
+      const tough = gfBuild('build') || gfBuild('match') || gfBuild('order'), K = [['tf', 'True or false'], ['pick', 'Pick one']];
+      if (tough) K.push([tough, {build: 'Build it', match: 'Match them', order: 'Put them in order'}[tough.fmt]]);
+      const POW = f => ({tf: 15, pick: 25, spot: 25}[f] || 40);
+      choose('Choose how you’ll answer first: the harder the way, the bigger the blast.', K.map(([f, n]) => `${n} · ${POW(typeof f === 'string' ? f : f.fmt)} power`), j => {
+        const it = typeof K[j][0] === 'string' ? gfMake(K[j][0]) : K[j][0], pw = POW(it.fmt); show(it, `${K[j][1]}: answer right for ${pw} power.`, {pw}); });
+      return; }
+    if (t === 'backdraft'){ const c = B.missN;
+      one('pick', c ? `Answer right to blast back ${c} missed question${c > 1 ? 's' : ''}: ${Math.min(40, 8 * c)} power, and the count clears.` : 'No missed questions to burn yet, so it has no power. Answer right to use it anyway.'); return; }
+    if (t === 'landfall'){
+      chain(5, 'tf', k => `Question ${k + 1}${k ? ` · ${10 * k} power so far` : ''}. Each right answer adds 10 power, up to 50. Throw it whenever you like; a miss drops it all.`, (res, k, hits, ask) => {
+        if (!res.ok){ after(res.fb, 'The ground gives way: it all drops.', [['Continue', () => end(res.fb, {ok: false, n: 0})]]); return; }
+        const pw = 10 * k, go = () => end(res.fb, {ok: true, n: k});
+        if (k >= 5){ after(res.fb, `${pw} power: as big as it gets.`, [['Bring it down', go]]); return; }
+        after(res.fb, `${pw} power built up.`, [[`Throw it (${pw} power)`, go], ['Keep going', ask]]); });
+      return; }
+    if (t === 'mosaic'){ const fs = Math.random() < .5 ? ['order', 'match'] : ['match', 'order'], it = gfBuild(fs[0]) || gfBuild(fs[1]);
+      if (it) show(it, `${it.fmt === 'order' ? 'Put them in order' : 'Match them'}: every part you get right adds power, up to 36.`);
+      else one('pick', 'Answer right for 24 power.', {plain: 1});
+      return; }
+    if (t === 'refreeze'){ const q = B.missQ.shift();
+      if (q) show({fmt: 'pick', q}, 'A question you missed earlier, asked again: get it right this time to hit for 30 and chill them.', res => { if (!res.ok) B.missQ.push(q); return {re: 1}; });
+      else one('pick', 'You haven’t missed a question yet, so it asks a new one: 18 power if right.', {re: 0});
+      return; }
+    if (t === 'hoard'){ one('pick', `Answer right: 3 power for every right answer this battle, ${Math.min(45, 3 * (B.rightN + 1))} with this one.`); return; }
+    if (t === 'bloom'){ const acc = B.askN ? B.rightN / B.askN : 0;
+      one('pick', B.askN ? `Answer right to heal by how well you’ve answered: ${Math.round(acc * 100)}% right so far.` : 'Answer right to heal by how well you’ve answered this battle.'); return; }
+    if (t === 'twin'){
+      chain(2, 'pick', (k, hits) => k ? `Question 2 of 2: right hits for 20${hits[0] ? ', or 30 since the first was right too' : ''}.` : 'Question 1 of 2: right heals you 15%. Get both right and both are 50% stronger.', (res, k, hits, ask) => {
+        if (k < 2){ after(res.fb, '', [['Next question', ask]]); return; }
+        const ok = hits[0] || hits[1]; after(res.fb, hits[0] && hits[1] ? 'Both right: both bloom 50% stronger!' : ok ? 'One of the two blooms.' : 'Neither one blooms.', [[ok ? 'Let it bloom' : 'Continue', () => end(res.fb, {ok, h1: hits[0], h2: hits[1]})]]); });
+      return; }
+    if (t === 'rush'){ const t0 = Date.now(); let n = 0;
+      const ask = () => { const el = (Date.now() - t0) / 1000, it = gfMake('tf');
+        pan(`${askHead(mv, it, `${n} right so far: ${6 * n} power. Keep answering until time runs out; a miss ends it.`)}<div class="mb-clock" style="--s:10s"><i style="animation-delay:-${el.toFixed(2)}s"></i></div><div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
+        gfShow(S.querySelector('#mbQ'), it, res => { const late = Date.now() - t0 > 10000, good = res.ok && !late;
+          streakUp(res.ok, mv); if (good){ n++; B.focus[0] = Math.min(3, B.focus[0] + 1); } drawBoxes();
+          if (good && n < 8 && Date.now() - t0 < 9500){ gmLater(ask, 250); return; }
+          const why = !res.ok ? 'A miss ends the round.' : late ? 'Time ran out before that answer.' : n >= 8 ? 'As fast as lightning gets.' : 'Time’s up.';
+          after(res.fb, `${why} ${n} right: ${6 * n} power.`, [[n ? 'Let it strike' : 'Continue', () => end(res.fb, {ok: n > 0, n})]]); }, {tag: mv.name}); };
+      ask(); return; }
+    if (t === 'cling'){ one('tf', 'Answer right to charge them up: for 3 turns, every right answer you give zaps them for 5% of their health.'); return; }
+    if (t === 'forecast'){ one('tf', 'Answer right to read the sky: for 3 turns you see their next move before you choose yours.'); return; }
+    if (t === 'vane'){
+      choose('How sure are you that you’ll get this one right? Sure and right hits twice as hard; sure and wrong, the hit comes back at you.', ['I’m sure · 44 power', 'Not sure · 22 power'],
+        j => one('pick', j ? 'Not sure: answer right for 22 power.' : 'You’re sure: answer right for 44 power, but a wrong answer turns the hit back on you.', {sure: !j}));
+      return; }
+    if (t === 'ebb'){ const prev = B.lastOk;
+      one('pick', prev === false ? 'Your last answer was a miss, so the tide hits: answer right for 30 power.' : 'Your last answer was right, so the tide heals: answer right to heal 25%.', {prev}); return; }
+    if (t === 'spring'){ one('pick', 'Answer right to store a spring: your next wrong answer on any move still lands at full power.'); return; }
+    if (t === 'wager'){
+      chain(2, 'pick', k => k ? 'Question 2 of 2: get this one right too for 36 power.' : 'Two questions, and both have to be right for 36 power. One miss and the wager is lost.', (res, k, hits, ask) => {
+        if (!res.ok){ after(res.fb, 'The wager is lost.', [['Continue', () => end(res.fb, {ok: false})]]); return; }
+        if (k < 2){ after(res.fb, 'One down, one to go.', [['Next question', ask]]); return; }
+        after(res.fb, 'Both right: the wager pays off!', [['Collect', () => end(res.fb, {ok: true})]]); });
+      return; }
+    if (t === 'dread'){ one('pick', 'Answer right to plant a creeping dread: it hurts them more each turn while your streak lasts.'); return; }
+    one('pick');
+  }
   // how soon an action goes: switching and items first, then quick moves (and priority moves before them), strikes,
   // and moves that always go last; ties go to the faster monster
   function prio(side, a){
@@ -411,13 +510,14 @@ GB['monster-battle'] = (() => {
   // one full turn: your action and theirs, in order
   function turn(mine){
     const free = B.free; B.free = 0; if (!free) B.windN = 0;
+    const fcast = B.fcast; B.fcast = null;
     B.turn++; B.lines = []; B.fb = mine.res ? mine.res.fb : '';
     if (mine.kind === 'move' && !mine.res.streaked){ streakUp(mine.res.ok, mine.mv); if (mine.res.ok) B.focus[0] = mine.mv.focus ? 0 : Math.min(3, B.focus[0] + 1); }
     else if (mine.kind === 'move' && mine.res.ok && mine.mv.focus) B.focus[0] = 0;
     let order, acts;
     if (free){ acts = {0: mine, 1: B.held}; order = B.held ? [0, 1] : [0]; B.held = null; }
     else {
-      acts = {0: mine, 1: foeChoose()};
+      acts = {0: mine, 1: fcast || foeChoose()};
       const p0 = prio(0, mine), p1 = prio(1, acts[1]), s0 = mbStats(me()).spd, s1 = mbStats(fo()).spd;
       order = p0 > p1 || (p0 === p1 && (s0 > s1 || (s0 === s1 && Math.random() < .5))) ? [0, 1] : [1, 0];
     }
@@ -452,8 +552,9 @@ GB['monster-battle'] = (() => {
       if (s.trap){ hurt(s.trapD || .05, `${Who(side)} is caught in the trap (−#).`);
         if (s.coil && alive(o)){ const om = mbStats(o).max, h = Math.min(om - o.hp, Math.round(om * s.coil)); if (h > 0){ o.hp += h; B.lines.push(`${Who(1 - side)} squeezes and heals ${h}.`); } }
         if (!--s.trap){ s.trapD = 0; s.coil = 0; B.lines.push(`${Who(side)} breaks free.`); } }
+      if (s.dread){ hurt(.04 * Math.pow(2, s.dread - 1), `Creeping dread grips ${who(side)} (−#).`); s.dread = Math.min(3, s.dread + 1); }
       if (s.root && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .08)); m.hp += h; B.lines.push(`${Who(side)}’s roots heal it ${h}.`); }
-      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed'].forEach(k => { if (s[k] > 0) s[k]--; }); });
+      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed', 'cling', 'forecast'].forEach(k => { if (s[k] > 0) s[k]--; }); });
     [0, 1].forEach(sd => { if (B.side[sd].mist > 0) B.side[sd].mist--; });
     if (B.wx && !--B.wx.n){ B.lines.push(B.wx.k === 'snow' ? 'The snow stops falling.' : 'The rain stops.'); B.wx = null; }
     drawBoxes(); save();
@@ -477,6 +578,9 @@ GB['monster-battle'] = (() => {
         if (x.el === 'leaf' && st.seed) w = .05;
         if (x.el === 'rock' && (st.guard >= 2 || st.noGuard)) w = .05;
         if (x.el === 'fire' && ms.smolder.length >= 3) w = .05;
+        const E2 = {backdraft: B.fmissN >= 3 ? 4 : .3, hoard: B.frightN >= 8 ? 4 : .6, bloom: f.hp < max * .55 ? 4 : .05, twin: f.hp < max * .7 ? 2.2 : 1, cling: st.cling ? .05 : 1.3, forecast: st.forecast ? .05 : 1,
+          spring: st.spring ? .05 : 1, dread: ms.dread ? .05 : 1.3, ebb: B.flastOk === false ? 2.4 : f.hp < max * .6 ? 1.6 : .3, refreeze: B.fmissN ? 2 : 1.2};
+        if (x.el in E2) w = E2[x.el];
         return w; }
       if (x.k === 'sp') return 6;
       if (fx.heal || fx.team) return f.hp < max * .45 ? 5 : fx.team ? 2 : .05;
@@ -489,6 +593,16 @@ GB['monster-battle'] = (() => {
     // mind moves that ask more than one question
     if (m.el === 'fire' || m.el === 'rock'){ let n = 0; while (n < 3 && Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
     if (m.el === 'water'){ let n = 0; for (let j = 0; j < 3; j++) if (Math.random() < B.acc) n++; a.n = n; a.ok = n > 0; }
+    const roll = () => Math.random() < B.acc;
+    if (m.el === 'flash'){ const j = Math.floor(Math.random() * 3); a.pw = [15, 25, 40][j]; a.ok = Math.random() < B.acc * [1, .92, .8][j]; }
+    if (m.el === 'landfall'){ const want = 2 + Math.floor(Math.random() * 3); let n = 0; while (n < want){ if (roll()) n++; else { n = 0; break; } } a.n = n; a.ok = n > 0; }
+    if (m.el === 'mosaic') a.q = a.ok ? (Math.random() < .6 ? 1 : .5) : 0;
+    if (m.el === 'refreeze') a.re = B.fmissN ? 1 : 0;
+    if (m.el === 'twin'){ a.h1 = roll(); a.h2 = roll(); a.ok = a.h1 || a.h2; }
+    if (m.el === 'rush'){ let n = 0; while (n < 6 && roll()) n++; a.n = n; a.ok = n > 0; }
+    if (m.el === 'vane') a.sure = B.acc >= .75 || Math.random() < .3;
+    if (m.el === 'ebb') a.prev = B.flastOk;
+    if (m.el === 'wager') a.ok = roll() && roll();
     return a;
   }
   const busy = s => Object.keys(s).some(k => k !== 'skipWhy' && (Array.isArray(s[k]) ? s[k].length : s[k] != null && s[k] !== 0));
@@ -512,13 +626,16 @@ GB['monster-battle'] = (() => {
     if (st.skip){ st.skip--; return {line: `${Who(side)} is ${st.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move!`, wait: 900}; }
     if (a.kind === 'stunned') return {line: '', wait: 300};
     let mv = a.mv, ok = side ? a.ok : a.res.ok, pre = '';
-    if (side) B.fstreak = ok ? (B.fstreak || 0) + 1 : 0;
+    if (side){ B.fstreak = ok ? (B.fstreak || 0) + 1 : 0; foeAnswered(ok); }
+    // a stored Wellspring: a wrong answer still lands at full power
+    if (!ok && st.spring && !mv.el){ st.spring = 0; ok = true; pre = `The wellspring carries ${side ? 'its' : 'your'} miss through! `; a = side ? {...a, ok: true} : {...a, res: {...a.res, ok: true, quality: 1, fast: false}}; }
     if (mv.name !== 'Arc lash') st.arc = 0;
     // a Static bank lets out half on a miss, so it doesn't fizzle
     if (!ok) st.arc = 0;
-    if (!ok && !(mv.el === 'spark' && st.bank != null)) return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800};
+    if (!ok && !(mv.el === 'spark' && st.bank != null) && !(mv.el === 'vane' && (side ? a.sure : a.res.sure))) return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800};
     // smoke and frost make the other side slip
     if (side && (st.slow || st.blind)){ const why = st.blind ? 'loses you in the smoke' : 'slips on the frost'; if (st.blind) st.blind--; else st.slow--; if (Math.random() < .35) return {line: `${Who(side)} ${why} and misses!`, wait: 900}; }
+    if (!side && mv.pw && stOf(o).forecast && Math.random() < .25) return {line: `${Who(1)} saw your <b>${esc(mv.name)}</b> coming and dodges it!`, wait: 900};
     if (side) B.focus[1] = mv.focus ? 0 : Math.min(3, B.focus[1] + 1);
     if (side && st.bank != null && mv.el !== 'spark' && st.bank < 48) st.bank = Math.min(48, st.bank + 8);
     // Mirror trick: their last move, as yours
@@ -575,11 +692,50 @@ GB['monster-battle'] = (() => {
       const ok = side ? a.ok : a.res.ok, pw = ok ? st.bank : Math.floor(st.bank / 2); st.bank = null;
       if (!pw) return {line: `${use}, but the bank is empty.`, wait: 900};
       return strike(side, {...mv, pw, fx: {}}, {...a, res: a.res && {...a.res, ok: true}}, {bigAn: 'bolt', note: ok ? '' : ' Only half gets out.'}, pre); }
+    if (ELX.has(mv.el)) return elAct2(side, mv, a, pre);
     if (mv.el === 'ice') return strike(side, mv, a, {freezeEl: 1}, pre);
     if (mv.el === 'wind') return strike(side, mv, a, {wind: 1}, pre);
     if (mv.el === 'water') return strike(side, {...mv, pw: 12 * n}, a, {wash: n === 3}, pre);
     if (mv.el === 'shadow'){ const s = side ? B.fstreak : B.streak, pw = Math.min(40, 8 * Math.min(5, s)); if (side) B.fstreak = 0; else B.streak = 0;
       return strike(side, {...mv, pw, fx: {drain: 1}}, a, {note: ` It spends a streak of ${s}.`}, pre); }
+    return {line: use + '.', wait: 900};
+  }
+  function elAct2(side, mv, a, pre){
+    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, R2 = side ? a : (a.res || {}), use = `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>`;
+    const hit = (pw, fx, ex) => strike(side, {...mv, pw, fx: fx || {}}, a, ex || {}, pre);
+    const solo = (s, o2) => { const r = play(side, mv.name, mv.type, o2); return {line: `${use}! ${s}`, wait: Math.max(1150, r.end + 350)}; };
+    const healBy = f => { const mx = mbStats(m).max, h = Math.max(0, Math.min(mx - m.hp, Math.round(mx * f))); m.hp += h; return h; };
+    const t = mv.el;
+    if (t === 'flash') return hit(R2.pw || 25);
+    if (t === 'backdraft'){ const c = side ? B.fmissN : B.missN, pw = Math.min(40, 8 * c);
+      if (!pw) return solo('But there are no misses to burn, so the flames die down.');
+      if (side) B.fmissN = 0; else B.missN = 0;
+      return hit(pw, {}, {note: ` It burns ${c} missed question${c > 1 ? 's' : ''} for fuel.`}); }
+    if (t === 'landfall') return hit(10 * (R2.n || 1), {}, {note: ` ${R2.n > 1 ? `${R2.n} layers of rock come` : 'A layer of rock comes'} down.`});
+    if (t === 'mosaic'){ const q = side ? a.q : R2.plain ? 1 : R2.quality == null ? 1 : R2.quality, pw = R2.plain ? 24 : Math.max(12, Math.round(36 * q));
+      return strike(side, {...mv, pw, fx: {}}, side ? a : {...a, res: {...a.res, quality: 1}}, {note: q < 1 ? ' Some pieces were out of place.' : ''}, pre); }
+    if (t === 'refreeze') return R2.re ? hit(30, {chill: 2}, {note: ' The old mistake freezes over.'}) : hit(18);
+    if (t === 'hoard'){ const c = side ? B.frightN : B.rightN; return hit(Math.min(45, Math.max(3, 3 * c)), {}, {note: ` ${c} right answer${c === 1 ? '' : 's'} hoarded.`}); }
+    if (t === 'bloom'){ const acc = side ? (B.faskN ? B.frightN / B.faskN : B.acc) : (B.askN ? B.rightN / B.askN : 1), h = healBy(.5 * acc);
+      return solo(`${h ? `It heals ${h}` : 'It’s already at full health'}, with ${Math.round(acc * 100)}% right this battle.`); }
+    if (t === 'twin'){ const both = R2.h1 && R2.h2, h = R2.h1 ? healBy(both ? .225 : .15) : 0;
+      if (!R2.h2) return solo(h ? `It heals ${h}.` : 'It’s already at full health.', {style: 'heal'});
+      return hit(both ? 30 : 20, {}, {note: `${h ? ` It heals ${h} first.` : ''}${both ? ' Both bloom 50% stronger!' : ''}`}); }
+    if (t === 'rush') return hit(6 * (R2.n || 1), {}, {note: ` ${R2.n || 1} right in 10 seconds.`});
+    if (t === 'cling'){ st.cling = 4; return solo(`Static clings to ${who(osd)}: for 3 turns, ${side ? 'each of its right answers zaps you' : 'every right answer you give zaps them'} for 5% of ${side ? 'your' : 'their'} health.`); }
+    if (t === 'forecast'){ st.forecast = 4;
+      return solo(side ? 'It reads the sky: for 3 turns, it may see your attacks coming and dodge them.' : 'The sky clears: for 3 turns you see their next move before you choose yours.'); }
+    if (t === 'vane'){ const sure = R2.sure, ok = side ? a.ok : a.res.ok;
+      if (sure && !ok){ const A = mbStats(m), d = Math.max(1, Math.round(22 * (.55 + .45 * A.atk / A.def) * (1 + m.lv * .06) * (.9 + Math.random() * .2)));
+        m.hp -= d; const r = play(side, mv.name, mv.type, {b: pos(side), gb: ground(side), foe: MOTE(side)}); fxHit(side, d, false, 1, mv.type, r.hit, true);
+        return {line: `${use}, sure of the answer, but it was wrong: the wind turns and hits ${who(side)} (−${d}).`, wait: Math.max(1200, r.end + 550)}; }
+      return hit(sure ? 44 : 22, {}, {note: sure ? ' Sure, and right: twice as hard!' : ''}); }
+    if (t === 'ebb'){ if (R2.prev === false) return hit(30, {}, {note: ' The tide rides back in on the miss.'});
+      const h = healBy(.25); return solo(h ? `The tide flows back and heals it ${h}.` : 'The tide flows back, but it’s already at full health.', {style: 'heal'}); }
+    if (t === 'spring'){ st.spring = 1; return solo(`A spring wells up: ${side ? 'its' : 'your'} next wrong answer on any move still lands at full power.`); }
+    if (t === 'wager') return hit(36, {}, {note: ' The wager pays off!'});
+    if (t === 'dread'){ if (!canStatus(osd)){ play(side, mv.name, mv.type); return {line: `${use}, but the mist keeps the dread away.`, wait: 1100}; }
+      ost.dread = 1; return solo(`A creeping dread takes hold of ${who(osd)}: it hurts more each turn while ${side ? 'its' : 'your'} streak lasts.`); }
     return {line: use + '.', wait: 900};
   }
   // an attack: damage, then whatever else the move does
@@ -807,6 +963,7 @@ GB['monster-battle'] = (() => {
     if (a === 'back' && !B.busy){ menu(); return; }
     if (a.startsWith('mv')){ useMove(+a.slice(2)); return; }
     if (a === 'elgo'){ const f = R.elGo; R.elGo = null; if (f) f(); return; }
+    if (a.startsWith('elc')){ const f = R.elPick; if (f) f(+a.slice(3)); return; }
     if (a === 'swap' && !B.busy){ swapMenu(false); return; }
     if (a.startsWith('sw')){ const forced = a.endsWith('f'); doSwap(parseInt(a.slice(2)), forced); return; }
     if (a === 'bbag' && !B.busy){ bagMenu(); return; }
