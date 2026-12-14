@@ -137,7 +137,7 @@ const GM_BALLOON = (() => {
     for (let x = L; x < Rr; x += rnd(26, 60)) out.push(`<circle cx="${f0(x)}" cy="${f0(GY + rnd(80, 92))}" r="2.4" fill="${pick(['#fff', '#ffd54a', '#ff8fb1', '#fff'])}"/>`);
     // trees, farmhouses and barns along the far edge
     // (none where a hill stands, so nothing pokes out from under it)
-    const underHill = x => G.hills.some(hl => x > hl.x0 - HM - 90 && x < hl.x1 + HM + 50);
+    const underHill = x => G.hills.some(hl => x > hl.x0 - HM - 110 && x < hl.x1 + HM + 70);
     for (let x = -200; x < end; x += rnd(55, 120)) if (!underHill(x)) out.push(Math.random() < .16 ? house(x, GY + 10) : [0, 1, 2].slice(0, 1 + Math.floor(Math.random() * 3)).map(k => tree(x + k * 15, GY + 10 - (k % 2) * 3, rnd(.75, 1.1))).join(''));
     // warm air: a golden wheat field with heat shimmering up into the two lowest heights
     G.warm.forEach(w => {
@@ -147,13 +147,15 @@ const GM_BALLOON = (() => {
         ${Array.from({length: Math.floor(wd / 9)}, (_, k) => { const x = w.x0 + 5 + k * 9; return `<path d="M${f0(x)} ${GY + 4} v-13" stroke="#c99a1f" stroke-width="1.6"/><ellipse cx="${f0(x)}" cy="${GY - 11}" rx="2.4" ry="4.5" fill="#f5cf55"/>`; }).join('')}
         ${Array.from({length: Math.max(2, Math.floor(wd / 40))}, (_, k) => { const x = w.x0 + 20 + k * (wd - 40) / Math.max(1, Math.floor(wd / 40) - 1); return `<path class="bs-heat" style="animation-delay:${(-(k * .7) % 2.4).toFixed(2)}s" d="M${f0(x)} ${GY - 18} q6 -10 0 -20 q-6 -10 0 -20 q6 -10 0 -20" stroke="#ff9a3c" stroke-width="3" fill="none" stroke-linecap="round"/>`; }).join('')}`);
     });
-    // hills: steep sides, so a balloon too low stops at the foot; the base sits down on the hedge line, on the same ground as the trees
-    const HB = GY + 15;
+    // hills: steep sides, so a balloon too low stops at the foot. They stand in the fields at the front, rising out of the
+    // ground (the base runs down to the river bank, with no outline along it), so they read as ground and not background
+    const HB = GY + 52;
     G.hills.forEach(hl => {
       const w = hl.x1 - hl.x0, xm = (hl.x0 + hl.x1) / 2, top = GY - hl.h * BH + 12, P0 = [hl.x0 + w * .14, top + 20], C = [xm, top - 22], P2 = [hl.x1 - w * .14, top + 20];
-      const L = hl.x0 - HM - 26, Rr = hl.x1 + HM + 26, d = `M${f0(L)} ${HB} C${f0(L + 34)} ${HB} ${f0(hl.x0 - 4)} ${f0(top + 46)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 4)} ${f0(top + 46)} ${f0(Rr - 34)} ${HB} ${f0(Rr)} ${HB}Z`;
+      const L = hl.x0 - HM - 48, Rr = hl.x1 + HM + 48, rim = `M${f0(L)} ${HB} C${f0(L + 52)} ${HB - 4} ${f0(hl.x0 - 8)} ${f0(top + 50)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 8)} ${f0(top + 50)} ${f0(Rr - 52)} ${HB - 4} ${f0(Rr)} ${HB}`, d = rim + 'Z';
       const on = u => [0, 1].map(i => (1 - u) * (1 - u) * P0[i] + 2 * u * (1 - u) * C[i] + u * u * P2[i]);
-      out.push(`<path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round"/><path d="${d}" fill="url(#bsHillShade)"/>
+      out.push(`<ellipse cx="${f0(xm + 10)}" cy="${HB - 2}" rx="${f0((Rr - L) / 2)}" ry="7" fill="#1f3d14" opacity=".18"/><path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})"/><path d="${d}" fill="url(#bsHillShade)"/><path d="${rim}" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+        <path d="M${f0(L + 20)} ${HB - 3} Q${f0(xm)} ${HB - 12} ${f0(Rr - 20)} ${HB - 3}" stroke="#a7dc72" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>
         <path d="M${f0(hl.x0 + w * .2)} ${f0(top + 34)} Q${f0(xm)} ${f0(top + 4)} ${f0(hl.x1 - w * .2)} ${f0(top + 34)}" stroke="#b6e08a" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
         ${[.22, .7, .84].map(u => { const [x, y] = on(u); return tree(x, y + 6, .5); }).join('')}
         <g transform="translate(${f0(xm + (hl.t - .5) * w * .3)} ${f0(top + 4)})"><path d="M0 0 V-26" stroke="#3a2414" stroke-width="3"/><path d="M0 -26 L16 -20 L0 -14Z" fill="#e5383b" stroke="#3a2414" stroke-width="1.5"/></g>`);
