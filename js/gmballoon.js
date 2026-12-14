@@ -5,8 +5,9 @@
    fuel, so you can't stay in the fastest wind for free. A wrong one cools the air and you sink one. After each question
    every balloon drifts forward with the wind at its height, give or take a gust, and balloons sharing a height close
    together share its wind and go slower. Everyone picks at once. Hills block the low heights, storm clouds up high knock
-   you down and stop you, and warm air over the wheat fields lifts low balloons and warms their burner. First balloon
-   across the finish line wins. No timer. */
+   you down and stop you, and warm air over the wheat fields lifts low balloons and warms their burner. Power-ups float at
+   some heights along the way (a fuel can, a tailwind kite, a spark for a free climb, a storm brolly): the first balloon to
+   drift through one at its height grabs it. First balloon across the finish line wins. No timer. */
 const GM_BALLOON = (() => {
   const W = 1200, H = 540, TOP = 5, BH = 76, Y0 = 66, GY = Y0 + TOP * BH;   // view, heights, band height, ground line
   const D = 220, S = 440, X0 = 160, HM = 26;                 // px per round at speed 1, stretch length, start, hill margin
@@ -18,8 +19,20 @@ const GM_BALLOON = (() => {
   const bandY = h => GY - (h - .5) * BH;
   const km = px => { const m = Math.max(0, px) * M_PX; return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`; };
   const f0 = n => n.toFixed(0);
-  const cost = (p, h) => h > p.h ? (h - p.h > 1 ? 3 : 2) : 0;     // fuel a climb burns
+  const cost = (p, h) => h > p.h && !p.spark ? (h - p.h > 1 ? 3 : 2) : 0;     // fuel a climb burns (none with a spark)
   const shareOf = k => Math.max(.55, 1 - .2 * k);              // how much wind you keep with k others beside you
+  // power-ups: what each is called, its colour, what it does, how much a bot wants it, and its little picture (about 24 px, centred)
+  const PU = {
+    fuel: {n: 'fuel can', c: '#e5383b', tip: '+2 burner fuel', v: 45,
+      art: '<rect x="-8" y="-8" width="16" height="18" rx="3" fill="#e5383b" stroke="#8c1d22" stroke-width="1.5"/><path d="M-5 -8 v-3 h6 v3" stroke="#8c1d22" stroke-width="2" fill="none"/><path d="M5 -8 l4 -4" stroke="#8c1d22" stroke-width="2.4" stroke-linecap="round"/><path d="M0 -3 C3 1 4 3 4 5 A4 4 0 0 1 -4 5 C-4 3 -3 1 0 -3Z" fill="#fff"/>'},
+    kite: {n: 'tailwind kite', c: '#3fb6e0', tip: 'your next drift goes 50% farther', v: 50,
+      art: '<path d="M0 -12 L8 -3 L0 7 L-8 -3Z" fill="#4cc9f0" stroke="#1d6f8c" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 -12 V7 M-8 -3 H8" stroke="#1d6f8c" stroke-width="1"/><path d="M0 7 q4 2.5 0 5 q-4 2.5 0 5" stroke="#f72585" stroke-width="1.8" fill="none" stroke-linecap="round"/>'},
+    spark: {n: 'spark', c: '#ff8a2a', tip: 'your next climb burns no fuel', v: 35,
+      art: '<path d="M0 -12 C7 -5 9 1 6 7 C4 11 -4 11 -6 7 C-9 1 -5 -2 -2 -6 C-2 -2 0 0 2 -1 C3 -5 1 -9 0 -12Z" fill="#ff8a2a" stroke="#b34700" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 1 C3 3 3 7 0 8.5 C-3 7 -3 3 0 1Z" fill="#ffe066"/>'},
+    brolly: {n: 'storm brolly', c: '#9d4edd', tip: 'the next storm cloud can\u2019t knock you down', v: 30,
+      art: '<path d="M-11 -2 A11 10 0 0 1 11 -2 Q8 -4 5.5 -2 Q3 -4 0 -2 Q-3 -4 -5.5 -2 Q-8 -4 -11 -2Z" fill="#9d4edd" stroke="#3c096c" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -12 V-14 M0 -2 V8 q0 3 -3 3 q-3 0 -3 -3" stroke="#3c096c" stroke-width="2" fill="none" stroke-linecap="round"/>'},
+  };
+  const puIcon = (k, cls = '') => `<svg class="bl-pu${cls}" viewBox="-14 -14 28 28" aria-hidden="true">${PU[k].art}</svg>`;
 
   /* ---- the course ---- */
   function course(N){
@@ -42,7 +55,14 @@ const GM_BALLOON = (() => {
     }
     let sx = X0 + rnd(650, 900);
     while (sx < FX - 260){ const w = rnd(130, 180); storms.push({x0: sx, x1: sx + w, b: pick([[5], [4, 5], [4, 5], [4]])}); sx += w + rnd(560, 900); }
-    return {N, FX, lv, hills, warm, storms};
+    // power-ups float here and there at one height: never inside a hill or a storm cloud
+    const pups = [], kinds2 = ['fuel', 'fuel', 'kite', 'kite', 'spark', 'brolly'];
+    for (let px = X0 + rnd(280, 380); px < FX - 160; px += rnd(250, 420)){
+      const fl = hills.reduce((m, hl) => px >= hl.x0 - HM - 24 && px <= hl.x1 + HM + 24 ? Math.max(m, hl.h) : m, 0);
+      const ok = [1, 2, 3, 4, 5].filter(h => h > fl && !storms.some(s => s.b.includes(h) && px >= s.x0 - HM - 30 && px <= s.x1 + 30));
+      if (ok.length && Math.random() < .8) pups.push({x: px, h: pick(ok), k: pick(kinds2), by: null});
+    }
+    return {N, FX, lv, hills, warm, storms, pups};
   }
   const stretch = x => Math.max(0, Math.min(R0.G.lv.length - 1, Math.floor(x / S)));
   const wind = (x, h) => LV[R0.G.lv[stretch(x)][h - 1]];
@@ -51,14 +71,19 @@ const GM_BALLOON = (() => {
   // one round of drifting at height h, with a gust g and keeping a share c of the wind: where you end up, what happened, and your height afterwards
   function sim(p, h, g = 1, c = 1){
     const G = R0.G, x = p.x;
-    if (p.stall) return {x, h, h2: h, ev: 'stall'};
-    const d = D * wind(x, h).s * g * c; let to = x + d, ev = null, h2 = h, hit = null;
+    if (p.stall) return {x, h, h2: h, ev: 'stall', pu: [], shield: false};
+    const d = D * wind(x, h).s * g * c * (p.kite ? 1.5 : 1); let to = x + d, ev = null, h2 = h, hit = null, shield = false;
     G.hills.forEach(hl => { const at = hl.x0 - HM; if (h <= hl.h && at > x - .5 && at <= to && (!hit || at < hit.at)) hit = {at, ev: 'hill'}; });
-    G.storms.forEach(s => { if (s.b.includes(h) && s.x1 > x && s.x0 - HM <= to){ const at = Math.max(x, s.x0 - HM); if (!hit || at < hit.at) hit = {at, ev: 'storm'}; } });
+    // a storm brolly carries you through any storm cloud in your way this drift
+    const st = G.storms.filter(s => s.b.includes(h) && s.x1 > x && s.x0 - HM <= to).map(s => Math.max(x, s.x0 - HM));
+    if (!p.brolly) st.forEach(at => { if (!hit || at < hit.at) hit = {at, ev: 'storm'}; });
     if (hit){ to = hit.at; ev = hit.ev; if (ev === 'storm') h2 = Math.max(floorAt(to) + 1, h - 2); }
     else if (h <= 2 && G.warm.some(w => to >= w.x0 && to <= w.x1)){ h2 = h + 1; ev = 'warm'; }
+    if (p.brolly) shield = st.some(at => at < to);
     const fin = to >= G.FX && x < G.FX;
-    return {x: to, h, h2, ev, fin, t: fin ? (G.FX - x) / d : 0};
+    // the power-ups at this height that you drift through on the way
+    const pu = (G.pups || []).filter(u => u.by == null && u.h === h && u.x > x && u.x <= to);
+    return {x: to, h, h2, ev, fin, t: fin ? (G.FX - x) / d : 0, pu, shield};
   }
 
   /* ---- drawing ---- */
@@ -234,6 +259,7 @@ const GM_BALLOON = (() => {
           <g id="bsWorld" class="bs-cam">
             <g>${ground(G)}</g>
             <g>${storms(G)}</g>
+            <g id="bsPups"></g>
             <g id="bsPrev"></g>
             <g id="bsBalloons">${r.ps.map((p, i) => [p, i]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p, i]) => `<g class="bs-b${p.me ? ' me' : ''}" data-b="${i}"><g transform="scale(.5)">${balloon(p, i)}</g><g class="bs-tagw"><rect x="-32" y="34" width="64" height="18" rx="9" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bs-tag${p.me ? ' me' : ''}" y="47" text-anchor="middle"></text></g></g>`).join('')}</g>
           </g>
@@ -304,9 +330,12 @@ const GM_BALLOON = (() => {
       const what = [lo.fin ? '<em class="bs-ok">Crosses the finish line!</em>' : hi.fin ? '<em class="bs-ok">A gust could carry you over the finish line</em>' : '',
         ev('hill', '<em class="bs-warn">You would fly into the hill and stop</em>', '<em class="bs-warn">A strong gust could push you into the hill</em>'),
         ev('storm', '<em class="bs-warn">Storm: you would drop 2 heights and stop</em>', '<em class="bs-warn">A strong gust could push you into the storm</em>'),
-        lo.ev === 'warm' && hi.ev === 'warm' ? '<em class="bs-ok">Warm air lifts you a height and adds fuel</em>' : lo.ev === 'warm' || hi.ev === 'warm' ? '<em class="bs-ok">You might land in warm air</em>' : ''].filter(Boolean);
+        lo.ev === 'warm' && hi.ev === 'warm' ? '<em class="bs-ok">Warm air lifts you a height and adds fuel</em>' : lo.ev === 'warm' || hi.ev === 'warm' ? '<em class="bs-ok">You might land in warm air</em>' : '',
+        lo.shield ? '<em class="bs-ok">Your storm brolly gets you through the storm</em>' : '',
+        ...lo.pu.map(u => `<em class="bs-ok">Grab the ${PU[u.k].n} on the way</em>`),
+        ...hi.pu.filter(u => !lo.pu.includes(u)).map(u => `<em class="bs-ok">A gust could carry you to the ${PU[u.k].n}</em>`)].filter(Boolean);
       const a = km(lo.x - m.x), z = km(hi.x - m.x), dist = lo.ev === 'hill' || lo.ev === 'storm' || a === z ? a : a.slice(-2) === z.slice(-2) && a.endsWith(' m') === z.endsWith(' m') ? `${a.replace(/ k?m$/, '')} to ${z}` : `${a} to ${z}`;
-      const fuel = c ? `Burns ${c} fuel` : 'No fuel', crowd = n ? ` · ${n === 1 ? '1 balloon' : `${n} balloons`} there now` : '';
+      const fuel = c ? `Burns ${c} fuel` : h > m.h ? 'Free climb with your spark' : 'No fuel', crowd = n ? ` · ${n === 1 ? '1 balloon' : `${n} balloons`} there now` : '';
       return `<button class="bl-opt${/bs-warn/.test(what.join('')) ? ' risk' : ''}${can ? '' : ' off'}" data-blh="${h}"${can ? '' : ' disabled'}><span class="bl-ic">${blIcon(h > m.h ? 'up' : h < m.h ? 'down' : 'hold')}</span><span><b>${verb} height ${h}</b><small>${w.n} wind · ${dist}</small><small>${can ? fuel + crowd : `<em class="bs-warn">Needs ${c} fuel, you have ${m.fuel}</em>`}</small>${can ? what.map(x => `<small>${x}</small>`).join('') : ''}</span><svg class="bs-chv" viewBox="0 0 44 18" aria-hidden="true">${chev(4, 9, w.c, '#1f5aa8')}</svg></button>`;
     }).join('')}</div>`;
     feed(fb + ` <b class="rc-good">+1 fuel.</b>` + (k > 1 ? ' <b class="rc-good">Three in a row: you can move two heights at once.</b>' : ' Pick a height.'));
@@ -327,7 +356,7 @@ const GM_BALLOON = (() => {
   }
   function choose(h){
     const r = R0, m = me(); if (r.stage !== 'pick' || r.done || cost(m, h) > m.fuel) return; r.stage = 'drift';
-    const was = m.h; m.fuel -= cost(m, h); m.h = h;
+    const was = m.h; m.fuel -= cost(m, h); if (h > was) m.spark = false; m.h = h;
     preview(null);
     $('#rcAns').innerHTML = '';
     resolve(h === was ? `You hold at height ${h}.` : `You ${h > was ? 'fire the burner and climb' : 'open the vent and drop'} to height ${h}.`);
@@ -342,23 +371,34 @@ const GM_BALLOON = (() => {
     let best = p.h, bv = -1e9;
     opts.forEach(h => {
       const s = sim(p, h, 1, shareOf(near(p, h, R0.h0))), hi = sim(p, h, G_HI);
-      const v = s.x - cost(p, h) * rnd(25, 50) + (s.ev === 'warm' ? 50 : 0) - (s.ev === 'storm' ? 90 : 0) - (hi.ev === 'storm' || hi.ev === 'hill' ? 25 : 0) + rnd(-25, 25);
+      const v = s.x - cost(p, h) * rnd(25, 50) + s.pu.reduce((a, u) => a + PU[u.k].v, 0) + (s.ev === 'warm' ? 50 : 0) - (s.ev === 'storm' ? 90 : 0) - (hi.ev === 'storm' || hi.ev === 'hill' ? 25 : 0) + rnd(-25, 25);
       if (v > bv){ bv = v; best = h; }
     });
     if (opts.length && Math.random() < .12) best = pick(opts);
-    p.fuel -= cost(p, best); p.h = best;
+    p.fuel -= cost(p, best); if (best > p.h) p.spark = false; p.h = best;
   }
   // everyone drifts: each height gets its own gust this round, and balloons close together at one height share its wind
   function moveAll(){
     const r = R0, res = new Map(), live = r.ps.filter(p => !p.fin), gust = [1, 2, 3, 4, 5, 6].map(() => rnd(G_LO, G_HI));
     live.forEach(p => { const k = live.filter(q => q !== p && q.h === p.h && Math.abs(q.x - p.x) < CR).length, s = sim(p, p.h, gust[p.h - 1], shareOf(k)); s.g = gust[p.h - 1]; s.k = k; res.set(p, s); });
+    // a power-up goes to the first balloon to reach it
+    (r.G.pups || []).forEach(u => {
+      let best = null, bt = 1e9;
+      res.forEach((s, p) => { if (!s.pu || !s.pu.includes(u)) return; const t = (u.x - p.x) / Math.max(1, s.x - p.x) + Math.random() * 1e-3; if (t < bt){ bt = t; best = p; } });
+      if (best) (res.get(best).got = res.get(best).got || []).push(u);
+    });
     res.forEach((s, p) => {
+      if (s.ev !== 'stall' && p.kite){ p.kite = false; s.kited = true; }
+      if (s.shield){ p.brolly = false; }
       if (s.fin){ p.fin = true; p.ft = r.k - 1 + s.t; }
       p.x = p.fin ? Math.min(s.x, r.G.FX + 90 + p.i * 14) : s.x; p.stall = false;
     });
     return res;
   }
-  function settle(res){ res.forEach((s, p) => { p.h = s.h2; if (s.ev === 'warm') p.fuel = Math.min(FMAX, p.fuel + 1); }); }
+  function settle(res){ res.forEach((s, p) => {
+    p.h = s.h2; if (s.ev === 'warm') p.fuel = Math.min(FMAX, p.fuel + 1);
+    (s.got || []).forEach(u => { u.by = p.i; if (u.k === 'fuel') p.fuel = Math.min(FMAX, p.fuel + 2); else p[u.k] = true; });
+  }); }
   function resolve(note){
     const r = R0, m = me(), was = placeOf(m);
     r.ps.forEach(p => { if (!p.me) botMove(p); });
@@ -375,9 +415,13 @@ const GM_BALLOON = (() => {
         else if (s.ev === 'storm') ev.push(p.me ? `<b class="rc-bad">The storm knocks you down to height ${p.h}.</b>` : `${who} got caught in a storm.`);
         else if (s.ev === 'warm' && p.me) ev.push(`<b class="rc-good">Warm air lifts you to height ${p.h} and warms your burner (+1 fuel)!</b>`);
         else if (s.ev === 'stall' && p.me) ev.push('You sit on the hilltop this round.');
+        if (p.me && s.shield) ev.push('<b class="rc-good">Your storm brolly carries you safely through the storm.</b>');
+        if (p.me && s.kited && !s.fin) ev.push('Your tailwind kite pulls you farther.');
+        (s.got || []).forEach(u => ev.push(p.me ? `<b class="rc-good">You grab the ${PU[u.k].n}: ${PU[u.k].tip}!</b>` : `${who} grabs the ${PU[u.k].n}.`));
         if (p.me && !s.fin && s.ev !== 'stall' && s.ev !== 'hill' && s.ev !== 'storm'){ if (s.k) ev.push(`You shared the wind with ${s.k === 1 ? 'another balloon' : `${s.k} other balloons`}, which slowed you down.`); if (s.g > 1.15) ev.push('A gust carried you further.'); else if (s.g < .85) ev.push('The wind eased off.'); }
       });
       draw();
+      if ((res.get(m) || {}).got) gsPlay('grab');
       const now = placeOf(m);
       const tail = m.fin ? '' : ` ${km(left(m))} to the finish.${now < was ? ` You moved up to ${gmOrd(now)}!` : ''}`;
       feed(`${note}${ev.length ? ' ' + ev.join(' ') : ''}${tail}`);
@@ -452,12 +496,14 @@ const GM_BALLOON = (() => {
       b.querySelector('.bs-tag').textContent = tag;
       const rc = b.querySelector('.bs-tagw rect'); rc.setAttribute('width', tw); rc.setAttribute('x', -tw / 2);
     });
+    const pg = $('#bsPups');
+    if (pg) pg.innerHTML = (r.G.pups || []).filter(u => u.by == null).map(u => `<g transform="translate(${f0(u.x)} ${f0(bandY(u.h) - 8)})"><g class="bs-pu"><circle r="26" fill="${PU[u.k].c}" opacity=".22"/><circle r="18" fill="#fff" stroke="${PU[u.k].c}" stroke-width="3"/>${PU[u.k].art}</g></g>`).join('');
     const mine = $('#bsMine'); mine.setAttribute('y', GY - m.h * BH); mine.style.opacity = m.fin ? 0 : '';
     const mh = $('#bsMyH'); mh.setAttribute('cy', bandY(m.h)); mh.style.opacity = m.fin ? 0 : '';
     $('#bsTrack').innerHTML = r.ps.map((p, i) => `<i class="${p.me ? 'me' : ''}" style="left:${Math.min(100, Math.max(0, (p.x - X0) / (r.G.FX - X0) * 100)).toFixed(1)}%;background:${RC_COLS[i]}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>`).join('');
     place();
     const mt = $('#rcMeter');
-    if (mt) mt.innerHTML = m.fin ? `<span>Across the line in round ${Math.ceil(m.ft)}</span>` : `<span class="bs-fuel" title="Burner fuel: right answers add 1, climbing burns 2 (a big burn 3)">Fuel <span class="rc-bars">${Array.from({length: FMAX}, (_, k) => `<i class="${k < m.fuel ? 'on' : ''}"></i>`).join('')}</span></span><span>Height ${m.h} · ${wind(m.x, m.h).n} wind</span><span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < Math.min(3, m.streak) ? 'on' : ''}"></i>`).join('')}</span><span>${m.streak >= 3 ? 'Big burn ready' : `${3 - m.streak} more in a row to move 2 heights`}</span><span>· ${km(left(m))} to go</span>`;
+    if (mt) mt.innerHTML = m.fin ? `<span>Across the line in round ${Math.ceil(m.ft)}</span>` : `<span class="bs-fuel" title="Burner fuel: right answers add 1, climbing burns 2 (a big burn 3)">Fuel <span class="rc-bars">${Array.from({length: FMAX}, (_, k) => `<i class="${k < m.fuel ? 'on' : ''}"></i>`).join('')}</span></span>${['kite', 'spark', 'brolly'].filter(k => m[k]).map(k => `<span class="bl-held" title="${PU[k].n[0].toUpperCase() + PU[k].n.slice(1)}: ${PU[k].tip}">${puIcon(k)}</span>`).join('')}<span>Height ${m.h} · ${wind(m.x, m.h).n} wind</span><span class="rc-bars">${[0, 1, 2].map(k => `<i class="${k < Math.min(3, m.streak) ? 'on' : ''}"></i>`).join('')}</span><span>${m.streak >= 3 ? 'Big burn ready' : `${3 - m.streak} more in a row to move 2 heights`}</span><span>· ${km(left(m))} to go</span>`;
   }
   function place(){ const e = $('#rcPlace'); if (e) e.textContent = `${gmOrd(placeOf(me()))} place`; }
   function finish(){
@@ -485,4 +531,4 @@ const GM_BALLOON = (() => {
 })();
 GM_PLAYS['balloon-race'] = () => GM_BALLOON;
 GM_LEN['balloon-race'] = [['Short', 10], ['Normal', 14], ['Long', 18]];
-GM_HOW['balloon-race'] = 'Watch the race from the side. The sky has five heights, and each one blows you forward at its own speed: more chevrons and faster streams mean a stronger wind, and the speeds change every stretch. Answer right to add burner fuel and climb, hold or drop a height. Climbing burns fuel (2 for a height, 3 for a big burn of two after three right in a row), so you can’t always sit in the fastest wind. A wrong answer cools the air and you sink a height. Everyone picks at the same time, then all the balloons drift. Gusts make each height blow a bit harder or softer than its forecast, and balloons close together at one height share its wind and go slower. Hills block the low heights, storm clouds up high knock you down 2 heights, and warm air over the wheat fields lifts low balloons and adds fuel. First balloon across the finish line wins. No timer.';
+GM_HOW['balloon-race'] = 'Watch the race from the side. The sky has five heights, and each one blows you forward at its own speed: more chevrons and faster streams mean a stronger wind, and the speeds change every stretch. Answer right to add burner fuel and climb, hold or drop a height. Climbing burns fuel (2 for a height, 3 for a big burn of two after three right in a row), so you can’t always sit in the fastest wind. A wrong answer cools the air and you sink a height. Everyone picks at the same time, then all the balloons drift. Gusts make each height blow a bit harder or softer than its forecast, and balloons close together at one height share its wind and go slower. Hills block the low heights, storm clouds up high knock you down 2 heights, and warm air over the wheat fields lifts low balloons and adds fuel. Power-ups float at some heights along the way, and the first balloon to drift through one at its height grabs it: a fuel can adds 2 fuel, a tailwind kite makes your next drift go 50% farther, a spark makes your next climb free, and a storm brolly carries you through the next storm cloud. First balloon across the finish line wins. No timer.';
