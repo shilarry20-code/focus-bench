@@ -344,24 +344,12 @@ GB['kingdom'] = (() => {
   /* ---- the top bar ---- */
   function bar(){
     const n = K.lands.filter(claimed).length;
-    return `<div class="kg-bar"><button class="kg-leave" data-gx="leave">← Save and leave</button>
+    return `<div class="kg-bar"><button class="kg-leave" data-gx="leave">← Save and leave</button>${V && V.screen === 'map' ? '<button class="kg-leave kg-anew" data-kg="anew">Begin anew</button>' : ''}
       <div class="kg-title"><b>${esc(K.realm)}</b><small>${SEASONS[K.season]} · Year ${K.year} of your reign</small></div><span class="g-bar-sp"></span>
       <div class="kg-res"><span class="kg-chip"><i class="kg-gold"></i><b>${K.gold}</b> Gold</span><span class="kg-chip"><i class="kg-fav"></i><b>${K.favor}%</b> Favor</span><span class="kg-chip"><i class="kg-flag"></i><b>${n} of ${K.lands.length}</b> lands</span></div></div>`;
   }
 
-  /* ---- founding ---- */
-  function founding(){
-    const n = kgLandsFor(R.pool.length), quizzes = [...new Set(R.pool.map(q => q.tag).filter(Boolean))];
-    V = {screen: 'found'};
-    S.innerHTML = `<div class="kg kg-found"><div class="kg-bar"><button class="kg-leave" data-gx="leave">← Back</button><div class="kg-title"><b>The cartographer’s table</b></div></div>
-      <div class="kg-fwrap"><div class="kg-fside"><h2>Your chronicles</h2>
-        <p class="kg-say">“Bring me your chronicles, Your Majesty, and I will chart the lands they hold.” <i>Royal cartographer Ilse</i></p>
-        <ul class="kg-flist">${quizzes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-        <p class="kg-fn"><b>${R.pool.length}</b> questions charted</p></div>
-      <div class="kg-fsea" id="kgSea"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + n * .036).toFixed(2)}">${[...Array(11)].map((_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
-        <div class="kg-fwhite" id="kgWhite"></div></div></div>
-      <div class="kg-ffoot"><div><b>${n} lands lie in the fog</b></div><span class="g-bar-sp"></span><button class="kg-go" data-kg="found">Found the realm</button></div></div>`;
-  }
+  /* ---- founding: the cartographer's table is the game's start scene (GM_MENU['kingdom'] below) ---- */
   function found(){
     const seed = Math.floor(Math.random() * 1e9), lands = buildLands(R.pool, seed);
     K = {v: 1, seed, realm: 'The Kingdom of ' + (G.title || 'Your Studies').replace(/^the /i, ''), gold: 120, favor: 60, season: 0, year: 1, seen: {}, own: {}, log: [], greeted: 0, decrees: 0, lands};
@@ -509,17 +497,34 @@ GB['kingdom'] = (() => {
     K.world = genWorld(K.lands, K.seed); K.wv = WV; save();
   }
 
+  /* ---- beginning anew: the realm ends, and the cartographer's table opens again ---- */
+  function anewAsk(){
+    if (S.querySelector('.kg-modal')) return;
+    S.insertAdjacentHTML('beforeend', `<div class="kg-modal" role="dialog" aria-label="Begin anew"><div class="kg-mcard">${face('Aldric', 56)}
+      <small class="kg-kick">Begin anew</small><h2>Found a new realm?</h2>
+      <p>“If that is your wish, Your Majesty. ${esc(K.realm)} ends here: its lands, its ${K.gold} gold, its favor and its ${K.year > 1 ? K.year + ' years' : 'seasons'} of rule. The royal cartographer will chart a new realm from whichever chronicles you bring.”</p>
+      <p>“What you have learned stays with you. Lands you know well will kneel to the new crown quickly.”</p>
+      <div class="kg-mbtns"><button class="kg-leave kg-keep" data-kg="keep">Keep my realm</button><button class="kg-go" data-kg="anew2">Begin anew</button></div></div></div>`);
+  }
+  function anew(){
+    const all = loadAll(); delete all[G.id]; store.set(KEY, all);
+    K = null; V = null; mistCache = null;
+    gmSetup(G, 'kingdom', S);
+  }
+
   /* ---- start ---- */
   function start(r, st){
     R = r; S = st; G = guideById(r.gid); K = loadAll()[G.id] || null; V = null;
     st.classList.add('kg-stage');
     r.mood = () => V && V.screen === 'council' ? 'council' : 'main';
-    if (!K || !K.lands || !K.world) founding(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew(); mapScreen(); }
+    if (!K || !K.lands || !K.world) found(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew(); mapScreen(); }
   }
   // buttons
   function act(e){
     const b = e.target.closest('[data-kg]'); if (!b || !S || !S.contains(b)) return; const a = b.dataset.kg;
-    if (a === 'found') found();
+    if (a === 'anew') anewAsk();
+    else if (a === 'keep'){ const m = S.querySelector('.kg-modal'); if (m) m.remove(); }
+    else if (a === 'anew2') anew();
     else if (a === 'zin') zoom(1 / 1.4); else if (a === 'zout') zoom(1.4); else if (a === 'zfit'){ V.vb = {x: V.fit.x, y: V.fit.y, w: V.fit.w, h: V.fit.h}; applyView(); }
     else if (a === 'fly') flyTo(+b.dataset.i);
     else if (a === 'council') council();
@@ -530,6 +535,31 @@ GB['kingdom'] = (() => {
   document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) act(e); });
   return {start, act(){}, answer(){}, next(){ if (V && V.screen === 'council' && V.ans != null) next(); }};
 })();
+
+// What Kingdom is: ruling a realm that grows out of what you study. Its start, in words: the royal cartographer's
+// table by candlelight, seen from above; a great chart of sea and fog, your chronicles (quizzes) rolled up beside it,
+// Ilse the cartographer's note pinned to the corner, and a wax seal that founds the realm. The fog on the chart grows
+// with the chronicles you bring. A realm already founded skips the table and opens on the map.
+GM_MENU['kingdom'] = g => {
+  const pool = gmPool(g, gmSel(g)), n = pool.length, L = Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3)));
+  const scroll = '<svg viewBox="0 0 32 32"><rect x="6" y="9" width="20" height="14" fill="#f3e3b5" stroke="#7a5a2a" stroke-width="2"/><rect x="3" y="7" width="5" height="18" rx="2.5" fill="#d9b98a" stroke="#7a5a2a" stroke-width="2"/><rect x="24" y="7" width="5" height="18" rx="2.5" fill="#d9b98a" stroke="#7a5a2a" stroke-width="2"/><path d="M11 13h10M11 17h7" stroke="#8a6512" stroke-width="1.8" stroke-linecap="round"/><circle cx="21" cy="21" r="3" fill="#a8322d"/></svg>';
+  const candle = '<svg viewBox="0 0 60 120" aria-hidden="true"><ellipse cx="30" cy="112" rx="26" ry="7" fill="#7a5a2a"/><rect x="18" y="44" width="24" height="68" rx="3" fill="#f4ead2" stroke="#a89060" stroke-width="2"/><path d="M30 44 V36" stroke="#2a2230" stroke-width="2"/><path class="kg-dflame" d="M30 8 C40 22 38 34 30 38 C22 34 20 22 30 8Z" fill="#ffb347"/><path d="M30 20 C34 28 33 34 30 36 C27 34 26 28 30 20Z" fill="#fff3b0"/></svg>';
+  const compass = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#d9b98a" stroke="#6a4522" stroke-width="4"/><circle cx="50" cy="50" r="34" fill="#f3e3b5" stroke="#8a6512" stroke-width="2"/><path d="M50 18 L58 50 L50 82 L42 50Z" fill="#a8322d"/><path d="M50 50 L58 50 L50 82Z" fill="#2c3a2e"/><path d="M18 50 L50 44 L82 50 L50 56Z" fill="#8a6512" opacity=".55"/><circle cx="50" cy="50" r="4" fill="#2b2418"/></svg>';
+  return `<div class="kg kg-desk">
+    <div class="kg-dtop"><button class="kg-leave" data-gx="leave">← Back</button><b>The cartographer’s table</b></div>
+    <span class="kg-dcandle">${candle}</span><span class="kg-dcompass">${compass}</span>
+    <div class="kg-dnote"><b>Royal cartographer Ilse</b>
+      <p>“Bring me your chronicles, Your Majesty, and I will chart the lands they hold. Every topic becomes a place, every few topics a land, and the more you bring, the wider the realm.”</p>
+      <p>“Your seat will be the land you know best. The rest lie in fog until your rule reaches them. Hold council in a land and your advisors bring you its petitions. Judge them well, and a land kneels to the crown at 60% mastery and flourishes at 90%.”</p></div>
+    <div class="kg-dchart"><div class="kg-dcart"><b id="kgDl">${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog</b><small id="gsN" data-unit="questions charted" data-few="Bring chronicles with at least # questions"></small></div>
+      <div class="kg-fsea" id="kgSea"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + L * .036).toFixed(2)}">${[...Array(11)].map((_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="kg-fwhite" id="kgWhite"></div></div>
+      <button class="kg-dseal" data-gsgo><span>Found the realm</span></button></div>
+    <div class="kg-drolls" id="gsSrc"><b class="gm-mh">Your chronicles</b>${gmMenuSrc(g, {ic: scroll, all: ['Bring every chronicle', 'Roll them all back up']})}</div>
+  </div>`;
+};
+GM_MENU['kingdom'].skip = g => { const all = store.get('fb.king', {}) || {}, K = all[g.id]; return !!(K && K.lands && K.world); };
+GM_MENU['kingdom'].upd = (st, n) => { const L = n < 4 ? 0 : Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3))), f = st.querySelector('#kgFog'), d = st.querySelector('#kgDl');
+  if (f) f.style.setProperty('--s', (.55 + L * .036).toFixed(2)); if (d) d.textContent = L ? `${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog` : 'The chart is still empty'; };
 
 GM_PLAYS['kingdom'] = () => GB['kingdom'];
 GM_LEN['kingdom'] = [];

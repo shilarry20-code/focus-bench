@@ -1,12 +1,24 @@
 /* ---------- Start scenes for reworked games (js/gmmenus.js) ----------
-   The scene fills the left, a column of things from the game's world sits on the right. The corner buttons (calculator,
-   sound, formula sheet) sit bottom right, so the column keeps clear of the bottom 90px. */
-.gm-menu{position:relative;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px)}
-.gm-mscene{grid-column:1;grid-row:1;width:100%;height:100vh;position:sticky;top:0;display:block}
-.gm-mhud{position:absolute;left:16px;top:14px;z-index:2}
+   The scene fills the screen, and the things you choose sit in it where they belong in that game's world (a signpost
+   in the field, a backpack by the road), each game in its own arrangement: no shared side menu. Nothing sits in the
+   bottom-right corner, where the calculator, sound and formula-sheet buttons are. On small or short screens the scene
+   shrinks to a strip at the top and the things stack below it. */
+.gm-menu{position:relative;width:100%;height:100vh;overflow:hidden}
+.gm-mscene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gm-mhud{position:absolute;left:16px;top:14px;z-index:4}
 .gm-mback{background:rgba(20,24,36,.72);color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
 .gm-mback:hover{background:rgba(20,24,36,.9)}
-.gm-mside{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;padding:16px 18px 100px;overflow:auto;max-height:100vh;box-sizing:border-box}
+.gm-mat{position:absolute;z-index:2;box-sizing:border-box}
+.gm-mat .gm-msrcs{max-height:min(34vh,260px);overflow:auto;padding-right:2px}
+.gm-mbub{position:relative;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.gm-mbub::after{content:'';position:absolute;width:22px;height:22px;background:inherit;border:inherit;border-top:0;border-left:0;transform:rotate(45deg)}
+@media (max-width:900px),(max-height:620px){
+  .gm-menu{height:auto;min-height:100vh;overflow:visible;display:flex;flex-direction:column;gap:12px;padding:0 0 100px}
+  .gm-mscene{position:relative;height:38vh;min-height:220px;flex:none}
+  .gm-mat{position:relative!important;inset:auto!important;width:auto!important;max-width:none!important;margin:0 12px;transform:none!important}
+  .gm-mbub::after{display:none}
+  .gm-mat .gm-msrcs{max-height:none}
+}
 .gm-msay{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:12px 14px}
 .gm-mface{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;display:block}
 .gm-mface svg{width:100%;height:100%;display:block}
@@ -24,23 +36,17 @@
 .gm-msrc.on{transform:translateX(3px)}
 .gm-mnone{margin:0;font-size:14px}
 /* the start button sits on the left, so the corner buttons never cover it, and stays in view while the column scrolls */
-.gm-mgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto;position:sticky;bottom:-100px;padding:10px 0 100px;margin-bottom:-100px;z-index:3}
-.gm-mgo small{flex:1;font-size:14px;font-weight:600;max-width:150px}
+.gm-mgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gm-mgo small{font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.85)}
 .gm-mstart{border:0;border-radius:16px;padding:13px 26px;font-size:18px;font-weight:800}
 .gm-mstart:disabled{opacity:.5;cursor:not-allowed}
 .gm-mbob{animation:gmMbob 4.5s ease-in-out infinite alternate}@keyframes gmMbob{to{transform:translateY(-14px)}}
 .gm-mflag{animation:gmMflag 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}@keyframes gmMflag{to{transform:scaleX(.82) skewY(-4deg)}}
 .gm-msock{animation:gmMflag 2.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
 @media (prefers-reduced-motion:reduce){.gm-mbob,.gm-mflag,.gm-msock{animation:none}}
-@media (max-width:760px){
-  .gm-menu{grid-template-columns:1fr;min-height:0}
-  .gm-mscene{height:40vh;position:relative}
-  .gm-mside{grid-column:1;grid-row:2;max-height:none;overflow:visible;padding:14px 12px 100px}
-}
 
 /* ---- Balloon race: the launch field ---- */
 .gm-mballoon{background:#e9f4d8;font-family:'Baloo 2',Figtree,sans-serif;color:#1f3a5a}
-.gm-mballoon .gm-mside{background:linear-gradient(#fdf6e6,#f3ead0);border-left:4px solid #c9a46a}
 .gm-mballoon .gm-msay{background:#fff;border:3px solid #cfe6fa;box-shadow:0 4px 0 #cfe6fa}
 .gm-mballoon .gm-mface{background:#cfe6fa;border:3px solid #3f7ac0}
 .gm-mballoon .gm-msay b{color:#c0392b}
@@ -56,14 +62,12 @@
 .gm-mcharts .gm-mh{color:#4a3014}.gm-mcharts .gm-mall{color:#4a3014}
 .gm-mcharts .gm-msrc{background:#fbf1d8;border:2px solid #b9955e}
 .gm-mcharts .gm-msrc input{accent-color:#ff7a45}
-.gm-mballoon .gm-mgo small{color:#3a5a2a}.gm-mballoon .gm-mgo{background:linear-gradient(rgba(243,234,208,0),#f3ead0 14px)}
-.gm-mmon .gm-mgo{background:linear-gradient(rgba(244,241,232,0),#f4f1e8 14px)}
+.gm-mballoon .gm-mgo small{color:#3a5a2a}
 .gm-mballoon .gm-mstart{background:#ff7a45;color:#fff;box-shadow:0 5px 0 #b34a1f}
 .gm-mballoon .gm-mstart:hover:not(:disabled){background:#ff8a5a}
 
 /* ---- Monster battle: Pebbleford ---- */
 .gm-mmon{background:#5fae45;color:#2a2230}
-.gm-mmon .gm-mside{background:#f4f1e8;border-left:4px solid #2a2230}
 .gm-mmon .gm-msay{background:#fff;border:3px solid #2a2230;box-shadow:0 4px 0 #2a2230}
 .gm-mmon .gm-mface{background:#cfe9c0;border:3px solid #3f7a4a}
 .gm-mmon .gm-msay b{color:#3f7a4a}
@@ -102,3 +106,34 @@
 .rm-beam{animation:rmBeam 7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}.rm-beam.b2{animation-delay:-3s}
 @keyframes rmBeam{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.rm-beam{animation:none}}
+/* Balloon race, where things sit: Juno's word bubble up in the sky above her, the course signpost planted on the left,
+   the crate of flight charts on the grass in front, and the tether stake (Cast off) beside Juno */
+.gm-mballoon .gm-mb-say{right:4%;top:16px;width:min(380px,34vw)}
+.gm-mballoon .gm-mb-say .gm-mbub::after{left:62%;bottom:-13px}
+.gm-mballoon .gm-mb-post{left:3%;top:70px;width:min(330px,28vw)}
+.gm-msign{display:inline-block;background:#6a4522;color:#fbe9c8!important;padding:4px 12px;border-radius:6px;margin-left:14px}
+.gm-mballoon .gm-mb-crate{left:3%;bottom:3%;width:min(380px,32vw);transform:rotate(-1.2deg)}
+.gm-mballoon .gm-mb-go{left:58%;bottom:4%}
+.gm-mballoon .gm-mb-go .gm-mstart{font-size:21px;padding:14px 30px}
+
+/* Monster battle, where things sit: Hazel's bubble beside her, your trainer card pinned up on the right, the backpack
+   by the road, and the road out of town (Set out) at the bottom */
+.gm-mmon .gm-mm-say{left:36%;top:84px;width:min(400px,31vw)}
+.gm-mmon .gm-mm-say .gm-mbub::after{left:-13px;top:40px;transform:rotate(135deg)}
+.gm-mmon .gm-mm-card{right:3%;top:20px;width:min(340px,30vw);transform:rotate(1.6deg)}
+.gm-mmon .gm-mm-card .gm-mcard::before{content:'';position:absolute;left:50%;top:-8px;width:16px;height:16px;border-radius:50%;background:#e5383b;border:3px solid #7a1d22;box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.gm-mmon .gm-mm-card .gm-mcard{position:relative}
+.gm-mmon .gm-mm-pack{right:3%;bottom:104px;width:min(360px,30vw);transform:rotate(-1deg);padding-top:20px}
+.gm-mflap{position:absolute;left:12%;right:12%;top:-14px;height:26px;background:#a8432a;border:3px solid #6e2a1a;border-radius:16px 16px 6px 6px}
+.gm-mmon .gm-mm-go{left:50%;transform:translateX(-50%);bottom:4%}
+.gm-mroad{display:flex;flex-direction:column;align-items:center;line-height:1.1;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);padding-right:36px!important;border-radius:10px!important}
+.gm-mroad small{font-size:12.5px;font-weight:700;opacity:.9;background:none!important;padding:0!important}
+@media (max-width:900px),(max-height:620px){.gm-msign{margin-left:0}}
+
+/* A scene can still keep its things in one column at the side (.gm-mside), as Rocket race's does */
+.gm-menu:has(>.gm-mside){display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);height:auto;min-height:100vh;overflow:visible}
+.gm-menu:has(>.gm-mside)>.gm-mscene{position:sticky;top:0;height:100vh;grid-column:1;grid-row:1}
+.gm-mside{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;padding:16px 18px 100px;overflow:auto;max-height:100vh;box-sizing:border-box}
+.gm-mside .gm-mgo{margin-top:auto;position:sticky;bottom:-100px;padding:10px 0 100px;margin-bottom:-100px;z-index:3}
+@media (max-width:760px){.gm-menu:has(>.gm-mside){grid-template-columns:1fr;display:grid;padding:0}.gm-menu:has(>.gm-mside)>.gm-mscene{position:relative;height:40vh}
+  .gm-mside{grid-column:1;grid-row:2;max-height:none;overflow:visible;padding:14px 12px 100px}}

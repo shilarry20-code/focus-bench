@@ -324,7 +324,7 @@ function gmSrcSync(g){
 // Games with a start scene of their own, set in the game's world (every reworked game gets one, in js/gmmenus.js). A
 // scene uses the same controls as the start card (data-gslen, data-gsx, data-gssrc, data-gsall, data-gsgo, #gsSrc,
 // #gsN), so picks, lengths and the question count work the same as everywhere else.
-const GM_MENU = {};
+const GM_MENU = {};   // m(g) draws the scene; m.skip(g): go straight in; m.upd(st, n, g): after the picks change
 // the quizzes and terms as things in a scene: o.ic is a small picture for each, o.all the words for taking all / none
 function gmMenuSrc(g, o = {}){
   const src = gmSources(g), sel = gmSel(g), qs = src.filter(s => s.kind === 'quiz'), all = qs.length && qs.every(s => sel.includes(s.key));
@@ -334,7 +334,10 @@ function gmMenuSrc(g, o = {}){
     <div class="gm-msrcs">${src.map(s => `<label class="gs-src gm-msrc${sel.includes(s.key) ? ' on' : ''}"><input type="checkbox" data-gssrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span class="gm-mic" aria-hidden="true">${o.ic || ''}</span><span class="gm-mtx"><b>${esc(s.title)}</b><small>${s.n}${s.kind === 'terms' ? ' terms' : ' questions'} · ${esc(s.note)}</small></span></label>`).join('')}</div>`;
 }
 function gmSetup(g, id, st){
-  if (GM_MENU[id]){ st.innerHTML = GM_MENU[id](g); gmSetupCount(); return; }
+  // a game with a saved game in progress can go straight back to it (m.skip), if there are enough questions
+  if (GM_MENU[id]){ const m = GM_MENU[id];
+    if (m.skip && m.skip(g) && gmPool(g, gmSel(g)).length >= gmNeed(id)){ gmPlay(g, id, st); return; }
+    st.innerHTML = m(g); gmSetupCount(); return; }
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
     <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${gmArt(x.art).replace('<svg', '<svg preserveAspectRatio="none"')}</div>${gmArt(x.art)}</div>
@@ -352,6 +355,8 @@ function gmSetupCount(){
   const g = guideById(r.gid), n = gmPool(g, gmSel(g)).length, need = gmNeed(r.id);
   const el = st.querySelector('#gsN'); el.textContent = n < need ? (el.dataset.few || 'Pick at least # questions').replace('#', need) : `${n} ${el.dataset.unit || 'questions ready'}`;
   st.querySelector('[data-gsgo]').disabled = n < need;
+  // a scene can show the count its own way too (Kingdom's fog grows with your questions)
+  if (GM_MENU[r.id] && GM_MENU[r.id].upd) GM_MENU[r.id].upd(st, n, g);
 }
 document.addEventListener('change', e => {
   const c = e.target.closest('#gmStage [data-gssrc]'); if (!c || !GMR) return;

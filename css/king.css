@@ -155,3 +155,34 @@
 .kg-wisp{animation:kgwisp 26s ease-in-out infinite alternate}
 @keyframes kgwisp{from{transform:translate(-26px,-6px)}to{transform:translate(26px,8px)}}
 @media (prefers-reduced-motion:reduce){.kg-wisp{animation:none}}
+
+/* the cartographer's table: the start scene, seen from above. The chart in the middle, Ilse's note pinned at the top
+   left, the chronicles rolled up along the bottom edge, a candle and a compass on the wood */
+.kg-desk{background:#5a3a22;background-image:repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 3px,transparent 3px 22px),repeating-linear-gradient(88deg,rgba(255,220,170,.05) 0 2px,transparent 2px 37px),radial-gradient(ellipse at 50% 40%,#7a5232,#3f2614 80%);
+  display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 22px;padding:12px 24px 18px;overflow:hidden}
+.kg-dtop{grid-column:1/-1;display:flex;align-items:center;gap:14px;color:#f3e7c9}.kg-dtop b{font-family:Fraunces,serif;font-size:20px}
+.kg-dnote{grid-column:1;grid-row:2;align-self:start;background:#f6ecd0;color:#3a2e20;border-radius:4px;padding:22px 18px 16px;box-shadow:0 10px 22px rgba(0,0,0,.4);transform:rotate(-2deg);position:relative;margin-top:10px}
+.kg-dnote::before{content:'';position:absolute;left:50%;top:-8px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#a8322d;border:3px solid #5a1a16}
+.kg-dnote b{font-family:Fraunces,serif;color:#8a6512;font-size:15px}.kg-dnote p{margin:8px 0 0;font-size:14px;line-height:1.5;font-style:italic}
+.kg-dchart{grid-column:2;grid-row:2;position:relative;display:flex;flex-direction:column;background:#f3e3b5;border-radius:6px;padding:14px 14px 40px;box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 40px rgba(138,101,18,.35);min-height:0}
+.kg-dchart .kg-fsea{border:3px solid #8a6512;border-radius:4px}
+.kg-dcart{text-align:center;margin-bottom:10px}.kg-dcart b{display:block;font-family:Fraunces,serif;font-size:22px;color:#2b2418}.kg-dcart small{color:#6a5a3a;font-size:13px;font-weight:600}
+.kg-dseal{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);width:118px;height:118px;border-radius:50%;border:0;background:radial-gradient(circle at 38% 34%,#d2504a,#a8322d 55%,#6e1c18);color:#fbe9c8;font-family:Fraunces,serif;font-weight:800;font-size:15px;line-height:1.15;box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 6px rgba(0,0,0,.12);transition:transform .15s;z-index:2}
+.kg-dseal span{display:block;padding:0 14px}
+.kg-dseal:hover:not(:disabled){transform:translateX(-50%) scale(1.06)}.kg-dseal:disabled{filter:grayscale(.7);opacity:.7;cursor:not-allowed}
+.kg-drolls{grid-column:1/-1;grid-row:3;padding-right:200px;color:#f3e7c9;margin-top:20px}
+.kg-drolls .gm-mh{color:#e8cf9a;letter-spacing:.09em;display:inline-block;margin-right:14px}.kg-drolls .gm-mall{color:#e8cf9a;float:none;margin:0}
+.kg-drolls .gm-msrcs{flex-direction:row;flex-wrap:wrap;max-height:22vh;overflow:auto}
+.kg-drolls .gm-msrc{background:#f3e3b5;color:#3a2e20;border:2px solid #8a6512;border-radius:8px;flex:0 1 270px}
+.kg-drolls .gm-msrc input{accent-color:#a8322d}
+.kg-dcandle{position:absolute;right:30px;top:60px;width:48px;pointer-events:none;z-index:1}.kg-dcompass{position:absolute;left:120px;top:440px;width:110px;opacity:.9;pointer-events:none}
+.kg-dflame{animation:kgFl .4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}@keyframes kgFl{to{transform:scaleY(1.15) scaleX(.9)}}
+@media (prefers-reduced-motion:reduce){.kg-dflame{animation:none}}
+@media (max-width:860px){.kg-desk{grid-template-columns:1fr;grid-template-rows:auto auto minmax(320px,1fr) auto;overflow:auto;position:relative;min-height:100vh}
+  .kg-dnote{grid-column:1;grid-row:2;transform:none}.kg-dchart{grid-column:1;grid-row:3}.kg-drolls{grid-row:4;padding-right:0;padding-bottom:90px}.kg-dcandle,.kg-dcompass{display:none}}
+/* beginning anew */
+.kg-modal{position:absolute;inset:0;z-index:20;background:rgba(20,16,10,.55);display:grid;place-items:center;padding:20px}
+.kg-mcard{background:#f3e7c9;color:#2b2418;border:3px solid #c9a24a;border-radius:16px;padding:22px;max-width:460px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.kg-mcard h2{font-family:Fraunces,serif;margin:4px 0 10px}.kg-mcard p{font-size:14.5px;line-height:1.5;margin:0 0 10px}
+.kg-mbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}.kg-keep{color:#2b2418;border-color:#8a6512;background:transparent}
+.kg-anew{font-size:13px;padding:6px 10px}
