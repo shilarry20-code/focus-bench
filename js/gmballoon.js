@@ -147,16 +147,22 @@ const GM_BALLOON = (() => {
         ${Array.from({length: Math.floor(wd / 9)}, (_, k) => { const x = w.x0 + 5 + k * 9; return `<path d="M${f0(x)} ${GY + 4} v-13" stroke="#c99a1f" stroke-width="1.6"/><ellipse cx="${f0(x)}" cy="${GY - 11}" rx="2.4" ry="4.5" fill="#f5cf55"/>`; }).join('')}
         ${Array.from({length: Math.max(2, Math.floor(wd / 40))}, (_, k) => { const x = w.x0 + 20 + k * (wd - 40) / Math.max(1, Math.floor(wd / 40) - 1); return `<path class="bs-heat" style="animation-delay:${(-(k * .7) % 2.4).toFixed(2)}s" d="M${f0(x)} ${GY - 18} q6 -10 0 -20 q-6 -10 0 -20 q6 -10 0 -20" stroke="#ff9a3c" stroke-width="3" fill="none" stroke-linecap="round"/>`; }).join('')}`);
     });
-    // hills: steep sides, so a balloon too low stops at the foot. They stand in the fields at the front, rising out of the
-    // ground (the base runs down to the river bank, with no outline along it), so they read as ground and not background
-    const HB = GY + 52;
-    G.hills.forEach(hl => {
+    // hills: steep sides, so a balloon too low stops at the foot. Each is a rounded mound standing in the front fields: its
+    // base curves toward you over the field strip, it is lit from the left and shaded on the right, and crop rows wrap over it
+    G.hills.forEach((hl, hi) => {
       const w = hl.x1 - hl.x0, xm = (hl.x0 + hl.x1) / 2, top = GY - hl.h * BH + 12, P0 = [hl.x0 + w * .14, top + 20], C = [xm, top - 22], P2 = [hl.x1 - w * .14, top + 20];
-      const L = hl.x0 - HM - 48, Rr = hl.x1 + HM + 48, rim = `M${f0(L)} ${HB} C${f0(L + 52)} ${HB - 4} ${f0(hl.x0 - 8)} ${f0(top + 50)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 8)} ${f0(top + 50)} ${f0(Rr - 52)} ${HB - 4} ${f0(Rr)} ${HB}`, d = rim + 'Z';
+      const BS = GY + 18, BF = GY + 52;   // where the base meets the ground at the sides, and how far its front comes toward you
+      const L = hl.x0 - HM - 44, Rr = hl.x1 + HM + 44, rim = `M${f0(L)} ${BS} C${f0(L + 46)} ${BS - 6} ${f0(hl.x0 - 8)} ${f0(top + 50)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 8)} ${f0(top + 50)} ${f0(Rr - 46)} ${BS - 6} ${f0(Rr)} ${BS}`;
+      const front = `Q${f0(xm)} ${f0(2 * BF - BS)} ${f0(L)} ${BS}`, d = `${rim} ${front}Z`, cid = `bsHC${hi}`;
       const on = u => [0, 1].map(i => (1 - u) * (1 - u) * P0[i] + 2 * u * (1 - u) * C[i] + u * u * P2[i]);
-      out.push(`<ellipse cx="${f0(xm + 10)}" cy="${HB - 2}" rx="${f0((Rr - L) / 2)}" ry="7" fill="#1f3d14" opacity=".18"/><path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})"/><path d="${d}" fill="url(#bsHillShade)"/><path d="${rim}" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
-        <path d="M${f0(L + 20)} ${HB - 3} Q${f0(xm)} ${HB - 12} ${f0(Rr - 20)} ${HB - 3}" stroke="#a7dc72" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>
-        <path d="M${f0(hl.x0 + w * .2)} ${f0(top + 34)} Q${f0(xm)} ${f0(top + 4)} ${f0(hl.x1 - w * .2)} ${f0(top + 34)}" stroke="#b6e08a" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
+      // crop rows: each one curves toward you less the higher it sits, so they read as wrapping round the mound
+      const rows = Array.from({length: 7}, (_, k) => { const t = (k + 1) / 8, y = BS - t * (BS - top - 26), b = (BF - BS) * (1 - t) * 1.05 + 4; return `<path d="M${f0(L - 10)} ${f0(y)} Q${f0(xm)} ${f0(y + 2 * b)} ${f0(Rr + 10)} ${f0(y)}" stroke="${k % 2 ? '#3f7a2e' : '#c4ea95'}" stroke-width="${k % 2 ? 2 : 7}" fill="none" opacity="${k % 2 ? .28 : .22}"/>`; }).join('');
+      out.push(`<ellipse cx="${f0(xm + 26)}" cy="${f0(BF - 6)}" rx="${f0((Rr - L) / 2 + 10)}" ry="12" fill="#1f3d14" opacity=".22"/>
+        <clipPath id="${cid}"><path d="${d}"/></clipPath>
+        <path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})"/>
+        <g clip-path="url(#${cid})">${rows}<rect x="${f0(L)}" y="${f0(top - 30)}" width="${f0(Rr - L)}" height="${f0(BF - top + 40)}" fill="url(#bsHillLit)"/><rect x="${f0(L)}" y="${f0(top - 30)}" width="${f0(Rr - L)}" height="${f0(BF - top + 40)}" fill="url(#bsHillShade)"/></g>
+        <path d="${rim}" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round" fill="none"/><path d="M${f0(Rr)} ${BS} ${front}" stroke="#4a8236" stroke-width="2" fill="none" opacity=".8"/>
+        <path d="M${f0(hl.x0 + w * .12)} ${f0(top + 40)} Q${f0(xm - w * .1)} ${f0(top + 2)} ${f0(xm + w * .15)} ${f0(top + 10)}" stroke="#d4f3a8" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round"/>
         ${[.22, .7, .84].map(u => { const [x, y] = on(u); return tree(x, y + 6, .5); }).join('')}
         <g transform="translate(${f0(xm + (hl.t - .5) * w * .3)} ${f0(top + 4)})"><path d="M0 0 V-26" stroke="#3a2414" stroke-width="3"/><path d="M0 -26 L16 -20 L0 -14Z" fill="#e5383b" stroke="#3a2414" stroke-width="1.5"/></g>`);
     });
@@ -207,7 +213,8 @@ const GM_BALLOON = (() => {
           <linearGradient id="bsGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcb5f"/><stop offset="1" stop-color="#5a9a40"/></linearGradient>
           <linearGradient id="bsHillA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#97d26b"/><stop offset="1" stop-color="#5e9b44"/></linearGradient>
           <linearGradient id="bsHillB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#84bd5d"/><stop offset="1" stop-color="#4b8136"/></linearGradient>
-          <linearGradient id="bsHillShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#1f3d14" stop-opacity="0"/><stop offset="1" stop-color="#1f3d14" stop-opacity=".22"/></linearGradient>
+          <linearGradient id="bsHillShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#1f3d14" stop-opacity="0"/><stop offset="1" stop-color="#1f3d14" stop-opacity=".38"/></linearGradient>
+          <radialGradient id="bsHillLit" cx=".36" cy=".18" r=".62"><stop offset="0" stop-color="#f4ffd8" stop-opacity=".45"/><stop offset="1" stop-color="#f4ffd8" stop-opacity="0"/></radialGradient>
           <linearGradient id="bsDivG" gradientUnits="userSpaceOnUse" x1="0" y1="${Y0}" x2="0" y2="${GY}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
           <linearGradient id="bsMineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
           ${[['bsCropA', '#a6d16b', '#93c05a'], ['bsCropB', '#cfe08a', '#bcd277'], ['bsCropC', '#7fbf5f', '#6dae50'], ['bsPlow', '#c9a26b', '#b48c57'], ['bsWheat', '#f0c75a', '#d9aa3a']].map(([id, a, b]) => `<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="9" height="9" fill="${a}"/><rect width="3" height="9" fill="${b}"/></pattern>`).join('')}
