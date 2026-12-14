@@ -15,6 +15,19 @@
 GB['monster-battle'] = (() => {
   let R, S, J, B;
   const KEY = 'fb.mon';
+  // small pictures for the battle and map buttons, so each one is easy to spot
+  const MB_IC = {
+    fight: '<path d="M5 4l9 9M4 5l1-1M19 4l-9 9M20 5l-1-1M8 14l-3 3M16 14l3 3M4 18l2 2M20 18l-2 2M6 16l2 2M18 16l-2 2" stroke-width="2.4"/>',
+    swap: '<path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5" stroke-width="2.4"/>',
+    bag: '<path d="M6 9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z" fill="#c98a43"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M8 13h8v4H8z" stroke-width="2"/>',
+    orb: '<path d="M3.5 12a8.5 8.5 0 0 1 17 0z" fill="#e5383b"/><path d="M3.5 12a8.5 8.5 0 0 0 17 0z" fill="#fff"/><circle cx="12" cy="12" r="8.5" stroke-width="2"/><path d="M3.5 12h5.5M15 12h5.5" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="#fff" stroke-width="2"/>',
+    run: '<path d="M10 4H5v16h5" stroke-width="2.2"/><path d="M11 12h9M16.5 8.5L20 12l-3.5 3.5" stroke-width="2.4"/>',
+    team: '<g fill="currentColor" stroke="none"><ellipse cx="12" cy="16" rx="4.6" ry="3.8"/><circle cx="6" cy="10.5" r="2"/><circle cx="9.3" cy="6.6" r="2"/><circle cx="14.7" cy="6.6" r="2"/><circle cx="18" cy="10.5" r="2"/></g>',
+    dex: '<path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z" fill="#e5383b"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8h6" stroke-width="2"/>',
+    world: '<circle cx="12" cy="12" r="8.5" fill="#5fb3e6"/><path d="M7 7.5c2 1 1.5 3 3.5 3.5s1 3 2.5 3M15 5c-.5 2 1.5 3 3.5 3M13.5 20c.5-2 2.5-3 4-3" stroke-width="1.8"/><circle cx="12" cy="12" r="8.5" stroke-width="2"/>',
+    review: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="#ffd34d" stroke-width="2"/>',
+  };
+  const mbIc = k => `<svg class="mb-ic mb-ic-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MB_IC[k]}</svg>`;
   const load = gid => { const all = store.get(KEY, {}) || {}; return all[gid] || null; };
   const save = () => { if (!R || !J) return; const all = store.get(KEY, {}) || {}; all[R.gid] = J; store.set(KEY, all); };
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -148,7 +161,7 @@ GB['monster-battle'] = (() => {
           <div class="mb-brow${mini ? ' one' : ''}">${T.map(([sp, lv]) => { const e = mbStageAt(sp, lv); return `<div class="mb-bmon">${mbThumb({sp, evo: e}, 60)}<b>${MB_SP[sp].n[e]}</b><small>Lv ${lv}</small>${mbTypeChips({sp, evo: e})}</div>`; }).join('')}</div>
           <p class="mb-weak">Weak to: ${weak.map(t => `<span class="mb-type" style="--tc:${MB_TC[t]}">${MB_TN[t]}</span>`).join(' ')}</p></div>
         ${teamStrip()}
-        <div class="mb-btns"><button class="mb-b" data-gb="team">Team and Den (${J.mons.length})</button><button class="mb-b" data-gb="dex">Dex (${Object.keys(J.caught || {}).length})</button><button class="mb-b" data-gb="bag">Bag</button><button class="mb-b" data-gb="world">World map</button><button class="mb-b" data-gb="review">What to review</button></div>
+        <div class="mb-btns"><button class="mb-b mb-bi" data-gb="team">${mbIc('team')}Team and Den (${J.mons.length})</button><button class="mb-b mb-bi" data-gb="dex">${mbIc('dex')}Dex (${Object.keys(J.caught || {}).length})</button><button class="mb-b mb-bi" data-gb="bag">${mbIc('bag')}Bag</button><button class="mb-b mb-bi" data-gb="world">${mbIc('world')}World map</button><button class="mb-b mb-bi" data-gb="review">${mbIc('review')}What to review</button></div>
       </div></div>`);
     // bring where you are into view
     const at = S.querySelector('.mb-nd.can') || S.querySelector('.mb-me'); if (at && at.scrollIntoView && J.map.pos !== null) try { at.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {}
@@ -205,7 +218,7 @@ GB['monster-battle'] = (() => {
     if (!M.tres){ const coins = 30 + J.reg * 20 + (M.deep || 0) * 15, h = Math.random() < .6 ? pick(heldPool()) : pick(['gold', 'super', 'revive', 'snack']);
       M.tres = {coins, h}; J.coins += coins; J.bag[h] = (J.bag[h] || 0) + 1; save(); }
     const {coins, h} = M.tres; gsPlay('coin');
-    frame(eventScene('chest'));
+    frame(eventScene('chest', J.reg, J.map && J.map.variant));
     pan(`<div class="mb-card"><h2>Treasure</h2><p>You dig the chest out and lift the lid.</p><div class="mb-joined">${mbItemIcon(h, false, 56)}<div><b>${coins} coins and a ${MB_ITEMS[h].n}</b><small>${MB_ITEMS[h].tip}.</small></div></div><div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div></div>`);
   }
 
@@ -325,7 +338,7 @@ GB['monster-battle'] = (() => {
     pan(`<div class="mb-card"><h2>Camp</h2><p>A quiet spot by a fire. You have time for one thing.</p>
       <div class="mb-next"><button class="mb-go" data-gb="rest" style="--nc:#d07a12"><span><b>Rest by the fire</b><small>${campHeal() >= 1 ? 'Everyone heals fully, knocked-out monsters too.' : `Everyone gets back ${Math.round(campHeal() * 100)}% of their health, knocked-out monsters too.`}</small></span></button>
       <button class="mb-go" data-gb="train" style="--nc:#2f86e0"><span><b>Study session</b><small>Answer 3 questions (in different ways) to train one monster: 25 XP each right answer.</small></span></button></div>
-      ${teamStrip()}<div class="mb-btns"><button class="mb-b" data-gb="den">Team and Den (${J.mons.length})</button></div></div>`);
+      ${teamStrip()}<div class="mb-btns"><button class="mb-b mb-bi" data-gb="den">${mbIc('team')}Team and Den (${J.mons.length})</button></div></div>`);
   }
   function train(id){
     const m = monById(id); let n = 0, right = 0; const fm = ['tf', 'match', 'pick'];
@@ -365,7 +378,7 @@ GB['monster-battle'] = (() => {
     satchel: {t: 'A lost satchel', d: 'A satchel lies by the trail, buckled shut with a puzzle lock. Match the pairs to open it.', fmt: 'match'},
   };
   function event(ev){
-    const k = EVENTS[ev] ? ev : pick(Object.keys(EVENTS)), e = EVENTS[k]; frame(eventScene(k));
+    const k = EVENTS[ev] ? ev : pick(Object.keys(EVENTS)), e = EVENTS[k]; frame(eventScene(k, J.reg, J.map && J.map.variant));
     if (k === 'berries'){ if (!J.map.tres){ team().forEach(m => { if (alive(m)) m.hp = Math.min(mbStats(m).max, m.hp + Math.round(mbStats(m).max * .3)); }); J.map.tres = {berries: 1}; save(); }
       pan(`<div class="mb-card"><h2>${e.t}</h2><p>${e.d} Everyone on your team heals 30%.</p>${teamStrip()}<div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div></div>`); return; }
     let n = 0, right = 0; const rounds = k === 'sage' ? 3 : 1;
@@ -525,10 +538,10 @@ GB['monster-battle'] = (() => {
     if (ms.forecast && !B.free && alive(fo())){ if (!B.fcast) B.fcast = foeChoose(); const c = B.fcast;
       fc = `<div class="mb-note mb-extra">Forecast: ${c.kind === 'fswap' ? `${esc(B.op.name)} is about to switch out.` : `${who(1)} is about to use <b>${esc(c.mv.name)}</b>.`}</div>`; }
     if (B.tut && !orbN()) J.bag.charm = 1;
-    pan(`${B.tut ? tutTip() : ''}${feed()}${fc}${B.free ? `<div class="mb-note mb-extra">Second wind! You get another turn before they move, and it asks a harder way.</div>` : ''}<div class="mb-acts"><button class="mb-act fight" data-gb="fight"><b>Fight</b><small>Pick a move, then answer</small></button>
-      <button class="mb-act" data-gb="swap"${others.length && !stuck ? '' : ' disabled'}><b>Switch</b><small>${stuck || (others.length ? `${others.length} ready` : 'No one else can fight')}</small></button>
-      <button class="mb-act" data-gb="bbag"><b>Bag</b><small>${Object.values(J.bag).reduce((a, b) => a + b, 0)} items</small></button>
-      ${B.kind === 'wild' ? `<button class="mb-act charm${B.tut && fo().hp <= mbStats(fo()).max * .6 ? ' glow' : ''}" data-gb="orb"${orbN() ? '' : ' disabled'}><b>Capture orb</b><small>${orbN() ? `${orbN()} in the bag` : 'None left'}</small></button>${B.elite || B.tut ? '' : `<button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>`}` : ''}</div>`);
+    pan(`${B.tut ? tutTip() : ''}${feed()}${fc}${B.free ? `<div class="mb-note mb-extra">Second wind! You get another turn before they move, and it asks a harder way.</div>` : ''}<div class="mb-acts"><button class="mb-act fight" data-gb="fight">${mbIc('fight')}<span><b>Fight</b><small>Pick a move, then answer</small></span></button>
+      <button class="mb-act" data-gb="swap"${others.length && !stuck ? '' : ' disabled'}>${mbIc('swap')}<span><b>Switch</b><small>${stuck || (others.length ? `${others.length} ready` : 'No one else can fight')}</small></span></button>
+      <button class="mb-act" data-gb="bbag">${mbIc('bag')}<span><b>Bag</b><small>${Object.values(J.bag).reduce((a, b) => a + b, 0)} items</small></span></button>
+      ${B.kind === 'wild' ? `<button class="mb-act charm${B.tut && fo().hp <= mbStats(fo()).max * .6 ? ' glow' : ''}" data-gb="orb"${orbN() ? '' : ' disabled'}>${mbIc('orb')}<span><b>Capture orb</b><small>${orbN() ? `${orbN()} in the bag` : 'None left'}</small></span></button>${B.elite || B.tut ? '' : `<button class="mb-act" data-gb="run">${mbIc('run')}<span><b>Run</b><small>Leave this one</small></span></button>`}` : ''}</div>`);
   }
   // why a move can't be picked right now ('' if it can)
   function lockOf(m, x, side){
@@ -1619,7 +1632,7 @@ function shopScene(){
   <g transform="translate(980 262)"><ellipse cy="-2" rx="22" ry="5" fill="#8a6a2a"/><path d="M-18 -4 Q-18 -30 0 -30 Q18 -30 18 -4Z" fill="#ffd34d" stroke="${ink}" stroke-width="3"/><circle cy="-34" r="4" fill="#ffd34d" stroke="${ink}" stroke-width="2.5"/></g>
   <g transform="translate(880 262) scale(1.4)">${mbItemIcon('charm', true)}</g>
   ${plant(70)}${plant(1370)}</svg>`; }
-function eventScene(k){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0, true)}<g transform="translate(720 280)">${{
+function eventScene(k, ri, v){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(ri || 0, true, v)}<g transform="translate(720 280)">${{
   egg: '<ellipse cy="10" rx="90" ry="18" fill="#000" opacity=".2"/><path d="M0 -110 Q70 -100 70 -10 Q70 30 0 30 Q-70 30 -70 -10 Q-70 -100 0 -110Z" fill="#fff6e4" stroke="#2a2230" stroke-width="6"/><path d="M-40 -60 l20 10 l14 -14 l18 14 l20 -10" stroke="#e0457a" stroke-width="6" fill="none"/><circle cx="30" cy="-20" r="10" fill="#7cc8ff"/><circle cx="-26" cy="-2" r="8" fill="#ffd34d"/>',
   cave: '<path d="M-240 40 Q-200 -160 0 -170 Q200 -160 240 40Z" fill="#5a5a66" stroke="#2a2230" stroke-width="6"/><path d="M-90 40 Q-80 -90 0 -96 Q80 -90 90 40Z" fill="#1a1620"/><circle cx="-30" cy="-40" r="6" fill="#ffe27a"/><circle cx="30" cy="-40" r="6" fill="#ffe27a"/>',
   sage: '<ellipse cy="40" rx="80" ry="14" fill="#000" opacity=".2"/><path d="M-50 40 L-30 -80 L30 -80 L50 40Z" fill="#4b3f8a" stroke="#2a2230" stroke-width="6"/><circle cy="-110" r="34" fill="#f3d2b0" stroke="#2a2230" stroke-width="6"/><path d="M-30 -96 Q0 -40 30 -96" fill="#fff" stroke="#2a2230" stroke-width="4"/><path d="M-46 -130 L0 -200 L46 -130Z" fill="#4b3f8a" stroke="#2a2230" stroke-width="6"/><path d="M70 40 L90 -140" stroke="#8a5a2e" stroke-width="10" stroke-linecap="round"/><circle cx="92" cy="-146" r="14" fill="#7cc8ff" stroke="#2a2230" stroke-width="4"/>',
