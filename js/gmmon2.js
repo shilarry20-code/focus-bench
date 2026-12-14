@@ -88,10 +88,10 @@ GB['monster-battle'] = (() => {
   const stopName = k => k === 'boss' ? J.map.boss.n : MB_NT[J.map.nodes[k].t].n;
   const stopAbout = k => { if (k === 'boss') return J.map.boss.t;
     const n = J.map.nodes[k], d = n.d || {};
-    if (n.t === 'wild') return `${MB_SP[d.sp].n[mbStageAt(d.sp, d.lv)]} · level ${d.lv}`;
-    if (n.t === 'elite') return d.alpha ? `Alpha ${MB_SP[d.sp].n[mbStageAt(d.sp, d.lv)]} · level ${d.lv}` : `An ace trainer · 3 monsters · level ${d.lv}`;
-    if (n.t === 'trainer') return `${d.size} monster${d.size > 1 ? 's' : ''} · level ${d.lv}`;
-    if (n.t === 'legend') return `${MB_SP[d.sp].n[0]} · level ${d.lv}`;
+    if (n.t === 'wild' && MB_SP[d.sp]) return `${MB_SP[d.sp].n[mbStageAt(d.sp, d.lv)]} · level ${d.lv}`;
+    if (n.t === 'elite' && (d.ace || MB_SP[d.sp])) return d.alpha ? `Alpha ${MB_SP[d.sp].n[mbStageAt(d.sp, d.lv)]} · level ${d.lv}` : `An ace trainer · 3 monsters · level ${d.lv}`;
+    if (n.t === 'trainer' && d.size) return `${d.size} monster${d.size > 1 ? 's' : ''} · level ${d.lv}`;
+    if (n.t === 'legend' && MB_SP[d.sp]) return `${MB_SP[d.sp].n[0]} · level ${d.lv}`;
     return MB_NT[n.t].about; };
   const stopIcon = k => { const t = k === 'boss' ? null : MB_NT[J.map.nodes[k].t];
     return t ? `<svg viewBox="-22 -22 44 44" width="40" height="40"><circle r="19" fill="#fff" stroke="${t.c}" stroke-width="3.5"/><g fill="${t.c}">${MB_ICON[J.map.nodes[k].t]}</g></svg>` : mbBadge(J.reg, 40); };
