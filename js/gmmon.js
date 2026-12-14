@@ -21,14 +21,14 @@ const mbBestEff = (x, y) => Math.max(...mbTypes(x).map(t => mbEffOn(t, y)));
 
 // species: base stats grow with level (see mbStats)
 const MB_SP = {
-  ember:  {type: 'fire',   n: ['Emberpup', 'Blazehound', 'Infernolf'], evo: [5, 10], hp: 44, atk: 13, def: 9,  spd: 12, about: 'A pup with a flame for a tail. It wags harder when it’s winning.', trait: 'hot'},
-  pebble: {type: 'rock',   n: ['Pebblit', 'Cragling', 'Bouldron'], evo: [5, 10], hp: 54, atk: 11, def: 14, spd: 6,  about: 'Slow, sturdy and very hard to knock over.', trait: 'sturdy'},
-  frost:  {type: 'ice',    n: ['Frostkit', 'Glacilynx'], evo: [6], hp: 42, atk: 12, def: 10, spd: 13, about: 'Leaves a trail of frost wherever it naps.', trait: 'cool'},
-  sprout: {type: 'leaf',   n: ['Sproutle', 'Thornbloom', 'Elderoak'], evo: [5, 10], hp: 48, atk: 11, def: 11, spd: 9,  about: 'Grows a little every time it’s in the sun.', trait: 'photo'},
-  zap:    {type: 'spark',  n: ['Zaphog', 'Thunderhog'], evo: [6], hp: 40, atk: 14, def: 8,  spd: 14, about: 'Its quills crackle when it’s excited, which is often.', trait: 'clock'},
-  puff:   {type: 'wind',   n: ['Puffwing', 'Gustling', 'Galehawk'], evo: [5, 10], hp: 42, atk: 12, def: 9,  spd: 15, about: 'Floats more than it flies, until it evolves.', trait: 'tail'},
-  splash: {type: 'water',  n: ['Splashlotl', 'Waverlotl', 'Tidewyrm'], evo: [5, 10], hp: 48, atk: 12, def: 11, spd: 10, about: 'Always smiling, even in a storm.', trait: 'adapt'},
-  shade:  {type: 'shadow', n: ['Shadekit', 'Umbracat'], evo: [6], hp: 44, atk: 13, def: 10, spd: 12, about: 'Only its eyes show at night.', trait: 'mind'},
+  ember:  {type: 'fire',   n: ['Emberpup', 'Blazehound', 'Infernolf'], evo: [16, 32], hp: 44, atk: 13, def: 9,  spd: 12, about: 'A pup with a flame for a tail. It wags harder when it’s winning.', trait: 'hot'},
+  pebble: {type: 'rock',   n: ['Pebblit', 'Cragling', 'Bouldron'], evo: [16, 32], hp: 54, atk: 11, def: 14, spd: 6,  about: 'Slow, sturdy and very hard to knock over.', trait: 'sturdy'},
+  frost:  {type: 'ice',    n: ['Frostkit', 'Glacilynx'], evo: [20], hp: 42, atk: 12, def: 10, spd: 13, about: 'Leaves a trail of frost wherever it naps.', trait: 'cool'},
+  sprout: {type: 'leaf',   n: ['Sproutle', 'Thornbloom', 'Elderoak'], evo: [16, 32], hp: 48, atk: 11, def: 11, spd: 9,  about: 'Grows a little every time it’s in the sun.', trait: 'photo'},
+  zap:    {type: 'spark',  n: ['Zaphog', 'Thunderhog'], evo: [20], hp: 40, atk: 14, def: 8,  spd: 14, about: 'Its quills crackle when it’s excited, which is often.', trait: 'clock'},
+  puff:   {type: 'wind',   n: ['Puffwing', 'Gustling', 'Galehawk'], evo: [16, 32], hp: 42, atk: 12, def: 9,  spd: 15, about: 'Floats more than it flies, until it evolves.', trait: 'tail'},
+  splash: {type: 'water',  n: ['Splashlotl', 'Waverlotl', 'Tidewyrm'], evo: [16, 32], hp: 48, atk: 12, def: 11, spd: 10, about: 'Always smiling, even in a storm.', trait: 'adapt'},
+  shade:  {type: 'shadow', n: ['Shadekit', 'Umbracat'], evo: [20], hp: 44, atk: 13, def: 10, spd: 12, about: 'Only its eyes show at night.', trait: 'mind'},
 };
 const MB_SPS = Object.keys(MB_SP);   // every line you can meet (js/gmmonsp.js adds the rest; legendaries are in MB_LEG)
 const MB_LEG = [];
@@ -64,7 +64,7 @@ const MB_TRAITS = {
   mind:    {n: 'Mind game', el: 'shadow', tip: 'When the other monster misses, it takes 5% of its own health in damage'},
   sneak:   {n: 'Shadow sneak', el: 'shadow', tip: 'Its moves hit 20% harder against a monster at full health'},
 };
-const MB_EVO = 5;   // the first evolution of a three-form line (each line's own levels are in its evo list)
+const MB_EVO = 16;  // the first evolution of a three-form line (each line's own levels are in its evo list)
 // the form a line takes at a level, and the level of its next evolution (null if none)
 const mbStageAt = (sp, lv) => (MB_SP[sp].evo || []).filter(l => lv >= l).length;
 const mbNextEvo = m => { const e = MB_SP[m.sp].evo || []; return e[m.evo || 0] == null ? null : e[m.evo || 0]; };
@@ -116,8 +116,8 @@ const MB_HELD = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind === 'held');
 // region's map to the top.
 const MB_REG = [
   {id: 'meadow', lv: [2, 8], land: '#7cc35a', mascot: 'sprout', types: ['leaf', 'wind', 'spark', 'rock'], v: [
-    {n: 'Sunny Meadow', boost: 'leaf', sky: 'Warm sun: Leaf moves hit 20% harder', flavor: 'Warm sun, tall grass, and the hum of bees.', boss: {n: 'Ranger Juniper', t: 'Keeper of the meadow', acc: .78, coat: '#4e8f3a'}},
-    {n: 'Misty Meadow', boost: 'wind', sky: 'Drifting fog: Wind moves hit 20% harder', flavor: 'Fog hangs low over the grass. Something moves in it.', boss: {n: 'Ranger Ash', t: 'Watcher in the fog', acc: .78, coat: '#5e7a68'}}]},
+    {n: 'Sunny Meadow', boost: 'leaf', sky: 'Warm sun: Leaf moves hit 20% harder', flavor: 'Warm sun, tall grass, and the hum of bees.', boss: {n: 'Ranger Juniper', t: 'Keeper of the meadow', acc: .72, coat: '#4e8f3a'}},
+    {n: 'Misty Meadow', boost: 'wind', sky: 'Drifting fog: Wind moves hit 20% harder', flavor: 'Fog hangs low over the grass. Something moves in it.', boss: {n: 'Ranger Ash', t: 'Watcher in the fog', acc: .72, coat: '#5e7a68'}}]},
   {id: 'beach', lv: [8, 14], land: '#f0d38e', mascot: 'splash', types: ['water', 'rock', 'wind', 'spark'], v: [
     {n: 'Coral Beach', boost: 'water', sky: 'Sea spray: Water moves hit 20% harder', flavor: 'Waves roll in over the warm sand.', boss: {n: 'Captain Marlo', t: 'Captain of the bay', acc: .82, coat: '#2a5c9a'}},
     {n: 'Stormy Shore', boost: 'spark', sky: 'Charged air: Spark moves hit 20% harder', flavor: 'Dark clouds churn over the shore.', boss: {n: 'Captain Gale', t: 'Captain of the storm fleet', acc: .82, coat: '#4a5f78'}}]},
@@ -131,8 +131,8 @@ const MB_REG = [
     {n: 'Shadow Woods', boost: 'shadow', sky: 'Deep shade: Shadow moves hit 20% harder', flavor: 'Twisted trees crowd out the sky.', boss: {n: 'Witch Nyx', t: 'Witch of the twisted trees', acc: .88, coat: '#4a3d72'}},
     {n: 'Moonlit Grove', boost: 'ice', sky: 'Cold moonlight: Ice moves hit 20% harder', flavor: 'Moonlight falls through the branches.', boss: {n: 'Warden Luna', t: 'Warden of the grove', acc: .88, coat: '#3e5a7a'}}]},
   {id: 'storm', lv: [34, 40], land: '#8790a6', mascot: 'zap', types: ['spark', 'wind', 'ice', 'shadow'], v: [
-    {n: 'Storm Peak', boost: 'spark', sky: 'Thunderstorm: Spark moves hit 20% harder', flavor: 'Wind howls around the peak. Thunder rolls below.', boss: {n: 'Sage Tempest', t: 'Master of the peak', acc: .9, coat: '#4b3f8a'}},
-    {n: 'Thunder Spire', boost: 'wind', sky: 'Howling gale: Wind moves hit 20% harder', flavor: 'Lightning strikes the spire again and again.', boss: {n: 'Sage Volt', t: 'Master of the spire', acc: .9, coat: '#3a3458'}}]},
+    {n: 'Summit City', boost: 'spark', sky: 'Thunderstorm: Spark moves hit 20% harder', flavor: 'The last stop before the Summit League. Towers crowd the streets, and the best trainers in the land live here.', boss: {n: 'Sage Tempest', t: 'Master of Summit City', acc: .9, coat: '#4b3f8a'}},
+    {n: 'Summit City by night', boost: 'wind', sky: 'Howling gale: Wind moves hit 20% harder', flavor: 'The city never sleeps. Wind races down the lit streets between the towers.', boss: {n: 'Sage Volt', t: 'Master of the night city', acc: .9, coat: '#3a3458'}}]},
 ];
 
 // stats at a level (evolved monsters are bigger and stronger)
@@ -145,6 +145,7 @@ function mbStats(m){
 }
 const mbName = m => m.nick || (m.alpha ? 'Alpha ' : '') + MB_SP[m.sp].n[Math.min(m.evo || 0, MB_SP[m.sp].n.length - 1)];
 const mbXpNeed = lv => 30 + lv * 20;
+const MB_MAXLV = 50;   // monsters stop levelling here
 
 /* ---- drawing the monsters ---- */
 const MB_OL = '#2a2230';
