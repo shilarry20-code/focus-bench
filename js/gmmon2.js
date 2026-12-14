@@ -1,8 +1,9 @@
 /* ---------- Monster battle, part 2: the journey ----------
-   Pick a starter, then travel four regions (Sunny Meadow, Coral Beach, Ember Volcano, Storm Peak). Each region is a
-   branching trail of stops: wild monsters (recruit them with a Bond charm), rival trainers (real players near your
-   rating, with teams), camps, shops, events, and a boss at the end. Your team's health carries between stops, and the
-   whole journey is saved per guide ('fb.mon').
+   Pick a starter, then travel six regions (Meadow, Coral Beach, Crystal Caves, Ember Volcano, Shadow Woods, Storm
+   Peak), each in one of two versions, linked by a world map (js/gmmonmap.js). Each visit to a region is a fresh
+   14-floor map, Slay the Spire style: wild monsters (recruit them with a Bond charm), rival trainers, elites,
+   camps, shops, treasure, mysteries, and a boss at the top; then on to the next region, or deeper into this one.
+   Your team's health carries between stops, and the whole journey is saved per guide ('fb.mon').
    Battles: each monster fights with up to 5 moves it has learned (js/gmmonmv.js has every move, how each animates and
    sounds, and who learns what at which level). Pick a move, then answer to land it; the kind of move decides how you
    answer (js/gmfmt.js): a quick move is a true-or-false and goes first, a strike a normal question, a technique a match
@@ -18,47 +19,30 @@ GB['monster-battle'] = (() => {
   const save = () => { if (!R || !J) return; const all = store.get(KEY, {}) || {}; all[R.gid] = J; store.set(KEY, all); };
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const reg = () => MB_REG[Math.min(J.reg, MB_REG.length - 1)];
+  // the region you're in, in the version this visit drew (its name, weather, wild monsters and boss)
+  const reg = () => { const M = J.map, r = MB_REG[Math.min(J.reg, MB_REG.length - 1)], vi = M && M.variant || 0, v = r.v[vi];
+    return {...r, ...v, wild: r.wild[vi], lv: M && M.lv || r.lv, boss: M && M.boss || v.boss}; };
   const monById = id => J.mons.find(m => m.id === id);
   const team = () => J.team.map(monById).filter(Boolean);
   const alive = m => m && m.hp > 0;
   const lvAdd = () => (J.ng || 0) * 6;      // a second journey is tougher
+  // items were tagged by the old four regions (meadow, beach, volcano, storm); the caves sell what the volcano did, the woods what the peak did
+  const tier = () => [0, 1, 2, 2, 3, 3][J.reg] || 0;
   function mkMon(sp, lv, own){
     const m = {id: own ? 'm' + (J.nextId = (J.nextId || 1) + 1) : 'f' + Math.random().toString(36).slice(2, 8), sp, lv, xp: 0, evo: mbStageAt(sp, lv), mv: mbDefaultMoves(sp, lv), nat: pick(MB_NATS)};
     m.hp = mbStats(m).max; return m;
   }
   function addMon(m){ J.mons.push(m); J.seen[m.sp] = 1; if (J.team.length < 3) J.team.push(m.id); }
 
-  /* ---- the map of a region: rows of stops, each joined to one or two in the next row ---- */
-  function genMap(ri, seed){
-    const rr = mulberry32(seed + ri * 977), rows = [[{t: 'start'}]];
-    const kinds = () => { const x = rr(); return x < .36 ? 'wild' : x < .62 ? 'trainer' : x < .78 ? 'event' : x < .89 ? 'shop' : 'camp'; };
-    for (let i = 1; i <= 4; i++){
-      const n = 2 + (rr() < .5 ? 1 : 0), row = [];
-      for (let k = 0; k < n; k++) row.push({t: kinds()});
-      if (i === 1){ row[0].t = 'wild'; if (ri === 0) row.forEach(x => { if (x.t !== 'wild') x.t = rr() < .5 ? 'wild' : 'event'; }); }
-      if (i === 2 && !row.some(x => x.t === 'shop')) row[n - 1].t = 'shop';
-      if (i === 4){ row[0].t = 'camp'; if (n > 1 && row[1].t === 'camp') row[1].t = 'trainer'; }
-      if (i === 3 && !row.some(x => x.t === 'trainer')) row[0].t = 'trainer';
-      // a legendary waits off the main trail in each region until it joins you
-      if (i === 3 && n > 1 && legLeft(ri).length) row[n - 1].t = 'legend';
-      rows.push(row);
-    }
-    rows.push([{t: 'boss'}]);
-    // positions and links
-    rows.forEach((row, i) => row.forEach((nd, k) => { nd.x = 110 + i * 236; nd.y = row.length === 1 ? 236 : row.length === 2 ? [168, 306][k] + (i % 2 ? 10 : -10) : [112, 236, 356][k]; nd.to = []; nd.done = false; }));
-    for (let i = 0; i < rows.length - 1; i++){
-      const a = rows[i], b = rows[i + 1];
-      a.forEach((nd, k) => { const t = a.length === 1 ? null : Math.round(k * (b.length - 1) / (a.length - 1)); if (t == null) nd.to = b.map((_, j) => j); else { nd.to = [t]; if (rr() < .55 && t + (k % 2 ? -1 : 1) >= 0 && t + (k % 2 ? -1 : 1) < b.length) nd.to.push(t + (k % 2 ? -1 : 1)); } });
-      b.forEach((_, j) => { if (!a.some(nd => nd.to.includes(j))){ let best = 0; a.forEach((nd, k) => { if (Math.abs(nd.y - b[j].y) < Math.abs(a[best].y - b[j].y)) best = k; }); a[best].to.push(j); } });
-    }
-    return rows;
+  /* ---- a fresh map of a region (deep: how far past the boss), in a version picked now unless given ---- */
+  function newMap(ri, deep, variant){
+    J.reg = ri; J.map = mbGenMap(ri, Math.floor(Math.random() * 1e9), deep || 0, variant, deep ? null : legLeft(ri)[0]);
   }
   // the region's legendaries you haven't recruited yet
   function legLeft(ri){ return (MB_REG[ri].leg || []).filter(sp => !(J && J.mons || []).some(m => m.sp === sp)); }
   function newJourney(sp){
-    J = {v: 1, rv: 1, seed: Math.floor(Math.random() * 1e9), reg: 0, row: 0, at: 0, coins: 60, bag: {potion: 2, charm: 3}, mons: [], team: [], nextId: 1, seen: {}, badges: [], wins: 0, ng: 0};
-    addMon(mkMon(sp, 3, true)); J.map = genMap(0, J.seed); save();
+    J = {v: 2, rv: 1, seed: Math.floor(Math.random() * 1e9), reg: 0, open: 0, coins: 60, bag: {potion: 2, charm: 3}, mons: [], team: [], nextId: 1, seen: {}, badges: [], wins: 0, ng: 0};
+    addMon(mkMon(sp, 3, true)); newMap(0); save();
   }
 
   /* ---- start ---- */
@@ -72,75 +56,103 @@ GB['monster-battle'] = (() => {
         if (m.evo && e.length > 1) m.evo = ['pebble', 'puff', 'splash'].includes(m.sp) ? 2 : mbStageAt(m.sp, m.lv) || 1; else m.evo = Math.min(m.evo || 0, e.length);
         m.hp = Math.min(m.hp, mbStats(m).max); }); J.rv = 1; save(); }
     // a finished journey: start again from the meadow, tougher, keeping every monster
-    if (J && J.done){ J.reg = 0; J.ng = (J.ng || 0) + 1; J.badges = []; J.done = false; J.map = genMap(0, J.seed + J.ng * 31); J.row = 0; J.at = 0; J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
+    // a journey from before the world map: four regions became six (the old ones keep their badges), and the
+    // trail becomes a fresh map of the first region without a badge
+    if (J && (!J.v || J.v < 2)){ const old = ['meadow', 'beach', 'volcano', 'storm'];
+      J.badges = (J.badges || []).filter(b => old.includes(b)); let o = 0; while (o < MB_REG.length - 1 && J.badges.includes(MB_REG[o].id)) o++;
+      J.open = o; delete J.row; delete J.at; J.v = 2; newMap(o); save(); }
+    if (J && J.done){ J.ng = (J.ng || 0) + 1; J.badges = []; J.open = 0; J.done = false; newMap(0); J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
     if (!J) starter(); else mapScreen();
   }
   const frame = (scene, vs) => { gbFrame(S, scene, '← Save and leave', '', vs || ''); S.querySelector('#gbMain').innerHTML = `<div class="mb-pan" id="mbPan"></div>`; S.querySelector('.rc-top').classList.add('mb-top');
-    [0, 1, 2, 3].forEach(k => S.classList.toggle('mb-r' + k, k === (J ? Math.min(J.reg, 3) : 0))); };   // the ground below the scene matches the region
+    MB_REG.forEach((_, k) => S.classList.toggle('mb-r' + k, k === (J ? J.reg : 0))); S.classList.toggle('mb-v1', !!(J && J.map && J.map.variant)); };   // the ground below the scene matches the region
   const pan = h => { S.querySelector('#mbPan').innerHTML = h; };
 
   /* ---- choosing your first monster ---- */
   function starter(){
     const st = ['ember', 'splash', 'sprout'];
     frame(`<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0)}${st.map((sp, k) => `<g transform="translate(${420 + k * 300} 250)"><ellipse cy="64" rx="92" ry="20" fill="#c9b48a" stroke="#7a6440" stroke-width="5"/><ellipse cy="58" rx="92" ry="20" fill="#e8d9b0" stroke="#7a6440" stroke-width="5"/><g transform="scale(1.15) scale(-1 1)">${mbArt(sp, 0, {d: -k * .4})}</g></g>`).join('')}</svg>`);
-    pan(`<div class="mb-card"><h2>Choose your first monster</h2><p>It’ll travel with you across four regions. You’ll meet and recruit more along the way.</p>
+    pan(`<div class="mb-card"><h2>Choose your first monster</h2><p>It’ll travel with you across six regions. You’ll meet and recruit more along the way.</p>
       <div class="mb-start">${st.map(sp => { const s = MB_SP[sp]; return `<button class="mb-pickm" data-gb="st${sp}">${mbThumb({sp, evo: 0}, 76)}<span><b>${s.n[0]}</b> ${mbTypeChips({sp, evo: 0})}<small>${esc(s.about)}</small><small class="mb-sw">Strong against ${MB_STRONG[s.type].map(t => MB_TN[t]).join(' and ')} · weak against ${mbWeakTo(s.type).map(t => MB_TN[t]).join(' and ')}</small></span></button>`; }).join('')}</div>
       <details class="mb-how"><summary>How battles work</summary><p>Each monster fights with up to 5 moves and learns new ones as it levels up. Pick a move, then answer to land it. Each kind of move asks in its own way: a <b>quick move</b> is a true-or-false and goes first, a <b>strike</b> is a normal question, a <b>technique</b> is a match, order, spot-the-wrong-one or build question, and a <b>special</b> (needs a full Focus meter) asks you to build the answer. Every type also has <b>mind moves</b> that use your answers in their own way. A wrong answer and the move fizzles. A fast right answer is a <b>critical hit</b>. Every right answer fills your Focus meter, and right answers in a row make your attacks 5% stronger each, up to 25%.</p><p>Every type is strong against two others and weak against two. Super-effective hits do 50% more.</p></details></div>`);
   }
 
   /* ---- the map ---- */
-  const NODE = {
-    start: ['Trailhead', 'Where this region starts'], wild: ['Wild monster', 'Battle it, then try to recruit it'], trainer: ['Rival trainer', 'A player with a team. Coins if you win'],
-    camp: ['Camp', 'Rest your team, or train one monster'], shop: ['Shop', 'Potions, revives, charms'], event: ['Something odd', 'Could be good, could be trouble'], legend: ['Legendary', 'A rare monster. Strong, and hard to recruit'], boss: ['Region boss', 'Beat them to move on'],
-  };
-  const nodeIcon = t => ({
-    start: '<path d="M-6 12 V-14 M-6 -14 L12 -8 L-6 -2" stroke="#fff" stroke-width="4" fill="#fff" stroke-linejoin="round"/>',
-    wild: '<g fill="#fff"><ellipse cx="0" cy="6" rx="9" ry="7"/><circle cx="-10" cy="-6" r="4"/><circle cx="-3" cy="-11" r="4"/><circle cx="5" cy="-11" r="4"/><circle cx="11" cy="-5" r="4"/></g>',
-    trainer: '<g fill="#fff"><circle cy="-8" r="7"/><path d="M-12 14 Q-12 0 0 0 Q12 0 12 14Z"/></g>',
-    camp: '<path d="M-14 12 L0 -12 L14 12Z" fill="#fff"/><path d="M-3 12 L0 4 L3 12Z" fill="#f0652f"/>',
-    shop: '<path d="M-11 -4 H11 L9 13 H-9Z" fill="#fff"/><path d="M-6 -4 Q-6 -14 0 -14 Q6 -14 6 -4" stroke="#fff" stroke-width="3" fill="none"/>',
-    event: '<text y="9" text-anchor="middle" font-family="\'Archivo Black\', sans-serif" font-size="26" fill="#fff">?</text>',
-    boss: '<path d="M-16 10 L-16 -10 L-8 -2 L0 -14 L8 -2 L16 -10 L16 10Z" fill="#ffd34d" stroke="#7a5a10" stroke-width="2"/>',
-    legend: '<path d="M0 -15 L4 -5 L15 -5 L6 2 L9 13 L0 6 L-9 13 L-6 2 L-15 -5 L-4 -5Z" fill="#fff6c0" stroke="#7a5a10" stroke-width="2"/>',
-  })[t];
-  const nodeCol = {start: '#6b7a8a', wild: '#4caf3f', trainer: '#2f86e0', camp: '#d07a12', shop: '#9a5fd0', event: '#e0457a', legend: '#1f9e96', boss: '#c0392b'};
-  const nexts = () => J.row >= J.map.length - 1 ? [] : J.map[J.row][J.at].to.map(j => [J.row + 1, j]);
-  function mapScene(){
-    const rows = J.map, nx = nexts(), lead = team().find(alive) || team()[0];
-    const links = rows.flatMap((row, i) => row.flatMap(nd => nd.to.map(j => { const b = rows[i + 1][j], on = i === J.row && nd === rows[J.row][J.at], used = nd.done && b.done || (i < J.row && b.done && nd.done);
-      return `<path d="M${nd.x} ${nd.y} C${nd.x + 110} ${nd.y} ${b.x - 110} ${b.y} ${b.x} ${b.y}" stroke="${on ? '#fff' : used ? '#ffe9a8' : 'rgba(255,255,255,.55)'}" stroke-width="${on || used ? 7 : 5}" stroke-dasharray="${on || used ? '0' : '2 14'}" stroke-linecap="round" fill="none"/>`; })));
-    const nodes = rows.flatMap((row, i) => row.map((nd, k) => { const here = i === J.row && k === J.at, can = nx.some(([a, b]) => a === i && b === k), big = nd.t === 'boss';
-      return `<g class="mb-node${can ? ' can' : ''}${nd.done && !here ? ' done' : ''}" transform="translate(${nd.x} ${nd.y})"${can ? ` data-gb="go${i}_${k}" role="button" tabindex="0" aria-label="${NODE[nd.t][0]}"` : ''}>
-        ${can ? `<circle r="${big ? 50 : 40}" fill="none" stroke="#fff" stroke-width="4" class="mb-ring"/>` : ''}
-        <circle r="${big ? 40 : 30}" fill="${nodeCol[nd.t]}" stroke="#2a2230" stroke-width="4"/><g transform="scale(${big ? 1.5 : 1})">${nodeIcon(nd.t)}</g>
-        ${nd.done && !here ? '<circle r="12" cx="22" cy="-22" fill="#3fae5c" stroke="#fff" stroke-width="3"/><path d="M16 -22 l4 4 l8 -8" stroke="#fff" stroke-width="3" fill="none" transform="translate(0 0)"/>' : ''}
-        <text y="${big ? 66 : 54}" text-anchor="middle" class="mb-nl">${big ? esc(reg().boss.n) : NODE[nd.t][0]}</text></g>`; }));
-    const me = rows[J.row][J.at];
-    return `<div class="mb-mapwrap" id="mbMapW"><svg class="rc-scene mb-map" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid meet" aria-hidden="false">${mbBg(J.reg, true)}${links.join('')}${nodes.join('')}
-      ${lead ? `<g transform="translate(${me.x} ${me.y - 58}) scale(.55)"><g transform="scale(-1 1)">${mbArt(lead.sp, lead.evo)}</g></g>` : ''}
-      <g transform="translate(720 30)"><rect x="${-(reg().n.length * 8 + 80)}" y="-20" width="${reg().n.length * 16 + 160}" height="40" rx="20" fill="rgba(20,16,30,.55)"/><text y="7" text-anchor="middle" class="mb-rt">Region ${J.reg + 1} of 4 · ${esc(reg().n)}</text></g></svg></div>`;
+  // the banner over the map: the region's scenery, your team on the trail, and where you are
+  function mapBanner(){
+    const M = J.map, rg = reg(), tm = team(), name = M.deep ? `${rg.n}: deep trail ${M.deep}` : rg.n;
+    return `<svg class="rc-scene mb-arena mb-banner" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg, true, M.variant)}
+      ${tm.map((m, k) => `<g transform="translate(${560 + k * 170} ${300 - k * 6}) scale(.8)"${alive(m) ? '' : ' opacity=".45"'}><g transform="scale(-1 1)">${mbArt(m.sp, m.evo, {d: -k * .4})}</g></g>`).join('')}
+      <g transform="translate(720 52)"><rect x="${-(name.length * 9 + 60)}" y="-24" width="${name.length * 18 + 120}" height="48" rx="24" fill="rgba(20,16,30,.6)"/><text y="9" text-anchor="middle" class="mb-rt">${esc(name)}</text></g></svg>`;
+  }
+  const stopName = k => k === 'boss' ? J.map.boss.n : MB_NT[J.map.nodes[k].t].n;
+  const stopAbout = k => { if (k === 'boss') return J.map.boss.t;
+    const n = J.map.nodes[k], d = n.d || {};
+    if (n.t === 'wild' && MB_SP[d.sp]) return `${MB_SP[d.sp].n[mbStageAt(d.sp, d.lv)]} · level ${d.lv}`;
+    if (n.t === 'elite' && (d.ace || MB_SP[d.sp])) return d.alpha ? `Alpha ${MB_SP[d.sp].n[mbStageAt(d.sp, d.lv)]} · level ${d.lv}` : `An ace trainer · 3 monsters · level ${d.lv}`;
+    if (n.t === 'trainer' && d.size) return `${d.size} monster${d.size > 1 ? 's' : ''} · level ${d.lv}`;
+    if (n.t === 'legend' && MB_SP[d.sp]) return `${MB_SP[d.sp].n[0]} · level ${d.lv}`;
+    return MB_NT[n.t].about; };
+  const stopIcon = k => { const t = k === 'boss' ? null : MB_NT[J.map.nodes[k].t];
+    return t ? `<svg viewBox="-22 -22 44 44" width="40" height="40"><circle r="19" fill="#fff" stroke="${t.c}" stroke-width="3.5"/><g fill="${t.c}">${MB_ICON[J.map.nodes[k].t]}</g></svg>` : mbBadge(J.reg, 40); };
+  function mapScreen(msg){
+    B = null; if (!team().some(alive)){ J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
+    if (J.learnQ && J.learnQ.length){ learnScreen(msg); return; }
+    frame(mapBanner());
+    const M = J.map, rg = reg(), nx = mbMapReach(M), T = M.boss.team, lead = team().find(alive) || team()[0], mini = M.boss.mini;
+    const weak = [...new Set(T.flatMap(([sp]) => mbWeakTo(MB_SP[sp].type)))];
+    const after = M.won ? `<div class="mb-card mb-win mb-after">${mini ? `<h2>${esc(M.boss.n)} is down!</h2><p>The deep trail goes on, and it gets harder.</p>` : `<div class="mb-badge">${mbBadge(J.reg)}<div><b>${MB_BADGE[J.reg]} badge</b><small>${esc(M.boss.n)}: “You earned this. The road ahead is tougher.”</small></div></div>`}
+      <div class="mb-btns"><button class="mb-go1" data-gb="nextreg">${J.reg >= MB_REG.length - 1 ? 'Finish the journey' : `Next region: ${esc(MB_REG[J.reg + 1].v[0].n)}`}</button><button class="mb-b" data-gb="deeper">Venture deeper</button></div></div>` : '';
+    pan(`<div class="mb-card mb-maphead"><div><small class="mb-kick">Level ${M.lv[0]}–${M.lv[1]}${M.deep ? ` · deep trail ${M.deep}` : ''}</small><h2>${esc(M.deep ? `${rg.n}: deep trail` : rg.n)}</h2><p>${esc(M.deep ? 'Off the main trail, the monsters get bigger.' : rg.flavor)} ${esc(rg.sky)}.</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
+      ${msg ? `<div class="mb-note">${msg}</div>` : ''}${after}
+      <div class="mb-rv"><div class="mb-mapcol"><div class="mb-mapw${MB_DARK[J.reg] ? ' dark' : ''}" id="mbMapW">${mbMapSvg(M, lead)}</div></div>
+      <div class="mb-side">
+        ${nx.length ? `<div class="mb-card"><h3>${M.pos === null ? 'Where to first?' : 'Next stop'}</h3><div class="mb-next">${nx.map(k => `<button class="mb-go" data-gb="go${k}" style="--nc:${k === 'boss' ? '#c0392b' : MB_NT[M.nodes[k].t].c}">${stopIcon(k)}<span><b>${esc(stopName(k))}</b><small>${esc(stopAbout(k))}</small></span></button>`).join('')}</div></div>` : ''}
+        <div class="mb-card"><small class="mb-kick">${mini ? 'Deep inside' : 'At the top'}</small><h3>${esc(M.boss.n)}</h3>
+          <div class="mb-brow${mini ? ' one' : ''}">${T.map(([sp, lv]) => { const e = mbStageAt(sp, lv); return `<div class="mb-bmon">${mbThumb({sp, evo: e}, 60)}<b>${MB_SP[sp].n[e]}</b><small>Lv ${lv}</small>${mbTypeChips({sp, evo: e})}</div>`; }).join('')}</div>
+          <p class="mb-weak">Weak to: ${weak.map(t => `<span class="mb-type" style="--tc:${MB_TC[t]}">${MB_TN[t]}</span>`).join(' ')}</p></div>
+        ${teamStrip()}
+        <div class="mb-btns"><button class="mb-b" data-gb="team">Team and collection (${J.mons.length})</button><button class="mb-b" data-gb="bag">Bag</button><button class="mb-b" data-gb="world">World map</button><button class="mb-b" data-gb="review">What to review</button></div>
+      </div></div>`);
+    // bring where you are into view
+    const at = S.querySelector('.mb-nd.can') || S.querySelector('.mb-me'); if (at && at.scrollIntoView && J.map.pos !== null) try { at.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {}
   }
   function teamStrip(){
     return `<div class="mb-team">${team().map((m, k) => { const s = mbStats(m); return `<div class="mb-tm${alive(m) ? '' : ' out'}">${mbThumb(m, 52)}<div><b>${esc(mbName(m))}</b> <small>Lv ${m.lv}</small>${mbTypeChips(m)}${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP${k === 0 ? ' · leads' : ''}</small></div></div>`; }).join('')}</div>`;
   }
-  function mapScreen(msg){
-    B = null; if (!team().some(alive)){ J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
-    if (J.learnQ && J.learnQ.length){ learnScreen(msg); return; }
-    frame(mapScene());
-    const nx = nexts(), mw = S.querySelector('#mbMapW'); if (mw && mw.scrollWidth > mw.clientWidth) mw.scrollLeft = Math.max(0, J.map[J.row][J.at].x / 1440 * mw.scrollWidth - mw.clientWidth / 3);
-    pan(`<div class="mb-card mb-maphead"><div><h2>${esc(reg().n)}</h2><p>${esc(reg().sky)}. ${J.row === 0 ? 'Pick where to go first.' : 'Pick your next stop.'}</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
+  // the world map: every unlocked region can be visited again; the one you're in picks up where you left off
+  function worldScreen(msg){
+    B = null; frame(`<svg class="rc-scene mb-arena mb-banner" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#5fb3e6"/>${Array.from({length: 30}, (_, k) => `<path d="M${(k * 173) % 1440} ${40 + (k * 61) % 360} q12 -7 24 0 t24 0" stroke="#fff" stroke-width="3" fill="none" opacity=".4"/>`).join('')}
+      <g transform="translate(720 210)"><rect x="-190" y="-34" width="380" height="68" rx="34" fill="rgba(20,16,30,.55)"/><text y="12" text-anchor="middle" class="mb-rt">The world</text></g></svg>`);
+    const open = J.open || 0;
+    pan(`<div class="mb-card mb-maphead"><div><h2>World map</h2><p>${J.badges.length} of ${MB_REG.length} badges</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
       ${msg ? `<div class="mb-note">${msg}</div>` : ''}
-      ${teamStrip()}
-      <div class="mb-next">${nx.map(([i, k]) => { const nd = J.map[i][k]; return `<button class="mb-go" data-gb="go${i}_${k}" style="--nc:${nodeCol[nd.t]}"><svg viewBox="-20 -20 40 40" width="40" height="40"><circle r="19" fill="${nodeCol[nd.t]}"/>${nodeIcon(nd.t)}</svg><span><b>${nd.t === 'boss' ? esc(reg().boss.n) : NODE[nd.t][0]}</b><small>${NODE[nd.t][1]}</small></span></button>`; }).join('')}</div>
-      <div class="mb-btns"><button class="mb-b" data-gb="team">Team and collection (${J.mons.length})</button><button class="mb-b" data-gb="bag">Bag</button><button class="mb-b" data-gb="review">What to review</button></div>`);
+      <div class="mb-card mb-wcard">${mbWorldSvg(open, J.badges, J.reg)}</div>
+      <div class="mb-next">${MB_REG.map((r, i) => i > open ? '' : `<button class="mb-go" data-gb="reg${i}" style="--nc:${r.land}">${mbBadge(i, 40)}<span><b>${esc(r.v[0].n)}${i === J.reg && !J.map.won && J.map.pos !== null ? ' (you’re here)' : ''}</b><small>Level ${r.lv[0]}–${r.lv[1]}${J.badges.includes(r.id) ? ' · badge earned' : ''}</small></span></button>`).join('')}</div>
+      <div class="mb-btns"><button class="mb-go1" data-gb="map">Back to ${esc(reg().n)}</button></div>`);
   }
-  function go(i, k){
-    if (!nexts().some(([a, b]) => a === i && b === k)) return;
-    J.row = i; J.at = k; save(); const nd = J.map[i][k];
-    if (nd.t === 'wild') battle('wild'); else if (nd.t === 'legend'){ const lg = legLeft(J.reg); battle('wild', lg.length ? lg[0] : null); } else if (nd.t === 'trainer') battle('trainer'); else if (nd.t === 'boss') battle('boss');
-    else if (nd.t === 'camp') camp(); else if (nd.t === 'shop') shop(); else if (nd.t === 'event') event();
+  function enterRegion(i){
+    if (i > (J.open || 0) || !MB_REG[i]) return;
+    if (i === J.reg && !J.map.won && !J.map.deep){ mapScreen(); return; }
+    newMap(i); save(); mapScreen(`You arrive at <b>${esc(reg().n)}</b>. ${esc(reg().flavor)}`);
+    gmEvent(S, {icon: 'flag', kicker: `Level ${reg().lv[0]}–${reg().lv[1]}`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1600});
   }
-  const finishStop = msg => { J.map[J.row][J.at].done = true; save(); mapScreen(msg); };
+  function go(k){
+    const M = J.map; if (!mbMapReach(M).includes(k)) return;
+    M.path.push(k); M.pos = k; save();
+    if (k === 'boss'){ battle('boss'); return; }
+    const n = M.nodes[k], d = n.d || {};
+    if (n.t === 'wild') battle('wild', d); else if (n.t === 'legend') battle('wild', {...d, legend: 1}); else if (n.t === 'trainer' || n.t === 'elite') battle(d.ace ? 'trainer' : n.t === 'elite' ? 'wild' : 'trainer', {...d, elite: n.t === 'elite' ? 1 : 0});
+    else if (n.t === 'camp') camp(); else if (n.t === 'shop') shop(); else if (n.t === 'mystery') event(d.ev); else if (n.t === 'treasure') treasure();
+  }
+  const finishStop = msg => { save(); mapScreen(msg); };
+  // a chest halfway up: coins, and a held item or something for the bag
+  function treasure(){
+    const coins = 30 + J.reg * 20 + (J.map.deep || 0) * 15, h = Math.random() < .6 ? pick(heldPool()) : pick(['gold', 'super', 'revive', 'snack']);
+    J.coins += coins; J.bag[h] = (J.bag[h] || 0) + 1; save(); gsPlay('coin');
+    frame(eventScene('chest'));
+    pan(`<div class="mb-card"><h2>Treasure</h2><p>You dig the chest out and lift the lid.</p><div class="mb-joined">${mbItemIcon(h, false, 56)}<div><b>${coins} coins and a ${MB_ITEMS[h].n}</b><small>${MB_ITEMS[h].tip}.</small></div></div><div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div></div>`);
+  }
 
   /* ---- team and collection ---- */
   // a stat on the Team screen, green if its nature raises it and red if it lowers it
@@ -207,7 +219,7 @@ GB['monster-battle'] = (() => {
   // a monster that already knows 5 moves levelled up and wants to learn another
   function learnScreen(msg){
     const q = J.learnQ[0], m = monById(q.id); if (!m){ J.learnQ.shift(); mapScreen(msg); return; }
-    frame(mapScene()); const nw = mbMove(q.mv);
+    frame(mapBanner()); const nw = mbMove(q.mv);
     pan(`${msg ? `<div class="mb-note">${msg}</div>` : ''}<div class="mb-card"><div class="mb-learn">${mbThumb(m, 70)}<div><h2>${esc(mbName(m))} wants to learn ${esc(q.mv)}</h2><p>It already knows ${MB_SLOTS} moves. Pick one to forget, or don’t learn it (you can still teach it later from Team).</p></div></div>
       <div class="mb-moves">${mvCard(nw, 1, 'none')}</div><h3>Forget one</h3><div class="mb-moves">${mbKnown(m).map((n, k) => mvCard(mbMove(n), 0, `lf${k}`)).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="lskip">Don’t learn it</button></div></div>`);
@@ -258,11 +270,11 @@ GB['monster-battle'] = (() => {
     one();
   }
   // a random held item from those sold so far (or from Coral Beach's, early on)
-  const heldPool = () => MB_HELD.filter(k => MB_ITEMS[k].reg <= Math.max(1, J.reg));
+  const heldPool = () => MB_HELD.filter(k => MB_ITEMS[k].reg <= Math.max(1, tier()));
   const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   function shop(){
     frame(shopScene());
-    const stock = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind !== 'held' && MB_ITEMS[k].reg <= J.reg);
+    const stock = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind !== 'held' && MB_ITEMS[k].reg <= tier());
     const held = J.reg >= 1 ? shuffle(heldPool()).slice(0, Math.random() < .5 ? 2 : 3) : [];
     R.shopStock = stock.concat(held);
     const row = k => { const it = MB_ITEMS[k]; return `<div class="mb-item">${mbItemIcon(k)}<div><b>${it.n}</b> <small>You have ${J.bag[k] || 0}</small><small>${it.tip}</small></div><button class="mb-b sm" data-gb="buy${k}"${J.coins < it.price ? ' disabled' : ''}>${it.price} coins</button></div>`; };
@@ -278,8 +290,8 @@ GB['monster-battle'] = (() => {
     berries: {t: 'A berry bush', d: 'Ripe berries, free for the taking. Your team eats well.'},
     satchel: {t: 'A lost satchel', d: 'A satchel lies by the trail, buckled shut with a puzzle lock. Match the pairs to open it.', fmt: 'match'},
   };
-  function event(){
-    const k = pick(Object.keys(EVENTS)), e = EVENTS[k]; frame(eventScene(k));
+  function event(ev){
+    const k = EVENTS[ev] ? ev : pick(Object.keys(EVENTS)), e = EVENTS[k]; frame(eventScene(k));
     if (k === 'berries'){ team().forEach(m => { if (alive(m)) m.hp = Math.min(mbStats(m).max, m.hp + Math.round(mbStats(m).max * .3)); }); save();
       pan(`<div class="mb-card"><h2>${e.t}</h2><p>${e.d} Everyone on your team heals 30%.</p>${teamStrip()}<div class="mb-btns"><button class="mb-go1" data-gb="evdone">Back to the trail</button></div></div>`); return; }
     let n = 0, right = 0; const rounds = k === 'sage' ? 3 : 1;
@@ -317,14 +329,19 @@ GB['monster-battle'] = (() => {
   }
 
   /* =========================== battles =========================== */
-  function battle(kind, leg){
-    const rg = reg(), L = rg.lv, ad = lvAdd();
+  // d: the stop on the map (its monster and level, how many a trainer has, an alpha or an ace, a legendary)
+  function battle(kind, d){
+    d = d || {}; const rg = reg(), L = rg.lv, ad = lvAdd(), leg = d.legend ? d.sp : null;
     let foes, op = null, acc;
-    if (kind === 'wild' && leg){ foes = [mkMon(leg, L[1] + 2 + ad)]; acc = .66 + J.reg * .06; }
-    else if (kind === 'wild'){ const sp = pick(rg.wild); foes = [mkMon(sp, (Math.random() < .7 ? L[0] : L[1]) + ad)]; acc = .52 + J.reg * .06; }
-    else if (kind === 'trainer'){ op = gmBots(1)[0]; const n = J.reg === 0 ? (Math.random() < .4 ? 2 : 1) : Math.min(3, 1 + J.reg + (Math.random() < .4 ? 1 : 0));
-      foes = Array.from({length: Math.max(1, n)}, () => mkMon(pick(Math.random() < .6 ? rg.wild : MB_SPS), rnd(L[0], L[1]) + ad)); acc = Math.min(.9, op.acc); }
-    else { op = {name: rg.boss.n, boss: true}; foes = rg.boss.team.map(([sp, lv]) => mkMon(sp, lv + ad)); acc = rg.boss.acc; }
+    if (kind === 'wild' && leg){ foes = [mkMon(leg, (d.lv || L[1] + 2) + ad)]; acc = Math.min(.92, .66 + J.reg * .05); }
+    else if (kind === 'wild'){ const sp = d.sp || pick(rg.wild); foes = [mkMon(sp, (d.lv || (Math.random() < .7 ? L[0] : L[1])) + ad)]; acc = Math.min(.9, .52 + J.reg * .06 + (d.alpha ? .08 : 0));
+      if (d.alpha){ foes[0].alpha = 1; foes[0].mv = mbDefaultMoves(sp, foes[0].lv); } }
+    else if (kind === 'trainer'){ const b = gmBots(1)[0]; op = d.ace ? {...b, name: `Ace ${b.name}`} : b;
+      const n = d.size || (J.reg === 0 ? (Math.random() < .4 ? 2 : 1) : Math.min(3, 1 + J.reg));
+      const lv = d.lv || rnd(L[0], L[1]);
+      foes = Array.from({length: Math.max(1, Math.min(3, n))}, (_, k) => mkMon(pick(Math.random() < .6 ? rg.wild : MB_SPS), Math.max(2, lv - (k < n - 1 ? rnd(0, 1) : 0)) + ad));
+      acc = Math.min(.92, op.acc + (d.ace ? .06 : 0)); }
+    else { op = {name: rg.boss.n, boss: true}; foes = rg.boss.team.map(([sp, lv]) => mkMon(sp, lv + ad)); if (rg.boss.mini) foes.forEach(f => f.alpha = 1); acc = rg.boss.acc; }
     foes.forEach(f => J.seen[f.sp] = 1);
     const lead = team().findIndex(alive);
     B = {kind, op, acc, foes, fi: 0, mi: lead < 0 ? 0 : lead, st: {}, focus: [0, 0], fought: new Set(), turn: 0, busy: false, lines: [], streak: 0, fstreak: 0,
@@ -334,15 +351,18 @@ GB['monster-battle'] = (() => {
       // items: Calm tea answers left, Puzzle dust on them, a Review card waiting, the Mistake journal's count, a Narrowing glass's cut, the Soft scarf used
       tea: 0, dust: 0, review: 0, jn: 0, jnNow: 0, glassCut: 0, scarfUsed: 0,
       // the roster's signature moves: who was hit this turn, a monster's first turn out, a legend's second wind
-      legend: !!leg, hitT: [-1, -1], freshNow: 0, rise: {}};
+      legend: !!leg, elite: !!(d.elite || d.alpha || d.ace), hitT: [-1, -1], freshNow: 0, rise: {}};
     B.fought.add(team()[B.mi].id);
     if (hold(team()[B.mi], 'lens')) B.focus[0] = 1;
     frame(arena(), op && !op.boss ? gmVs(op) : '');
     if (op && !op.boss) gmVsSet(1, `<b>${foes.length}</b> monster${foes.length > 1 ? 's' : ''}`);
     drawBoxes(); sendOut(1, true); sendOut(0, true);
-    const intro = kind === 'wild' ? `${B.legend ? `The legendary <b>${esc(mbName(foes[0]))}</b> rises to meet you!` : `A wild <b>${esc(mbName(foes[0]))}</b> appears!`}` : kind === 'boss' ? `<b>${esc(rg.boss.n)}</b>, ${esc(rg.boss.t.toLowerCase())}, wants to battle! They have ${foes.length} monsters.` : `<b>${esc(op.name)}</b> challenges you with ${foes.length} monster${foes.length > 1 ? 's' : ''}!`;
+    const intro = kind === 'wild' ? `${B.legend ? `The legendary <b>${esc(mbName(foes[0]))}</b> rises to meet you!` : d.alpha ? `A huge <b>${esc(mbName(foes[0]))}</b> blocks the trail!` : `A wild <b>${esc(mbName(foes[0]))}</b> appears!`}`
+      : kind === 'boss' ? (rg.boss.mini ? `<b>${esc(rg.boss.n)}</b> rules the deep trail, and it won’t let you pass!` : `<b>${esc(rg.boss.n)}</b>, ${esc(rg.boss.t.toLowerCase())}, wants to battle! They have ${foes.length} monsters.`)
+      : `<b>${esc(op.name)}</b> challenges you with ${foes.length} monster${foes.length > 1 ? 's' : ''}!`;
     if (leg) gmEvent(S, {icon: 'burst', kicker: 'Legendary', title: mbName(foes[0]), tone: 'gold', text: `${MB_SP[leg].about} Weaken it before you throw a charm.`, ms: 2000});
-    if (kind === 'boss') gmEvent(S, {icon: 'burst', kicker: 'Region boss', title: rg.boss.n, tone: 'gold', text: `${rg.boss.t}. ${foes.length} monsters, and they rarely miss.`, ms: 1800});
+    if (kind === 'boss') gmEvent(S, {icon: 'burst', kicker: rg.boss.mini ? 'Deep trail' : 'Region boss', title: rg.boss.n, tone: 'gold', text: rg.boss.mini ? `Level ${foes[0].lv}.` : `${rg.boss.t}. ${foes.length} monsters, and they rarely miss.`, ms: 1800});
+    else if (d.alpha || d.ace) gmEvent(S, {icon: 'burst', kicker: d.alpha ? 'Alpha' : 'Ace trainer', title: d.alpha ? mbName(foes[0]) : op.name, tone: 'gold', text: d.alpha ? `Level ${foes[0].lv}.` : `${foes.length} monsters, level ${foes[0].lv}.`, ms: 1500});
     B.lines = [intro]; menu();
   }
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
@@ -361,7 +381,7 @@ GB['monster-battle'] = (() => {
   const canHeal = m => { const s = B && B.st[m.id]; return !(s && s.sear && s.burn); };
   const andList = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '';
   function arena(){
-    return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg)}
+    return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg, false, J.map && J.map.variant)}
       ${mbPad(1010, 262, 150, 34, J.reg)}${mbPad(430, 372, 200, 42, J.reg)}
       <g id="mbFxU"></g><g transform="translate(1010 214)"><g id="mbFoe" class="mb-slot"></g></g><g transform="translate(430 300)"><g id="mbMine" class="mb-slot"></g></g>
       <g id="mbWx"></g><g id="mbFx"></g></svg>
@@ -419,7 +439,7 @@ GB['monster-battle'] = (() => {
     pan(`${feed()}${fc}${B.free ? `<div class="mb-note mb-extra">Second wind! You get another turn before they move, and it asks a harder way.</div>` : ''}<div class="mb-acts"><button class="mb-act fight" data-gb="fight"><b>Fight</b><small>Pick a move, then answer</small></button>
       <button class="mb-act" data-gb="swap"${others.length && !stuck ? '' : ' disabled'}><b>Switch</b><small>${stuck || (others.length ? `${others.length} ready` : 'No one else can fight')}</small></button>
       <button class="mb-act" data-gb="bbag"><b>Bag</b><small>${Object.values(J.bag).reduce((a, b) => a + b, 0)} items</small></button>
-      ${B.kind === 'wild' ? `<button class="mb-act charm" data-gb="charm"${J.bag.charm ? '' : ' disabled'}><b>Bond charm</b><small>${J.bag.charm ? `${J.bag.charm} left · weaker = likelier` : 'None left'}</small></button><button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>` : ''}</div>`);
+      ${B.kind === 'wild' ? `<button class="mb-act charm" data-gb="charm"${J.bag.charm ? '' : ' disabled'}><b>Bond charm</b><small>${J.bag.charm ? `${J.bag.charm} left · weaker = likelier` : 'None left'}</small></button>${B.elite ? '' : `<button class="mb-act" data-gb="run"><b>Run</b><small>Leave this one</small></button>`}` : ''}</div>`);
   }
   // why a move can't be picked right now ('' if it can)
   function lockOf(m, x, side){
@@ -991,7 +1011,7 @@ GB['monster-battle'] = (() => {
     if (ost.dig || ost.fly){ play(side, mv.name, mv.type, {n: fx.hits || 1}); if (ost.dig === 2) ost.dig = 1;
       return {line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>, but ${who(osd)} is ${ost.dig ? 'underground' : 'up in the air'} and it can’t reach!`, wait: 1100}; }
     let crit = side ? (a.crit || st.tail > 0 || (fx.hiCrit && Math.random() < .2) || (fx.critOk && Math.random() < .5)) : ((res.fast || st.tail > 0 || fx.critOk || (fx.hiCrit && Math.random() < .3)) && !st.slow && !st.blind);
-    if (fx.dark && J.reg >= 2) crit = true;
+    if (fx.dark && tier() >= 2) crit = true;
     // Leaf blade and Lance charge: a first-try right answer is always a critical hit
     if (fx.firstCrit && (side ? Math.random() < .5 : res.ok && !B.glassCut && (res.quality == null || res.quality >= 1))) crit = true;   // Moonlit ambush under the dark skies of the volcano and the peak
     let oc = '';
@@ -1121,7 +1141,7 @@ GB['monster-battle'] = (() => {
     if (!B || B.over) return true;
     if (!alive(fo())){
       const f = fo(); fo().hp = 0; drawBoxes(); faintFx(1);
-      const xp = Math.round((8 + f.lv * 7) * (B.kind === 'boss' ? 1.5 : 1)); (B.xp = B.xp || []).push(xp);
+      const xp = Math.round((20 + f.lv * 12) * (B.kind === 'boss' ? 1.5 : B.elite || B.legend ? 1.3 : 1)); (B.xp = B.xp || []).push(xp);
       B.lines.push(`${Who(1)} is knocked out!`);
       const nx = B.foes.findIndex(alive);
       if (nx < 0){ gmLater(() => win(), 1100); return true; }
@@ -1191,41 +1211,53 @@ GB['monster-battle'] = (() => {
   function win(joined){
     if (B.done) return; B.done = B.over = true;
     const rg = reg(), ids = [...B.fought], lucky = team().some(m => ids.includes(m.id) && hold(m, 'coin'));
-    const coins = Math.round((B.kind === 'wild' ? 8 + rg.lv[0] * 2 : B.kind === 'trainer' ? 20 + B.foes.length * 10 + J.reg * 10 : 60 + J.reg * 30) * (lucky ? 1.4 : 1));
+    const mini = B.kind === 'boss' && rg.boss.mini, boss = B.kind === 'boss' && !mini;
+    const coins = Math.round((B.kind === 'wild' ? 8 + rg.lv[0] * 2 : B.kind === 'trainer' ? 20 + B.foes.length * 10 + J.reg * 10 : mini ? 50 + J.reg * 20 : 60 + J.reg * 30) * (B.elite ? 1.5 : 1) * (lucky ? 1.4 : 1));
     J.coins += coins; J.wins++; const xp = (B.xp || []).reduce((a, b) => a + b, 0) || 10;
     const msgs = []; R.evos = [];
-    team().forEach(m => { if (!ids.includes(m.id)) return; msgs.push(...grantXp(m, alive(m) ? xp : Math.round(xp / 2))); });
+    // the ones that fought get it all (half if they went down); the rest of the team watched and learned half
+    team().forEach(m => { const f = ids.includes(m.id); msgs.push(...grantXp(m, Math.round(f && alive(m) ? xp : xp / 2))); });
     team().forEach(m => { if (alive(m)) m.hp = Math.min(mbStats(m).max, m.hp + Math.round(mbStats(m).max * .15)); });   // they catch their breath
     let extra = '';
-    if (B.kind === 'boss'){ J.badges.push(rg.id); extra = `<div class="mb-badge">${mbBadge(J.reg)}<div><b>${esc(rg.n)} badge!</b><small>You beat ${esc(rg.boss.n)}.</small></div></div>`; gmRec('monster-battle', x => { x.best = Math.max(x.best || 0, J.badges.length); x.wins = (x.wins || 0) + 1; }); }
-    if (B.kind === 'trainer' && Math.random() < .25){ const k = pick(Object.keys(MB_ITEMS).filter(x => ['bag', 'q'].includes(MB_ITEMS[x].kind) && MB_ITEMS[x].reg <= J.reg)); J.bag[k] = (J.bag[k] || 0) + 1;
+    if (B.kind === 'boss'){ J.map.won = 1; J.map.pos = 'boss'; }
+    if (mini){ J.bag.gold = (J.bag.gold || 0) + 1; extra = `<div class="mb-joined">${mbItemIcon('gold', false, 56)}<div><b>${esc(rg.boss.n)} dropped a Gold charm!</b><small>${MB_ITEMS.gold.tip}.</small></div></div>`; }
+    if (boss && !J.badges.includes(rg.id)) J.badges.push(rg.id);
+    if (boss){ J.open = Math.max(J.open || 0, Math.min(MB_REG.length - 1, J.reg + 1)); extra = `<div class="mb-badge">${mbBadge(J.reg)}<div><b>${MB_BADGE[J.reg]} badge!</b><small>You beat ${esc(rg.boss.n)}.</small></div></div>`; gmRec('monster-battle', x => { x.best = Math.max(x.best || 0, J.badges.length); x.wins = (x.wins || 0) + 1; }); }
+    if (B.kind === 'trainer' && Math.random() < .25){ const k = pick(Object.keys(MB_ITEMS).filter(x => ['bag', 'q'].includes(MB_ITEMS[x].kind) && MB_ITEMS[x].reg <= tier())); J.bag[k] = (J.bag[k] || 0) + 1;
       extra += `<div class="mb-joined">${mbItemIcon(k, false, 56)}<div><b>${esc(B.op.name)} left you a ${MB_ITEMS[k].n}!</b><small>${MB_ITEMS[k].tip}.</small></div></div>`; }
-    if (B.kind === 'boss'){ R.bossPick = shuffle(heldPool()).slice(0, 3);
+    if (boss){ R.bossPick = shuffle(heldPool()).slice(0, 3);
       extra += `<div class="mb-bpick"><b>${esc(rg.boss.n)} offers you a reward. Pick one:</b>${R.bossPick.map(k => `<button class="mb-item mb-pickit" data-gb="bp${k}">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n}</b><small>${MB_ITEMS[k].tip}</small></div></button>`).join('')}</div>`; }
     if (joined && B.joined) extra += `<div class="mb-joined">${mbThumb(B.joined, 80)}<div><b>${esc(mbName(B.joined))} joined you!</b><small>${J.team.includes(B.joined.id) ? 'It’s on your team.' : 'It went to your collection: swap it in from Team.'}</small></div></div>`;
     gsPlay('win'); save();
-    pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : B.kind === 'boss' ? 'Region boss beaten!' : 'You won!'}</h2><p>+${coins} coins${lucky ? ' (lucky coin +40%)' : ''} · +${xp} XP to each monster that fought · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-      <div class="mb-btns"><button class="mb-go1" data-gb="${B.kind === 'boss' ? 'nextreg' : 'won'}"${B.kind === 'boss' ? ' disabled title="Pick a reward first"' : ''}>${B.kind === 'boss' ? (J.reg >= MB_REG.length - 1 ? 'Finish the journey' : `On to ${esc(MB_REG[J.reg + 1].n)}`) : 'Back to the map'}</button></div></div>`);
+    const last = J.reg >= MB_REG.length - 1, wait = boss ? ' disabled title="Pick a reward first"' : '';
+    pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : boss ? 'Region boss beaten!' : mini ? 'Alpha beaten!' : 'You won!'}</h2><p>+${coins} coins${lucky ? ' (lucky coin +40%)' : ''} · +${xp} XP to each monster that fought, half to the rest of your team · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      <div class="mb-btns">${B.kind === 'boss' ? `<button class="mb-go1" data-gb="nextreg"${wait}>${last ? 'Finish the journey' : `Next region: ${esc(MB_REG[J.reg + 1].v[0].n)}`}</button><button class="mb-b" data-gb="deeper"${wait}>Venture deeper</button>` : '<button class="mb-go1" data-gb="won">Back to the map</button>'}</div></div>`);
     if (R.evos.length){ const [id, from, was] = Array.isArray(R.evos[0]) ? R.evos[0] : [R.evos[0], 0, ''], m = monById(id); if (m) gmLater(() => { gmEvent(S, {icon: 'flag', kicker: 'Evolution', title: `${was || MB_SP[m.sp].n[from]} evolved into ${mbName(m)}!`, tone: 'gold', text: 'Bigger, stronger, and its special hits harder.', ms: 2200}); evoFx(m, from); }, 500); }
   }
   function lose(){
-    if (B.done) return; B.done = B.over = true; const lost = Math.floor(J.coins / 3); J.coins -= lost;
-    J.mons.forEach(m => m.hp = mbStats(m).max); J.map = genMap(J.reg, J.seed + (J.wins || 0) * 13 + 7); J.row = 0; J.at = 0; save(); gsPlay('lose');
-    pan(`<div class="mb-card"><h2>Your team is worn out</h2><p>You head back to the start of ${esc(reg().n)} to rest. You dropped ${lost} coins on the way. Your team is healed, and the trail has changed.</p><div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the trailhead</button></div></div>`);
+    if (B.done) return; B.done = B.over = true; const lost = Math.floor(J.coins / 2); J.coins -= lost;
+    J.mons.forEach(m => m.hp = mbStats(m).max); newMap(J.reg); save(); gsPlay('lose');
+    pan(`<div class="mb-card"><h2>Your team is worn out</h2><p>You head back to the entrance of ${esc(MB_REG[J.reg].v[0].n)} to rest. You dropped ${lost} coins on the way. Your team is healed, and the trail has changed.</p><div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the entrance</button></div></div>`);
   }
   function nextRegion(){
     if (J.reg >= MB_REG.length - 1){ journeyDone(); return; }
-    J.reg++; J.map = genMap(J.reg, J.seed); J.row = 0; J.at = 0; J.mons.forEach(m => m.hp = mbStats(m).max); save();
+    J.open = Math.max(J.open || 0, J.reg + 1); newMap(J.reg + 1); J.mons.forEach(m => m.hp = mbStats(m).max); save();
     mapScreen(`Welcome to <b>${esc(reg().n)}</b>! ${esc(reg().sky)}. Your team is rested.`);
-    gmEvent(S, {icon: 'flag', kicker: `Region ${J.reg + 1} of 4`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1800});
+    gmEvent(S, {icon: 'flag', kicker: `Region ${J.reg + 1} of ${MB_REG.length}`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1800});
+  }
+  // past the boss: a short side trail, 3 levels tougher each time, with an alpha at the end. No rest first.
+  function deeper(){
+    const d = (J.map.deep || 0) + 1; newMap(J.reg, d, J.map.variant); save();
+    mapScreen(`You leave the main trail and head deeper into <b>${esc(reg().n)}</b>. The monsters here are bigger.`);
+    gmEvent(S, {icon: 'flag', kicker: `Deep trail ${d}`, title: reg().n, tone: 'gold', text: `Level ${J.map.lv[0]}–${J.map.lv[1]}.`, ms: 1600});
   }
   function journeyDone(){
-    J.done = true; save(); gmRec('monster-battle', x => { x.best = 4; x.champs = (x.champs || 0) + 1; });
-    gbResult(S, R, {medal: '★', cls: 'p1', title: 'Champion of all four regions!', sub: `${J.badges.length} badges · ${J.mons.length} monsters collected · ${J.wins} battles won`, again: 'New journey (keep your monsters)',
+    J.done = true; save(); gmRec('monster-battle', x => { x.best = MB_REG.length; x.champs = (x.champs || 0) + 1; });
+    gbResult(S, R, {medal: '★', cls: 'p1', title: 'Champion of all six regions!', sub: `${J.badges.length} badges · ${J.mons.length} monsters collected · ${J.wins} battles won`, again: 'New journey (keep your monsters)',
       extra: `<div class="mb-team">${team().map(m => `<div class="mb-tm">${mbThumb(m, 64)}<div><b>${esc(mbName(m))}</b><small>Level ${m.lv}</small></div></div>`).join('')}</div>`});
   }
   function review(){
-    gbResult(S, R, {medal: `${J.badges.length}/4`, cls: '', title: 'Journey saved', sub: `${esc(reg().n)} · ${J.mons.length} monsters · ${J.coins} coins. Pick up where you left off any time.`, again: 'Back to the journey'});
+    gbResult(S, R, {medal: `${J.badges.length}/${MB_REG.length}`, cls: '', title: 'Journey saved', sub: `${esc(reg().n)} · ${J.mons.length} monsters · ${J.coins} coins. Pick up where you left off any time.`, again: 'Back to the journey'});
   }
 
   /* ---- effects ---- */
@@ -1251,9 +1283,13 @@ GB['monster-battle'] = (() => {
 
   /* ---- clicks ---- */
   function actClick(a){
-    if (!J){ if (a.startsWith('st')){ newJourney(a.slice(2)); gmEvent(S, {icon: 'flag', title: `${MB_SP[a.slice(2)].n[0]} joins you!`, tone: 'gold', text: 'Your journey begins in the Sunny Meadow.', ms: 1600}); mapScreen(`Your journey begins! Head for a <b>wild monster</b> first: weaken it, then throw a Bond charm to recruit it. You have ${J.bag.charm}.`); } return; }
-    if (a.startsWith('go')){ const [i, k] = a.slice(2).split('_').map(Number); go(i, k); return; }
+    if (!J){ if (a.startsWith('st')){ newJourney(a.slice(2)); gmEvent(S, {icon: 'flag', title: `${MB_SP[a.slice(2)].n[0]} joins you!`, tone: 'gold', text: `Your journey begins in ${reg().n}.`, ms: 1600}); mapScreen(`Your journey begins! Head for a <b>wild monster</b> first: weaken it, then throw a Bond charm to recruit it. You have ${J.bag.charm}.`); } return; }
+    if (a.startsWith('go')){ if (B && !B.over) return; go(a.slice(2)); return; }
     if (a === 'map'){ mapScreen(); return; }
+    if (a === 'world'){ if (B && !B.over) return; worldScreen(); return; }
+    if (a.startsWith('reg')){ if (B && !B.over) return; enterRegion(+a.slice(3)); return; }
+    if (a === 'nextreg' && J.map.won && !R.bossPick){ B = null; nextRegion(); return; }
+    if (a === 'deeper' && J.map.won && !R.bossPick){ B = null; deeper(); return; }
     if (a === 'team'){ teamScreen(); return; }
     if (a === 'bag'){ bagScreen(); return; }
     if (a === 'review'){ review(); return; }
@@ -1289,10 +1325,9 @@ GB['monster-battle'] = (() => {
     // battle
     if (!B) return;
     if (a === 'won'){ finishStop(); return; }
-    if (a === 'nextreg'){ if (R.bossPick) return; J.map[J.row][J.at].done = true; nextRegion(); return; }
     if (a.startsWith('bp')){ const k = a.slice(2); if (!R.bossPick || !R.bossPick.includes(k)) return; R.bossPick = null; J.bag[k] = (J.bag[k] || 0) + 1; save(); gsPlay('coin');
       const e = S.querySelector('.mb-bpick'); if (e) e.innerHTML = `<div class="mb-joined">${mbItemIcon(k, false, 56)}<div><b>You took the ${MB_ITEMS[k].n}.</b><small>Give it to a monster on the Team screen.</small></div></div>`;
-      const b = S.querySelector('[data-gb="nextreg"]'); if (b){ b.disabled = false; b.removeAttribute('title'); } return; }
+      S.querySelectorAll('[data-gb="nextreg"],[data-gb="deeper"]').forEach(b => { b.disabled = false; b.removeAttribute('title'); }); return; }
     if (B.over) return;
     if (a === 'fight' && !B.busy){ moveMenu(); return; }
     if (a === 'back' && !B.busy){ menu(); return; }
@@ -1317,14 +1352,48 @@ GB['monster-battle'] = (() => {
     if (a === 'charm'){ charm(); return; }
     if (a === 'stunned' && !B.busy){ B.busy = true; turn({kind: 'stunned'}); return; }
     if (a === 'dig' && !B.busy){ B.busy = true; turn({kind: 'dig'}); return; }
-    if (a === 'run' && !B.busy && B.kind === 'wild'){ B.over = true; save(); finishStop(`You slipped away from the wild ${esc(mbName(fo()))}.`); return; }
+    if (a === 'run' && !B.busy && B.kind === 'wild' && !B.elite){ B.over = true; save(); finishStop(`You slipped away from the wild ${esc(mbName(fo()))}.`); return; }
   }
   return {start, act: actClick, answer(){}, next(){}, peek: () => ({J, B})};   // peek: read-only look for automated play tests
 })();
 
 /* ---- scenery ---- */
-// the four regions' backdrops (also behind the map, a little calmer there)
-function mbBg(ri, map){
+// the six regions' backdrops (also behind the map, a little calmer there), with each region's second version
+// laid over its first: mist on the meadow, a storm on the shore, the echo caves' violet dark, ash in the air, the
+// moon over the grove, and the spire's crackling sky
+function mbBg(ri, map, v){
+  const base = ri === 2 ? mbBgCaves(map) : ri === 4 ? mbBgWoods(map) : mbBgOld([0, 1, 0, 2, 0, 3][ri] || 0, map);
+  return base + (v ? mbBgV1(ri, map) : '');
+}
+function mbBgCaves(map){
+  return `<defs><linearGradient id="mbS4c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14202e"/><stop offset="1" stop-color="#2e4a5e"/></linearGradient><linearGradient id="mbG4c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5a6a"/><stop offset="1" stop-color="#2a3442"/></linearGradient></defs>
+    <rect width="1440" height="420" fill="url(#mbS4c)"/>
+    <path d="M0 0 H1440 V70 ${Array.from({length: 18}, (_, k) => `L${1440 - k * 80 - 40} ${70 + (k % 3 + 1) * 26} L${1440 - k * 80 - 80} 70`).join(' ')} Z" fill="#0e1620"/>
+    <path d="M0 200 L120 150 L260 196 L380 140 L520 200 L660 160 L800 206 L960 150 L1100 200 L1240 156 L1440 196 V240 H0Z" fill="#22303e"/>
+    ${[[180, 196, 1], [430, 186, .8], [760, 200, 1.1], [1060, 190, .9], [1320, 196, 1]].map(([x, y, s], k) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 L-16 -44 L-4 -70 L8 -46 L18 0Z" fill="#4fc3e8" opacity=".9"/><path d="M-4 -70 L8 -46 L2 0 L0 0Z" fill="#bff0ff" opacity=".8"/><path d="M14 0 L24 -30 L32 -4Z" fill="#7cd8f2"/><ellipse cy="2" rx="40" ry="10" fill="#4fc3e8" opacity=".25" class="${k % 2 ? 'rc-tw' : ''}"/></g>`).join('')}
+    <path d="M0 222 Q360 204 720 226 T1440 218 V420 H0Z" fill="url(#mbG4c)"/>
+    <g>${Array.from({length: 26}, (_, k) => { const x = (k * 163) % 1440, y = 250 + (k * 59) % 160; return k % 3 ? `<ellipse cx="${x}" cy="${y}" rx="${10 + k % 4 * 5}" ry="4" fill="#3a4856"/>` : `<path d="M${x} ${y} l6 -18 l6 18Z" fill="#7cd8f2" opacity=".85"/>`; }).join('')}</g>
+    ${map ? '' : Array.from({length: 10}, (_, k) => `<circle class="mb-ember" style="--lx:${80 + k * 140}px;animation-delay:${-k * .9}s" r="2" fill="#bff0ff"/>`).join('')}`;
+}
+function mbBgWoods(map){
+  return `<defs><linearGradient id="mbS5w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1430"/><stop offset="1" stop-color="#4a3a6a"/></linearGradient><linearGradient id="mbG5w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a4a"/><stop offset="1" stop-color="#22202e"/></linearGradient></defs>
+    <rect width="1440" height="420" fill="url(#mbS5w)"/>
+    ${Array.from({length: 30}, (_, k) => `<circle cx="${(k * 137) % 1440}" cy="${(k * 41) % 140}" r="${k % 5 ? 1.2 : 2.4}" fill="#e8dcff" class="${k % 6 ? '' : 'rc-tw'}"/>`).join('')}
+    <g fill="#2a2240">${Array.from({length: 14}, (_, k) => { const x = k * 110 + 20, h = 120 + (k * 37) % 60; return `<path d="M${x} 220 L${x + 50} ${220 - h} L${x + 100} 220Z"/>`; }).join('')}</g>
+    <g>${Array.from({length: 11}, (_, k) => { const x = 60 + k * 136, y = 214 + (k % 2) * 8; return `<g transform="translate(${x} ${y})"><rect x="-7" y="-10" width="14" height="40" fill="#2e2030"/><path d="M0 -110 L-44 -6 L44 -6Z M0 -140 L-34 -56 L34 -56Z" fill="#3a2e58"/></g>`; }).join('')}</g>
+    <path d="M0 226 Q360 208 720 230 T1440 222 V420 H0Z" fill="url(#mbG5w)"/>
+    <g>${Array.from({length: 18}, (_, k) => { const x = (k * 157) % 1440, y = 256 + (k * 61) % 150; return k % 3 ? `<path d="M${x} ${y} q3 -10 6 0 q3 -12 6 0" stroke="#4a4060" stroke-width="2.5" fill="none"/>` : `<g transform="translate(${x} ${y})"><rect x="-2" y="-8" width="4" height="10" fill="#d8cce8"/><ellipse cy="-9" rx="9" ry="5" fill="#9b6ae0"/><circle cx="-3" cy="-10" r="1.4" fill="#fff"/></g>`; }).join('')}</g>
+    ${map ? '' : `<g>${[[300, 150], [880, 140], [1180, 160]].map(([x, y], k) => `<g class="rc-tw" style="animation-delay:${-k}s"><circle cx="${x}" cy="${y}" r="3" fill="#ffe36a"/><circle cx="${x + 12}" cy="${y}" r="3" fill="#ffe36a"/></g>`).join('')}</g>`}`;
+}
+function mbBgV1(ri, map){
+  if (ri === 0) return `<rect width="1440" height="420" fill="#eef3f6" opacity=".38"/>${[120, 200, 290].map((y, k) => `<path class="rc-sway" d="M-40 ${y} Q360 ${y - 24} 720 ${y} T1480 ${y}" stroke="#fff" stroke-width="${30 - k * 6}" fill="none" opacity=".35"/>`).join('')}`;
+  if (ri === 1) return `<rect width="1440" height="420" fill="#1e2a44" opacity=".42"/>${map ? '' : `<g class="mb-rain" stroke="#c8d8f0" stroke-width="2" opacity=".5">${Array.from({length: 50}, (_, k) => `<path d="M${(k * 97) % 1440} ${(k * 61) % 400} l-10 24"/>`).join('')}</g><path class="mb-bolt" d="M300 0 L280 70 L300 70 L262 160 L320 60 L300 60 L326 0Z" fill="#fff6a8"/>`}`;
+  if (ri === 2) return `<rect width="1440" height="420" fill="#3a1a5a" opacity=".38"/>${[200, 640, 1100].map((x, k) => `<circle cx="${x}" cy="${150 + k * 20}" r="${60 + k * 10}" fill="none" stroke="#b89cff" stroke-width="2" opacity=".25" class="rc-tw"/>`).join('')}`;
+  if (ri === 3) return `<rect width="1440" height="420" fill="#6a6466" opacity=".4"/>${map ? '' : Array.from({length: 26}, (_, k) => `<circle class="mb-leaf" style="--lx:${(k * 59) % 1440}px;animation-delay:${-k * .5}s" r="2.5" fill="#bdb6b2"/>`).join('')}`;
+  if (ri === 4) return `<rect width="1440" height="420" fill="#1a2a5a" opacity=".3"/><circle cx="1180" cy="80" r="46" fill="#f4f0ff"/><circle cx="1180" cy="80" r="80" fill="#f4f0ff" opacity=".15"/><circle cx="1166" cy="70" r="8" fill="#d8d0ee"/>`;
+  return `<rect width="1440" height="420" fill="#ffd34d" opacity=".12"/>${map ? '' : '<path class="mb-bolt" d="M420 0 L390 90 L420 90 L370 200 L450 80 L420 80 L460 0Z" fill="#fff6a8"/>'}`;
+}
+function mbBgOld(ri, map){
   if (ri === 0) return `<defs><linearGradient id="mbS0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#e6f7ff"/></linearGradient><linearGradient id="mbG0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9edb6e"/><stop offset="1" stop-color="#5fae45"/></linearGradient></defs>
     <rect width="1440" height="420" fill="url(#mbS0)"/><circle cx="1260" cy="64" r="40" fill="#fff6c0"/><circle cx="1260" cy="64" r="64" fill="#fff6c0" opacity=".3"/>
     ${rcClouds([[200, 60, .9], [700, 40, .7], [1050, 80, .8]])}${map ? '' : rcFlock(500, 60, -4)}
@@ -1359,7 +1428,7 @@ function mbBg(ri, map){
     ${map ? '' : `<g class="mb-rain" stroke="#b8c8e8" stroke-width="2" opacity=".55">${Array.from({length: 60}, (_, k) => `<path d="M${(k * 97) % 1440} ${(k * 61) % 400} l-8 22"/>`).join('')}</g>`}`;
 }
 function mbPad(x, y, rx, ry, ri){
-  const c = [['#7cc35a', '#4f9a3a'], ['#f6e2b0', '#c9a868'], ['#5a4a46', '#ff7a2e'], ['#9aa4b8', '#eef3ff']][ri] || ['#7cc35a', '#4f9a3a'];
+  const c = [['#7cc35a', '#4f9a3a'], ['#f6e2b0', '#c9a868'], ['#4a5a6a', '#4fc3e8'], ['#5a4a46', '#ff7a2e'], ['#3a3048', '#7b52c4'], ['#9aa4b8', '#eef3ff']][ri] || ['#7cc35a', '#4f9a3a'];
   return `<g transform="translate(${x} ${y})"><ellipse cy="10" rx="${rx + 10}" ry="${ry + 8}" fill="rgba(0,0,0,.25)"/><ellipse rx="${rx}" ry="${ry}" fill="${c[0]}" stroke="${c[1]}" stroke-width="6"/><ellipse cx="${-rx * .25}" cy="${-ry * .2}" rx="${rx * .5}" ry="${ry * .4}" fill="#fff" opacity=".18"/></g>`;
 }
 function campScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" aria-hidden="true"><rect width="1440" height="420" fill="#1e2440"/>${Array.from({length: 40}, (_, k) => `<circle cx="${(k * 137) % 1440}" cy="${(k * 53) % 200}" r="${k % 5 ? 1.5 : 3}" fill="#fff" class="${k % 6 ? '' : 'rc-tw'}"/>`).join('')}<path d="M0 260 Q720 220 1440 262 V420 H0Z" fill="#2e4a2a"/>
@@ -1407,8 +1476,9 @@ const mbItemIcon = (k, raw, size) => { const s = {
   herb: '<path d="M0 14 Q-2 0 0 -14" stroke="#3f7a35" stroke-width="2.5" fill="none"/><path d="M0 -2 Q-14 -6 -15 -16 Q-4 -14 0 -2Z" fill="#7cc46a" stroke="#2a2230" stroke-width="2"/><path d="M0 4 Q13 -1 15 -11 Q4 -10 0 4Z" fill="#a5d98a" stroke="#2a2230" stroke-width="2"/><path d="M0 -10 Q-6 -18 0 -20 Q6 -18 0 -10Z" fill="#c48ad8" stroke="#2a2230" stroke-width="2"/><path d="M-8 15 H8" stroke="#2a2230" stroke-width="2.5" stroke-linecap="round"/>',
   scroll: '<rect x="-11" y="-13" width="22" height="26" fill="#fff1c8" stroke="#2a2230" stroke-width="2.5"/><rect x="-15" y="-17" width="30" height="6" rx="3" fill="#c98a4a" stroke="#2a2230" stroke-width="2.5"/><rect x="-15" y="11" width="30" height="6" rx="3" fill="#c98a4a" stroke="#2a2230" stroke-width="2.5"/><path d="M-6 -4 h12 M-6 1 h12 M-6 6 h7" stroke="#8a8478" stroke-width="2"/>',
 }[k] || ''; return raw ? s : `<svg viewBox="-22 -22 44 44" width="${size || 40}" height="${size || 40}" aria-hidden="true">${s}</svg>`; };
-const mbBadge = ri => `<svg viewBox="-30 -30 60 60" width="56" height="56" aria-hidden="true"><path d="M0 -26 L22 -13 L22 13 L0 26 L-22 13 L-22 -13Z" fill="${['#4caf3f', '#2f86e0', '#f0652f', '#e8b414'][ri]}" stroke="#2a2230" stroke-width="3"/><path d="M0 -14 L4 -4 L14 -4 L6 3 L9 13 L0 7 L-9 13 L-6 3 L-14 -4 L-4 -4Z" fill="#fff"/></svg>`;
+const MB_BADGE = ['Meadow', 'Coral', 'Crystal', 'Ember', 'Shadow', 'Storm'];
+const mbBadge = (ri, sz) => `<svg viewBox="-30 -30 60 60" width="${sz || 56}" height="${sz || 56}" aria-hidden="true"><path d="M0 -26 L22 -13 L22 13 L0 26 L-22 13 L-22 -13Z" fill="${['#4caf3f', '#2f86e0', '#4fc3e8', '#f0652f', '#7b52c4', '#e8b414'][ri] || '#4caf3f'}" stroke="#2a2230" stroke-width="3"/><path d="M0 -14 L4 -4 L14 -4 L6 3 L9 13 L0 7 L-9 13 L-6 3 L-14 -4 L-4 -4Z" fill="#fff"/></svg>`;
 
 GM_PLAYS['monster-battle'] = () => GB['monster-battle']; GM_LEN['monster-battle'] = [];
 GM_FOES['monster-battle'] = 0;
-GM_HOW['monster-battle'] = 'A journey across four regions with your own team of monsters. Pick a starter, then choose your path: wild monsters to recruit, rival trainers, camps, shops, surprises, and a boss at the end of each region. Each monster fights with up to 5 moves and learns more as it levels up. In battle, pick a move, then answer to land it: quick moves are true or false, strikes a normal question, techniques a match, order, spot or build question, specials (with a full Focus meter) ask you to build the answer, and each type’s mind moves use your answers their own way. Fast right answers are critical hits, and right answers in a row make attacks stronger. Your journey is saved, so you can stop any time.';
+GM_HOW['monster-battle'] = 'A journey across six regions with your own team of monsters. Pick a starter, then pick your path up each region’s map: wild monsters to recruit, rival trainers, tough alphas and aces, camps, shops, treasure, mysteries, and a boss at the top. Beat the boss to open the next region on the world map, or venture deeper for harder fights. Each visit draws a fresh map. Each monster fights with up to 5 moves and learns more as it levels up. In battle, pick a move, then answer to land it: quick moves are true or false, strikes a normal question, techniques a match, order, spot or build question, specials (with a full Focus meter) ask you to build the answer, and each type’s mind moves use your answers their own way. Fast right answers are critical hits, and right answers in a row make attacks stronger. Your journey is saved, so you can stop any time.';

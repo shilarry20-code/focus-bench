@@ -104,11 +104,16 @@ const LEARN = {"cindle": [[1, "Ember snap"], [1, "Flame fang"], [5, "Scorch"], [
 Object.entries(LEARN).forEach(([k, list]) => { const [a, b, c] = mind(MB_SP[k].type); MB_LEARN[k] = list.concat([[19, a], [24, b], [34, c]]).sort((x, y) => x[0] - y[0]); });
 // a legendary already knows its four moves when you meet it
 Object.entries({"verdaurel": ["Verdant gale", "Log slam", "Wind blade", "Regrow"], "isletorr": ["Island shell", "Tidal wave", "Rubble punch", "Drench"], "geodrake": ["Crystal breath", "Jagged spire", "Frost fang", "Stone wall"], "solarix": ["Sunburst", "Blaze rush", "Wind blade", "Heat up"], "eclipsar": ["Total eclipse", "Dread wave", "Frost fang", "Jinx"], "voltarra": ["Sky serpent", "Power surge", "Wind blade", "Overcharge"]}).forEach(([k, list]) => { MB_LEARN[k] = list.map(n => [1, n]); });
-// where each line lives: a region has every line whose first type suits it, and its legendaries
-const HOME = {meadow: ['leaf', 'wind', 'spark', 'rock'], beach: ['water', 'rock', 'wind', 'spark'], volcano: ['fire', 'rock', 'shadow', 'ice'], storm: ['spark', 'ice', 'wind', 'shadow']};
-const LEGH = {meadow: ['verdaurel'], beach: ['isletorr'], volcano: ['solarix', 'geodrake'], storm: ['voltarra', 'eclipsar']};
-MB_REG.forEach(r => { r.wild = MB_SPS.filter(k => HOME[r.id].includes(MB_SP[k].type)); r.leg = LEGH[r.id]; });
-// the region bosses bring lines from the new roster
-const BOSS = {meadow: [['whirlseed', 4], ['budbug', 4]], beach: [['zapeel', 6], ['barnaclaw', 6], ['tidecolt', 7]], volcano: [['scorplet', 8], ['cinderdig', 8], ['ember', 9]], storm: [['tuskub', 11], ['flitbat', 11], ['joltbun', 12]]};
-MB_REG.forEach(r => { r.boss.team = BOSS[r.id]; });
+// where each line lives: a region has the lines whose first type suits it, split between its two versions so each
+// version has its own wild monsters (every type of the region in both). Each region has one legendary.
+const LEGH = {meadow: ['verdaurel'], beach: ['isletorr'], caves: ['geodrake'], volcano: ['solarix'], woods: ['eclipsar'], storm: ['voltarra']};
+MB_REG.forEach(r => { r.wild = [[], []]; r.types.forEach((t, i) => MB_SPS.filter(k => MB_SP[k].type === t).forEach((k, j) => r.wild[(i + j) % 2].push(k))); r.leg = LEGH[r.id]; });
+// each boss brings three lines (how many levels above the top of the region each is)
+const BOSS = {meadow: [[['whirlseed', 2], ['budbug', 2], ['snapling', 3]], [['foldling', 2], ['cottonkid', 2], ['joltbun', 3]]],
+  beach: [[['zapeel', 3], ['barnaclaw', 3], ['tidecolt', 4]], [['raylet', 3], ['otterpop', 3], ['whalet', 4]]],
+  caves: [[['fossilid', 4], ['coilet', 4], ['mosshell', 5]], [['hoarlarva', 4], ['sheetle', 4], ['chillick', 5]]],
+  volcano: [[['scorplet', 4], ['cinderdig', 4], ['cindle', 5]], [['clodlet', 4], ['hootlet', 4], ['ember', 5]]],
+  woods: [[['silkit', 4], ['shroomlet', 4], ['flitbat', 5]], [['inklet', 4], ['padlet', 4], ['frost', 5]]],
+  storm: [[['chimelet', 4], ['bulbuzz', 4], ['puff', 5]], [['ozonie', 4], ['shade', 4], ['tuskub', 5]]]};
+MB_REG.forEach(r => r.v.forEach((v, i) => { v.boss.team = BOSS[r.id][i]; }));
 })();
