@@ -3837,8 +3837,8 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 /* the invisible cursor spot at the start of a fraction sits on top of it instead of taking a line of space above the
    numerator (that extra space made the fraction bar sit below the middle of the line) */
 .calc-disp .frac{position:relative}.calc-disp .frac>.c.hide{position:absolute;left:0;top:15%;height:70%;min-height:0}
-/* an empty slot (a fraction's bottom, an exponent, inside a root): room for the cursor, but no box drawn */
-.calc-disp .c.ph{width:.55em;height:.8em;vertical-align:middle;margin:0 1px}
+/* an empty slot you can type in (a fraction's bottom, an exponent, inside a root): a small shaded box, like Desmos */
+.calc-disp .c.ph{width:.6em;height:.85em;vertical-align:middle;margin:0 2px;border-radius:3px;background:color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 32%,transparent)}
 .calc-disp sup .c.ph{height:.7em}
 .calc-disp.focus .c.cur::before{content:'';position:absolute;left:-1px;top:.12em;bottom:.08em;width:2px;background:var(--accent);animation:calcBlink 1.05s steps(1) infinite}
 .calc-disp.focus .c.ph.cur::before{left:50%}
