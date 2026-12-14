@@ -28,14 +28,14 @@ const MB_ICON = {
   legend: '<path d="M0 -11 L3 -4 L11 -4 L5 1 L7 9 L0 5 L-7 9 L-5 1 L-11 -4 L-3 -4Z"/>',
 };
 const MB_EVENTS = ['egg', 'cave', 'sage', 'berries', 'satchel'];
-const MB_LEG_CHANCE = .25;   // how often a fresh map hides a legendary that's still waiting in its region
+const MB_LEG_CHANCE = .05;   // how often a fresh map has a stop for a legendary that's still waiting in its region (1 in 20)
 function mbRng(s){ return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const mbPickR = (R, a) => a[Math.floor(R() * a.length)];
 const mbPickWild = (R, a) => { const w = a.map(sp => mbRare(sp) ? 1 : 3); let x = R() * w.reduce((p, q) => p + q, 0); return a.find((_, i) => (x -= w[i]) < 0) || a[a.length - 1]; };
 
 // ---- the generator: paths climb from the bottom, each step up-left, up or up-right, never crossing another ----
 // deep = 0: a region's main map (14 floors, 6 paths, the boss at the top); 1, 2, …: a side area (6 floors, 3 paths,
-// an alpha at the top, 3 levels harder each time). leg: a legendary still waiting in the region may hide in a wild stop (d.hid).
+// an alpha at the top, 3 levels harder each time). leg: a legendary still waiting in the region gets a stop on about 1 map in 20.
 function mbGenMap(ri, seed, deep, variant, leg){
   const R = mbRng(seed), r = MB_REG[ri], COLS = MBM.COLS;
   if (variant == null) variant = R() < .5 ? 0 : 1;
@@ -81,18 +81,17 @@ function mbGenMap(ri, seed, deep, variant, leg){
     const c = mbPickR(R, all().filter(([, n]) => n.f >= ELITE_FROM && n.f <= FLOORS - 2 && n.f !== TREASURE && (n.t === 'wild' || n.t === 'mystery')));
     if (c && !parents(c[0]).concat(kids(c[0])).some(k => nodes[k].t === 'elite')) c[1].t = 'elite';
   }
-  // a legendary still waiting here turns up on about 1 map in 4, off to one side high up the main map,
-  // hidden in an ordinary-looking wild stop so finding it is a surprise
+  // a legendary still waiting here turns up on about 1 map in 20, off to one side high up the main map
   if (!deep && leg && R() < MB_LEG_CHANCE){ const c = all().filter(([, n]) => n.f >= 8 && n.f <= 11 && n.f !== TREASURE && (n.t === 'wild' || n.t === 'mystery' || n.t === 'trainer'));
     if (c.length){ const x = c.sort((a, b) => Math.abs(b[1].c - 3) - Math.abs(a[1].c - 3))[0]; x[1].t = 'legend'; x[1].d = {sp: leg}; } }
   const pool = r.wild[variant], L = r.lv.map(x => x + deep * 3);
   for (const n of Object.values(nodes)){
     const lv = Math.round(L[0] + (L[1] - L[0]) * n.f / (FLOORS - 1));
-    if (n.t === 'legend'){ n.t = 'wild'; n.d = {sp: mbPickWild(R, pool), lv, hid: n.d.sp, hlv: L[1] + 2}; continue; }
     if (n.t === 'wild') n.d = {sp: mbPickWild(R, pool), lv};
     if (n.t === 'elite') n.d = R() < .5 ? {sp: mbPickR(R, pool), lv: lv + 3, alpha: 1} : {lv: lv + 3, size: 3, ace: 1};
     if (n.t === 'trainer') n.d = {lv, size: 1 + Math.floor(R() * Math.min(3, 1 + n.f / 5))};
     if (n.t === 'mystery') n.d = {ev: mbPickR(R, MB_EVENTS)};
+    if (n.t === 'legend') n.d.lv = L[1] + 2;
   }
   const vv = r.v[variant], ap = mbPickR(R, pool), last = MB_SP[ap].n.length - 1;
   const boss = deep ? {n: `Alpha ${MB_SP[ap].n[last]}`, mini: 1, t: 'The alpha of the deep trail', acc: Math.min(.92, vv.boss.acc + .02), team: [[ap, L[1] + 3]]}
@@ -186,7 +185,7 @@ function mbMapScenery(M, H){
     for (let i = 0; i < 6; i++){ const x = side(), y = ys(); o.push(`<rect x="${x - 30}" y="${y - 20}" width="60" height="40" rx="8" fill="${v ? '#24402e' : '#6aa05a'}"/>${[0, 1, 2].map(j => `<circle cx="${x - 16 + j * 16}" cy="${y - 2 + (j % 2) * 6}" r="8" fill="${v ? '#1c3424' : '#4e8a42'}"/>`).join('')}`); }
     // street lights
     for (let i = 0; i < (v ? 40 : 18); i++){ const x = any(), y = ys(); o.push(v ? `${glow(x, y, 14, '#ffe27a', .7)}<circle cx="${x}" cy="${y}" r="2" fill="#fff6c8"/>` : `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff6c8" opacity=".6"/>`); }
-    // the League stadium waits at the top
+    // the city's stadium waits at the top
     o.push(`<ellipse cx="${W / 2}" cy="104" rx="230" ry="66" fill="${v ? '#2a3050' : '#c9cfdc'}" stroke="#141826" stroke-width="3" opacity=".9"/><ellipse cx="${W / 2}" cy="104" rx="190" ry="48" fill="${v ? '#3a6a4a' : '#7cbf6a'}" opacity=".8"/>`);
   }
   // numbers to one decimal keep the drawing small enough to save with the page
@@ -239,8 +238,8 @@ function mbMapStart(M, H){
   return `${art}<g class="mb-startl" transform="translate(${x} ${H - 16})"><rect x="${-name.length * 5 - 14}" y="-15" width="${name.length * 10 + 28}" height="26" rx="13"/><text y="4" text-anchor="middle">${esc(name)}</text></g>`;
 }
 
-// ---- the world map: six islands on the sea, joined by a dotted route to the Summit League ----
-const MB_ISL = [[150, 440], [360, 380], [250, 220], [520, 250], [720, 400], [800, 190]], MB_SUM = [610, 80];
+// ---- the world map: Pebbleford and six islands on the sea, joined by a dotted route that ends at Summit City ----
+const MB_ISL = [[150, 440], [360, 380], [250, 220], [520, 250], [720, 400], [800, 190]];
 const MB_TOWN = [62, 292];   // Pebbleford, where the journey starts
 function mbBlob(cx, cy, rx, ry, s){ const R = mbRng(s); let d = ''; for (let i = 0; i <= 12; i++){ const a = i / 12 * Math.PI * 2, k = .82 + R() * .3; d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * rx * k).toFixed(0)} ${(cy + Math.sin(a) * ry * k).toFixed(0)}`; } return d + 'Z'; }
 // open: how many regions are unlocked; badges: region ids beaten; here: the region you're in
@@ -248,21 +247,76 @@ function mbBlob(cx, cy, rx, ry, s){ const R = mbRng(s); let d = ''; for (let i =
 function mbTownIsl(now){
   const [x, y] = MB_TOWN, h = (dx, dy, c) => `<g transform="translate(${x + dx} ${y + dy})"><rect x="-9" y="-8" width="18" height="14" fill="#f4ead2" stroke="#2a2230" stroke-width="2"/><path d="M-12 -7 L0 -19 L12 -7Z" fill="${c}" stroke="#2a2230" stroke-width="2"/></g>`;
   return `<g class="mb-isl town ${now ? 'current here' : 'cleared'}" data-gb="town" role="button" tabindex="0" aria-label="Pebbleford"><title>Pebbleford · ${now ? 'start here' : 'your home town'}</title>
-    <path d="${mbBlob(x, y + 5, 54, 34, 77)}" fill="rgba(0,0,0,.18)"/><path d="${mbBlob(x, y, 52, 32, 77)}" fill="#8fd26a" stroke="${now ? '#ffd34d' : '#2a2230'}" stroke-width="${now ? 6 : 3}"/>
+    <path d="${mbBlob(x, y + 5, 54, 34, 77)}" fill="rgba(0,0,0,.18)"/><path class="mb-land" d="${mbBlob(x, y, 52, 32, 77)}" fill="#8fd26a" stroke="${now ? '#ffd34d' : '#2a2230'}" stroke-width="${now ? 6 : 3}"/>
     ${h(-22, 2, '#c0563a')}${h(0, -8, '#3f7ac0')}${h(22, 4, '#8a4ab0')}
     <g transform="translate(${x} ${y + 44})"><rect x="-58" y="-14" width="116" height="34" rx="9" fill="#fff" stroke="#2a2230" stroke-width="2.5"/><text y="2" text-anchor="middle" class="mb-isn">Pebbleford</text><text y="15" text-anchor="middle" class="mb-isl2">${now ? 'Start here' : 'Home'}</text></g></g>`;
 }
+// what each region's island looks like on the world map, drawn around its middle (x, y)
+function mbIslArt(i, x, y){
+  const P = (d, f, s, w) => `<path d="${d}" fill="${f}"${s ? ` stroke="${s}" stroke-width="${w || 2}" stroke-linejoin="round"` : ''}/>`;
+  const C = (dx, dy, r, f, o) => `<circle cx="${x + dx}" cy="${y + dy}" r="${r}" fill="${f}"${o ? ` opacity="${o}"` : ''}/>`;
+  const T = (dx, dy) => `translate(${x + dx} ${y + dy})`, ink = '#2a2230';
+  if (i === 0){   // Sunny Meadow: soft grass, round trees, flowers and butterflies
+    const tree = (dx, dy, s) => `<g transform="${T(dx, dy)} scale(${s})"><rect x="-4" y="0" width="8" height="16" rx="2" fill="#8a5a34" stroke="${ink}" stroke-width="2"/><circle cy="-6" r="16" fill="#4e9a3a" stroke="${ink}" stroke-width="2.5"/><circle cx="-5" cy="-11" r="5" fill="#7cc35a"/></g>`;
+    const fl = [[-50, 10, '#ff8fb5'], [-34, 24, '#fff'], [-18, 6, '#ffd34d'], [8, 22, '#ff8fb5'], [26, 8, '#fff'], [44, 20, '#ffd34d'], [-62, 26, '#ffd34d'], [60, 4, '#ff8fb5'], [-6, 32, '#fff']];
+    return `<ellipse cx="${x - 10}" cy="${y + 12}" rx="58" ry="22" fill="#9bd877"/><ellipse cx="${x + 30}" cy="${y - 10}" rx="34" ry="14" fill="#9bd877"/>
+      ${tree(-46, -22, 1)}${tree(46, -26, .85)}${tree(64, -6, .7)}
+      ${fl.map(([dx, dy, c]) => `${C(dx, dy, 5, c)}${C(dx, dy, 2, '#e08a1e')}`).join('')}
+      ${[[-8, -26, '#ffb02e'], [24, -34, '#b48cff']].map(([dx, dy, c]) => `<g transform="${T(dx, dy)}"><ellipse cx="-4" rx="4" ry="6" fill="${c}" stroke="${ink}" stroke-width="1.2" transform="rotate(-20)"/><ellipse cx="4" rx="4" ry="6" fill="${c}" stroke="${ink}" stroke-width="1.2" transform="rotate(20)"/><rect x="-1" y="-5" width="2" height="10" fill="${ink}"/></g>`).join('')}`;
+  }
+  if (i === 1){   // Coral Beach: a sandy island in a turquoise lagoon, a palm tree, coral and a starfish
+    const coral = (dx, dy, c, s) => `<g transform="${T(dx, dy)} scale(${s})">${P('M0 0 V-18 M0 -8 L-9 -16 V-24 M0 -12 L8 -20 V-28 M-9 -16 L-15 -20', 'none', c, 5)}</g>`;
+    return `<path d="M${x - 64} ${y + 30} Q${x} ${y + 46} ${x + 64} ${y + 30}" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+      <ellipse cx="${x + 24}" cy="${y + 8}" rx="34" ry="16" fill="#7fd6e0" stroke="#4fb0c0" stroke-width="2"/>
+      <g transform="${T(-30, 14)}">${P('M0 0 Q-4 -26 8 -50', 'none', '#8a5a34', 7)}${P('M8 -50 Q-14 -58 -30 -44 Q-12 -50 8 -50Z', '#3fa046', ink)}${P('M8 -50 Q28 -62 44 -44 Q24 -50 8 -50Z', '#3fa046', ink)}${P('M8 -50 Q-6 -70 -18 -70 Q0 -62 8 -50Z', '#4cb453', ink)}${P('M8 -50 Q22 -72 36 -66 Q18 -60 8 -50Z', '#4cb453', ink)}<circle cx="4" cy="-46" r="4" fill="#7a4a24"/><circle cx="11" cy="-45" r="4" fill="#7a4a24"/></g>
+      ${coral(-60, 30, '#ff6f91', 1)}${coral(54, 34, '#ff9a4a', .9)}${coral(70, 22, '#ff6f91', .7)}${coral(12, 32, '#b36cff', .7)}
+      <g transform="${T(22, 8)}">${P('M0 -10 L3 -3 L10 -3 L4 1 L6 9 L0 4 L-6 9 L-4 1 L-10 -3 L-3 -3Z', '#ff9a4a', ink, 1.5)}</g>
+      <g transform="${T(-2, 26)}">${P('M-7 0 Q0 -10 7 0Z', '#ffe0ea', ink, 1.5)}</g>`;
+  }
+  if (i === 2){   // Crystal Caves: a rocky hill with a dark cave mouth, crystals growing out of it
+    const cr = (dx, dy, h, c, a) => `<g transform="${T(dx, dy)} rotate(${a})">${P(`M-6 0 L-6 ${-h + 8} L0 ${-h} L6 ${-h + 8} L6 0Z`, c, ink, 2)}${P(`M-2 -3 L-2 ${-h + 9} L0 ${-h + 5}`, 'none', '#fff', 2)}</g>`;
+    return `${P(`M${x - 72} ${y + 26} L${x - 52} ${y - 18} L${x - 20} ${y - 40} L${x + 18} ${y - 36} L${x + 54} ${y - 14} L${x + 74} ${y + 26}Z`, '#6f819e', ink, 3)}
+      ${P(`M${x - 40} ${y - 6} L${x - 20} ${y - 28} L${x + 4} ${y - 26} L${x - 6} ${y - 12}Z`, '#8799b8')}
+      ${P(`M${x - 26} ${y + 26} V${y + 4} Q${x} ${y - 26} ${x + 26} ${y + 4} V${y + 26}Z`, '#1d2233', ink, 3)}
+      ${cr(-56, 22, 30, '#7fe3ff', -14)}${cr(-46, 24, 20, '#b48cff', 8)}${cr(46, 24, 34, '#b48cff', 10)}${cr(58, 22, 22, '#7fe3ff', 22)}${cr(-4, -32, 22, '#7fe3ff', -6)}${cr(8, -30, 16, '#b48cff', 14)}${cr(-6, 24, 14, '#7fe3ff', -10)}${cr(6, 24, 12, '#b48cff', 12)}
+      ${C(-8, 8, 2, '#ffe27a')}${C(8, 8, 2, '#ffe27a')}`;
+  }
+  if (i === 3){   // Ember Volcano: a smoking cone with a glowing crater and lava running down
+    return `${[[-6, -64, 10], [8, -76, 13], [-2, -92, 9]].map(([dx, dy, r]) => C(dx, dy, r, '#8a8590', .75)).join('')}
+      ${P(`M${x - 62} ${y + 30} L${x - 16} ${y - 46} L${x + 16} ${y - 46} L${x + 62} ${y + 30}Z`, '#5a3328', ink, 3)}
+      ${P(`M${x - 40} ${y + 6} L${x - 16} ${y - 34} L${x - 6} ${y - 34} L${x - 28} ${y + 10}Z`, '#6e4234')}
+      <ellipse cx="${x}" cy="${y - 46}" rx="17" ry="6" fill="#ffb02e" stroke="${ink}" stroke-width="2.5"/>
+      ${P(`M${x - 6} ${y - 44} Q${x - 10} ${y - 20} ${x - 24} ${y - 4} Q${x - 30} ${y + 8} ${x - 22} ${y + 26}`, 'none', '#ff6a2a', 6)}
+      ${P(`M${x + 6} ${y - 44} Q${x + 14} ${y - 24} ${x + 10} ${y - 6} Q${x + 8} ${y + 12} ${x + 26} ${y + 26}`, 'none', '#ff8a2a', 5)}
+      ${P(`M${x + 6} ${y - 44} Q${x + 14} ${y - 24} ${x + 10} ${y - 6}`, 'none', '#ffd34d', 2)}
+      <ellipse cx="${x - 64}" cy="${y + 20}" rx="12" ry="5" fill="#ff7a2a" stroke="${ink}" stroke-width="1.5"/><ellipse cx="${x + 66}" cy="${y + 16}" rx="9" ry="4" fill="#ff7a2a" stroke="${ink}" stroke-width="1.5"/>
+      ${C(-8, -58, 3, '#ffd34d')}${C(10, -62, 2.5, '#ff8a2a')}`;
+  }
+  if (i === 4){   // Shadow Woods: dark pine trees, mist, glowing eyes, fireflies and toadstools
+    const pine = (dx, dy, s, c) => `<g transform="${T(dx, dy)} scale(${s})"><rect x="-3" y="-2" width="6" height="10" fill="#3a2a22"/>${P('M0 -44 L-14 -22 L-8 -22 L-18 -6 L18 -6 L8 -22 L14 -22Z', c, ink, 2)}</g>`;
+    const eyes = (dx, dy) => `${C(dx - 4, dy, 2.6, '#ffe27a')}${C(dx + 4, dy, 2.6, '#ffe27a')}`;
+    const shroom = (dx, dy, c) => `<g transform="${T(dx, dy)}"><rect x="-2" y="-6" width="4" height="7" fill="#efe6ff"/>${P('M-8 -5 Q0 -15 8 -5Z', c, ink, 1.5)}<circle cx="-2" cy="-9" r="1.4" fill="#fff"/></g>`;
+    return `${pine(-60, 16, .9, '#2c2350')}${pine(-36, 2, 1.2, '#3a2f6a')}${pine(-10, 18, .95, '#2c2350')}${pine(14, -2, 1.3, '#3a2f6a')}${pine(40, 14, 1, '#2c2350')}${pine(62, 4, .85, '#3a2f6a')}
+      <ellipse cx="${x - 10}" cy="${y + 26}" rx="62" ry="9" fill="#d8ccff" opacity=".35"/><ellipse cx="${x + 34}" cy="${y + 20}" rx="30" ry="6" fill="#d8ccff" opacity=".3"/>
+      ${eyes(-24, 10)}${eyes(28, 2)}${shroom(-46, 28, '#b04ad8')}${shroom(4, 30, '#7a4ad8')}${shroom(56, 26, '#b04ad8')}
+      ${[[-48, -14], [-20, -30], [30, -24], [52, -34], [6, -12]].map(([dx, dy]) => `${C(dx, dy, 5, '#ffe27a', .25)}${C(dx, dy, 1.8, '#fff6c0')}`).join('')}`;
+  }
+  // Summit City: towers with lit windows under a storm cloud, a snowy peak behind
+  const tower = (dx, w, h, c) => `<g transform="${T(dx, 26)}"><rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" fill="${c}" stroke="${ink}" stroke-width="2.5"/>${Array.from({length: Math.floor((h - 10) / 12)}, (_, r) => [-1, 1].map(s => `<rect x="${s * w / 4 - 3}" y="${-h + 8 + r * 12}" width="6" height="6" fill="${(r + s + dx) % 3 ? '#ffe27a' : '#5a6480'}"/>`).join('')).join('')}</g>`;
+  return `${P(`M${x - 50} ${y + 10} L${x + 6} ${y - 70} L${x + 66} ${y + 10}Z`, '#b9c2d6', ink, 3)}${P(`M${x - 10} ${y - 46} L${x + 6} ${y - 70} L${x + 24} ${y - 44} L${x + 14} ${y - 38} L${x + 6} ${y - 48} L${x - 2} ${y - 38}Z`, '#fff')}
+    ${tower(-48, 24, 48, '#4a5678')}${tower(-22, 26, 72, '#3c4664')}${tower(4, 22, 58, '#56628a')}${tower(30, 28, 84, '#3c4664')}${tower(56, 22, 44, '#4a5678')}
+    <rect x="${x + 28}" y="${y - 70}" width="4" height="14" fill="${ink}"/>
+    <g transform="${T(-56, -44)}"><ellipse rx="26" ry="11" fill="#4b4f66" stroke="${ink}" stroke-width="2"/><ellipse cx="-14" cy="-6" rx="13" ry="10" fill="#5a5f7a"/><ellipse cx="10" cy="-8" rx="15" ry="11" fill="#5a5f7a"/>${P('M2 8 L-6 22 L1 22 L-5 34 L10 16 L3 16 L8 8Z', '#ffd34d', ink, 1.5)}</g>`;
+}
 // open -1: only Pebbleford is open, before Warden Hazel's lesson
 function mbWorldSvg(open, badges, here){
-  const route = [MB_TOWN, ...MB_ISL, MB_SUM].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
+  const route = [MB_TOWN, ...MB_ISL].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
   const isl = MB_ISL.map(([x, y], i) => { const r = MB_REG[i], st = i > open ? 'locked' : badges.includes(r.id) ? 'cleared' : 'current', can = i <= open;
-    return `<g class="mb-isl ${st}${i === here ? ' here' : ''}"${can ? ` data-gb="reg${i}" role="button" tabindex="0" aria-label="${r.v[0].n}"` : ''}><title>${r.v[0].n} · level ${r.lv[0]}–${r.lv[1]}${st === 'cleared' ? ' · badge earned' : st === 'locked' ? ' · locked' : ''}</title><path d="${mbBlob(x, y + 6, 92, 58, i * 9 + 3)}" fill="rgba(0,0,0,.18)"/><path d="${mbBlob(x, y, 90, 56, i * 9 + 3)}" fill="${r.land}" stroke="${i === here ? '#ffd34d' : '#2a2230'}" stroke-width="${i === here ? 6 : 3}"/>
-      <g transform="translate(${x} ${y - 4}) scale(.42)"${can ? '' : ' opacity=".35"'}>${mbArt(r.mascot, 0, {idle: false})}</g>
+    return `<g class="mb-isl ${st}${i === here ? ' here' : ''}"${can ? ` data-gb="reg${i}" role="button" tabindex="0" aria-label="${r.v[0].n}"` : ''}><title>${r.v[0].n} · level ${r.lv[0]}–${r.lv[1]}${st === 'cleared' ? ' · badge earned' : st === 'locked' ? ' · locked' : ''}</title><path d="${mbBlob(x, y + 6, 92, 58, i * 9 + 3)}" fill="rgba(0,0,0,.18)"/><path class="mb-land" d="${mbBlob(x, y, 90, 56, i * 9 + 3)}" fill="${r.land}" stroke="${i === here ? '#ffd34d' : '#2a2230'}" stroke-width="${i === here ? 6 : 3}"/>
+      ${mbIslArt(i, x, y)}
       <g transform="translate(${x} ${y + 64})"><rect x="-86" y="-15" width="172" height="42" rx="10" fill="#fff" stroke="#2a2230" stroke-width="2.5"/>
       <text y="2" text-anchor="middle" class="mb-isn">${r.v[0].n}</text><text y="19" text-anchor="middle" class="mb-isl2">Lv ${r.lv[0]}–${r.lv[1]}${st === 'cleared' ? ' · ★ badge' : st === 'locked' ? ' · locked' : ''}</text></g></g>`; }).join('');
   return `<svg viewBox="0 0 1000 600" class="mb-world" role="group" aria-label="World map"><defs><pattern id="mbWv" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 10 Q10 4 20 10 T40 10" stroke="rgba(255,255,255,.25)" fill="none" stroke-width="2"/></pattern></defs>
     <rect width="1000" height="600" fill="#5fb3e6"/><rect width="1000" height="600" fill="url(#mbWv)"/>
-    <path d="${route}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>${mbTownIsl(open < 0)}${isl}
-    <g class="mb-isl locked"><path d="M${MB_SUM[0] - 60} ${MB_SUM[1] + 34} L${MB_SUM[0]} ${MB_SUM[1] - 50} L${MB_SUM[0] + 60} ${MB_SUM[1] + 34}Z" fill="#dfe6f2" stroke="#2a2230" stroke-width="3"/><path d="M${MB_SUM[0] - 20} ${MB_SUM[1] - 22} L${MB_SUM[0]} ${MB_SUM[1] - 50} L${MB_SUM[0] + 20} ${MB_SUM[1] - 22} L${MB_SUM[0] + 8} ${MB_SUM[1] - 14} L${MB_SUM[0]} ${MB_SUM[1] - 24} L${MB_SUM[0] - 8} ${MB_SUM[1] - 14}Z" fill="#fff"/>
-      <text x="${MB_SUM[0] + 74}" y="${MB_SUM[1] + 4}" class="mb-isn">Summit League</text></g></svg>`;
+    <path d="${route}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>${mbTownIsl(open < 0)}${isl}</svg>`;
 }

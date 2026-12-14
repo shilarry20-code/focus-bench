@@ -131,7 +131,7 @@ const MB_REG = [
     {n: 'Shadow Woods', boost: 'shadow', sky: 'Deep shade: Shadow moves hit 20% harder', flavor: 'Twisted trees crowd out the sky.', boss: {n: 'Witch Nyx', t: 'Witch of the twisted trees', acc: .88, coat: '#4a3d72'}},
     {n: 'Moonlit Grove', boost: 'ice', sky: 'Cold moonlight: Ice moves hit 20% harder', flavor: 'Moonlight falls through the branches.', boss: {n: 'Warden Luna', t: 'Warden of the grove', acc: .88, coat: '#3e5a7a'}}]},
   {id: 'storm', lv: [34, 40], land: '#8790a6', mascot: 'zap', types: ['spark', 'wind', 'ice', 'shadow'], v: [
-    {n: 'Summit City', boost: 'spark', sky: 'Thunderstorm: Spark moves hit 20% harder', flavor: 'The last stop before the Summit League. Towers crowd the streets, and the best trainers in the land live here.', boss: {n: 'Sage Tempest', t: 'Master of Summit City', acc: .9, coat: '#4b3f8a'}},
+    {n: 'Summit City', boost: 'spark', sky: 'Thunderstorm: Spark moves hit 20% harder', flavor: 'The last stop of the journey. Towers crowd the streets, and the best trainers in the land live here.', boss: {n: 'Sage Tempest', t: 'Master of Summit City', acc: .9, coat: '#4b3f8a'}},
     {n: 'Summit City by night', boost: 'wind', sky: 'Howling gale: Wind moves hit 20% harder', flavor: 'The city never sleeps. Wind races down the lit streets between the towers.', boss: {n: 'Sage Volt', t: 'Master of the night city', acc: .9, coat: '#3a3458'}}]},
 ];
 

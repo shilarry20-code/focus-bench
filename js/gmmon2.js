@@ -192,7 +192,7 @@ GB['monster-battle'] = (() => {
     const M = J.map;
     if (k === 'boss'){ battle('boss'); return; }
     const n = M.nodes[k], d = n.d || {};
-    if (n.t === 'wild') battle('wild', d.hid && MB_SP[d.hid] ? {sp: d.hid, lv: d.hlv || d.lv, legend: 1} : d); else if (n.t === 'legend') battle('wild', {...d, legend: 1}); else if (n.t === 'trainer' || n.t === 'elite') battle(d.ace ? 'trainer' : n.t === 'elite' ? 'wild' : 'trainer', {...d, elite: n.t === 'elite' ? 1 : 0});
+    if (n.t === 'wild') battle('wild', d.hid && MB_SP[d.hid] ?   /* maps saved while legendaries hid in wild stops */ {sp: d.hid, lv: d.hlv || d.lv, legend: 1} : d); else if (n.t === 'legend') battle('wild', {...d, legend: 1}); else if (n.t === 'trainer' || n.t === 'elite') battle(d.ace ? 'trainer' : n.t === 'elite' ? 'wild' : 'trainer', {...d, elite: n.t === 'elite' ? 1 : 0});
     else if (n.t === 'camp') camp(); else if (n.t === 'shop') shop(); else if (n.t === 'mystery') event(d.ev); else if (n.t === 'treasure') treasure();
   }
   const stopDone = () => { if (J && J.map) delete J.map.cur; };
@@ -433,7 +433,7 @@ GB['monster-battle'] = (() => {
     if (leg) gmEvent(S, {icon: 'burst', kicker: 'Legendary', title: mbName(foes[0]), tone: 'gold', text: MB_SP[leg].about, ms: 2000});
     if (kind === 'boss') gmEvent(S, {icon: 'burst', kicker: rg.boss.mini ? 'Deep trail' : 'Region boss', title: rg.boss.n, tone: 'gold', text: rg.boss.mini ? `Level ${foes[0].lv}.` : `${rg.boss.t}. ${foes.length} monsters, and they rarely miss.`, ms: 1800});
     else if (d.alpha || d.ace) gmEvent(S, {icon: 'burst', kicker: d.alpha ? 'Alpha' : 'Ace trainer', title: d.alpha ? mbName(foes[0]) : op.name, tone: 'gold', text: d.alpha ? `Level ${foes[0].lv}.` : `${foes.length} monsters, level ${foes[0].lv}.`, ms: 1500});
-    B.lines = [intro]; menu();
+    B.lines = [intro]; menu(); battleIntro(kind === 'wild' && !leg && !d.alpha ? 'rustle' : 'sweep');
   }
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
   // held items: only your monsters hold them
@@ -450,6 +450,18 @@ GB['monster-battle'] = (() => {
   const kit = m => mbKnown(m).map(mbMove).filter(Boolean);
   const canHeal = m => { const s = B && B.st[m.id]; return !(s && s.sear && s.burn); };
   const andList = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '';
+  // the start of a battle: the grass rustles and a wild monster jumps out, or the screen sweeps open for a trainer, a boss, an alpha or a legendary
+  const MB_GRASS = ['#4e9a3a', '#3fa046', '#6f819e', '#6e4234', '#3a2f6a', '#56628a'];
+  function battleIntro(how){
+    const fx = S.querySelector('#mbFx'), foe = S.querySelector('#mbFoe'); if (!fx || !foe) return;
+    if (how === 'rustle'){
+      const c = MB_GRASS[B.tut ? 0 : J.reg] || MB_GRASS[0], blade = 'M-16 0 Q-14 -24 -8 -38 Q-5 -18 -2 0 Q2 -30 6 -50 Q8 -24 10 0 Q14 -22 20 -34 Q18 -14 18 0Z';
+      const tufts = [[-78, 6, .9], [-40, 10, 1.15], [0, 4, 1.3], [42, 10, 1.1], [80, 6, .9]].map(([dx, dy, k], j) => `<g transform="translate(${1010 + dx} ${262 + dy}) scale(${k})"><path class="mb-tuft" style="animation-delay:${j % 2 ? 60 : 0}ms" d="${blade}" fill="${c}" stroke="#1d2a1a" stroke-width="2.5" stroke-linejoin="round"/></g>`).join('');
+      const bits = [-50, -20, 10, 36, 60].map((dx, j) => `<ellipse class="mb-leaf" style="--dx:${dx}px;--dy:${-60 - j % 3 * 18}px;--r:${j * 70}deg" cx="1010" cy="232" rx="6" ry="3" fill="${c}"/>`).join('');
+      fx.insertAdjacentHTML('beforeend', `<g class="mb-rustle">${tufts}${bits}</g>`); foe.classList.add('pop'); gsPlay('whoosh');
+    } else { fx.insertAdjacentHTML('beforeend', `<g class="mb-sweep"><rect class="t" x="0" y="0" width="1440" height="211" fill="#141826"/><rect class="b" x="0" y="209" width="1440" height="211" fill="#141826"/></g>`); }
+    gmLater(() => { const g = fx.querySelector('.mb-rustle, .mb-sweep'); if (g) g.remove(); foe.classList.remove('pop'); }, 1400);
+  }
   function arena(){
     return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${B && B.tut ? mbBgTown() : mbBg(J.reg, false, J.map && J.map.variant)}
       ${mbPad(1010, 262, 150, 34, J.reg)}${mbPad(430, 372, 200, 42, J.reg)}
@@ -1378,14 +1390,19 @@ GB['monster-battle'] = (() => {
     }, at || 0);
   }
   // the orb in the arena: it flies to the wild monster, takes it in, then sits on the ground and shakes
+  const MB_THROW_MS = 760;   // how long the orb is in the air
   function orbFx(step){
     const fx = S.querySelector('#mbFx'), foe = S.querySelector('#mbFoe'); if (!fx) return;
     const [x] = pos(1), y = ground(1) - 6, o = fx.querySelector('#mbOrb'), i = o && o.querySelector('.mb-orbi');
     const again = (el, c) => { if (!el) return; el.classList.remove(c); setTimeout(() => el.classList.add(c), 10); };
     if (step === 'in'){ gsPlay('whoosh'); if (o) o.remove();
-      fx.insertAdjacentHTML('beforeend', `<g class="mb-shot mb-orbfly" style="--x0:430px;--y0:250px;--x1:${x}px;--y1:${y}px"><g transform="scale(1.4)">${mbItemIcon(R.orbK || 'charm', true)}</g></g>`);
+      // thrown, not fired: it rises from your side, arcs over and drops onto the foe, spinning as it goes
+      // (the across and the up-and-down are separate layers, so the path bends)
+      const top = Math.min(250, y) - 170;
+      fx.insertAdjacentHTML('beforeend', `<g class="mb-orbfly" style="--x0:380px;--x1:${x}px"><g class="mb-orbup" style="--y0:300px;--yt:${top}px;--y1:${y}px"><g class="mb-orbspin"><g transform="scale(1.4)">${mbItemIcon(R.orbK || 'charm', true)}</g></g></g></g>`);
       setTimeout(() => { const s1 = fx.querySelector('.mb-orbfly'); if (s1) s1.remove(); if (foe) foe.classList.add('inorb');
-        fx.insertAdjacentHTML('beforeend', `<g id="mbOrb" transform="translate(${x} ${y})"><g class="mb-orbi"><g transform="scale(1.4)">${mbItemIcon(R.orbK || 'charm', true)}</g></g></g>`); gsPlay('tap'); }, 560); return; }
+        fx.insertAdjacentHTML('beforeend', `<g id="mbOrb" transform="translate(${x} ${y})"><g class="mb-orbi land"><g transform="scale(1.4)">${mbItemIcon(R.orbK || 'charm', true)}</g></g></g>`); gsPlay('tap');
+        gmLater(() => { const l = fx.querySelector('.mb-orbi.land'); if (l) l.classList.remove('land'); }, 420); }, MB_THROW_MS); return; }
     if (step === 'shake'){ again(i, 'shake'); gsPlay('tap'); return; }
     if (step === 'hold'){ again(i, 'shake'); again(i, 'held'); gsPlay('ding'); return; }
     if (step === 'free'){ if (o) o.remove(); if (foe){ foe.classList.remove('inorb'); again(foe, 'hit'); } gsPlay('wrong');
