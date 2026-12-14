@@ -165,3 +165,45 @@
 .rc-spin{animation:rcTurn 40s linear infinite}@keyframes rcTurn{to{transform:rotate(360deg)}}
 .rc-shut{display:none}.rc-r.nap .rc-shut{display:inline}.rc-r.nap .rc-open{display:none}
 .rc-r.nap .rc-leg,.rc-r.nap .rc-gallop{animation-play-state:paused}
+/* Balloon race: the countryside from above, with the winds by height beside it */
+.bl-top{display:flex;gap:14px;padding:14px 18px 0;max-width:1320px;margin:0 auto;align-items:stretch}
+.bl-mapw{position:relative;flex:1 1 auto;min-width:0;border-radius:18px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.12);background:#8cc66a}
+.bl-map{display:block;width:100%;height:auto;aspect-ratio:2/1}
+.bl-winds{flex:0 0 250px;background:#fff;border-radius:18px;border:4px solid #cfe6fa;padding:12px;color:#1f3a5a;display:flex;flex-direction:column;gap:6px}
+.bl-wh b{display:block;font-family:'Baloo 2',sans-serif;font-size:19px;line-height:1.1}.bl-wh small{font-size:12px;font-weight:700;color:#4a6078}
+.bl-row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:#f1f7fd;border:3px solid transparent}
+.bl-row.hi{background:#eceef4}.bl-row.lo{background:#fff6e6}.bl-row.gr{background:#e9f6dc}
+.bl-row.me{border-color:#ff7a45;background:#ffece2}
+.bl-h{flex:none;width:26px;height:26px;border-radius:50%;background:#1f5aa8;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.bl-row.gr .bl-h{background:#3f8f3a}
+.bl-arw{flex:none;width:34px;height:34px}.bl-nx .bl-arw{width:28px;height:28px;display:block}
+.bl-ws{width:46px;font-size:12px;font-weight:800}.bl-gl{font-size:12px;font-weight:700;flex:1;min-width:0}.bl-row.gr .bl-who{flex:none}
+.bl-who{flex:1;min-width:0;display:flex;flex-wrap:nowrap;justify-content:flex-end}.bl-who i+i{margin-left:-5px}
+.bl-who i{min-width:14px;height:16px;border-radius:99px;border:2px solid #2b2f3a;font-style:normal;font-size:10px;font-weight:800;line-height:12px;padding:0 4px;color:#1a0d05;box-sizing:border-box}
+.bl-key{margin-top:auto;display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#4a6078;padding-top:4px}
+.bl-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}.bl-dot.warm{background:#ffb347}.bl-dot.storm{background:#6b7287}
+.bl-lbl{font:800 18px 'Baloo 2',sans-serif;fill:#fff;paint-order:stroke;stroke:#3f6a2a;stroke-width:4px;letter-spacing:.08em}.bl-lbl.sm{font-size:12px;stroke-width:3px}.bl-lbl.dark{stroke:#2b2f3a}
+.bl-tag{font:800 12px Figtree,sans-serif;fill:#fff}.bl-tag.me{fill:#1a0d05}
+.bl-hn{font:800 13px Figtree,sans-serif;fill:#fff}
+.bl-b{transition:transform 1.4s ease-in-out}.bl-bi{transition:transform .6s}
+.bl-b:not(.landed) .bl-env{animation:blBob 3s ease-in-out infinite}
+@keyframes blBob{50%{transform:scale(1.05)}}
+.bl-b.me .bl-env{filter:drop-shadow(0 0 6px rgba(255,255,255,.9))}
+.bl-sh{transition:transform 1.4s ease-in-out,opacity .6s}
+.bl-storm{transition:transform 1.4s ease-in-out}.bl-cloud{opacity:.92}
+.bl-bolt{animation:blBolt 2.8s infinite}
+@keyframes blBolt{0%,84%,100%{opacity:0}87%,93%{opacity:1}}
+.bl-up{animation:blUp 1.6s ease-in-out infinite}
+@keyframes blUp{0%{transform:translateY(10px);opacity:0}40%{opacity:1}100%{transform:translateY(-12px);opacity:0}}
+.bl-river{animation:blRiver 3s linear infinite}
+@keyframes blRiver{to{stroke-dashoffset:-36}}
+.bl-puff{animation:blPuff 46s linear infinite;pointer-events:none}
+@keyframes blPuff{from{transform:translateX(-300px)}to{transform:translateX(1500px)}}
+.bl-opts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.bl-opt{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;color:#1f3a5a;border:3px solid #cfe6fa;border-radius:22px;padding:9px 12px;box-shadow:0 5px 0 #cfe6fa;font-size:15px;transition:transform .1s,border-color .1s}
+.bl-opt:hover{border-color:#ff7a45;transform:translateY(-2px)}
+.bl-opt>span:nth-child(2){flex:1;min-width:0}.bl-opt b{display:block;font-weight:800}.bl-opt small{display:block;font-size:12.5px;font-weight:600;opacity:.8}
+.bl-ic{flex:none;width:40px;height:40px;border-radius:50%;background:#ff7a45;color:#fff;display:grid;place-items:center}.bl-ic svg{width:22px;height:22px}
+.bl-opt.land .bl-ic{background:#3f8f3a}.bl-opt.land{border-color:#bfe3b0;box-shadow:0 5px 0 #bfe3b0}
+.bl-opt .bl-arw{width:36px;height:36px}
+@media (max-width:860px){.bl-top{flex-direction:column;padding:10px 10px 0}.bl-winds{flex:none}}
