@@ -243,16 +243,17 @@ GB['kingdom'] = (() => {
         const ang = [-90, 90, -150, 150, -30, 30][i] * Math.PI / 180, mx = x + Math.cos(ang) * HR * SQ3 / 2, my = y + Math.sin(ang) * HR * SQ3 / 2, px = -Math.sin(ang) * HR / 2, py = Math.cos(ang) * HR / 2;
         const seg = `M${(mx - px).toFixed(1)} ${(my - py).toFixed(1)}L${(mx + px).toFixed(1)} ${(my + py).toFixed(1)}`;
         const mine = claimed(K.lands[k]);
-        if (mine && (o == null || !claimed(K.lands[o]))) edges.own.push(seg); else if (o == null || k < o) edges.in.push(seg); }); });
+        if (mine && (o == null || !claimed(K.lands[o]))) edges.own.push(seg); else if (o != null && status(K.lands[k]) === 'fog' && status(K.lands[o]) === 'fog') return; else if (o == null || k < o) edges.in.push(seg); }); });
     out.push(`<path d="${edges.in.join('')}" fill="none" stroke="${OL}" stroke-width="4" stroke-linecap="round"/>`);
     out.push(`<path d="${edges.own.join('')}" fill="none" stroke="#e8b93a" stroke-width="6" stroke-linecap="round"/><path d="${edges.own.join('')}" fill="none" stroke="#7a4a10" stroke-width="1.6" stroke-linecap="round"/>`);
     // places, fog, and selection
     K.lands.forEach((L, k) => {
       const st = status(L);
-      if (st === 'fog'){ out.push(`<g class="kg-fog">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + 2)}" fill="#eef0f2" opacity=".95"/><circle cx="${(x + (r() - .5) * 20).toFixed(0)}" cy="${(y + (r() - .5) * 16).toFixed(0)}" r="${(24 + r() * 14).toFixed(0)}" fill="#fff" opacity=".9"/>`; }).join('')}</g>`); return; }
+      if (st === 'fog') return;
       if (st === 'seen') out.push(`<g opacity=".42">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="#eef0f2"/>`; }).join('')}</g>`);
       W.places[k].forEach(([c, rr], i) => { const [x, y] = hx(c, rr); out.push(icon(L.seat && i === 0 ? 'seat' : i === 0 ? 'town' : ['village', 'tower', 'mine', 'village'][i - 1] || 'village', x, y)); });
     });
+    out.push(mist(byLand));
     out.push(`<g id="kgSel"></g>`);
     // labels: lands, and (closer in) their places and topics
     const lab = [];
@@ -264,6 +265,35 @@ GB['kingdom'] = (() => {
       L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 40}" text-anchor="middle" class="kg-ps">${esc(a.topic)} · ${mOf(a.qs)}%</text></g>`); });
     });
     return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm" data-n="${K.lands.length > 10 ? 'many' : 'few'}">${out.join('')}${lab.join('')}</svg>`;
+  }
+  // Fog over the lands not yet discovered: soft mist painted once onto a canvas (so panning stays smooth), thick in the
+  // middle of a fogged land, thinning at its edges so the land shows faintly through, with a lighter layer that drifts
+  let mistCache = null;
+  function mist(byLand){
+    const fk = K.lands.map((L, k) => status(L) === 'fog' ? k : -1).filter(k => k >= 0);
+    if (!fk.length) return '';
+    const id = K.seed + ':' + fk.join(',');
+    if (mistCache && mistCache.id === id) return mistCache.svg;
+    const cells = fk.flatMap(k => byLand[k]).map(([c, rr]) => hx(c, rr)), pad = HR * 3;
+    const x0 = Math.min(...cells.map(p => p[0])) - pad, y0 = Math.min(...cells.map(p => p[1])) - pad;
+    const x1 = Math.max(...cells.map(p => p[0])) + pad, y1 = Math.max(...cells.map(p => p[1])) + pad, sc = .5;
+    const paint = (fn) => { const cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) * sc); cv.height = Math.ceil((y1 - y0) * sc);
+      const ctx = cv.getContext('2d'); if (!ctx) return ''; ctx.scale(sc, sc); ctx.translate(-x0, -y0); fn(ctx); return cv.toDataURL(); };
+    const puff = (ctx, x, y, rad, a, col) => { const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.55, `rgba(${col},${(a * .65).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); };
+    const r = rng(K.seed + 29);
+    const base = paint(ctx => {
+      cells.forEach(([x, y]) => { for (let i = 0; i < 3; i++) puff(ctx, x + (r() - .5) * HR, y + (r() - .5) * HR, HR * (1.1 + r() * .45), .5, '238,241,244'); });
+      // shading: blue-grey hollows and bright crowns, so it reads as cloud and not as paint
+      cells.forEach(([x, y]) => { if (r() < .4) puff(ctx, x + (r() - .5) * HR, y + (r() - .5) * HR, HR * (.8 + r() * .7), .2, '178,190,205');
+        if (r() < .45) puff(ctx, x + (r() - .5) * HR, y + (r() - .5) * HR, HR * (.7 + r() * .6), .45, '255,255,255'); });
+    });
+    const wisp = paint(ctx => { cells.forEach(([x, y]) => { if (r() < .3) puff(ctx, x + (r() - .5) * HR * 2, y + (r() - .5) * HR, HR * (1.4 + r()), .32, '255,255,255'); }); });
+    const at = `x="${x0.toFixed(0)}" y="${y0.toFixed(0)}" width="${(x1 - x0).toFixed(0)}" height="${(y1 - y0).toFixed(0)}" preserveAspectRatio="none"`;
+    const svgStr = base ? `<g class="kg-fog" pointer-events="none"><image href="${base}" ${at}/>${wisp ? `<image class="kg-wisp" href="${wisp}" ${at}/>` : ''}</g>` : '';
+    mistCache = {id, svg: svgStr};
+    return svgStr;
   }
   // the selected land glows gold
   function drawSel(){
