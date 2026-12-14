@@ -138,3 +138,4 @@
 @media (max-width:760px){.gm-menu:has(>.gm-mside){grid-template-columns:1fr;display:grid;padding:0}.gm-menu:has(>.gm-mside)>.gm-mscene{position:relative;height:40vh}
   .gm-mside{grid-column:1;grid-row:2;max-height:none;overflow:visible;padding:14px 12px 100px}}
 .gm-mside .gm-mgo small{background:none;padding:0;flex:1}
+.gm-mrocket .gm-mscene .rk-fl{display:none}

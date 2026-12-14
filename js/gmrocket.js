@@ -139,7 +139,7 @@ const GM_ROCKET = (() => {
     }
     r.q = gmNextQ(); r.locked = false;
     box.innerHTML = `<div class="rk-qh"><span>Question ${r.qn + 1} of ${NQ}</span><span>${r.streak ? `${r.streak} in a row: the next right answer earns ${gainOf(r.streak + 1)}` : 'A right answer earns 100 credits, more on a streak'}</span></div>
-      <p class="rk-qq">${qInline(r.q.q)}</p><div class="rc-ans">${r.q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('')}</div><div class="rk-qfb" id="rkQfb"></div>`;
+      <p class="rk-qq">${qInline(r.q.q)}</p><div class="rc-ans">${r.q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${i + 1}</span><span>${qInline(c)}</span></button>`).join('')}</div><div class="rk-qfb" id="rkQfb"></div>`;
   }
   function shopAnswer(i){
     const r = R0; if (r.locked || r.qn >= NQ) return; r.locked = true;
@@ -656,9 +656,15 @@ const GM_ROCKET = (() => {
   document.addEventListener('pointerup', release); document.addEventListener('pointercancel', release);
   const KEYS = {ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'rt', d: 'rt', D: 'rt'};
   document.addEventListener('keydown', e => {
-    if (!mine() || R0.stage !== 'race' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!mine() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest && e.target.closest('.calc, input, textarea, select')) return;
     const n = '1234'.indexOf(e.key);
+    if (R0.stage === 'shop'){  // the workshop: 1 to 4 answer too
+      const b = n >= 0 && e.key.length === 1 && ST.querySelector(`#rkQc [data-gans="${n}"]`);
+      if (b && !b.disabled){ e.preventDefault(); b.click(); }
+      return;
+    }
+    if (R0.stage !== 'race') return;
     if (n >= 0 && e.key.length === 1){  // 1 to 4 answer the question, or pick a world once your launch is armed
       const b = R0.bmode === 'q' ? ST.querySelector(`[data-gans="${n}"]`) : R0.bmode === 'pick' ? ST.querySelectorAll('[data-rkt]')[n] : null;
       if (b && !b.disabled){ e.preventDefault(); b.click(); }
