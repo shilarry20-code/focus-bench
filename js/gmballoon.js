@@ -23,7 +23,7 @@ const GM_BALLOON = (() => {
 
   /* ---- the course ---- */
   function course(N){
-    const FX = Math.round(X0 + D * N * 1.15), ns = Math.ceil((FX + W) / S);
+    const FX = Math.round(X0 + D * N * .85), ns = Math.ceil((FX + W) / S);
     // each stretch: the five heights get Light, Steady, Brisk, Brisk and Strong, higher ones usually faster
     const lv = Array.from({length: ns}, () => {
       const sc = [1, 2, 3, 4, 5].map(b => ({b, v: b * .55 + rnd(0, 2.6)})).sort((a, b) => a.v - b.v), out = [];
@@ -276,7 +276,8 @@ const GM_BALLOON = (() => {
     $('#rcRight').textContent = `${r.right}/${r.log.length}`;
   }
   // after a right answer: the heights you can reach, never into a hill
-  function reach(p){ const k = p.streak >= 3 ? 2 : 1, lo = Math.max(1, floorAt(p.x) + 1, p.h - k), out = []; for (let h = Math.min(TOP, p.h + k); h >= lo; h--) out.push(h); return out; }
+  // heights you can pick: never down into a hill, but holding or climbing is always allowed, even at a hill's foot, so there is always a choice
+  function reach(p){ const k = p.streak >= 3 ? 2 : 1, fl = floorAt(p.x), out = []; for (let h = Math.min(TOP, p.h + k); h >= Math.max(1, p.h - k); h--) if (h >= p.h || h > fl) out.push(h); return out; }
   // balloons flying at height h close to p right now (they may still move)
   const near = (p, h, hs) => R0.ps.filter(q => q !== p && !q.fin && (hs ? hs.get(q) : q.h) === h && Math.abs(q.x - p.x) < CR).length;
   function options(fb){
@@ -330,7 +331,7 @@ const GM_BALLOON = (() => {
       const v = s.x - cost(p, h) * rnd(25, 50) + (s.ev === 'warm' ? 50 : 0) - (s.ev === 'storm' ? 90 : 0) - (hi.ev === 'storm' || hi.ev === 'hill' ? 25 : 0) + rnd(-25, 25);
       if (v > bv){ bv = v; best = h; }
     });
-    if (Math.random() < .12) best = pick(opts);
+    if (opts.length && Math.random() < .12) best = pick(opts);
     p.fuel -= cost(p, best); p.h = best;
   }
   // everyone drifts: each height gets its own gust this round, and balloons close together at one height share its wind
