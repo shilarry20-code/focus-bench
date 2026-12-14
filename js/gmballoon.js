@@ -65,9 +65,9 @@ const GM_BALLOON = (() => {
       if (si) out.push(`<path d="M${x0} ${Y0} V${GY}" stroke="#fff" stroke-width="2" stroke-dasharray="4 10" opacity=".35"/>`);
       row.forEach((l, b) => {
         const v = LV[l], y = bandY(b + 1), len = 16 + v.s * 22, dur = (2.4 / v.s).toFixed(2);
-        out.push(`<g opacity=".8"><rect x="${x0 + 8}" y="${f0(y - 12)}" width="${10 + v.c * 9}" height="24" rx="12" fill="#1f5aa8" opacity=".35"/>${chev(x0 + 14, y, v.c)}</g>`);
+        out.push(`<g opacity=".8"><rect x="${x0 + 44}" y="${f0(y - 12)}" width="${10 + v.c * 9}" height="24" rx="12" fill="#1f5aa8" opacity=".35"/>${chev(x0 + 50, y, v.c)}</g>`);
         for (let k = 0; k < 2 + v.c; k++){
-          const sx = x0 + 70 + rnd(0, S - 120), sy = y + rnd(-26, 26);
+          const sx = x0 + 100 + rnd(0, S - 150), sy = y + rnd(-26, 26);
           out.push(`<path class="bs-ws" style="--d:${dur}s;animation-delay:${(-rnd(0, 2.4 / v.s)).toFixed(2)}s" d="M${f0(sx)} ${f0(sy)} h${f0(len)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
         }
       });
@@ -112,9 +112,10 @@ const GM_BALLOON = (() => {
     return G.storms.map(s => {
       const top = GY - Math.max(...s.b) * BH + 6, bot = GY - (Math.min(...s.b) - 1) * BH - 6, w = s.x1 - s.x0, n = Math.max(3, Math.round(w / 34));
       const blobs = [];
-      for (let k = 0; k < n; k++) for (const yy of [top + 18, (top + bot) / 2, bot - 18]){ const x = s.x0 + 14 + k * (w - 28) / (n - 1); blobs.push([x + rnd(-6, 6), yy + rnd(-5, 5), rnd(22, 30)]); }
+      const rows = Math.max(2, Math.round((bot - top) / 34));
+      for (let j = 0; j < rows; j++) for (let k = 0; k < n - (j % 2); k++){ const x = s.x0 + 16 + (k + (j % 2) * .5) * (w - 32) / (n - 1), yy = top + 20 + j * (bot - top - 40) / (rows - 1); blobs.push([x + rnd(-9, 9), yy + rnd(-7, 7), rnd(19, 33)]); }
       return `<g class="bs-storm">${Array.from({length: Math.round(w / 18)}, (_, k) => `<path class="bs-rain" style="animation-delay:${(-k * .13).toFixed(2)}s" d="M${f0(s.x0 + 10 + k * 18)} ${f0(bot)} l-6 22" stroke="#8aa0c8" stroke-width="2.5" stroke-linecap="round"/>`).join('')}
-        ${blobs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y + 6)}" r="${f0(r)}" fill="#3a3f4f"/>`).join('')}${blobs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}" fill="#6b7287"/>`).join('')}
+        ${blobs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y + 6)}" r="${f0(r)}" fill="#3a3f4f"/>`).join('')}${blobs.map(([x, y, r]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="${f0(r)}" fill="#6b7287"/>`).join('')}${blobs.filter(b => b[1] < top + 30).map(([x, y, r]) => `<circle cx="${f0(x - r * .3)}" cy="${f0(y - r * .35)}" r="${f0(r * .45)}" fill="#8a91a6"/>`).join('')}
         <path class="bs-bolt" d="M${f0(s.x0 + w * .45)} ${f0(bot - 20)} l-14 30 h12 l-8 28 l26 -38 h-12 l8 -20Z" fill="#ffd34d" stroke="#a36a00" stroke-width="2" stroke-linejoin="round"/></g>`;
     }).join('');
   }
@@ -142,7 +143,7 @@ const GM_BALLOON = (() => {
           <g id="bsWorld" class="bs-cam">
             <g>${winds(G)}</g><g>${ground(G)}</g>
             <g id="bsPrev"></g>
-            <g id="bsBalloons">${r.ps.map((p, i) => [p, i]).sort((a, b) => a[0].me - b[0].me).map(([p, i]) => `<g class="bs-b${p.me ? ' me' : ''}" data-b="${i}"><g transform="scale(.5)">${balloon(p, i)}</g><g class="bs-tagw"><rect x="-32" y="34" width="64" height="18" rx="9" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bs-tag${p.me ? ' me' : ''}" y="47" text-anchor="middle"></text></g></g>`).join('')}</g>
+            <g id="bsBalloons">${r.ps.map((p, i) => [p, i]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p, i]) => `<g class="bs-b${p.me ? ' me' : ''}" data-b="${i}"><g transform="scale(.5)">${balloon(p, i)}</g><g class="bs-tagw"><rect x="-32" y="34" width="64" height="18" rx="9" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bs-tag${p.me ? ' me' : ''}" y="47" text-anchor="middle"></text></g></g>`).join('')}</g>
             <g>${storms(G)}</g>
           </g>
           <g class="bs-hts">${[1, 2, 3, 4, 5].map(h => `<g transform="translate(22 ${bandY(h)})"><circle r="13" fill="#1f5aa8" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" class="bs-hn">${h}</text></g>`).join('')}</g>
@@ -303,7 +304,7 @@ const GM_BALLOON = (() => {
     $('#bsFar').style.transform = `translate(${f0(-cx * .3)}px, 0px)`;
     r.ps.forEach((p, i) => {
       const b = ST.querySelector(`.bs-b[data-b="${i}"]`); if (!b) return;
-      b.style.transform = `translate(${p.x.toFixed(1)}px, ${(bandY(p.h) - 8 + [-3, 0, 3, -5][i]).toFixed(1)}px)`;
+      b.style.transform = `translate(${(p.x + [-14, 4, 16, -6][i]).toFixed(1)}px, ${(bandY(p.h) - 8 + [-5, 1, 6, -2][i]).toFixed(1)}px)`;
       b.classList.toggle('fin', p.fin);
       b.querySelector('.bs-tag').textContent = (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : '');
     });
