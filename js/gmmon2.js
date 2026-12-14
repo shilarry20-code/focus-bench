@@ -345,10 +345,16 @@ GB['monster-battle'] = (() => {
     const stock = Object.keys(MB_ITEMS).filter(k => MB_ITEMS[k].kind !== 'held' && MB_ITEMS[k].reg <= tier());
     const held = J.reg >= 1 ? shuffle(heldPool()).slice(0, Math.random() < .5 ? 2 : 3) : [];
     R.shopStock = stock.concat(held);
-    const row = k => { const it = {...MB_ITEMS[k], price: priceOf(k)}; return `<div class="mb-item">${mbItemIcon(k)}<div><b>${it.n}</b> <small>You have ${J.bag[k] || 0}</small><small>${it.tip}</small></div><button class="mb-b sm" data-gb="buy${k}"${J.coins < it.price ? ' disabled' : ''}>${it.price} coins</button></div>`; };
-    const draw = msg => pan(`<div class="mb-card mb-maphead"><div><h2>Shop</h2><p>${msg || 'Prices are fair. Mostly.'}</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
-      <div class="mb-shop">${stock.map(row).join('')}</div>${held.length ? `<h3 class="mb-shoph">Held items this visit</h3><div class="mb-shop">${held.map(row).join('')}</div>` : ''}
-      <div class="mb-btns"><button class="mb-go1" data-gb="leaveshop">Leave the shop</button></div>`);
+    // each item is a card on the shelf: tap it to buy, its price on a tag underneath
+    const ware = (k, rare) => { const it = MB_ITEMS[k], price = priceOf(k), have = J.bag[k] || 0, poor = J.coins < price;
+      return `<button class="mb-ware${rare ? ' rare' : ''}${poor ? ' poor' : ''}" data-gb="buy${k}"${poor ? ' disabled' : ''} title="${esc(it.tip)}" aria-label="Buy ${esc(it.n)} for ${price} coins">
+        ${have ? `<span class="mb-wh">×${have}</span>` : ''}${rare ? '<span class="mb-wr">Rare</span>' : ''}
+        <span class="mb-wi">${mbItemIcon(k, false, 46)}</span><b>${esc(it.n)}</b><small>${esc(it.tip)}</small>
+        <span class="mb-tag"><i></i>${price}</span></button>`; };
+    const draw = msg => pan(`<div class="mb-card mb-store"><div class="mb-awn"></div><div class="mb-maphead"><div><h2>Shop</h2><p class="mb-shopmsg">${msg || 'Prices are fair. Mostly.'}</p></div><div class="mb-purse"><b>${J.coins}</b><small>coins</small></div></div>
+      <h3 class="mb-shoph">Supplies</h3><div class="mb-shelf">${stock.map(k => ware(k)).join('')}</div>
+      ${held.length ? `<h3 class="mb-shoph">Held items this visit</h3><div class="mb-shelf">${held.map(k => ware(k, 1)).join('')}</div>` : ''}
+      <div class="mb-btns"><button class="mb-go1" data-gb="leaveshop">Leave the shop</button></div></div>`);
     R.shopDraw = draw; draw();
   }
   const EVENTS = {
@@ -457,7 +463,7 @@ GB['monster-battle'] = (() => {
     if (how === 'rustle'){
       const c = MB_GRASS[B.tut ? 0 : J.reg] || MB_GRASS[0], blade = 'M-16 0 Q-14 -24 -8 -38 Q-5 -18 -2 0 Q2 -30 6 -50 Q8 -24 10 0 Q14 -22 20 -34 Q18 -14 18 0Z';
       const tufts = [[-78, 6, .9], [-40, 10, 1.15], [0, 4, 1.3], [42, 10, 1.1], [80, 6, .9]].map(([dx, dy, k], j) => `<g transform="translate(${1010 + dx} ${262 + dy}) scale(${k})"><path class="mb-tuft" style="animation-delay:${j % 2 ? 60 : 0}ms" d="${blade}" fill="${c}" stroke="#1d2a1a" stroke-width="2.5" stroke-linejoin="round"/></g>`).join('');
-      const bits = [-50, -20, 10, 36, 60].map((dx, j) => `<ellipse class="mb-leaf" style="--dx:${dx}px;--dy:${-60 - j % 3 * 18}px;--r:${j * 70}deg" cx="1010" cy="232" rx="6" ry="3" fill="${c}"/>`).join('');
+      const bits = [-50, -20, 10, 36, 60].map((dx, j) => `<ellipse class="mb-rleaf" style="--dx:${dx}px;--dy:${-60 - j % 3 * 18}px;--r:${j * 70}deg" cx="1010" cy="232" rx="6" ry="3" fill="${c}"/>`).join('');
       fx.insertAdjacentHTML('beforeend', `<g class="mb-rustle">${tufts}${bits}</g>`); foe.classList.add('pop'); gsPlay('whoosh');
     } else { fx.insertAdjacentHTML('beforeend', `<g class="mb-sweep"><rect class="t" x="0" y="0" width="1440" height="211" fill="#141826"/><rect class="b" x="0" y="209" width="1440" height="211" fill="#141826"/></g>`); }
     gmLater(() => { const g = fx.querySelector('.mb-rustle, .mb-sweep'); if (g) g.remove(); foe.classList.remove('pop'); }, 1400);
@@ -1348,7 +1354,7 @@ GB['monster-battle'] = (() => {
     const last = J.reg >= MB_REG.length - 1, wait = boss ? ' disabled title="Pick a reward first"' : '';
     pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : boss ? 'Region boss beaten!' : mini ? 'Alpha beaten!' : 'You won!'}</h2><p>+${coins} coins${lucky ? ' (lucky coin +40%)' : ''} · +${xp} XP to each monster that fought, half to the rest of your team · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
       <div class="mb-btns">${B.kind === 'boss' ? `<button class="mb-go1" data-gb="nextreg"${wait}>${last ? 'Finish the journey' : `Next region: ${esc(MB_REG[J.reg + 1].v[0].n)}`}</button><button class="mb-b" data-gb="deeper"${wait}>Venture deeper</button>` : `<button class="mb-go1" data-gb="won">${tut ? 'Set out' : 'Back to the map'}</button>`}</div></div>`);
-    if (R.evos.length){ const [id, from, was] = Array.isArray(R.evos[0]) ? R.evos[0] : [R.evos[0], 0, ''], m = monById(id); if (m) gmLater(() => { gmEvent(S, {icon: 'flag', kicker: 'Evolution', title: `${was || MB_SP[m.sp].n[from]} evolved into ${mbName(m)}!`, tone: 'gold', text: 'Bigger, stronger, and its special hits harder.', ms: 2200}); evoFx(m, from); }, 500); }
+    if (R.evos.length){ const [id, from] = Array.isArray(R.evos[0]) ? R.evos[0] : [R.evos[0], 0], m = monById(id); if (m) gmLater(() => evoFx(m, from), 500); }
   }
   function lose(){
     if (B.done) return; B.done = B.over = true; const lost = Math.floor(J.coins / 2); J.coins -= lost;
@@ -1411,7 +1417,16 @@ GB['monster-battle'] = (() => {
     if (step === 'caught'){ if (i) i.classList.add('caught'); gsPlay('win'); }
   }
   function faintFx(side){ const e = S.querySelector(side ? '#mbFoe' : '#mbMine'); if (e) e.classList.add('faint'); gsPlay('lose'); setTimeout(() => e && e.classList.remove('faint'), 1300); }
-  function evoFx(m, from){ const e = S.querySelector('.mb-win'); if (e) e.insertAdjacentHTML('afterbegin', `<div class="mb-evof">${mbThumb({sp: m.sp, evo: from || 0}, 90)}<span>→</span>${mbThumb({sp: m.sp, evo: m.evo}, 110)}</div>`); }
+  function evoFx(m, from){ evoShow(m, from); const e = S.querySelector('.mb-win'); if (e) e.insertAdjacentHTML('afterbegin', `<div class="mb-evof">${mbThumb({sp: m.sp, evo: from || 0}, 90)}<span>→</span>${mbThumb({sp: m.sp, evo: m.evo}, 110)}</div>`); }
+  // the evolution itself, over the whole screen: it glows, flickers between its old and new shapes, then bursts into the new one
+  function evoShow(m, from){
+    const was = MB_SP[m.sp].n[from || 0], now = mbName(m);
+    const ov = document.createElement('div'); ov.className = 'mb-evoov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Evolution');
+    ov.innerHTML = `<div class="mb-evobox"><div class="mb-evostage"><div class="mb-evorays"></div><div class="mb-evoa">${mbThumb({sp: m.sp, evo: from || 0}, 170)}</div><div class="mb-evob">${mbThumb({sp: m.sp, evo: m.evo}, 170)}</div><div class="mb-evoflash"></div></div>
+      <p class="mb-evot1">What? <b>${esc(was)}</b> is evolving!</p><p class="mb-evot2"><b>${esc(was)}</b> evolved into <b>${esc(now)}</b>!</p><button class="mb-go1" data-gb="evook">Nice!</button></div>`;
+    S.appendChild(ov); gsPlay('whoosh');
+    gmLater(() => { ov.classList.add('done'); gsPlay('win'); }, 3600);
+  }
 
   /* ---- clicks ---- */
   function actClick(a){
@@ -1422,6 +1437,7 @@ GB['monster-battle'] = (() => {
     if (a === 'town'){ if (B && !B.over) return; if (J.tut) townScreen(); else townVisit(); return; }
     if (a === 'tutskip'){ J.tut = 0; save(); worldScreen(`You set out from Pebbleford with ${J.bag.charm} capture orbs in your bag.`); return; }
     if (a === 'world'){ if (B && !B.over) return; worldScreen(); return; }
+    if (a === 'evook'){ const o = S.querySelector('.mb-evoov'); if (o) o.remove(); return; }
     if (a === 'restart'){ if (B && !B.over) return; restartAsk(); return; }
     if (a === 'restartyes'){ if (B && !B.over) return; restart(); return; }
     if (a.startsWith('reg')){ if (B && !B.over) return; enterRegion(+a.slice(3)); return; }
@@ -1548,7 +1564,7 @@ function mbBgOld(ri, map){
   if (ri === 1) return `<defs><linearGradient id="mbS1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#66c2ff"/><stop offset="1" stop-color="#fff1d6"/></linearGradient><linearGradient id="mbW1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa6d8"/><stop offset="1" stop-color="#6fd6e8"/></linearGradient></defs>
     <rect width="1440" height="420" fill="url(#mbS1)"/><circle cx="1180" cy="70" r="44" fill="#fff4c2"/>${rcClouds([[260, 70, .8], [880, 50, .9]])}${map ? '' : rcFlock(620, 80, -9)}
     <path d="M980 160 Q1040 110 1100 150 Q1130 130 1170 160Z" fill="#5aa86a"/><rect y="156" width="1440" height="80" fill="url(#mbW1)"/>
-    <g class="mb-wave">${Array.from({length: 22}, (_, k) => `<path d="M${k * 80 - 80} ${176 + (k % 2) * 18} q20 -8 40 0 t40 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>`).join('')}</g>
+    <g class="mb-wave">${Array.from({length: 24}, (_, k) => `<path d="M${k * 80 - 240} ${176 + (k % 2) * 18} q20 -8 40 0 t40 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>`).join('')}</g>
     <path d="M0 230 Q360 206 720 226 T1440 222 V420 H0Z" fill="#f4dca0"/><path d="M0 236 Q360 214 720 232 T1440 228" stroke="#fff" stroke-width="6" fill="none" opacity=".7"/>
     <g transform="translate(110 250)"><path d="M0 0 Q14 -80 4 -160" stroke="#8a5a2e" stroke-width="14" fill="none" stroke-linecap="round"/><g class="rc-sway">${[-60, -20, 20, 60, 100].map(a => `<path d="M4 -160 Q${(Math.cos(a * Math.PI / 180) * 70).toFixed(0)} ${(-160 - Math.sin(a * Math.PI / 180) * 40).toFixed(0)} ${(Math.cos(a * Math.PI / 180) * 110).toFixed(0)} ${(-140 + Math.abs(Math.sin(a * Math.PI / 180)) * 10).toFixed(0)}" stroke="#3f9a3a" stroke-width="12" fill="none" stroke-linecap="round"/>`).join('')}</g></g>
     <g>${Array.from({length: 24}, (_, k) => { const x = (k * 173) % 1440, y = 270 + (k * 53) % 140; return k % 4 ? `<circle cx="${x}" cy="${y}" r="2.5" fill="#d9b874"/>` : `<path d="M${x} ${y} q8 -10 16 0 q-8 6 -16 0Z" fill="#ffb3a8" stroke="#c0625a" stroke-width="1.5"/>`; }).join('')}</g>`;
@@ -1577,9 +1593,32 @@ function mbPad(x, y, rx, ry, ri){
 function campScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#1e2440"/>${Array.from({length: 40}, (_, k) => `<circle cx="${(k * 137) % 1440}" cy="${(k * 53) % 200}" r="${k % 5 ? 1.5 : 3}" fill="#fff" class="${k % 6 ? '' : 'rc-tw'}"/>`).join('')}<path d="M0 260 Q720 220 1440 262 V420 H0Z" fill="#2e4a2a"/>
   <g transform="translate(560 300)"><path d="M-120 40 L0 -120 L120 40Z" fill="#d07a12" stroke="#5a3408" stroke-width="6"/><path d="M-20 40 L0 -20 L20 40Z" fill="#3a2008"/></g>
   <g transform="translate(860 330)"><path d="M-40 20 L40 0 M-40 0 L40 20" stroke="#6e4c2e" stroke-width="12" stroke-linecap="round"/><g class="mb-fire">${mbFlame(0, -24, 2.4, '#ff8a2e', '#ffe066')}</g><circle r="160" fill="#ffb02e" opacity=".08"/></g></svg>`; }
-function shopScene(){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#f3e2c0"/><rect y="300" width="1440" height="120" fill="#b07a48"/>${Array.from({length: 12}, (_, k) => `<rect x="${k * 120}" y="300" width="118" height="120" fill="${k % 2 ? '#a06c3c' : '#b07a48'}"/>`).join('')}
-  <path d="M220 60 H1220 L1180 130 H260Z" fill="#c0392b"/>${Array.from({length: 10}, (_, k) => `<path d="M${260 + k * 92} 130 q46 30 92 0" fill="${k % 2 ? '#fff' : '#c0392b'}" stroke="#8a2318" stroke-width="2"/>`).join('')}
-  <rect x="300" y="200" width="840" height="110" rx="8" fill="#8a5a2e" stroke="#5a3408" stroke-width="6"/>${['potion', 'super', 'revive', 'focus', 'charm'].map((k, i) => `<g transform="translate(${400 + i * 160} 186) scale(1.8)">${mbItemIcon(k, true)}</g>`).join('')}</svg>`; }
+// the shop: shelves of goods on the back wall, a shopkeeper behind the counter and a sign over their head
+function shopScene(){
+  const ink = '#2a2230', shelf = (x0, y, goods) => `<rect x="${x0}" y="${y}" width="400" height="14" rx="3" fill="#8a5a2e" stroke="${ink}" stroke-width="3"/><path d="M${x0 + 20} ${y + 14} v16 h14 M${x0 + 380} ${y + 14} v16 h-14" stroke="${ink}" stroke-width="4" fill="none"/>
+    ${goods.map((k, n) => `<g transform="translate(${x0 + 44 + n * 78} ${y - 24}) scale(1.5)">${mbItemIcon(k, true)}</g>`).join('')}`;
+  const jar = (x, y, c) => `<g transform="translate(${x} ${y})"><rect x="-14" y="-34" width="28" height="34" rx="6" fill="${c}" opacity=".85" stroke="${ink}" stroke-width="3"/><rect x="-16" y="-40" width="32" height="8" rx="2" fill="#8a5a2e" stroke="${ink}" stroke-width="2.5"/></g>`;
+  const plant = x => `<g transform="translate(${x} 336)"><path d="M-22 0 L-18 -34 H18 L22 0Z" fill="#c0563a" stroke="${ink}" stroke-width="3"/>${[-34, -12, 10, 30].map((a, n) => `<path d="M0 -34 Q${a} ${-80 - n % 2 * 20} ${a * 1.6} ${-60 - n * 6}" stroke="#3f8a2e" stroke-width="9" fill="none" stroke-linecap="round"/>`).join('')}</g>`;
+  return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="1440" height="420" fill="#f3e2c0"/>${Array.from({length: 24}, (_, k) => `<rect x="${k * 60}" y="0" width="30" height="236" fill="#ead3a8" opacity=".5"/>`).join('')}
+  <rect y="236" width="1440" height="100" fill="#d9b98a"/><rect y="232" width="1440" height="8" fill="#a8784a"/>
+  <rect y="336" width="1440" height="84" fill="#b07a48"/>${Array.from({length: 12}, (_, k) => `<rect x="${k * 120}" y="336" width="118" height="84" fill="${k % 2 ? '#a06c3c' : '#b07a48'}"/>`).join('')}
+  <path d="M0 0 H1440 V34 H0Z" fill="#c0392b"/>${Array.from({length: 16}, (_, k) => `<path d="M${k * 90} 34 q45 26 90 0" fill="${k % 2 ? '#fff7e6' : '#c0392b'}" stroke="#8a2318" stroke-width="2"/>`).join('')}
+  <rect x="80" y="66" width="440" height="150" rx="6" fill="#c9a06a" opacity=".55"/><rect x="920" y="66" width="440" height="150" rx="6" fill="#c9a06a" opacity=".55"/>
+  ${shelf(100, 130, ['potion', 'super', 'snack', 'focus', 'charm'])}${shelf(100, 210, ['revive', 'gold', 'silver', 'potion', 'snack'])}
+  ${shelf(940, 130, ['charm', 'silver', 'super', 'revive', 'potion'])}${jar(980, 210, '#ffb3c8')}${jar(1040, 210, '#9fd8ff')}${jar(1100, 210, '#c8f0a0')}${jar(1160, 210, '#ffe08a')}${jar(1220, 210, '#d8c4ff')}${jar(1280, 210, '#ffb3c8')}
+  <path d="M690 0 V70 M750 0 V70" stroke="#5a3408" stroke-width="4"/>
+  <g transform="translate(720 96)"><rect x="-96" y="-30" width="192" height="60" rx="10" fill="#8a5a2e" stroke="${ink}" stroke-width="4"/><rect x="-86" y="-20" width="172" height="40" rx="6" fill="#ffe9a8"/>
+    <text y="12" text-anchor="middle" font-family="'Baloo 2',Fredoka,sans-serif" font-weight="800" font-size="32" fill="#c0392b" stroke="${ink}" stroke-width="1.5">SHOP</text></g>
+  <g transform="translate(720 250)"><path d="M-70 40 Q-70 -40 0 -46 Q70 -40 70 40Z" fill="#3f7ac0" stroke="${ink}" stroke-width="4"/><path d="M-36 40 V-10 Q0 -22 36 -10 V40Z" fill="#fff7e6" stroke="${ink}" stroke-width="3"/>
+    <circle cy="-82" r="40" fill="#f3d2b0" stroke="${ink}" stroke-width="4"/><path d="M-44 -96 Q0 -150 44 -96 Q0 -112 -44 -96Z" fill="#c0392b" stroke="${ink}" stroke-width="3.5"/><rect x="-50" y="-100" width="100" height="10" rx="5" fill="#8a2318"/>
+    <circle cx="-14" cy="-84" r="4.5" fill="${ink}"/><circle cx="14" cy="-84" r="4.5" fill="${ink}"/><path d="M-14 -66 Q0 -54 14 -66" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="-26" cy="-70" r="6" fill="#ff9aa8" opacity=".6"/><circle cx="26" cy="-70" r="6" fill="#ff9aa8" opacity=".6"/></g>
+  <rect x="360" y="262" width="720" height="22" rx="6" fill="#a8784a" stroke="${ink}" stroke-width="4"/><rect x="376" y="284" width="688" height="70" fill="#8a5a2e" stroke="${ink}" stroke-width="4"/>
+  ${[0, 1, 2, 3].map(n => `<rect x="${396 + n * 168}" y="296" width="148" height="46" rx="6" fill="#7a4e26" stroke="#5a3408" stroke-width="3"/>`).join('')}
+  <g transform="translate(470 262)"><rect x="-44" y="-46" width="88" height="46" rx="6" fill="#56628a" stroke="${ink}" stroke-width="3.5"/><rect x="-32" y="-38" width="64" height="16" rx="3" fill="#bfe8c0"/><text x="0" y="-25" text-anchor="middle" font-family="monospace" font-weight="700" font-size="13" fill="#2a5a2e">$$$</text>${[0, 1, 2].map(n => `<rect x="${-30 + n * 22}" y="-16" width="16" height="10" rx="2" fill="#e8e2d0"/>`).join('')}</g>
+  <g transform="translate(980 262)"><ellipse cy="-2" rx="22" ry="5" fill="#8a6a2a"/><path d="M-18 -4 Q-18 -30 0 -30 Q18 -30 18 -4Z" fill="#ffd34d" stroke="${ink}" stroke-width="3"/><circle cy="-34" r="4" fill="#ffd34d" stroke="${ink}" stroke-width="2.5"/></g>
+  <g transform="translate(880 262) scale(1.4)">${mbItemIcon('charm', true)}</g>
+  ${plant(70)}${plant(1370)}</svg>`; }
 function eventScene(k){ return `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0, true)}<g transform="translate(720 280)">${{
   egg: '<ellipse cy="10" rx="90" ry="18" fill="#000" opacity=".2"/><path d="M0 -110 Q70 -100 70 -10 Q70 30 0 30 Q-70 30 -70 -10 Q-70 -100 0 -110Z" fill="#fff6e4" stroke="#2a2230" stroke-width="6"/><path d="M-40 -60 l20 10 l14 -14 l18 14 l20 -10" stroke="#e0457a" stroke-width="6" fill="none"/><circle cx="30" cy="-20" r="10" fill="#7cc8ff"/><circle cx="-26" cy="-2" r="8" fill="#ffd34d"/>',
   cave: '<path d="M-240 40 Q-200 -160 0 -170 Q200 -160 240 40Z" fill="#5a5a66" stroke="#2a2230" stroke-width="6"/><path d="M-90 40 Q-80 -90 0 -96 Q80 -90 90 40Z" fill="#1a1620"/><circle cx="-30" cy="-40" r="6" fill="#ffe27a"/><circle cx="30" cy="-40" r="6" fill="#ffe27a"/>',

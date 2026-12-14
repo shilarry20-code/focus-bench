@@ -59,7 +59,7 @@ function mbGenMap(ri, seed, deep, variant, leg){
   const RARE = ['camp', 'shop', 'elite'], all = () => Object.entries(nodes);
   const byFloor = all().sort((a, b) => a[1].f - b[1].f || a[1].c - b[1].c);
   for (const [k, n] of byFloor){
-    if (n.f === 0) n.t = 'wild';                                      // the first floor is always wild
+    if (n.f === 0){ const x = R(); n.t = x < .5 ? 'wild' : x < .8 ? 'mystery' : 'trainer'; }   // the first floor: wild, an event or a trainer
     else if (n.f === FLOORS - 1) n.t = 'camp';                       // a camp right before the boss
     else if (n.f === TREASURE) n.t = 'treasure';                     // a treasure floor halfway up
     else {
@@ -72,6 +72,9 @@ function mbGenMap(ri, seed, deep, variant, leg){
       n.t = Object.keys(w).find(t => (x -= w[t]) < 0) || 'wild';
     }
   }
+  { const first = all().filter(([, n]) => n.f === 0);                   // at least one way in starts with a wild monster to catch,
+    if (!first.some(([, n]) => n.t === 'wild')) mbPickR(R, first)[1].t = 'wild';   // and not every way in does
+    if (first.length > 1 && first.every(([, n]) => n.t === 'wild')) mbPickR(R, first)[1].t = R() < .6 ? 'mystery' : 'trainer'; }
   if (!deep && !all().some(([, n]) => n.t === 'shop')){                // always at least one shop
     const c = all().filter(([, n]) => n.f >= 4 && n.f <= 11 && (n.t === 'wild' || n.t === 'mystery'));
     if (c.length) mbPickR(R, c)[1].t = 'shop';
