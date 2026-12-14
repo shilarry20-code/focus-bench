@@ -270,14 +270,14 @@ GB['monster-battle'] = (() => {
   const fo = () => B.foes[B.fi], me = () => team()[B.mi];
   // what a monster has on it in battle. Counted in turns unless noted; most are cleared when it switches out
   const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, skipWhy: '', sleep: 0, tail: 0, trap: 0, trapD: 0, coil: 0,
-    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0, cling: 0, forecast: 0, spring: 0, dread: 0});
-  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc', 'cling', 'forecast', 'spring', 'dread'];
+    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0, cling: 0, forecast: 0, spring: 0, dread: 0, grumble: 0, stare: 0, limber: 0, cry: 0});
+  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc', 'cling', 'forecast', 'spring', 'dread', 'grumble', 'stare', 'limber', 'cry'];
   const leaveFx = m => { if (!m || !B.st[m.id]) return; const s = B.st[m.id]; LEAVE.forEach(k => s[k] = 0); s.bank = null; };
   const kit = m => mbKnown(m).map(mbMove).filter(Boolean);
   function arena(){
     return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg)}
       ${mbPad(1010, 262, 150, 34, J.reg)}${mbPad(430, 372, 200, 42, J.reg)}
-      <g transform="translate(1010 214)"><g id="mbFoe" class="mb-slot"></g></g><g transform="translate(430 300)"><g id="mbMine" class="mb-slot"></g></g>
+      <g id="mbFxU"></g><g transform="translate(1010 214)"><g id="mbFoe" class="mb-slot"></g></g><g transform="translate(430 300)"><g id="mbMine" class="mb-slot"></g></g>
       <g id="mbWx"></g><g id="mbFx"></g></svg>
       <div class="gb-mb-box them mb-box" id="mbBoxB"></div><div class="gb-mb-box you mb-box" id="mbBoxA"></div>`;
   }
@@ -299,7 +299,7 @@ GB['monster-battle'] = (() => {
       const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'jinxed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
         st.guard ? `walled${st.guard > 1 ? ' ×' + st.guard : ''}` : '', st.atkUp ? 'heated up' : '', st.defUp ? 'defense up' : '', st.defDown ? 'defense down' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '',
         st.blind ? 'in smoke' : '', st.tail ? 'slipstream' : '', st.first ? 'updraft' : '', st.root ? 'rooted' : '', st.seed ? 'seeded' : '', st.gaze ? 'dreading' : '', st.sfield ? 'static field' : '',
-        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
+        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', st.grumble ? `attack down ×${st.grumble}` : '', st.stare ? `stared down ×${st.stare}` : '', st.limber ? `limbered up ×${st.limber}` : '', st.cry ? 'battle cry' : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : ''].filter(Boolean);
       e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
         <small>${Math.max(0, m.hp)} / ${s.max} HP${tags.length ? ' · ' + tags.join(', ') : ''}</small>
         <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; specials need it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 5% stronger, up to 25%">${B.streak} in a row · +${Math.min(5, B.streak) * 5}%</span>` : ''}`}</span>`;
@@ -347,8 +347,9 @@ GB['monster-battle'] = (() => {
       return {flash: 'Power 15, 25 or 40', backdraft: B.missN ? `Power ${Math.min(40, 8 * B.missN)} now` : 'No misses to burn yet', landfall: 'Up to 50 power', mosaic: 'Up to 36 power',
         refreeze: B.missQ.length ? 'Power 30 now' : 'Power 18 now', hoard: `Power ${Math.min(45, 3 * (B.rightN + 1))} if right`, bloom: B.askN ? `${Math.round(acc * 100)}% right: heals ${Math.round(acc * 50)}%` : '',
         twin: '', rush: '6 power per right answer', cling: st.cling ? 'Clinging now' : '', forecast: st.forecast ? 'Forecast on' : '', vane: 'Power 22, or 44 if sure',
-        ebb: B.lastOk === false ? 'Power 30 now' : 'Heals 25% now', spring: st.spring ? 'Spring stored' : '', wager: 'Power 36', dread: ''}[x.el] || ''; }
-    return x.pw ? `Power ${x.pw + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.hits ? ` × ${x.fx.hits}` : ''}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
+        ebb: B.lastOk === false ? 'Power 30 now' : 'Heals 25% now', spring: st.spring ? 'Spring stored' : '', wager: 'Power 36', dread: '', double: 'Power 20, or 10 on a second try'}[x.el] || ''; }
+    const more = (x.fx.stamp ? x.fx.stamp * team().filter(y => y !== m && alive(y)).length : 0) + (x.fx.hay ? Math.min(15, x.fx.hay * (B.turn + 1)) : 0);
+    return x.pw ? `Power ${x.pw + more + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.hits ? ` × ${x.fx.hits}` : ''}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
   }
   function moveMenu(){
     const m = me(), ft = MB_SP[fo().sp].type;
@@ -366,21 +367,24 @@ GB['monster-battle'] = (() => {
     B.askN++; B.lastOk = ok;
     if (!ok){ B.missN++;
       const it = gfShow.last, q = it && it.q; if (q && q.ch && q.ok != null && !B.missQ.includes(q)) B.missQ = B.missQ.concat([q]).slice(-8);
+      // a Battle cry keeps the streak alive through a miss
+      if (stOf(me()).cry){ if (B.streak) B.lines.push(`Your battle cry keeps your streak of ${B.streak} alive.`); return; }
       const fs = alive(fo()) && stOf(fo()); if (fs && fs.dread){ fs.dread = 0; B.lines.push('Your streak breaks, and the dread on them lifts.'); }
       if (B.streak >= 3) B.lines.push(`Your streak of ${B.streak} ends.`); B.streak = 0; return; }
-    B.rightN++; B.streak++;
-    if (B.streak === 3) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 15% stronger. Keep it going!', ms: 1300});
-    if (B.streak === 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 25% stronger.', ms: 1400});
+    const was = B.streak; B.rightN++; B.streak += mv && mv.fx && mv.fx.bump ? 2 : 1;
+    if (B.streak - was > 1) B.lines.push(`Shoulder bump counts twice: ${B.streak} in a row.`);
+    if (was < 3 && B.streak >= 3 && B.streak < 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'On a roll!', tone: 'gold', text: '3 right in a row: your attacks are 15% stronger. Keep it going!', ms: 1300});
+    if (was < 5 && B.streak >= 5) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: '5 right in a row: your attacks are 25% stronger.', ms: 1400});
     const m = me(), st = stOf(m), max = mbStats(m).max;
     if (st.bank != null && !(mv && mv.el === 'spark') && st.bank < 48){ st.bank = Math.min(48, st.bank + 8); B.lines.push(`The static bank crackles: ${st.bank} power stored.`); }
     if (st.seed && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .06)); m.hp += h; B.lines.push(`The seedbed heals your ${esc(mbName(m))} ${h}.`); }
     const f = fo(); if (st.cling && alive(f) && f.hp > 1){ const d = Math.min(f.hp - 1, Math.max(1, Math.round(mbStats(f).max * .05))); f.hp -= d; B.lines.push(`Static cling zaps ${who(1)} (−${d}).`); }
   }
   // the same for the other side's answers
-  function foeAnswered(ok){
+  function foeAnswered(ok, cry){
     B.faskN++; B.flastOk = ok;
     if (ok){ B.frightN++; const m = me(); if (stOf(fo()).cling && alive(m) && m.hp > 1){ const d = Math.min(m.hp - 1, Math.max(1, Math.round(mbStats(m).max * .05))); m.hp -= d; B.lines.push(`Static cling zaps your ${esc(mbName(m))} (−${d}).`); } }
-    else { B.fmissN++; const s = stOf(me()); if (s.dread){ s.dread = 0; B.lines.push('Their streak breaks, and the dread on you lifts.'); } }
+    else { B.fmissN++; const s = stOf(me()); if (s.dread && !cry){ s.dread = 0; B.lines.push('Their streak breaks, and the dread on you lifts.'); } }
   }
   // you picked a move: answer to land it
   function useMove(k){
@@ -423,8 +427,8 @@ GB['monster-battle'] = (() => {
     gfShow(S.querySelector('#mbQ'), it, res => turn({kind: 'move', mv, res}), {tag: mv.name});
   }
   // the newer mind moves (two more per type): each asks its own way, then the turn runs as usual
-  const ELX = new Set(['flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'bloom', 'twin', 'rush', 'cling', 'forecast', 'vane', 'ebb', 'spring', 'wager', 'dread']);
-  const EL_HIT = new Set(['water', 'shadow', 'spark', 'flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'twin', 'rush', 'vane', 'ebb', 'wager']);
+  const ELX = new Set(['flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'bloom', 'twin', 'rush', 'cling', 'forecast', 'vane', 'ebb', 'spring', 'wager', 'dread', 'double']);
+  const EL_HIT = new Set(['water', 'shadow', 'spark', 'flash', 'backdraft', 'landfall', 'mosaic', 'refreeze', 'hoard', 'twin', 'rush', 'vane', 'ebb', 'wager', 'double']);
   function elMove2(mv){
     const t = mv.el, st = stOf(me()), hard = f => B.free ? HARDER[f] || f : f;
     const fin = (res, extra) => turn({kind: 'move', mv, res: {...res, ...(extra || {})}});
@@ -497,6 +501,11 @@ GB['monster-battle'] = (() => {
         if (k < 2){ after(res.fb, 'One down, one to go.', [['Next question', ask]]); return; }
         after(res.fb, 'Both right: the wager pays off!', [['Collect', () => end(res.fb, {ok: true})]]); });
       return; }
+    if (t === 'double'){ const ask = (k, it) => { pan(`${askHead(mv, it, k ? 'Second try, with a new question: answer right for 10 power.' : 'Answer right for 20 power. A miss gets one more try with a new question, for 10.')}<div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
+        gfShow(S.querySelector('#mbQ'), it, res => { streakUp(res.ok, mv); if (res.ok) B.focus[0] = Math.min(3, B.focus[0] + 1); drawBoxes();
+          if (res.ok || k) return end(res.fb, {ok: res.ok, fast: !k && res.fast, quality: res.quality, half: k});
+          after(res.fb, 'A double take: one more try, with a new question.', [['Try again', () => ask(1, gfMake(hard('pick')))]]); }, {tag: mv.name}); };
+      ask(0, gfMake(hard('pick'))); return; }
     if (t === 'dread'){ one('pick', 'Answer right to plant a creeping dread: it hurts them more each turn while your streak lasts.'); return; }
     one('pick');
   }
@@ -554,7 +563,7 @@ GB['monster-battle'] = (() => {
         if (!--s.trap){ s.trapD = 0; s.coil = 0; B.lines.push(`${Who(side)} breaks free.`); } }
       if (s.dread){ hurt(.04 * Math.pow(2, s.dread - 1), `Creeping dread grips ${who(side)} (−#).`); s.dread = Math.min(3, s.dread + 1); }
       if (s.root && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .08)); m.hp += h; B.lines.push(`${Who(side)}’s roots heal it ${h}.`); }
-      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed', 'cling', 'forecast'].forEach(k => { if (s[k] > 0) s[k]--; }); });
+      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed', 'cling', 'forecast', 'cry'].forEach(k => { if (s[k] > 0) s[k]--; }); });
     [0, 1].forEach(sd => { if (B.side[sd].mist > 0) B.side[sd].mist--; });
     if (B.wx && !--B.wx.n){ B.lines.push(B.wx.k === 'snow' ? 'The snow stops falling.' : 'The rain stops.'); B.wx = null; }
     drawBoxes(); save();
@@ -570,7 +579,8 @@ GB['monster-battle'] = (() => {
     const ks = kit(f).filter(x => !lockOf(f, x, 1) && !(again && x.el === 'wind'));
     const pointless = fx => (fx.atkUp && st.atkUp) || (fx.guard && (st.guard || st.noGuard)) || (fx.tail && st.tail) || (fx.focus && B.focus[1] >= 2) || (fx.first && st.first) || (fx.root && st.root)
       || (fx.wx && B.wx && B.wx.k === fx.wx) || (fx.mist && B.side[1].mist) || (fx.spikes && B.side[0].spikes) || (fx.burn && !fx.onBurn && ms.burn) || (fx.curse && ms.curse) || (fx.soak && ms.soak) || (fx.chill && !fx.prio && ms.slow)
-      || (fx.sleep && (ms.sleep || ms.skip)) || (fx.gaze && ms.gaze) || (fx.blind && ms.blind) || (fx.defUp && st.defUp) || (fx.sfield && st.sfield) || (fx.magnet && !ms.guard) || (fx.copy && !B.last[0]) || (fx.clear && !busy(st) && !busy(ms) && !B.wx);
+      || (fx.sleep && (ms.sleep || ms.skip)) || (fx.gaze && ms.gaze) || (fx.blind && ms.blind) || (fx.defUp && st.defUp) || (fx.sfield && st.sfield) || (fx.magnet && !ms.guard) || (fx.copy && !B.last[0]) || (fx.clear && !busy(st) && !busy(ms) && !B.wx)
+      || (fx.limber && st.limber >= 3) || (fx.grumble && ms.grumble >= 3) || (fx.stare && ms.stare >= 3) || (fx.cry && st.cry) || (fx.shake && !SHAKE.some(([k]) => k === 'smolder' ? st.smolder.length : st[k] > 0));
     const score = x => { const fx = x.fx; let w;
       if (x.el){ w = 1.6;
         if (x.el === 'spark') w = st.bank == null ? 1.4 : st.bank >= 32 ? 7 : .05;
@@ -579,7 +589,7 @@ GB['monster-battle'] = (() => {
         if (x.el === 'rock' && (st.guard >= 2 || st.noGuard)) w = .05;
         if (x.el === 'fire' && ms.smolder.length >= 3) w = .05;
         const E2 = {backdraft: B.fmissN >= 3 ? 4 : .3, hoard: B.frightN >= 8 ? 4 : .6, bloom: f.hp < max * .55 ? 4 : .05, twin: f.hp < max * .7 ? 2.2 : 1, cling: st.cling ? .05 : 1.3, forecast: st.forecast ? .05 : 1,
-          spring: st.spring ? .05 : 1, dread: ms.dread ? .05 : 1.3, ebb: B.flastOk === false ? 2.4 : f.hp < max * .6 ? 1.6 : .3, refreeze: B.fmissN ? 2 : 1.2};
+          spring: st.spring ? .05 : 1, dread: ms.dread ? .05 : 1.3, ebb: B.flastOk === false ? 2.4 : f.hp < max * .6 ? 1.6 : .3, refreeze: B.fmissN ? 2 : 1.2, double: 1.4};
         if (x.el in E2) w = E2[x.el];
         return w; }
       if (x.k === 'sp') return 6;
@@ -603,8 +613,11 @@ GB['monster-battle'] = (() => {
     if (m.el === 'vane') a.sure = B.acc >= .75 || Math.random() < .3;
     if (m.el === 'ebb') a.prev = B.flastOk;
     if (m.el === 'wager') a.ok = roll() && roll();
+    if (m.el === 'double' && !a.ok){ a.ok = roll(); a.half = a.ok ? 1 : 0; }
     return a;
   }
+  // what Shake off throws back: the state's key and how it reads in a line
+  const SHAKE = [['burn', 'burn'], ['smolder', 'smoldering burns'], ['curse', 'jinx'], ['slow', 'chill'], ['blind', 'smoke'], ['soak', 'soaking'], ['defDown', 'lowered defense'], ['stare', 'stare-down'], ['grumble', 'grumbles'], ['noGuard', 'magnetism'], ['gaze', 'dread'], ['dread', 'creeping dread'], ['trap', 'trap']];
   const busy = s => Object.keys(s).some(k => k !== 'skipWhy' && (Array.isArray(s[k]) ? s[k].length : s[k] != null && s[k] !== 0));
   // can a status land on this side (Mist veil keeps them off)
   const canStatus = side => !B.side[side].mist;
@@ -613,7 +626,7 @@ GB['monster-battle'] = (() => {
   // play a move's own animation and sounds; returns when it lands and ends
   function play(side, name, type, extra){
     const L = S.querySelector('#mbFx'); if (!L) return {hit: 300, end: 600};
-    return mbAnim(L, name, {a: pos(side), b: pos(1 - side), ga: ground(side), gb: ground(1 - side), t: type, self: MOTE(side), foe: MOTE(1 - side), dir: side ? -1 : 1, ...(extra || {})});
+    return mbAnim(L, name, {a: pos(side), b: pos(1 - side), ga: ground(side), gb: ground(1 - side), t: type, self: MOTE(side), foe: MOTE(1 - side), dir: side ? -1 : 1, U: S.querySelector('#mbFxU'), ...(extra || {})});
   }
   // one side acts; returns the line to show and how long the animation takes
   function act(side, a){
@@ -626,7 +639,7 @@ GB['monster-battle'] = (() => {
     if (st.skip){ st.skip--; return {line: `${Who(side)} is ${st.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move!`, wait: 900}; }
     if (a.kind === 'stunned') return {line: '', wait: 300};
     let mv = a.mv, ok = side ? a.ok : a.res.ok, pre = '';
-    if (side){ B.fstreak = ok ? (B.fstreak || 0) + 1 : 0; foeAnswered(ok); }
+    if (side){ B.fstreak = ok ? (B.fstreak || 0) + (mv.fx.bump ? 2 : 1) : st.cry ? B.fstreak || 0 : 0; foeAnswered(ok, st.cry); }
     // a stored Wellspring: a wrong answer still lands at full power
     if (!ok && st.spring && !mv.el){ st.spring = 0; ok = true; pre = `The wellspring carries ${side ? 'its' : 'your'} miss through! `; a = side ? {...a, ok: true} : {...a, res: {...a.res, ok: true, quality: 1, fast: false}}; }
     if (mv.name !== 'Arc lash') st.arc = 0;
@@ -652,6 +665,18 @@ GB['monster-battle'] = (() => {
     const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, max = mbStats(m).max;
     const r = play(side, mv.name, mv.type, {}), done = s => ({line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>. ${s}`, wait: Math.max(1000, r.end + 400)});
     const onThem = (s, f) => { if (!canStatus(osd)) return done(`The mist around ${who(osd)} keeps it off.`); f(); return done(s); };
+    if (fx.limber){ if (st.limber >= 3) return done('It’s as limber as it gets: its attacks stay 45% stronger.'); st.limber++; return done(`Its attacks are ${st.limber * 15}% stronger while it stays in.`); }
+    if (fx.cry){ st.cry = fx.cry + 1; return done(side ? 'For 3 turns, its misses won’t break its streak.' : 'For 3 turns, a wrong answer won’t break your streak.'); }
+    if (fx.grumble || fx.stare){ const k = fx.grumble ? 'grumble' : 'stare', what = fx.grumble ? 'attacks are' : 'defense is';
+      if (ost[k] >= 3) return done(`${Who(osd)}’s ${what} already as low as this goes.`);
+      return onThem(`${Who(osd)}’s ${what} ${(ost[k] + 1) * 15}% ${fx.grumble ? 'weaker' : 'lower'} while it stays in.`, () => ost[k]++); }
+    if (fx.shake){ const got = SHAKE.filter(([k]) => k === 'smolder' ? st.smolder.length : st[k] > 0);
+      if (!got.length) return done('It shakes, but it has nothing to shake off.');
+      const pass = canStatus(osd), names = got.map(x => x[1]);
+      got.forEach(([k]) => { if (pass){ if (k === 'smolder') ost.smolder = ost.smolder.concat(st.smolder).slice(-3); else if (k === 'grumble' || k === 'stare') ost[k] = Math.min(3, ost[k] + st[k]); else ost[k] = Math.max(ost[k], st[k]); if (k === 'trap'){ ost.trapD = st.trapD; ost.coil = 0; } }
+        if (k === 'smolder') st.smolder = []; else st[k] = 0; if (k === 'trap'){ st.trapD = 0; st.coil = 0; } });
+      const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+      return done(pass ? `It shakes off its ${list}, and ${names.length > 1 ? 'they land' : 'it lands'} on ${who(osd)}!` : `It shakes off its ${list}, but the mist around ${who(osd)} keeps ${names.length > 1 ? 'them' : 'it'} away.`); }
     if (fx.atkUp){ st.atkUp = fx.atkUp; return done('Its next 2 attacks hit 50% harder.'); }
     if (fx.guard){ if (st.noGuard) return done('But it’s magnetized and can’t put up a guard!'); st.guard = Math.max(st.guard, fx.guard); if (fx.farmor) st.farmor = fx.farmor + 1; return done(fx.farmor ? 'Frost armor: it takes half damage from the next 2 hits, and attackers get chilled.' : 'A stone wall rises: half damage from the next 2 hits.'); }
     if (fx.defUp){ st.defUp = 1; return done('Its defense is up for the rest of the battle.'); }
@@ -734,6 +759,7 @@ GB['monster-battle'] = (() => {
       const h = healBy(.25); return solo(h ? `The tide flows back and heals it ${h}.` : 'The tide flows back, but it’s already at full health.', {style: 'heal'}); }
     if (t === 'spring'){ st.spring = 1; return solo(`A spring wells up: ${side ? 'its' : 'your'} next wrong answer on any move still lands at full power.`); }
     if (t === 'wager') return hit(36, {}, {note: ' The wager pays off!'});
+    if (t === 'double') return R2.half ? hit(10, {}, {note: ' A double take: the second try lands at half power.'}) : hit(20);
     if (t === 'dread'){ if (!canStatus(osd)){ play(side, mv.name, mv.type); return {line: `${use}, but the mist keeps the dread away.`, wait: 1100}; }
       ost.dread = 1; return solo(`A creeping dread takes hold of ${who(osd)}: it hurts more each turn while ${side ? 'its' : 'your'} streak lasts.`); }
     return {line: use + '.', wait: 900};
@@ -746,12 +772,18 @@ GB['monster-battle'] = (() => {
     if (fx.dark && J.reg >= 2) crit = true;   // Moonlit ambush under the dark skies of the volcano and the peak
     if (st.tail && crit) st.tail--;
     if (!side && (st.slow || st.blind)){ if (st.blind) st.blind--; else st.slow--; }
-    const atk = fx.defPow ? A.def * (st.defUp ? 1.5 : 1) * 1.15 : A.atk, def = D.def * (ost.defUp ? 1.5 : 1) * (ost.defDown ? .67 : 1);
+    const atk = fx.defPow ? A.def * (st.defUp ? 1.5 : 1) * 1.15 : A.atk, def = D.def * (ost.defUp ? 1.5 : 1) * (ost.defDown ? .67 : 1) * (1 - .15 * ost.stare);
     let pw = mv.pw + (mv.k === 'sp' && m.evo ? 6 : 0) + (fx.ramp ? Math.min(5, st.arc) * fx.ramp : 0);
+    // Stampede: the rest of the team runs with it; Haymaker: the longer the battle, the bigger the swing
+    const herd = fx.stamp ? (side ? B.foes : team()).filter(x => x !== m && alive(x)).length : 0;
+    pw += herd * (fx.stamp || 0) + (fx.hay ? Math.min(15, fx.hay * B.turn) : 0);
     if (fx.hpPow) pw *= .4 + .6 * Math.max(0, m.hp) / A.max;
     let n = pw * (.55 + .45 * atk / def) * (1 + m.lv * .06) * 1.02 * eff, boost = '';
     if (reg().boost === mv.type) n *= 1.2;
     if (B.wx && ((B.wx.k === 'snow' && mv.type === 'ice') || (B.wx.k === 'rain' && mv.type === 'water'))){ n *= 1.2; boost += B.wx.k === 'snow' ? ' (snow +20%)' : ' (rain +20%)'; }
+    if (fx.grit && m.hp / A.max < o.hp / D.max){ n *= 1.5; boost += ' (grit +50%)'; }
+    if (st.limber) n *= 1 + .15 * st.limber;
+    if (st.grumble) n *= 1 - .15 * st.grumble;
     if (crit) n *= 1.5;
     if (st.atkUp){ n *= 1.5; st.atkUp--; }
     if (st.soak){ n *= .67; st.soak--; }
@@ -774,7 +806,7 @@ GB['monster-battle'] = (() => {
     tgt.hp -= tot;
     if (tst.sleep){ tst.sleep = 0; note += ` ${Who(osd)} wakes up!`; }
     // the show: its own animation, then the damage where it lands
-    const r = play(side, mv.name, mv.type, {n: hits, ...(ex.bigAn ? {style: ex.bigAn, o: {big: 1}} : {})});
+    const r = play(side, mv.name, mv.type, {n: hits, herd, ...(ex.bigAn ? {style: ex.bigAn, o: {big: 1}} : {})});
     const beats = r.beats && r.beats.length === hits ? r.beats : parts.map((_, h) => r.hit + h * 200);
     parts.forEach((d, h) => fxHit(osd, h === parts.length - 1 ? tot : d, crit && h === parts.length - 1, eff, mv.type, beats[h], h === parts.length - 1));
     let after = '';
