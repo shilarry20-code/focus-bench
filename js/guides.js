@@ -881,9 +881,11 @@ function renderGuideSlot(){
   const g = P.focusGuide && guideById(P.focusGuide);
   if (!g){ el.innerHTML = ''; return; }
   const p = guideProgress(g), r = mdRender(g.body);
+  // this is a second copy of the guide (the guide page has the first), so its heading and flashcard ids get a prefix: the same id twice
+  // made the guide page's Contents list find this copy's headings instead of its own
   el.innerHTML = `<div class="card g-slot"><div class="g-slot-head"><span class="h first">Study guide</span><button class="link-btn" data-gs="open">Open</button><button class="x" data-gs="close" aria-label="Close the guide">×</button></div>
     <b class="g-slot-title">${esc(g.title)}</b>${p.total ? `<span class="g-prog"><span class="bar2"><i style="width:${p.done / p.total * 100}%"></i></span><small>${p.done}/${p.total}</small></span>` : ''}
-    <div class="g-md g-slot-md" data-gid="${g.id}">${r.html}</div></div>`;
+    <div class="g-md g-slot-md" data-gid="${g.id}">${r.html.replace(/\bid="(gh|fc)(\d+)"/g, 'id="slot-$1$2"')}</div></div>`;
 }
 $('#guideSlot').addEventListener('click', e => {
   const b = e.target.closest('[data-gs]'); if (!b) return;
