@@ -45,7 +45,7 @@
 .mb-mcard{flex:1;display:flex;gap:10px;align-items:center;min-width:0}.mb-mcard>div{display:flex;flex-direction:column;gap:3px;min-width:0}
 .mb-mcard small{font-size:12px;opacity:.85}.mb-mvl i{opacity:.7}
 .mb-rb{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.mb-lead{font-size:12px;font-weight:800;color:#1f7a3a}
-.mb-log{display:flex;flex-wrap:wrap;gap:8px}.mb-logm{display:flex;flex-direction:column;align-items:center;width:72px;font-size:11px;text-align:center}.mb-logm.unk{opacity:.6}
+.mb-logn{margin:-4px 0 8px;font-size:13px;opacity:.75}.mb-log{display:flex;flex-wrap:wrap;gap:8px}.mb-logm{display:flex;flex-direction:column;align-items:center;width:72px;font-size:11px;text-align:center}.mb-logm.unk{opacity:.6}
 /* shop and bag */
 .mb-shop{display:flex;flex-direction:column;gap:8px}
 .mb-item{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #d8ceb4;border-radius:12px;padding:8px 12px}
@@ -147,7 +147,9 @@
 /* weather in battle */
 .mb-snow{animation:mbSnow 4s linear infinite}@keyframes mbSnow{to{transform:translate(-30px,440px)}}
 #mbWx .mb-rain{animation:mbRainFall .6s linear infinite}@keyframes mbRainFall{to{transform:translate(-40px,440px)}}
-@media (prefers-reduced-motion:reduce){.mb-snow,#mbWx .mb-rain,.mb-clock i{animation:none}}
+.mb-sand{animation:mbSand 1.2s linear infinite}@keyframes mbSand{to{transform:translate(2900px,40px)}}
+.mb-wxbolt{opacity:0;animation:mbWxBolt 5s steps(1) infinite}@keyframes mbWxBolt{0%{opacity:0}62%{opacity:1}64%{opacity:0}66%{opacity:.8}68%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mb-snow,#mbWx .mb-rain,.mb-sand,.mb-wxbolt,.mb-clock i{animation:none}}
 /* items: held items on the team and in battle, the question items bar, the boss's reward */
 .mb-held{display:flex!important;align-items:center;gap:4px;font-weight:700;opacity:1!important}.mb-held svg,.mb-hold svg{flex:none}
 .mb-hold{display:inline-flex;vertical-align:middle;margin-left:4px}

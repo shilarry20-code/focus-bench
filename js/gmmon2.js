@@ -24,7 +24,7 @@ GB['monster-battle'] = (() => {
   const alive = m => m && m.hp > 0;
   const lvAdd = () => (J.ng || 0) * 6;      // a second journey is tougher
   function mkMon(sp, lv, own){
-    const m = {id: own ? 'm' + (J.nextId = (J.nextId || 1) + 1) : 'f' + Math.random().toString(36).slice(2, 8), sp, lv, xp: 0, evo: lv >= MB_EVO ? 1 : 0, mv: mbDefaultMoves(sp, lv), nat: pick(MB_NATS)};
+    const m = {id: own ? 'm' + (J.nextId = (J.nextId || 1) + 1) : 'f' + Math.random().toString(36).slice(2, 8), sp, lv, xp: 0, evo: mbStageAt(sp, lv), mv: mbDefaultMoves(sp, lv), nat: pick(MB_NATS)};
     m.hp = mbStats(m).max; return m;
   }
   function addMon(m){ J.mons.push(m); J.seen[m.sp] = 1; if (J.team.length < 3) J.team.push(m.id); }
@@ -40,6 +40,8 @@ GB['monster-battle'] = (() => {
       if (i === 2 && !row.some(x => x.t === 'shop')) row[n - 1].t = 'shop';
       if (i === 4){ row[0].t = 'camp'; if (n > 1 && row[1].t === 'camp') row[1].t = 'trainer'; }
       if (i === 3 && !row.some(x => x.t === 'trainer')) row[0].t = 'trainer';
+      // a legendary waits off the main trail in each region until it joins you
+      if (i === 3 && n > 1 && legLeft(ri).length) row[n - 1].t = 'legend';
       rows.push(row);
     }
     rows.push([{t: 'boss'}]);
@@ -52,8 +54,10 @@ GB['monster-battle'] = (() => {
     }
     return rows;
   }
+  // the region's legendaries you haven't recruited yet
+  function legLeft(ri){ return (MB_REG[ri].leg || []).filter(sp => !(J && J.mons || []).some(m => m.sp === sp)); }
   function newJourney(sp){
-    J = {v: 1, seed: Math.floor(Math.random() * 1e9), reg: 0, row: 0, at: 0, coins: 60, bag: {potion: 2, charm: 3}, mons: [], team: [], nextId: 1, seen: {}, badges: [], wins: 0, ng: 0};
+    J = {v: 1, rv: 1, seed: Math.floor(Math.random() * 1e9), reg: 0, row: 0, at: 0, coins: 60, bag: {potion: 2, charm: 3}, mons: [], team: [], nextId: 1, seen: {}, badges: [], wins: 0, ng: 0};
     addMon(mkMon(sp, 3, true)); J.map = genMap(0, J.seed); save();
   }
 
@@ -63,6 +67,10 @@ GB['monster-battle'] = (() => {
     if (J && (!J.map || !J.mons || !J.mons.length)) J = null;
     // monsters from before natures get one now
     if (J && J.mons.some(m => !MB_NAT[m.nat])){ J.mons.forEach(m => { if (!MB_NAT[m.nat]){ m.nat = pick(MB_NATS); m.hp = Math.min(m.hp, mbStats(m).max); } }); save(); }
+    // monsters from before the full roster: the three-form lines have two evolutions now (old evo 1 was the last form)
+    if (J && !J.rv){ J.mons.forEach(m => { const e = MB_SP[m.sp] && MB_SP[m.sp].evo || [];
+        if (m.evo && e.length > 1) m.evo = ['pebble', 'puff', 'splash'].includes(m.sp) ? 2 : mbStageAt(m.sp, m.lv) || 1; else m.evo = Math.min(m.evo || 0, e.length);
+        m.hp = Math.min(m.hp, mbStats(m).max); }); J.rv = 1; save(); }
     // a finished journey: start again from the meadow, tougher, keeping every monster
     if (J && J.done){ J.reg = 0; J.ng = (J.ng || 0) + 1; J.badges = []; J.done = false; J.map = genMap(0, J.seed + J.ng * 31); J.row = 0; J.at = 0; J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
     if (!J) starter(); else mapScreen();
@@ -76,14 +84,14 @@ GB['monster-battle'] = (() => {
     const st = ['ember', 'splash', 'sprout'];
     frame(`<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(0)}${st.map((sp, k) => `<g transform="translate(${420 + k * 300} 250)"><ellipse cy="64" rx="92" ry="20" fill="#c9b48a" stroke="#7a6440" stroke-width="5"/><ellipse cy="58" rx="92" ry="20" fill="#e8d9b0" stroke="#7a6440" stroke-width="5"/><g transform="scale(1.15) scale(-1 1)">${mbArt(sp, 0, {d: -k * .4})}</g></g>`).join('')}</svg>`);
     pan(`<div class="mb-card"><h2>Choose your first monster</h2><p>It’ll travel with you across four regions. You’ll meet and recruit more along the way.</p>
-      <div class="mb-start">${st.map(sp => { const s = MB_SP[sp]; return `<button class="mb-pickm" data-gb="st${sp}">${mbThumb({sp, evo: 0}, 76)}<span><b>${s.n[0]}</b> ${mbTypeChip(s.type)}<small>${esc(s.about)}</small><small class="mb-sw">Strong against ${MB_STRONG[s.type].map(t => MB_TN[t]).join(' and ')} · weak against ${mbWeakTo(s.type).map(t => MB_TN[t]).join(' and ')}</small></span></button>`; }).join('')}</div>
+      <div class="mb-start">${st.map(sp => { const s = MB_SP[sp]; return `<button class="mb-pickm" data-gb="st${sp}">${mbThumb({sp, evo: 0}, 76)}<span><b>${s.n[0]}</b> ${mbTypeChips({sp, evo: 0})}<small>${esc(s.about)}</small><small class="mb-sw">Strong against ${MB_STRONG[s.type].map(t => MB_TN[t]).join(' and ')} · weak against ${mbWeakTo(s.type).map(t => MB_TN[t]).join(' and ')}</small></span></button>`; }).join('')}</div>
       <details class="mb-how"><summary>How battles work</summary><p>Each monster fights with up to 5 moves and learns new ones as it levels up. Pick a move, then answer to land it. Each kind of move asks in its own way: a <b>quick move</b> is a true-or-false and goes first, a <b>strike</b> is a normal question, a <b>technique</b> is a match, order, spot-the-wrong-one or build question, and a <b>special</b> (needs a full Focus meter) asks you to build the answer. Every type also has <b>mind moves</b> that use your answers in their own way. A wrong answer and the move fizzles. A fast right answer is a <b>critical hit</b>. Every right answer fills your Focus meter, and right answers in a row make your attacks 5% stronger each, up to 25%.</p><p>Every type is strong against two others and weak against two. Super-effective hits do 50% more.</p></details></div>`);
   }
 
   /* ---- the map ---- */
   const NODE = {
     start: ['Trailhead', 'Where this region starts'], wild: ['Wild monster', 'Battle it, then try to recruit it'], trainer: ['Rival trainer', 'A player with a team. Coins if you win'],
-    camp: ['Camp', 'Rest your team, or train one monster'], shop: ['Shop', 'Potions, revives, charms'], event: ['Something odd', 'Could be good, could be trouble'], boss: ['Region boss', 'Beat them to move on'],
+    camp: ['Camp', 'Rest your team, or train one monster'], shop: ['Shop', 'Potions, revives, charms'], event: ['Something odd', 'Could be good, could be trouble'], legend: ['Legendary', 'A rare monster. Strong, and hard to recruit'], boss: ['Region boss', 'Beat them to move on'],
   };
   const nodeIcon = t => ({
     start: '<path d="M-6 12 V-14 M-6 -14 L12 -8 L-6 -2" stroke="#fff" stroke-width="4" fill="#fff" stroke-linejoin="round"/>',
@@ -93,8 +101,9 @@ GB['monster-battle'] = (() => {
     shop: '<path d="M-11 -4 H11 L9 13 H-9Z" fill="#fff"/><path d="M-6 -4 Q-6 -14 0 -14 Q6 -14 6 -4" stroke="#fff" stroke-width="3" fill="none"/>',
     event: '<text y="9" text-anchor="middle" font-family="\'Archivo Black\', sans-serif" font-size="26" fill="#fff">?</text>',
     boss: '<path d="M-16 10 L-16 -10 L-8 -2 L0 -14 L8 -2 L16 -10 L16 10Z" fill="#ffd34d" stroke="#7a5a10" stroke-width="2"/>',
+    legend: '<path d="M0 -15 L4 -5 L15 -5 L6 2 L9 13 L0 6 L-9 13 L-6 2 L-15 -5 L-4 -5Z" fill="#fff6c0" stroke="#7a5a10" stroke-width="2"/>',
   })[t];
-  const nodeCol = {start: '#6b7a8a', wild: '#4caf3f', trainer: '#2f86e0', camp: '#d07a12', shop: '#9a5fd0', event: '#e0457a', boss: '#c0392b'};
+  const nodeCol = {start: '#6b7a8a', wild: '#4caf3f', trainer: '#2f86e0', camp: '#d07a12', shop: '#9a5fd0', event: '#e0457a', legend: '#1f9e96', boss: '#c0392b'};
   const nexts = () => J.row >= J.map.length - 1 ? [] : J.map[J.row][J.at].to.map(j => [J.row + 1, j]);
   function mapScene(){
     const rows = J.map, nx = nexts(), lead = team().find(alive) || team()[0];
@@ -112,7 +121,7 @@ GB['monster-battle'] = (() => {
       <g transform="translate(720 30)"><rect x="${-(reg().n.length * 8 + 80)}" y="-20" width="${reg().n.length * 16 + 160}" height="40" rx="20" fill="rgba(20,16,30,.55)"/><text y="7" text-anchor="middle" class="mb-rt">Region ${J.reg + 1} of 4 · ${esc(reg().n)}</text></g></svg></div>`;
   }
   function teamStrip(){
-    return `<div class="mb-team">${team().map((m, k) => { const s = mbStats(m); return `<div class="mb-tm${alive(m) ? '' : ' out'}">${mbThumb(m, 52)}<div><b>${esc(mbName(m))}</b> <small>Lv ${m.lv}</small>${mbTypeChip(MB_SP[m.sp].type)}${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP${k === 0 ? ' · leads' : ''}</small></div></div>`; }).join('')}</div>`;
+    return `<div class="mb-team">${team().map((m, k) => { const s = mbStats(m); return `<div class="mb-tm${alive(m) ? '' : ' out'}">${mbThumb(m, 52)}<div><b>${esc(mbName(m))}</b> <small>Lv ${m.lv}</small>${mbTypeChips(m)}${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${s.max} HP${k === 0 ? ' · leads' : ''}</small></div></div>`; }).join('')}</div>`;
   }
   function mapScreen(msg){
     B = null; if (!team().some(alive)){ J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
@@ -128,7 +137,7 @@ GB['monster-battle'] = (() => {
   function go(i, k){
     if (!nexts().some(([a, b]) => a === i && b === k)) return;
     J.row = i; J.at = k; save(); const nd = J.map[i][k];
-    if (nd.t === 'wild') battle('wild'); else if (nd.t === 'trainer') battle('trainer'); else if (nd.t === 'boss') battle('boss');
+    if (nd.t === 'wild') battle('wild'); else if (nd.t === 'legend'){ const lg = legLeft(J.reg); battle('wild', lg.length ? lg[0] : null); } else if (nd.t === 'trainer') battle('trainer'); else if (nd.t === 'boss') battle('boss');
     else if (nd.t === 'camp') camp(); else if (nd.t === 'shop') shop(); else if (nd.t === 'event') event();
   }
   const finishStop = msg => { J.map[J.row][J.at].done = true; save(); mapScreen(msg); };
@@ -140,11 +149,11 @@ GB['monster-battle'] = (() => {
     return `${MB_NAT[m.nat] ? `<small class="mb-natl"><b>${mbNatName(m.nat)}</b> nature: ${mbNatLine(m.nat)}</small>` : ''}${tr ? `<small class="mb-trl"><b>${tr.n}:</b> ${tr.tip}.</small>` : ''}`; };
   function teamScreen(sel){
     const others = J.mons.filter(m => !J.team.includes(m.id));
-    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChip(sp.type)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${!m.evo ? ` · evolves at level ${MB_EVO}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${stl(m, 'max', s.max + ' HP')} · ${stl(m, 'atk', 'attack ' + Math.round(s.atk))} · ${stl(m, 'def', 'defense ' + Math.round(s.def))} · ${stl(m, 'spd', 'speed ' + Math.round(s.spd))}</small>${natTr(m)}<small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small>${m.held && MB_ITEMS[m.held] ? `<small class="mb-held">${mbItemIcon(m.held, false, 18)} Holding ${MB_ITEMS[m.held].n}${m.held === 'badge' && m.badgeF ? ` (${MB_FMTN[m.badgeF]})` : ''}</small>` : ''}</div>`; };
+    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChips(m)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${mbNextEvo(m) != null ? ` · evolves at level ${mbNextEvo(m)}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${stl(m, 'max', s.max + ' HP')} · ${stl(m, 'atk', 'attack ' + Math.round(s.atk))} · ${stl(m, 'def', 'defense ' + Math.round(s.def))} · ${stl(m, 'spd', 'speed ' + Math.round(s.spd))}</small>${natTr(m)}<small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small>${m.held && MB_ITEMS[m.held] ? `<small class="mb-held">${mbItemIcon(m.held, false, 18)} Holding ${MB_ITEMS[m.held].n}${m.held === 'badge' && m.badgeF ? ` (${MB_FMTN[m.badgeF]})` : ''}</small>` : ''}</div>`; };
     pan(`<div class="mb-card"><h2>Your team</h2><p>Up to three travel with you and fight; the first one leads. ${others.length ? 'Tap a monster in your collection to bring it onto the team.' : 'Recruit wild monsters with a Bond charm to grow your collection.'}</p>
       <div class="mb-list">${team().map((m, k) => `<div class="mb-row">${card(m)}<div class="mb-rb">${k ? `<button class="mb-b sm" data-gb="lead${m.id}">Make lead</button>` : '<span class="mb-lead">Leads</span>'}<button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="hold${m.id}">Item</button>${J.team.length > 1 && others.length ? `<button class="mb-b sm" data-gb="bench${m.id}">To collection</button>` : ''}</div></div>`).join('')}</div>
       ${others.length ? `<h3>Collection</h3><div class="mb-list">${others.map(m => `<div class="mb-row">${card(m)}<div class="mb-rb"><button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="hold${m.id}">Item</button><button class="mb-b sm" data-gb="join${m.id}"${J.team.length >= 3 ? ' disabled title="Your team is full: send one to the collection first"' : ''}>Add to team</button></div></div>`).join('')}</div>` : ''}
-      <h3>Monster log</h3><div class="mb-log">${MB_SPS.map(sp => J.seen[sp] ? `<span class="mb-logm" title="${MB_SP[sp].n[0]}">${mbThumb({sp, evo: 0}, 40)}<small>${MB_SP[sp].n[0]}</small></span>` : '<span class="mb-logm unk"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="16" fill="#d7d2c6"/><text x="20" y="27" text-anchor="middle" font-size="20" fill="#8a8478">?</text></svg><small>Not met</small></span>').join('')}</div>
+      <h3>Monster log</h3><p class="mb-logn">${[...MB_SPS, ...MB_LEG].filter(sp => J.seen[sp]).length} of ${MB_SPS.length + MB_LEG.length} met</p><div class="mb-log">${[...MB_SPS, ...MB_LEG].map(sp => J.seen[sp] ? `<span class="mb-logm" title="${MB_SP[sp].n[0]}">${mbThumb({sp, evo: 0}, 40)}<small>${MB_SP[sp].n[0]}</small></span>` : '<span class="mb-logm unk"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="16" fill="#d7d2c6"/><text x="20" y="27" text-anchor="middle" font-size="20" fill="#8a8478">?</text></svg><small>Not met</small></span>').join('')}</div>
       <div class="mb-btns"><button class="mb-go1" data-gb="map">Back to the map</button></div></div>`);
   }
   // a monster's moves: it fights with up to 5, picked from every move it has learned so far
@@ -302,17 +311,19 @@ GB['monster-battle'] = (() => {
       const known = mbKnown(m);
       mbNewAt(m.sp, m.lv).filter(n => !known.includes(n) && !(m.taught || []).includes(n)).forEach(n => { if (known.length < MB_SLOTS){ known.push(n); msgs.push(`<b>${esc(mbName(m))}</b> learned <b class="mb-newmv">${esc(n)}</b>!`); }
         else { (J.learnQ = J.learnQ || []).push({id: m.id, mv: n}); msgs.push(`<b>${esc(mbName(m))}</b> wants to learn <b class="mb-newmv">${esc(n)}</b>.`); } });
-      if (m.lv >= MB_EVO && !m.evo){ const was = mbName(m); m.evo = 1; m.hp = Math.min(mbStats(m).max, m.hp + 18); msgs.push(`<b class="mb-evo">${esc(was)} evolved into ${esc(mbName(m))}!</b>`); (R.evos = R.evos || []).push(m.id); } }
+      const to = mbStageAt(m.sp, m.lv);
+      if (to > (m.evo || 0)){ const was = mbName(m), from = m.evo || 0; m.evo = to; m.hp = Math.min(mbStats(m).max, m.hp + 18); msgs.push(`<b class="mb-evo">${esc(was)} evolved into ${esc(mbName(m))}!</b>`); (R.evos = R.evos || []).push([m.id, from, was]); } }
     return msgs;
   }
 
   /* =========================== battles =========================== */
-  function battle(kind){
+  function battle(kind, leg){
     const rg = reg(), L = rg.lv, ad = lvAdd();
     let foes, op = null, acc;
-    if (kind === 'wild'){ const sp = pick(rg.wild); foes = [mkMon(sp, (Math.random() < .7 ? L[0] : L[1]) + ad)]; acc = .52 + J.reg * .06; }
+    if (kind === 'wild' && leg){ foes = [mkMon(leg, L[1] + 2 + ad)]; acc = .66 + J.reg * .06; }
+    else if (kind === 'wild'){ const sp = pick(rg.wild); foes = [mkMon(sp, (Math.random() < .7 ? L[0] : L[1]) + ad)]; acc = .52 + J.reg * .06; }
     else if (kind === 'trainer'){ op = gmBots(1)[0]; const n = J.reg === 0 ? (Math.random() < .4 ? 2 : 1) : Math.min(3, 1 + J.reg + (Math.random() < .4 ? 1 : 0));
-      foes = Array.from({length: Math.max(1, n)}, () => mkMon(pick(MB_SPS), rnd(L[0], L[1]) + ad)); acc = Math.min(.9, op.acc); }
+      foes = Array.from({length: Math.max(1, n)}, () => mkMon(pick(Math.random() < .6 ? rg.wild : MB_SPS), rnd(L[0], L[1]) + ad)); acc = Math.min(.9, op.acc); }
     else { op = {name: rg.boss.n, boss: true}; foes = rg.boss.team.map(([sp, lv]) => mkMon(sp, lv + ad)); acc = rg.boss.acc; }
     foes.forEach(f => J.seen[f.sp] = 1);
     const lead = team().findIndex(alive);
@@ -321,13 +332,16 @@ GB['monster-battle'] = (() => {
       // answers this battle (yours, then theirs): the newer mind moves read them
       askN: 0, rightN: 0, missN: 0, missQ: [], lastOk: null, faskN: 0, frightN: 0, fmissN: 0, flastOk: null, fcast: null,
       // items: Calm tea answers left, Puzzle dust on them, a Review card waiting, the Mistake journal's count, a Narrowing glass's cut, the Soft scarf used
-      tea: 0, dust: 0, review: 0, jn: 0, jnNow: 0, glassCut: 0, scarfUsed: 0};
+      tea: 0, dust: 0, review: 0, jn: 0, jnNow: 0, glassCut: 0, scarfUsed: 0,
+      // the roster's signature moves: who was hit this turn, a monster's first turn out, a legend's second wind
+      legend: !!leg, hitT: [-1, -1], freshNow: 0, rise: {}};
     B.fought.add(team()[B.mi].id);
     if (hold(team()[B.mi], 'lens')) B.focus[0] = 1;
     frame(arena(), op && !op.boss ? gmVs(op) : '');
     if (op && !op.boss) gmVsSet(1, `<b>${foes.length}</b> monster${foes.length > 1 ? 's' : ''}`);
     drawBoxes(); sendOut(1, true); sendOut(0, true);
-    const intro = kind === 'wild' ? `A wild <b>${MB_SP[foes[0].sp].n[foes[0].evo]}</b> appears!` : kind === 'boss' ? `<b>${esc(rg.boss.n)}</b>, ${esc(rg.boss.t.toLowerCase())}, wants to battle! They have ${foes.length} monsters.` : `<b>${esc(op.name)}</b> challenges you with ${foes.length} monster${foes.length > 1 ? 's' : ''}!`;
+    const intro = kind === 'wild' ? `${B.legend ? `The legendary <b>${esc(mbName(foes[0]))}</b> rises to meet you!` : `A wild <b>${esc(mbName(foes[0]))}</b> appears!`}` : kind === 'boss' ? `<b>${esc(rg.boss.n)}</b>, ${esc(rg.boss.t.toLowerCase())}, wants to battle! They have ${foes.length} monsters.` : `<b>${esc(op.name)}</b> challenges you with ${foes.length} monster${foes.length > 1 ? 's' : ''}!`;
+    if (leg) gmEvent(S, {icon: 'burst', kicker: 'Legendary', title: mbName(foes[0]), tone: 'gold', text: `${MB_SP[leg].about} Weaken it before you throw a charm.`, ms: 2000});
     if (kind === 'boss') gmEvent(S, {icon: 'burst', kicker: 'Region boss', title: rg.boss.n, tone: 'gold', text: `${rg.boss.t}. ${foes.length} monsters, and they rarely miss.`, ms: 1800});
     B.lines = [intro]; menu();
   }
@@ -339,10 +353,13 @@ GB['monster-battle'] = (() => {
   const fastS = fmt => GF_FAST[fmt] + (hold(me(), 'cap') ? 5 : 0) + (trait(me(), 'cool') ? 3 : 0);
   // what a monster has on it in battle. Counted in turns unless noted; most are cleared when it switches out
   const stOf = m => B.st[m.id] || (B.st[m.id] = {burn: 0, curse: 0, guard: 0, atkUp: 0, soak: 0, slow: 0, skip: 0, skipWhy: '', sleep: 0, tail: 0, trap: 0, trapD: 0, coil: 0,
-    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0, cling: 0, forecast: 0, spring: 0, dread: 0, grumble: 0, stare: 0, limber: 0, cry: 0});
-  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc', 'cling', 'forecast', 'spring', 'dread', 'grumble', 'stare', 'limber', 'cry'];
+    defUp: 0, defDown: 0, noGuard: 0, sfield: 0, farmor: 0, first: 0, gaze: 0, blind: 0, root: 0, smolder: [], seed: 0, bank: null, arc: 0, cling: 0, forecast: 0, spring: 0, dread: 0, grumble: 0, stare: 0, limber: 0, cry: 0,
+    dig: 0, fly: 0, fort: 0, wire: 0, nut: 0, shell: 0, screech: 0, sear: 0, fresh: 0, staticM: 0});
+  const LEAVE = ['guard', 'atkUp', 'soak', 'tail', 'trap', 'trapD', 'coil', 'defUp', 'defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'blind', 'root', 'seed', 'arc', 'cling', 'forecast', 'spring', 'dread', 'grumble', 'stare', 'limber', 'cry', 'dig', 'fly', 'fort', 'wire', 'shell', 'screech', 'staticM'];
   const leaveFx = m => { if (!m || !B.st[m.id]) return; const s = B.st[m.id]; LEAVE.forEach(k => s[k] = 0); s.bank = null; };
   const kit = m => mbKnown(m).map(mbMove).filter(Boolean);
+  const canHeal = m => { const s = B && B.st[m.id]; return !(s && s.sear && s.burn); };
+  const andList = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '';
   function arena(){
     return `<svg class="rc-scene mb-arena" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mbBg(J.reg)}
       ${mbPad(1010, 262, 150, 34, J.reg)}${mbPad(430, 372, 200, 42, J.reg)}
@@ -352,14 +369,17 @@ GB['monster-battle'] = (() => {
   }
   function sendOut(side, quiet){
     const m = side ? fo() : me(), el = S.querySelector(side ? '#mbFoe' : '#mbMine'); if (!el) return;
-    const k = side ? (m.evo ? .92 : 1.08) : (m.evo ? 1.12 : 1.38);
+    const k = side ? 1 : 1.25; stOf(m).fresh = 1;
     el.innerHTML = `<g class="mb-in${quiet ? ' q' : ''}"><g transform="scale(${side ? k : -k} ${k})">${mbArt(m.sp, m.evo, {d: side ? 0 : -.7})}</g></g>`;
     drawBoxes();
   }
   // a monster comes in on a side with spikes on the ground
   function spikeIn(side){
-    if (!B.side[side].spikes) return ''; const m = side ? fo() : me(), d = Math.max(1, Math.round(mbStats(m).max * .1)); m.hp -= d;
-    return ` The spikes on the ground hurt ${who(side)} (−${d}).`;
+    const sd = B.side[side], m = side ? fo() : me(), st = stOf(m); let out = '';
+    if (sd.spikes){ const d = Math.max(1, Math.round(mbStats(m).max * .1)); m.hp -= d; out += ` The spikes on the ground hurt ${who(side)} (−${d}).`; }
+    if (sd.embers && canStatus(side) && !st.burn){ st.burn = 3; out += ` The embers on the ground set ${who(side)} burning.`; }
+    if (sd.web && canStatus(side) && !st.trap){ st.trap = 2; st.trapD = .05; out += ` ${Who(side)} walks into the web and is caught.`; }
+    return out;
   }
   function drawBoxes(){
     [0, 1].forEach(side => {
@@ -368,9 +388,10 @@ GB['monster-battle'] = (() => {
       const tags = [st.burn ? 'burning' : '', sm ? `smoldering ×${sm}` : '', st.curse ? 'jinxed' : '', st.sleep ? 'asleep' : '', st.skip ? (st.skipWhy === 'frozen' ? 'frozen' : 'stunned') : '', st.trap ? 'trapped' : '',
         st.guard ? `walled${st.guard > 1 ? ' ×' + st.guard : ''}` : '', st.atkUp ? 'heated up' : '', st.defUp ? 'defense up' : '', st.defDown ? 'defense down' : '', st.soak ? 'soaked' : '', st.slow ? 'chilled' : '',
         st.blind ? 'in smoke' : '', st.tail ? 'slipstream' : '', st.first ? 'updraft' : '', st.root ? 'rooted' : '', st.seed ? 'seeded' : '', st.gaze ? 'dreading' : '', st.sfield ? 'static field' : '',
-        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', st.grumble ? `attack down ×${st.grumble}` : '', st.stare ? `stared down ×${st.stare}` : '', st.limber ? `limbered up ×${st.limber}` : '', st.cry ? 'battle cry' : '', B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : '',
+        st.farmor ? 'frost armor' : '', st.noGuard ? 'magnetized' : '', st.bank != null ? `bank ${st.bank}` : '', st.cling ? 'static cling' : '', st.forecast ? 'forecast' : '', st.spring ? 'wellspring' : '', st.dread ? `creeping dread ×${st.dread}` : '', st.grumble ? `attack down ×${st.grumble}` : '', st.stare ? `stared down ×${st.stare}` : '', st.limber ? `limbered up ×${st.limber}` : '', st.cry ? 'battle cry' : '', st.dig ? 'underground' : '', st.fly ? 'in the air' : '', st.fort ? 'fortress' : '', st.wire ? 'live wire' : '', st.nut ? 'acorn stored' : '', st.shell ? 'island shell' : '', st.screech ? 'ears ringing' : '', st.sear ? 'seared' : '',
+        B.side[side].mist ? 'mist' : '', B.side[side].spikes ? 'spikes' : '', B.side[side].embers ? 'embers' : '', B.side[side].web ? 'web' : '',
         !side && B.tea ? `calm tea ×${B.tea}` : '', !side && B.review ? 'review card ready' : '', side && B.dust ? 'puzzle dust' : ''].filter(Boolean);
-      e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? 'Wild ' : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChip(MB_SP[m.sp].type)}${!side && m.held && MB_ITEMS[m.held] ? `<span class="mb-hold" title="Holding ${MB_ITEMS[m.held].n}">${mbItemIcon(m.held, false, 18)}</span>` : ''}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
+      e.innerHTML = `<b>${side && B.kind !== 'wild' ? esc(B.op.name) + '’s ' : side ? (B.legend ? 'Legendary ' : 'Wild ') : ''}${esc(mbName(m))} <small>Lv ${m.lv}</small> ${mbTypeChips(m)}${!side && m.held && MB_ITEMS[m.held] ? `<span class="mb-hold" title="Holding ${MB_ITEMS[m.held].n}">${mbItemIcon(m.held, false, 18)}</span>` : ''}</b>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : m.hp > 0 ? '#e5383b' : '#999')}
         <small>${Math.max(0, m.hp)} / ${s.max} HP${tags.length ? ' · ' + tags.join(', ') : ''}</small>
         <span class="mb-pips">${list.map(x => `<i class="${alive(x) ? '' : 'out'}${x === m ? ' on' : ''}"></i>`).join('')}${side ? '' : `<span class="mb-focus" title="Focus: fills with right answers; specials need it full">${[0, 1, 2].map(k => `<i class="${k < B.focus[0] ? 'on' : ''}"></i>`).join('')} Focus</span>${B.streak >= 2 ? `<span class="mb-streak" title="Right answers in a row: each makes your attacks 5% stronger, up to ${streakCap() * 5}%">${B.streak} in a row · +${Math.min(streakCap(), B.streak) * 5}%</span>` : ''}`}</span>`;
     });
@@ -381,14 +402,15 @@ GB['monster-battle'] = (() => {
   function drawWx(){
     const g = S.querySelector('#mbWx'); if (!g) return; const k = B.wx ? B.wx.k : '';
     if (g.dataset.k === k) return; g.dataset.k = k;
-    g.innerHTML = !k ? '' : `<rect width="1440" height="420" fill="${k === 'snow' ? '#e8f6ff' : '#5a7ea8'}" opacity=".16"/>` + Array.from({length: 46}, (_, i) => { const x = (i * 131) % 1440, d = (i % 7) * .4;
-      return k === 'snow' ? `<circle class="mb-snow" cx="${x}" cy="-10" r="${2 + i % 4}" fill="#fff" style="animation-delay:-${d}s"/>` : `<path class="mb-rain" d="M${x} -20 l-8 26" stroke="#d8ecff" stroke-width="2.5" style="animation-delay:-${d / 3}s"/>`; }).join('');
+    g.innerHTML = !k ? '' : `<rect width="1440" height="420" fill="${({snow: '#e8f6ff', rain: '#5a7ea8', storm: '#1c2036', sand: '#d8b878'})[k]}" opacity="${k === 'storm' ? .3 : k === 'sand' ? .22 : .16}"/>` + (k === 'storm' ? '<path class="mb-wxbolt" d="M980 0 L950 90 L985 96 L930 210" stroke="#fff6a8" stroke-width="7" fill="none"/>' : '') + Array.from({length: 46}, (_, i) => { const x = (i * 131) % 1440, d = (i % 7) * .4, y = (i * 53) % 400;
+      return k === 'sand' ? `<path class="mb-sand" d="M${x - 1440} ${y} h${30 + i % 5 * 14}" stroke="${i % 3 ? '#c49a52' : '#f0dcb0'}" stroke-width="${2 + i % 3}" stroke-linecap="round" style="animation-delay:-${d / 2}s"/>` : k === 'snow' ? `<circle class="mb-snow" cx="${x}" cy="-10" r="${2 + i % 4}" fill="#fff" style="animation-delay:-${d}s"/>` : `<path class="mb-rain" d="M${x} -20 l-8 26" stroke="#d8ecff" stroke-width="2.5" style="animation-delay:-${d / 3}s"/>`; }).join('');
   }
   // what happened: your answer's feedback stays at the top (so a wrong answer always shows the right one), then the moves
   const feed = () => `<div class="mb-feed">${B.fb ? `<p class="mb-fbl">${B.fb}</p>` : ''}${B.lines.slice(-4).map(l => `<p>${l}</p>`).join('')}</div>`;
   function menu(){
     if (!B || B.over) return; B.busy = false; drawBoxes();
     const ms = stOf(me());
+    if (ms.dig === 1 && !ms.skip && !ms.sleep){ pan(`${feed()}<div class="mb-card"><p><b>Your ${esc(mbName(me()))} is underground, and the lava is ready.</b></p><div class="mb-btns"><button class="mb-go1" data-gb="dig">Burst out</button></div></div>`); return; }
     if (ms.skip || ms.sleep){ pan(`${feed()}<div class="mb-card"><p><b>Your ${esc(mbName(me()))} is ${ms.sleep ? 'fast asleep' : ms.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move this turn.</b></p><div class="mb-btns"><button class="mb-go1" data-gb="stunned">Continue</button></div></div>`); return; }
     const m = me(), others = team().filter((x, k) => k !== B.mi && alive(x)), stuck = ms.trap ? 'It’s trapped' : ms.root ? 'It’s rooted in place' : '';
     let fc = '';
@@ -404,6 +426,7 @@ GB['monster-battle'] = (() => {
     const st = stOf(m), f = B.focus[side || 0];
     if (x.focus && f < x.focus) return `needs a full Focus meter (${f}/3)`;
     if (x.k === 'util' && st.gaze) return 'too full of dread for techniques';
+    if ((x.k === 'util' || x.k === 'sp') && st.screech) return 'ears still ringing: strikes and quick moves only';
     return '';
   }
   // what a move's button says about its power right now
@@ -422,8 +445,8 @@ GB['monster-battle'] = (() => {
     return x.pw ? `Power ${x.pw + more + (x.k === 'sp' && m.evo ? 6 : 0)}${x.fx.hits ? ` × ${x.fx.hits}` : ''}${x.fx.ramp && st.arc ? ` (+${Math.min(5, st.arc) * x.fx.ramp} in a row)` : ''}` : '';
   }
   function moveMenu(){
-    const m = me(), ft = MB_SP[fo().sp].type;
-    pan(`${feed()}<div class="mb-moves">${kit(m).map((x, k) => { const lock = lockOf(m, x), eff = x.pw || x.el ? mbEff(x.type, ft) : 1, pn = powNote(m, x);
+    const m = me();
+    pan(`${feed()}<div class="mb-moves">${kit(m).map((x, k) => { const lock = lockOf(m, x), eff = x.pw || x.el ? mbEffOn(x.type, fo()) : 1, pn = powNote(m, x);
       return `<button class="mb-mv k-${x.k}${x.sig ? ' sig' : ''}" data-gb="mv${k}" style="--tc:${MB_TC[x.type]}"${lock ? ' disabled' : ''}><b>${esc(x.name)}${x.sig ? ' ★' : ''}</b><span class="mb-fmt">${MB_KINDN[x.k]} · ${x.el ? esc(x.ask) : MB_FMTN[x.fmt]}</span><small>${pn}${pn && (eff !== 1 && (x.pw || EL_HIT.has(x.el))) ? (eff > 1 ? ' · <em class="sup">super effective</em>' : ' · <em class="weak">not very effective</em>') : ''}${pn ? ' · ' : ''}${esc(x.tip)}${lock ? ` · ${lock}` : ''}</small></button>`; }).join('')}</div>
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>`);
   }
@@ -456,9 +479,9 @@ GB['monster-battle'] = (() => {
     if (was < 5 && B.streak >= 5 && B.streak < 7) gmEvent(S, {icon: 'burst', kicker: 'Streak', title: 'Unstoppable!', tone: 'gold', text: `5 right in a row: your attacks are 25% stronger.${streakCap() > 5 ? ' Your streak band can take it to 35%.' : ''}`, ms: 1400});
     if (was < 7 && B.streak >= 7 && streakCap() > 5) gmEvent(S, {icon: 'burst', kicker: 'Streak band', title: 'Seven in a row!', tone: 'gold', text: 'Your attacks are 35% stronger.', ms: 1400});
     const m = me(), st = stOf(m), max = mbStats(m).max;
-    if (trait(m, 'photo') && alive(m) && m.hp < max){ const h = Math.min(max - m.hp, Math.max(1, Math.round(max * .04))); m.hp += h; B.lines.push(`Photosynthesis: your ${esc(mbName(m))} soaks up the light and heals ${h}.`); }
+    if (trait(m, 'photo') && alive(m) && m.hp < max && canHeal(m)){ const h = Math.min(max - m.hp, Math.max(1, Math.round(max * .04))); m.hp += h; B.lines.push(`Photosynthesis: your ${esc(mbName(m))} soaks up the light and heals ${h}.`); }
     if (st.bank != null && !(mv && mv.el === 'spark') && st.bank < 48){ st.bank = Math.min(48, st.bank + 8); B.lines.push(`The static bank crackles: ${st.bank} power stored.`); }
-    if (st.seed && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .06)); m.hp += h; B.lines.push(`The seedbed heals your ${esc(mbName(m))} ${h}.`); }
+    if (st.seed && m.hp < max && canHeal(m)){ const h = Math.min(max - m.hp, Math.round(max * .06)); m.hp += h; B.lines.push(`The seedbed heals your ${esc(mbName(m))} ${h}.`); }
     const f = fo(); if (st.cling && alive(f) && f.hp > 1){ const d = Math.min(f.hp - 1, Math.max(1, Math.round(mbStats(f).max * .05))); f.hp -= d; B.lines.push(`Static cling zaps ${who(1)} (−${d}).`); }
   }
   // the same for the other side's answers
@@ -643,9 +666,9 @@ GB['monster-battle'] = (() => {
   // how soon an action goes: switching and items first, then quick moves (and priority moves before them), strikes,
   // and moves that always go last; ties go to the faster monster
   function prio(side, a){
-    if (!a) return -99; if (a.kind !== 'move') return 9;
+    if (!a) return -99; if (a.kind === 'dig') return 0; if (a.kind !== 'move') return 9;
     const st = stOf(side ? fo() : me()), fx = a.mv.fx;
-    return (a.mv.k === 'quick' ? 1 : 0) + (fx.prio ? 1 : 0) - (fx.last ? 4 : 0) + (st.first ? 3 : 0) + (fx.tailFirst && st.tail ? 3 : 0);
+    return (a.mv.k === 'quick' ? 1 : 0) + (fx.prio || 0) - (fx.last ? 4 : 0) + (st.first ? 3 : 0) + (fx.tailFirst && st.tail ? 3 : 0);
   }
   // one full turn: your action and theirs, in order
   function turn(mine){
@@ -693,31 +716,43 @@ GB['monster-battle'] = (() => {
       if (s.smolder.length){ const k = s.smolder.length; hurt(.04 * k, `${k} smoldering burn${k > 1 ? 's' : ''} sear${k > 1 ? '' : 's'} ${who(side)} (−#).`); s.smolder = s.smolder.map(x => x - 1).filter(x => x > 0); }
       if (s.curse){ hurt(.07, `The jinx drains ${who(side)} (−#).`); s.curse--; }
       if (s.trap){ hurt(s.trapD || .05, `${Who(side)} is caught in the trap (−#).`);
-        if (s.coil && alive(o)){ const om = mbStats(o).max, h = Math.min(om - o.hp, Math.round(om * s.coil)); if (h > 0){ o.hp += h; B.lines.push(`${Who(1 - side)} squeezes and heals ${h}.`); } }
+        if (s.coil && alive(o) && canHeal(o)){ const om = mbStats(o).max, h = Math.min(om - o.hp, Math.round(om * s.coil)); if (h > 0){ o.hp += h; B.lines.push(`${Who(1 - side)} squeezes and heals ${h}.`); } }
         if (!--s.trap){ s.trapD = 0; s.coil = 0; B.lines.push(`${Who(side)} breaks free.`); } }
       if (s.dread){ hurt(.04 * Math.pow(2, s.dread - 1), `Creeping dread grips ${who(side)} (−#).`); s.dread = Math.min(3, s.dread + 1); }
-      if (s.root && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.round(max * .08)); m.hp += h; B.lines.push(`${Who(side)}’s roots heal it ${h}.`); }
-      if (!side && hold(m, 'mix') && m.hp > 0 && m.hp < max){ const h = Math.min(max - m.hp, Math.max(1, Math.round(max * .05))); m.hp += h; B.lines.push(`Your ${esc(mbName(m))} snacks on its trail mix and heals ${h}.`); }
-      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed', 'cling', 'forecast', 'cry'].forEach(k => { if (s[k] > 0) s[k]--; }); });
+      if (s.root && m.hp > 0 && m.hp < max && canHeal(m)){ const h = Math.min(max - m.hp, Math.round(max * .08)); m.hp += h; B.lines.push(`${Who(side)}’s roots heal it ${h}.`); }
+      const heal = (f, line) => { if (m.hp <= 0 || m.hp >= max || !canHeal(m)) return; const h = Math.min(max - m.hp, Math.max(1, Math.round(max * f))); m.hp += h; B.lines.push(line.replace('#', h)); };
+      if (!s.burn) s.sear = 0;
+      if (s.fort) heal(.08, `${Who(side)}’s fortress lets it rest and heal #.`);
+      if (s.shell){ if (s.guard > 0) heal(.1, `The island shell shelters ${who(side)}: it heals #.`); else { s.shell = 0; B.lines.push(`${Who(side)}’s island shell is worn away.`); } }
+      if (s.fly){ s.fly = 0; heal(.2, `${Who(side)} glides back down and heals #.`); }
+      if (s.dig === 2) s.dig = 1;
+      if (B.wx && B.wx.by != null && B.wx.by !== side){ const ty = mbTypes(m);
+        if (B.wx.k === 'snow' && B.wx.decree && !ty.includes('ice')) hurt(.05, `The emperor’s snow bites ${who(side)} (−#).`);
+        if (B.wx.k === 'sand' && !ty.includes('rock') && !ty.includes('wind')) hurt(.06, `The sandstorm scours ${who(side)} (−#).`); }
+      if (B.wx && B.wx.bless && B.wx.by === side) heal(.06, `The blessed rain heals ${who(side)} #.`);
+      if (trait(m, 'roots')) ['burn', 'curse', 'slow', 'trap'].forEach(k => { if (s[k] > 0 && !--s[k] && k === 'trap'){ s.trapD = 0; s.coil = 0; } });
+      if (!side && hold(m, 'mix') && m.hp > 0 && m.hp < max && canHeal(m)){ const h = Math.min(max - m.hp, Math.max(1, Math.round(max * .05))); m.hp += h; B.lines.push(`Your ${esc(mbName(m))} snacks on its trail mix and heals ${h}.`); }
+      ['defDown', 'noGuard', 'sfield', 'farmor', 'first', 'gaze', 'seed', 'cling', 'forecast', 'cry', 'fort', 'wire', 'screech'].forEach(k => { if (s[k] > 0) s[k]--; }); });
     [0, 1].forEach(sd => { if (B.side[sd].mist > 0) B.side[sd].mist--; });
     B.glassCut = 0; B.jnNow = 0;
-    if (B.wx && !--B.wx.n){ B.lines.push(B.wx.k === 'snow' ? 'The snow stops falling.' : 'The rain stops.'); B.wx = null; }
+    if (B.wx && !--B.wx.n){ B.lines.push({snow: 'The snow stops falling.', rain: 'The rain stops.', storm: 'The thunderstorm passes.', sand: 'The sandstorm dies down.'}[B.wx.k] || ''); B.wx = null; }
     drawBoxes(); save();
     if (faintCheck(menu)) return; menu();
   }
-  const who = side => side ? (B.kind === 'wild' ? `the wild ${mbName(fo())}` : `${esc(B.op.name)}’s ${mbName(fo())}`) : `your ${mbName(me())}`;
+  const who = side => side ? (B.kind === 'wild' ? `the ${B.legend ? 'legendary' : 'wild'} ${mbName(fo())}` : `${esc(B.op.name)}’s ${mbName(fo())}`) : `your ${mbName(me())}`;
   const Who = side => { const w = who(side); return w[0].toUpperCase() + w.slice(1); };
   // the other side picks from the moves it knows, like a player would, and answers at its own accuracy
   function foeChoose(again){
     const A = B.dust ? Math.max(.05, 1 - 2 * (1 - B.acc)) : B.acc; B.dust = 0;
-    const f = fo(), t = MB_SP[f.sp].type, st = stOf(f), myT = MB_SP[me().sp].type, max = mbStats(f).max, ms = stOf(me());
+    const f = fo(), st = stOf(f), max = mbStats(f).max, ms = stOf(me());
+    if (st.dig === 1) return {kind: 'dig'};
     // a trainer sometimes switches out of a bad matchup
-    if (!again && B.kind !== 'wild' && mbEff(myT, t) > 1 && !st.trap && !st.root && Math.random() < .3){ const k = B.foes.findIndex((x, j) => j !== B.fi && alive(x) && mbEff(myT, MB_SP[x.sp].type) <= 1); if (k >= 0) return {kind: 'fswap', to: k}; }
+    if (!again && B.kind !== 'wild' && mbBestEff(me(), f) > 1 && !st.trap && !st.root && Math.random() < .3){ const k = B.foes.findIndex((x, j) => j !== B.fi && alive(x) && mbBestEff(me(), x) <= 1); if (k >= 0) return {kind: 'fswap', to: k}; }
     const ks = kit(f).filter(x => !lockOf(f, x, 1) && !(again && x.el === 'wind'));
     const pointless = fx => (fx.atkUp && st.atkUp) || (fx.guard && (st.guard || st.noGuard)) || (fx.tail && st.tail) || (fx.focus && B.focus[1] >= 2) || (fx.first && st.first) || (fx.root && st.root)
       || (fx.wx && B.wx && B.wx.k === fx.wx) || (fx.mist && B.side[1].mist) || (fx.spikes && B.side[0].spikes) || (fx.burn && !fx.onBurn && ms.burn) || (fx.curse && ms.curse) || (fx.soak && ms.soak) || (fx.chill && !fx.prio && ms.slow)
       || (fx.sleep && (ms.sleep || ms.skip)) || (fx.gaze && ms.gaze) || (fx.blind && ms.blind) || (fx.defUp && st.defUp) || (fx.sfield && st.sfield) || (fx.magnet && !ms.guard) || (fx.copy && !B.last[0]) || (fx.clear && !busy(st) && !busy(ms) && !B.wx)
-      || (fx.limber && st.limber >= 3) || (fx.grumble && ms.grumble >= 3) || (fx.stare && ms.stare >= 3) || (fx.cry && st.cry) || (fx.shake && !SHAKE.some(([k]) => k === 'smolder' ? st.smolder.length : st[k] > 0));
+      || (fx.limber && st.limber >= 3) || (fx.grumble && ms.grumble >= 3) || (fx.stare && ms.stare >= 3) || (fx.cry && st.cry) || (fx.sig && SIGNO[fx.sig] && SIGNO[fx.sig](st, ms, f, max)) || (fx.shake && !SHAKE.some(([k]) => k === 'smolder' ? st.smolder.length : st[k] > 0));
     const score = x => { const fx = x.fx; let w;
       if (x.el){ w = 1.6;
         if (x.el === 'spark') w = st.bank == null ? 1.4 : st.bank >= 32 ? 7 : .05;
@@ -732,7 +767,7 @@ GB['monster-battle'] = (() => {
       if (x.k === 'sp') return 6;
       if (fx.heal || fx.team) return f.hp < max * .45 ? 5 : fx.team ? 2 : .05;
       if (x.k === 'util') return pointless(fx) ? .03 : 1.1;
-      w = (2 + x.pw / 12) * mbEff(x.type, myT); if (x.k === 'quick') w *= .8; if (pointless(fx)) w *= .5; return w; };
+      w = (2 + x.pw / 12) * mbEffOn(x.type, me()); if (x.k === 'quick') w *= .8; if (pointless(fx)) w *= .5; return w; };
     let m = ks[0], tot = ks.reduce((a, x) => a + score(x), 0), r = Math.random() * tot;
     for (const x of ks){ r -= score(x); if (r <= 0){ m = x; break; } }
     const hard = {quick: 1, main: .92, util: .88, sp: .8, el: .9}[m.k];
@@ -753,6 +788,10 @@ GB['monster-battle'] = (() => {
     if (m.el === 'double' && !a.ok){ a.ok = roll(); a.half = a.ok ? 1 : 0; }
     return a;
   }
+  // signature techniques that would do nothing right now
+  const SIGNO = {tunnel: s => s.dig, fort: s => s.fort, stack: s => s.guard >= 3 || s.noGuard, nut: s => s.nut, wire: s => s.wire, cotton: s => s.guard || s.noGuard, ishell: s => s.shell,
+    glide: (s, ms, f, max) => f.hp >= max * .8, chime: (s, ms, f, max) => f.hp >= max * .85 && !s.burn && !s.curse && !s.slow && !s.trap, screech: (s, ms) => ms.screech, web: (s, ms) => ms.trap,
+    vigil: (s, ms) => ms.burn && ms.curse, soot: (s, ms) => ms.blind && ms.burn, spore: (s, ms) => ms.sleep, ink: (s, ms) => ms.blind && ms.curse, cdust: (s, ms) => ms.sleep, bulb: (s, ms) => ms.blind};
   // what Shake off throws back: the state's key and how it reads in a line
   const SHAKE = [['burn', 'burn'], ['smolder', 'smoldering burns'], ['curse', 'jinx'], ['slow', 'chill'], ['blind', 'smoke'], ['soak', 'soaking'], ['defDown', 'lowered defense'], ['stare', 'stare-down'], ['grumble', 'grumbles'], ['noGuard', 'magnetism'], ['gaze', 'dread'], ['dread', 'creeping dread'], ['trap', 'trap']];
   const busy = s => Object.keys(s).some(k => k !== 'skipWhy' && (Array.isArray(s[k]) ? s[k].length : s[k] != null && s[k] !== 0));
@@ -772,6 +811,9 @@ GB['monster-battle'] = (() => {
     if (a.kind === 'item') return {line: a.line, wait: 700};
     if (a.kind === 'fswap'){ leaveFx(fo()); B.fi = a.to; sendOut(1); gsPlay('whoosh'); return {line: `${esc(B.op.name)} calls back their monster and sends out <b>${esc(mbName(fo()))}</b>!${spikeIn(1)}`, wait: 1200}; }
     if (a.kind === 'charm') return charmThrow(a);
+    B.freshNow = st.fresh ? 1 : 0; st.fresh = 0;
+    if (a.kind === 'dig' || (st.dig === 1 && a.kind === 'move')){ st.dig = 0; const lb = mbMove('Lava burst');
+      return strike(side, lb, side ? {...a, kind: 'move', mv: lb, ok: true, crit: false, fast: false} : {...a, kind: 'move', mv: lb, res: {ok: true, fast: false, quality: 1}}, {}, `${Who(side)} bursts up out of the ground! `); }
     if (st.sleep){ st.sleep--; return {line: st.sleep ? `${Who(side)} is fast asleep.` : `${Who(side)} sleeps through its turn, then wakes up.`, wait: 900}; }
     if (st.skip){ st.skip--; return {line: `${Who(side)} is ${st.skipWhy === 'frozen' ? 'frozen solid' : 'stunned'} and can’t move!`, wait: 900}; }
     if (a.kind === 'stunned') return {line: '', wait: 300};
@@ -783,9 +825,14 @@ GB['monster-battle'] = (() => {
     if (mv.name !== 'Arc lash') st.arc = 0;
     // a Static bank lets out half on a miss, so it doesn't fizzle
     if (!ok) st.arc = 0;
-    if (!ok && !(mv.el === 'spark' && st.bank != null) && !(mv.el === 'vane' && (side ? a.sure : a.res.sure))) return {line: side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`, wait: 800};
+    if (!ok && !side && trait(m, 'rekindle')) B.rk = 1;
+    if (!ok && !side && trait(m, 'calm') && alive(m) && canHeal(m)){ const mx = mbStats(m).max, h = Math.min(mx - m.hp, Math.max(1, Math.round(mx * .03))); if (h > 0){ m.hp += h; pre += `Calm: it steadies itself and heals ${h}. `; } }
+    if (!ok && !(mv.el === 'spark' && st.bank != null) && !(mv.el === 'vane' && (side ? a.sure : a.res.sure))) return {line: pre + (side ? `${Who(side)} tries <b>${esc(mv.name)}</b>, but it misses.` : `Your <b>${esc(mv.name)}</b> fizzles.`), wait: 800};
     // smoke and frost make the other side slip
     if (side && (st.slow || st.blind)){ const why = st.blind ? 'loses you in the smoke' : 'slips on the frost'; if (st.blind) st.blind--; else st.slow--; if (Math.random() < .35) return {line: `${Who(side)} ${why} and misses!`, wait: 900}; }
+    if (mv.pw && B.wx && B.wx.k === 'sand' && B.wx.by !== side && !mbTypes(m).some(x => x === 'rock' || x === 'wind') && Math.random() < .15) return {line: `${Who(side)} loses sight of ${who(osd)} in the sand and misses!`, wait: 900};
+    if (mv.pw && st.staticM){ st.staticM = 0; if (Math.random() < .3) return {line: `Static crackles through ${who(side)}, and its <b>${esc(mv.name)}</b> goes wide!`, wait: 900}; }
+    if (side && mv.pw && trait(o, 'feet') && Math.random() < .1) return {line: `Quick feet! ${Who(osd)} side-steps the <b>${esc(mv.name)}</b>.`, wait: 900};
     if (!side && mv.pw && stOf(o).forecast && Math.random() < .25) return {line: `${Who(1)} saw your <b>${esc(mv.name)}</b> coming and dodges it!`, wait: 900};
     if (side) B.focus[1] = mv.focus ? 0 : Math.min(3, B.focus[1] + 1);
     if (side && st.bank != null && mv.el !== 'spark' && st.bank < 48) st.bank = Math.min(48, st.bank + 8);
@@ -803,6 +850,7 @@ GB['monster-battle'] = (() => {
     const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, max = mbStats(m).max;
     const r = play(side, mv.name, mv.type, {}), done = s => ({line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>. ${s}`, wait: Math.max(1000, r.end + 400)});
     const onThem = (s, f) => { if (!canStatus(osd)) return done(`The mist around ${who(osd)} keeps it off.`); f(); return done(s); };
+    if (fx.sig){ const r2 = sigUtil(side, mv, a, done, onThem); if (r2) return r2; }
     if (fx.limber){ if (st.limber >= 3) return done('It’s as limber as it gets: its attacks stay 45% stronger.'); st.limber++; return done(`Its attacks are ${st.limber * 15}% stronger while it stays in.`); }
     if (fx.cry){ st.cry = fx.cry + 1; return done(side ? 'For 3 turns, its misses won’t break its streak.' : 'For 3 turns, a wrong answer won’t break your streak.'); }
     if (fx.grumble || fx.stare){ const k = fx.grumble ? 'grumble' : 'stare', what = fx.grumble ? 'attacks are' : 'defense is';
@@ -819,7 +867,7 @@ GB['monster-battle'] = (() => {
     if (fx.guard){ if (st.noGuard) return done('But it’s magnetized and can’t put up a guard!'); st.guard = Math.max(st.guard, fx.guard); if (fx.farmor) st.farmor = fx.farmor + 1; return done(fx.farmor ? 'Frost armor: it takes half damage from the next 2 hits, and attackers get chilled.' : 'A stone wall rises: half damage from the next 2 hits.'); }
     if (fx.defUp){ st.defUp = 1; return done('Its defense is up for the rest of the battle.'); }
     if (fx.spikes){ B.side[osd].spikes = 1; return done(`Spikes cover the ground on ${side ? 'your' : 'their'} side.`); }
-    if (fx.heal){ const h = Math.min(max - m.hp, Math.round(max * fx.heal * (side ? 1 : (a.res.quality || 1)))); m.hp += h; return done(`It heals ${h}.`); }
+    if (fx.heal){ if (!canHeal(m)) return done('But its searing burn won’t let it heal.'); const h = Math.min(max - m.hp, Math.round(max * fx.heal * (side ? 1 : (a.res.quality || 1)))); m.hp += h; return done(`It heals ${h}.`); }
     if (fx.focus){ B.focus[side] = Math.min(3, B.focus[side] + fx.focus); return done('Focus +2!'); }
     if (fx.tail){ st.tail = fx.tail; return done(side ? 'Its next 2 hits will be critical hits.' : 'Your next 2 right answers are critical hits.'); }
     if (fx.first){ st.first = fx.first + 1; return done('It moves first for the next 3 turns.'); }
@@ -837,6 +885,39 @@ GB['monster-battle'] = (() => {
     if (fx.curse) return onThem(`${Who(osd)} is jinxed.`, () => ost.curse = fx.curse);
     if (fx.gaze) return onThem(`${Who(osd)} is gripped by dread: no techniques for 2 turns.`, () => ost.gaze = fx.gaze + 1);
     return done('');
+  }
+  // the roster's signature techniques
+  function sigUtil(side, mv, a, done, onThem){
+    const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, max = mbStats(m).max, k = fx.sig;
+    const wall = n => { if (st.noGuard) return false; st.guard = Math.max(st.guard, n); return true; };
+    if (['vigil', 'soot', 'spore', 'ink', 'cdust'].includes(k)){ if (!canStatus(osd)) return done(`The mist around ${who(osd)} keeps it off.`); const got = [];
+      if (fx.burn){ ost.burn = Math.max(ost.burn, fx.burn); got.push('burning'); }
+      if (fx.curse){ ost.curse = Math.max(ost.curse, fx.curse); got.push('jinxed'); }
+      if (fx.blind){ ost.blind = Math.max(ost.blind, fx.blind); got.push(osd ? 'lost in the dark, so its next moves may miss' : 'lost in the dark, so no critical hits for a while'); }
+      if (fx.sleep && !ost.sleep){ ost.sleep = fx.sleep; got.push('fast asleep'); }
+      if (fx.chill){ ost.slow = Math.max(ost.slow, fx.chill); got.push('chilled'); }
+      return done(`${Who(osd)} is ${andList(got)}.`); }
+    if (k === 'tunnel'){ st.dig = 2; return done('It tunnels into the ground: it can’t be hit until it bursts back up next turn.'); }
+    if (k === 'fort'){ st.fort = 4; return done('A mossy fortress rises: every hit on it does half damage for 3 turns, and it heals 8% a turn.'); }
+    if (k === 'stack'){ if (!wall(Math.min(3, st.guard + 1))) return done('But it’s magnetized and the stones won’t stay up!'); return done(`One more stone balances on the stack: half damage from the next ${st.guard} hit${st.guard > 1 ? 's' : ''}.`); }
+    if (k === 'cotton'){ if (!wall(fx.guard)) return done('But it’s magnetized and the cotton won’t gather!'); return done('Soft cotton piles up around it: half damage from the next 3 hits.'); }
+    if (k === 'ishell'){ if (!wall(fx.guard)) return done('But it’s magnetized and the shell won’t close!'); st.shell = 1; return done('The sea rises into an island shell: half damage from the next 3 hits, and it heals 10% a turn while the shell holds.'); }
+    if (k === 'nut'){ st.nut = 1; return done('It buries an acorn: the next hit that would knock it out leaves it standing, and it eats the acorn.'); }
+    if (k === 'wire'){ st.wire = 4; return done('A live wire coils around it: for 3 turns, whoever strikes it may be stunned.'); }
+    if (k === 'bulb') return onThem(`A blinding flash! ${Who(osd)} can’t see straight, and ${side ? 'its' : 'your'} Focus fills by 1.`, () => { ost.blind = Math.max(ost.blind, fx.blind); B.focus[side] = Math.min(3, B.focus[side] + 1); });
+    if (k === 'glide'){ st.fly = 1; return done('It rises high on the wind: nothing can reach it this turn, and it heals when it lands.'); }
+    if (k === 'decree'){ B.wx = {k: 'snow', n: 5, by: side, decree: 1}; return done(`By the emperor’s word, snow falls for 5 turns: Ice moves hit 20% harder, and ${side ? 'your' : 'their'} monsters that aren’t Ice lose 5% a turn.`); }
+    if (k === 'storm'){ B.wx = {k: 'storm', n: 5, by: side}; return done('Storm clouds roll in for 5 turns: Spark moves hit 20% harder, and any hit may stun.'); }
+    if (k === 'sand'){ B.wx = {k: 'sand', n: 5, by: side}; return done(`A sandstorm blows for 5 turns: ${side ? 'your' : 'their'} monsters that aren’t Rock or Wind lose 6% a turn and may miss.`); }
+    if (k === 'bless'){ B.wx = {k: 'rain', n: 5, by: side, bless: 1}; return done(`A blessed rain falls for 5 turns: Water moves hit 20% harder, and ${side ? 'their' : 'your'} side heals 6% a turn.`); }
+    if (k === 'chime'){ const list = (side ? B.foes : team()).filter(alive);
+      list.forEach(x => { const s2 = stOf(x); ['burn', 'curse', 'slow', 'blind', 'soak', 'sleep', 'skip', 'trap', 'trapD', 'coil', 'defDown', 'gaze', 'dread', 'screech', 'sear', 'grumble', 'stare', 'noGuard'].forEach(q => s2[q] = 0); s2.smolder = []; });
+      const h = canHeal(m) ? Math.min(max - m.hp, Math.round(max * .15)) : 0; m.hp += h;
+      return done(`The chime rings out and clears every status on ${side ? 'their' : 'your'} team${h ? `. It heals ${h}` : ''}.`); }
+    if (k === 'screech'){ if (ost.screech) return done(`${Who(osd)}’s ears are still ringing.`); return onThem(`${Who(osd)}’s ears ring: no techniques or specials for 2 turns.`, () => ost.screech = 3); }
+    if (k === 'web'){ if (ost.trap) return done(`${Who(osd)} is already caught.`);
+      return onThem(`A web snares ${who(osd)}: it’s trapped and slowed, and the web stays for anyone who switches in.`, () => { ost.trap = fx.trap; ost.trapD = .05; ost.coil = 0; ost.slow = Math.max(ost.slow, 2); B.side[osd].web = 1; }); }
+    return null;
   }
   // the mind moves, once answered
   function elAct(side, mv, a, pre){
@@ -867,7 +948,7 @@ GB['monster-battle'] = (() => {
     const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, R2 = side ? a : (a.res || {}), use = `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>`;
     const hit = (pw, fx, ex) => strike(side, {...mv, pw, fx: fx || {}}, a, ex || {}, pre);
     const solo = (s, o2) => { const r = play(side, mv.name, mv.type, o2); return {line: `${use}! ${s}`, wait: Math.max(1150, r.end + 350)}; };
-    const healBy = f => { const mx = mbStats(m).max, h = Math.max(0, Math.min(mx - m.hp, Math.round(mx * f))); m.hp += h; return h; };
+    const healBy = f => { if (!canHeal(m)) return 0; const mx = mbStats(m).max, h = Math.max(0, Math.min(mx - m.hp, Math.round(mx * f))); m.hp += h; return h; };
     const t = mv.el;
     if (t === 'flash') return hit(R2.pw || 25);
     if (t === 'backdraft'){ const c = side ? B.fmissN : B.missN, pw = Math.min(40, 8 * c);
@@ -905,9 +986,14 @@ GB['monster-battle'] = (() => {
   // an attack: damage, then whatever else the move does
   function strike(side, mv, a, ex, pre){
     const m = side ? fo() : me(), o = side ? me() : fo(), st = stOf(m), ost = stOf(o), osd = 1 - side, fx = mv.fx, A = mbStats(m), D = mbStats(o);
-    const eff = mbEff(mv.type, MB_SP[o.sp].type), res = side ? null : a.res;
+    const eff = mbEffOn(mv.type, o), res = side ? null : a.res, user = Who(side);
+    // underground or up in the air: nothing reaches it
+    if (ost.dig || ost.fly){ play(side, mv.name, mv.type, {n: fx.hits || 1}); if (ost.dig === 2) ost.dig = 1;
+      return {line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>, but ${who(osd)} is ${ost.dig ? 'underground' : 'up in the air'} and it can’t reach!`, wait: 1100}; }
     let crit = side ? (a.crit || st.tail > 0 || (fx.hiCrit && Math.random() < .2) || (fx.critOk && Math.random() < .5)) : ((res.fast || st.tail > 0 || fx.critOk || (fx.hiCrit && Math.random() < .3)) && !st.slow && !st.blind);
-    if (fx.dark && J.reg >= 2) crit = true;   // Moonlit ambush under the dark skies of the volcano and the peak
+    if (fx.dark && J.reg >= 2) crit = true;
+    // Leaf blade and Lance charge: a first-try right answer is always a critical hit
+    if (fx.firstCrit && (side ? Math.random() < .5 : res.ok && !B.glassCut && (res.quality == null || res.quality >= 1))) crit = true;   // Moonlit ambush under the dark skies of the volcano and the peak
     let oc = '';
     if (!side && trait(m, 'clock') && !B.ocUsed){ B.ocUsed = 1; if (!crit){ crit = true; oc = ' Overclock makes it a critical hit!'; } }
     if (st.tail && crit) st.tail--;
@@ -924,7 +1010,14 @@ GB['monster-battle'] = (() => {
     if (fx.grit && m.hp / A.max < o.hp / D.max){ n *= 1.5; boost += ' (grit +50%)'; }
     if (st.limber) n *= 1 + .15 * st.limber;
     if (st.grumble) n *= 1 - .15 * st.grumble;
-    if (crit) n *= 1.5;
+    const skull = crit && trait(o, 'skull');
+    if (crit && !skull) n *= 1.5;
+    if (B.wx && B.wx.k === 'storm' && mv.type === 'spark'){ n *= 1.2; boost += ' (storm +20%)'; }
+    if (fx.avenge && B.hitT[side] === B.turn){ n *= 1.5; boost += ' (avalanche +50%)'; }
+    if (fx.onSoak && ost.soak){ n *= 2; boost += ' (soaked ×2)'; }
+    if (fx.fresh && B.freshNow){ n *= 2; boost += ' (surprise ×2)'; }
+    if (!side && B.rk){ B.rk = 0; n *= 1.2; boost += ' (rekindled +20%)'; }
+    if (!side && trait(m, 'sneak') && o.hp >= D.max){ n *= 1.2; boost += ' (sneak +20%)'; }
     if (st.atkUp){ n *= 1.5; st.atkUp--; }
     if (st.soak){ n *= .67; st.soak--; }
     if (fx.onBurn && (ost.burn || ost.smolder.length)){ n *= 1.5; boost += ' (on the burn +50%)'; }
@@ -932,18 +1025,21 @@ GB['monster-battle'] = (() => {
     if (res && res.quality != null && res.quality < 1) n *= Math.max(.5, res.quality);
     if (!side && B.streak >= 2){ const c = Math.min(streakCap() * 5, B.streak * (trait(m, 'hot') ? 10 : 5)); n *= 1 + c / 100; boost += ` (${trait(m, 'hot') ? 'hot ' : ''}streak +${c}%)`; }
     if (!side && trait(m, 'adapt') && B.prevF && B.curF && B.curF !== B.prevF){ n *= 1.1; boost += ' (adaptable +10%)'; }
-    if (!side && hold(m, 'crest') && mv.type === MB_SP[m.sp].type){ n *= 1.15; boost += ' (crest +15%)'; }
+    if (!side && hold(m, 'crest') && mbTypes(m).includes(mv.type)){ n *= 1.15; boost += ' (crest +15%)'; }
     if (!side && hold(m, 'badge') && m.badgeF && ((res && res.fmt) || mv.fmt) === m.badgeF){ n *= 1.2; boost += ' (badge +20%)'; }
     if (!side && B.jnNow){ n *= 1 + .1 * B.jnNow; boost += ` (journal +${B.jnNow * 10}%)`; B.jnNow = 0; }
     if (!side && res && res.review){ n *= 1.5; boost += ' (review +50%)'; }
     if (!side && B.glassCut){ n *= .75; boost += ' (narrowed −25%)'; B.glassCut = 0; }
     if (side && hold(o, 'hide') && eff > 1){ n *= .8; boost += ' (thick hide −20%)'; }
     if (fx.ramp) st.arc++;
-    let note = (ex.note || '') + oc;
-    if (fx.pierce && ost.guard){ ost.guard = 0; note += ' It smashes through the wall!'; }
+    let note = (ex.note || '') + oc + (skull ? ` ${Who(osd)}’s thick skull takes the critical hit like any other.` : '');
+    const breaks = fx.pierce || fx.wreck;
+    if (breaks && ost.guard){ ost.guard = 0; note += ' It smashes through the wall!'; }
+    if (breaks && ost.fort){ ost.fort = 0; note += ' The fortress crumbles!'; }
     const hits = (fx.hits || 1) + (!side && mv.k === 'quick' && trait(m, 'tail') ? 1 : 0), parts = [];
     for (let h = 0; h < hits; h++){ let d = n;
-      if (ost.guard && !fx.pierce){ d *= .5; ost.guard--; if (!note.includes('wall')) note += ' The wall takes half.'; }
+      if (ost.guard && !breaks && !fx.unguard){ d *= .5; ost.guard--; if (!note.includes('wall')) note += ' The wall takes half.'; }
+      if (ost.fort && !breaks && !fx.unguard){ d *= .5; if (!note.includes('fortress')) note += ' The fortress takes half.'; }
       parts.push(Math.max(1, Math.round(d * (.9 + Math.random() * .2)))); }
     const tot = parts.reduce((x, y) => x + y, 0);
     // Cyclone blows them out first, and the hit lands on whoever comes in
@@ -952,6 +1048,9 @@ GB['monster-battle'] = (() => {
     const tgt = side ? me() : fo(), tst = stOf(tgt), full = tgt.hp >= mbStats(tgt).max;
     tgt.hp -= tot;
     if (side && tgt.hp <= 0 && full && trait(tgt, 'sturdy') && !B.sturdyUsed){ B.sturdyUsed = 1; tgt.hp = 1; note += ` Sturdy keeps your ${esc(mbName(tgt))} standing at 1 HP!`; }
+    if (tgt.hp <= 0 && tst.nut){ tst.nut = 0; const tm = mbStats(tgt).max, h = canHeal(tgt) ? Math.round(tm * .25) : 0; tgt.hp = 1 + h; note += ` ${Who(osd)} hangs on and eats its stored acorn (+${h}).`; }
+    else if (tgt.hp <= 0 && B.rise[tgt.id] === 1){ B.rise[tgt.id] = 2; tgt.hp = Math.round(mbStats(tgt).max / 2); note += ` ${Who(osd)} rises again like the sun, at half health!`; }
+    if (tot > 0) B.hitT[osd] = B.turn;
     if (tst.sleep){ tst.sleep = 0; note += ` ${Who(osd)} wakes up!`; }
     // the show: its own animation, then the damage where it lands
     const r = play(side, mv.name, mv.type, {n: hits, herd, ...(ex.bigAn ? {style: ex.bigAn, o: {big: 1}} : {})});
@@ -972,19 +1071,39 @@ GB['monster-battle'] = (() => {
     if (fx.chill) st2(' It’s chilled.', () => tst.slow = fx.chill);
     if (fx.soakC && Math.random() < fx.soakC) st2(' It’s soaked!', () => tst.soak = 2);
     if (fx.defDown) st2(' Its defense drops!', () => tst.defDown = fx.defDown + 1);
+    if (fx.curse) st2(fx.curse > 9 ? ' It’s jinxed for the rest of the battle!' : ' It’s jinxed!', () => tst.curse = fx.curse);
+    if (fx.sear) st2(' It can’t heal while it burns.', () => tst.sear = 1);
+    if (fx.chillEach && parts.some(() => Math.random() < fx.chillEach)) st2(' A snowflake leaves it chilled.', () => tst.slow = 2);
+    if (B.wx && B.wx.k === 'storm' && !tst.skip && Math.random() < .15) st2(' Lightning from the storm stuns it!', () => { tst.skip = 1; tst.skipWhy = 'stunned'; });
+    if (!side && res && res.fast && trait(m, 'bite') && Math.random() < .25) st2(' Frostbite chills it!', () => tst.slow = 2);
+    if (fx.cbreath){ if (mbTypes(tgt).includes('ice')) st2(' The crystal cracks its icy armor: its defense drops for the battle!', () => tst.defDown = 99); else st2(' It’s sealed in crystal!', () => { tst.skip = 1; tst.skipWhy = 'frozen'; }); }
+    if (fx.eclipse) st2(' The eclipse takes its next turn and all of its Focus!', () => { tst.skip = 1; tst.skipWhy = 'stunned'; B.focus[osd] = 0; });
     if (fx.trap && !tst.trap) st2(fx.coil ? ' It’s caught in a coil!' : ' It’s trapped!', () => { tst.trap = fx.trap; tst.trapD = fx.trapD || 0; tst.coil = fx.coil || 0; });
-    if (ex.wash && alive(tgt)){ ['atkUp', 'guard', 'defUp', 'tail', 'first', 'farmor', 'sfield', 'root'].forEach(k => tst[k] = 0); tst.bank = null; B.side[osd].mist = 0; after += ' The undertow washes away its boosts and shields!'; }
+    if ((ex.wash || fx.wash) && alive(tgt)){ ['atkUp', 'guard', 'defUp', 'tail', 'first', 'farmor', 'sfield', 'root'].forEach(k => tst[k] = 0); tst.bank = null; B.side[osd].mist = 0; after += ' The undertow washes away its boosts and shields!'; }
     // a static field or frost armor bites back
     if (alive(m) && tst.sfield && Math.random() < .3 && canStatus(side)){ st.skip = 1; st.skipWhy = 'stunned'; after += ` The static field stuns ${who(side)}!`; }
     if (alive(m) && tst.farmor && canStatus(side)){ st.slow = Math.max(st.slow, 1); after += ` The frost armor chills ${who(side)}.`; }
+    if (alive(m) && alive(tgt) && tst.wire && Math.random() < .5 && canStatus(side)){ st.skip = 1; st.skipWhy = 'stunned'; after += ` The live wire stuns ${who(side)}!`; }
+    if (side && alive(tgt) && trait(tgt, 'static')) st.staticM = 1;
     if (fx.recoil){ const rc = Math.max(1, Math.round(tot * fx.recoil)); m.hp -= rc; after += ` It takes ${rc} recoil.`; }
-    if (fx.drain && alive(m)){ const h = Math.min(A.max - m.hp, Math.round(tot / 2)); m.hp += h; if (h) after += ` ${side ? 'It' : 'Yours'} drains ${h} health.`; }
-    if (fx.team){ const list = (side ? B.foes : team()).filter(alive); list.forEach(x => { const xm = mbStats(x).max; x.hp = Math.min(xm, x.hp + Math.round(xm * fx.team)); }); after += ` ${side ? 'Their' : 'Your'} whole team heals ${Math.round(fx.team * 100)}%.`; }
-    if (fx.root && alive(m)){ st.root = 1; after += ' It puts down roots.'; }
+    if (fx.drain && alive(m) && canHeal(m)){ const h = Math.min(A.max - m.hp, Math.round(tot / 2)); m.hp += h; if (h) after += ` ${side ? 'It' : 'Yours'} drains ${h} health.`; }
+    if (fx.team){ const list = (side ? B.foes : team()).filter(alive); list.forEach(x => { if (!canHeal(x)) return; const xm = mbStats(x).max; x.hp = Math.min(xm, x.hp + Math.round(xm * fx.team)); if (fx.teamGuard && !stOf(x).noGuard) stOf(x).guard = Math.max(stOf(x).guard, 1); });
+      after += ` ${side ? 'Their' : 'Your'} whole team heals ${Math.round(fx.team * 100)}%${fx.teamGuard ? ' and gets a guard' : ''}.`; }
+    if (fx.focusUp && alive(m)){ B.focus[side] = Math.min(3, B.focus[side] + 1); after += ` ${side ? 'Its' : 'Your'} Focus fills by 1.`; }
+    if (fx.firstNext && alive(m)){ st.first = Math.max(st.first, 2); after += ' It’ll move first next turn.'; }
+    if (fx.embers && alive(tgt)){ B.side[osd].embers = 1; after += ` Embers glow on the ground on ${side ? 'your' : 'their'} side.`; }
+    if (fx.rise && alive(m) && !B.rise[m.id]){ B.rise[m.id] = 1; after += ` ${Who(side)} glows like the sun: once this battle, it will rise again.`; }
+    if (fx.hop && alive(m) && !st.trap && !st.root){ const list = side ? B.foes : team(), cur = side ? B.fi : B.mi, opts = list.map((x, j) => [x, j]).filter(([x, j]) => j !== cur && alive(x));
+      if (opts.length){ opts.sort((p, q) => mbBestEff(q[0], tgt) - mbBestEff(p[0], tgt)); const [nx, j] = opts[0], was = mbName(m); leaveFx(m);
+        if (side) B.fi = j; else { B.mi = j; B.fought.add(nx.id); }
+        const nm = mbStats(nx).max, h = canHeal(nx) ? Math.min(nm - nx.hp, Math.round(nm * .15)) : 0; nx.hp += h; stOf(nx).fresh = 1;
+        gmLater(() => { if (B && !B.over) sendOut(side); }, r.end);
+        after += ` ${esc(was)} hops away and <b>${esc(mbName(nx))}</b> comes in${h ? `, healing ${h}` : ''}!${spikeIn(side)}`; } }
+    if (fx.root && alive(m) && (side ? fo() : me()) === m){ st.root = 1; after += ' It puts down roots.'; }
     if (fx.blow && mv.k !== 'sp' && alive(tgt)) blown = blowOut(osd);
     const sup = eff > 1 ? ' <b class="mb-sup">Super effective!</b>' : eff < 1 ? ' <span class="mb-weak">Not very effective.</span>' : '';
     if (eff > 1 || mv.k === 'sp' || mv.pw >= 30){ const g = S.closest('#gmStage') || S; setTimeout(() => { g.classList.remove('mb-shake'); void g.offsetWidth; g.classList.add('mb-shake'); setTimeout(() => g.classList.remove('mb-shake'), 450); }, r.hit); }
-    const out = {line: `${pre}${Who(side)} uses <b>${esc(mv.name)}</b>${crit ? ' — <b class="mb-crit">critical hit!</b>' : ''} −${tot}${hits > 1 ? ` (${hits} hits)` : ''}${boost}.${sup}${note}${after}${blown}`, wait: Math.max(1150, r.end + 550)};
+    const out = {line: `${pre}${user} uses <b>${esc(mv.name)}</b>${crit ? ' — <b class="mb-crit">critical hit!</b>' : ''} −${tot}${hits > 1 ? ` (${hits} hits)` : ''}${boost}.${sup}${note}${after}${blown}`, wait: Math.max(1150, r.end + 550)};
     if (ex.wind && alive(fo()) && alive(me())){ if (side) out.again = true; else out.wind = true; }
     return out;
   }
@@ -1019,8 +1138,8 @@ GB['monster-battle'] = (() => {
   }
   function swapMenu(forced){
     const c = team().map((m, k) => [m, k]).filter(([m, k]) => k !== B.mi && alive(m));
-    pan(`${feed()}<div class="mb-card"><h3>${forced ? 'Who goes in next?' : 'Switch to…'}</h3><div class="mb-list">${c.map(([m, k]) => { const eff = mbEff(MB_SP[m.sp].type, MB_SP[fo().sp].type), weak = mbEff(MB_SP[fo().sp].type, MB_SP[m.sp].type);
-      return `<button class="mb-pickm" data-gb="sw${k}${forced ? 'f' : ''}">${mbThumb(m, 56)}<span><b>${esc(mbName(m))}</b> ${mbTypeChip(MB_SP[m.sp].type)}<small>Lv ${m.lv} · ${m.hp} / ${mbStats(m).max} HP${eff > 1 ? ' · <em class="sup">strong against it</em>' : ''}${weak > 1 ? ' · <em class="weak">weak against it</em>' : ''}</small></span></button>`; }).join('')}</div>
+    pan(`${feed()}<div class="mb-card"><h3>${forced ? 'Who goes in next?' : 'Switch to…'}</h3><div class="mb-list">${c.map(([m, k]) => { const eff = mbBestEff(m, fo()), weak = mbBestEff(fo(), m);
+      return `<button class="mb-pickm" data-gb="sw${k}${forced ? 'f' : ''}">${mbThumb(m, 56)}<span><b>${esc(mbName(m))}</b> ${mbTypeChips(m)}<small>Lv ${m.lv} · ${m.hp} / ${mbStats(m).max} HP${eff > 1 ? ' · <em class="sup">strong against it</em>' : ''}${weak > 1 ? ' · <em class="weak">weak against it</em>' : ''}</small></span></button>`; }).join('')}</div>
       ${forced ? '' : '<div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div>'}</div>`);
   }
   function doSwap(k, forced){
@@ -1038,7 +1157,7 @@ GB['monster-battle'] = (() => {
   function charmThrow(a){
     const f = fo(), s = mbStats(f), st = stOf(f);
     if (!a.res.ok) return {line: 'The charm flies wide and lands in the grass.', wait: 900};
-    const ch = Math.min(.95, (.25 + .7 * (1 - f.hp / s.max) + (st.burn || st.curse || st.skip || st.slow ? .1 : 0)) * (a.gold ? 2 : 1));
+    const ch = Math.min(.95, (.25 + .7 * (1 - f.hp / s.max) + (st.burn || st.curse || st.skip || st.slow ? .1 : 0)) * (a.gold ? 2 : 1) * (B.legend ? .5 : 1));
     fxCharm();
     if (Math.random() < ch){
       gmLater(() => { const m = {...f, id: 'm' + (J.nextId = (J.nextId || 1) + 1)}; m.hp = Math.max(1, m.hp); addMon(m); B.joined = m; win(true); }, 1500);
@@ -1087,7 +1206,7 @@ GB['monster-battle'] = (() => {
     gsPlay('win'); save();
     pan(`<div class="mb-card mb-win"><h2>${joined ? 'New friend!' : B.kind === 'boss' ? 'Region boss beaten!' : 'You won!'}</h2><p>+${coins} coins${lucky ? ' (lucky coin +40%)' : ''} · +${xp} XP to each monster that fought · your team catches its breath (+15% health)</p>${extra}${msgs.length ? `<ul class="mb-msgs">${msgs.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
       <div class="mb-btns"><button class="mb-go1" data-gb="${B.kind === 'boss' ? 'nextreg' : 'won'}"${B.kind === 'boss' ? ' disabled title="Pick a reward first"' : ''}>${B.kind === 'boss' ? (J.reg >= MB_REG.length - 1 ? 'Finish the journey' : `On to ${esc(MB_REG[J.reg + 1].n)}`) : 'Back to the map'}</button></div></div>`);
-    if (R.evos.length){ const m = monById(R.evos[0]); gmLater(() => { gmEvent(S, {icon: 'flag', kicker: 'Evolution', title: `${MB_SP[m.sp].n[0]} evolved into ${MB_SP[m.sp].n[1]}!`, tone: 'gold', text: 'Bigger, stronger, and its special hits harder.', ms: 2200}); evoFx(m); }, 500); }
+    if (R.evos.length){ const [id, from, was] = Array.isArray(R.evos[0]) ? R.evos[0] : [R.evos[0], 0, ''], m = monById(id); if (m) gmLater(() => { gmEvent(S, {icon: 'flag', kicker: 'Evolution', title: `${was || MB_SP[m.sp].n[from]} evolved into ${mbName(m)}!`, tone: 'gold', text: 'Bigger, stronger, and its special hits harder.', ms: 2200}); evoFx(m, from); }, 500); }
   }
   function lose(){
     if (B.done) return; B.done = B.over = true; const lost = Math.floor(J.coins / 3); J.coins -= lost;
@@ -1128,7 +1247,7 @@ GB['monster-battle'] = (() => {
     setTimeout(() => { const c = fx.querySelector('.mb-charmfx'); if (c) c.remove(); const f = S.querySelector('#mbFoe'); if (f) f.classList.add('glow'); setTimeout(() => f && f.classList.remove('glow'), 900); }, 600);
   }
   function faintFx(side){ const e = S.querySelector(side ? '#mbFoe' : '#mbMine'); if (e) e.classList.add('faint'); gsPlay('lose'); setTimeout(() => e && e.classList.remove('faint'), 1300); }
-  function evoFx(m){ const e = S.querySelector('.mb-win'); if (e) e.insertAdjacentHTML('afterbegin', `<div class="mb-evof">${mbThumb({sp: m.sp, evo: 0}, 90)}<span>→</span>${mbThumb({sp: m.sp, evo: 1}, 110)}</div>`); }
+  function evoFx(m, from){ const e = S.querySelector('.mb-win'); if (e) e.insertAdjacentHTML('afterbegin', `<div class="mb-evof">${mbThumb({sp: m.sp, evo: from || 0}, 90)}<span>→</span>${mbThumb({sp: m.sp, evo: m.evo}, 110)}</div>`); }
 
   /* ---- clicks ---- */
   function actClick(a){
@@ -1197,6 +1316,7 @@ GB['monster-battle'] = (() => {
       if (['potion', 'super', 'revive', 'tonic'].includes(k)) useOn(k, 'back'); return; }
     if (a === 'charm'){ charm(); return; }
     if (a === 'stunned' && !B.busy){ B.busy = true; turn({kind: 'stunned'}); return; }
+    if (a === 'dig' && !B.busy){ B.busy = true; turn({kind: 'dig'}); return; }
     if (a === 'run' && !B.busy && B.kind === 'wild'){ B.over = true; save(); finishStop(`You slipped away from the wild ${esc(mbName(fo()))}.`); return; }
   }
   return {start, act: actClick, answer(){}, next(){}, peek: () => ({J, B})};   // peek: read-only look for automated play tests
