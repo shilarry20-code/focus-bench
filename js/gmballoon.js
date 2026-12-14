@@ -1,8 +1,8 @@
 /* ---------- Balloon race: steer by height ----------
-   The countryside seen from above. Every height has its own wind, shown on the flags beside the map. A right answer
+   The countryside seen from above. Every height has its own wind, shown in the panel beside the map. A right answer
    lets you climb, hold or drop into the wind you want (three in a row: two heights at once); a wrong one cools the air
    and you sink a height. After each question every balloon drifts with the wind at its height. Warm fields lift low
-   balloons, the storm cloud knocks high ones down, and the winds change every few rounds (the flags show the change a
+   balloons, the storm cloud knocks high ones down, and the winds change every few rounds (the panel shows the change a
    round early). Drop from the lowest height to land. When the rounds run out, anyone still up comes down where they
    are. The landing closest to the target wins. No timer. */
 const GM_BALLOON = (() => {
@@ -12,7 +12,7 @@ const GM_BALLOON = (() => {
   let R0, ST, $;
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const clampX = x => Math.max(30, Math.min(W - 30, x)), clampY = y => Math.max(30, Math.min(H - 30, y));
+  const clampX = x => Math.max(44, Math.min(W - 44, x)), clampY = y => Math.max(58, Math.min(H - 60, y));
   const km = u => { const m = u * M_PX; return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(m / 10) * 10)} m`; };
   const deg = a => a * 180 / Math.PI;
 
@@ -80,7 +80,7 @@ const GM_BALLOON = (() => {
     return `<g class="bl-env">${seg}<circle r="${r}" fill="none" stroke="#2b2f3a" stroke-width="3"/><ellipse cx="-8" cy="-9" rx="9" ry="6" fill="#fff" opacity=".35"/><circle r="5.5" fill="#f3f5fa" stroke="#2b2f3a" stroke-width="2"/></g>`;
   }
   const scale = h => .78 + h * .1;
-  const arrow = (a, s, ghost) => `<svg class="bl-arw${ghost ? ' ghost' : ''}" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18" fill="${ghost ? 'none' : '#fff'}" stroke="${ghost ? '#8aa0b8' : '#2b2f3a'}" stroke-width="2.5"${ghost ? ' stroke-dasharray="4 3"' : ''}/><g transform="rotate(${deg(a).toFixed(0)})"><path d="M${(-10 * s).toFixed(1)} 0 H${(9 * s).toFixed(1)} M${(3 * s).toFixed(1)} -6 L${(10 * s).toFixed(1)} 0 L${(3 * s).toFixed(1)} 6" stroke="${ghost ? '#8aa0b8' : '#1f5aa8'}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  const arrow = (a, s, ghost) => `<svg class="bl-arw${ghost ? ' bl-gh' : ''}" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18" fill="${ghost ? 'none' : '#fff'}" stroke="${ghost ? '#8aa0b8' : '#2b2f3a'}" stroke-width="2.5"${ghost ? ' stroke-dasharray="4 3"' : ''}/><g transform="rotate(${deg(a).toFixed(0)})"><path d="M${(-10 * s).toFixed(1)} 0 H${(9 * s).toFixed(1)} M${(3 * s).toFixed(1)} -6 L${(10 * s).toFixed(1)} 0 L${(3 * s).toFixed(1)} 6" stroke="${ghost ? '#8aa0b8' : '#1f5aa8'}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 
   /* ---- a game ---- */
   function start(r, st){
@@ -95,9 +95,9 @@ const GM_BALLOON = (() => {
           <radialGradient id="blHeat"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity=".25"/></radialGradient></defs>
           <g>${ground(G)}</g>${launch(G.s)}${target(G.t)}<g>${G.therm.map(thermal).join('')}</g>
           <g id="blTrails"></g><g id="blShadows">${r.ps.map((p, i) => `<ellipse class="bl-sh" data-s="${i}" rx="20" ry="13" fill="#000"/>`).join('')}</g>
+          <g id="blStorm" class="bl-storm">${storm()}</g>
           <g id="blPrev"></g>
           <g id="blBalloons">${r.ps.map((p, i) => `<g class="bl-b${p.me ? ' me' : ''}" data-b="${i}"><g class="bl-bi"></g><g class="bl-tagw"><rect class="bl-tagbg" x="-36" y="30" width="72" height="20" rx="10" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bl-tag${p.me ? ' me' : ''}" y="44" text-anchor="middle">${p.me ? 'You' : esc(p.name.split(' ')[0].slice(0, 8))}</text></g><g class="bl-hb"><circle cx="22" cy="-22" r="11" fill="#1b1d24" stroke="#fff" stroke-width="2"/><text class="bl-hn" x="22" y="-17" text-anchor="middle"></text></g></g>`).join('')}</g>
-          <g id="blStorm" class="bl-storm">${storm()}</g>
           <g class="bl-sky">${[[160, 120, 1], [700, 60, .8], [1000, 380, 1.1], [420, 470, .9]].map(([x, y, s], k) => `<g class="bl-puff" style="animation-delay:${-k * 9}s"><g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="60" ry="22" fill="#fff" opacity=".5"/><ellipse cx="-24" cy="-12" rx="30" ry="20" fill="#fff" opacity=".5"/><ellipse cx="18" cy="-14" rx="34" ry="22" fill="#fff" opacity=".5"/></g></g>`).join('')}</g>
         </svg>
         <div class="rc-hud"><button class="rc-back" data-gx="leave">← Pack up the balloon</button><span class="g-bar-sp"></span><div class="rc-score"><b id="blRound"></b><small>round</small></div><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
@@ -228,7 +228,7 @@ const GM_BALLOON = (() => {
     const r = R0; r.stage = 'watch';
     $('#rcTag').textContent = 'Landed'; $('#blHint').textContent = '';
     $('#rcQ').textContent = `You landed ${km(toT(me()))} from the target. The others are still flying.`;
-    $('#rcAns').innerHTML = '<button class="rc-next" data-gnext>Skip to the end →</button>';
+    if (!$('#rcAns [data-gnext]')) $('#rcAns').innerHTML = '<button class="rc-next" data-gnext>Skip to the end →</button>';
     resolve('');
   }
   function comeDown(){
@@ -267,7 +267,7 @@ const GM_BALLOON = (() => {
     });
     $('#blTrails').innerHTML = r.ps.map((p, i) => p.trail.length > 1 ? `<polyline points="${p.trail.map(([x, y]) => `${x.toFixed(0)},${y.toFixed(0)}`).join(' ')}" fill="none" stroke="${RC_COLS[i]}" stroke-width="${p.me ? 5 : 3.5}" stroke-dasharray="${p.me ? '12 8' : '8 8'}" stroke-linecap="round" opacity="${p.me ? .95 : .75}"/>` : '').join('');
     $('#blStorm').style.transform = `translate(${G.storm.x.toFixed(1)}px, ${G.storm.y.toFixed(1)}px)`;
-    // the flags: each height's wind, who is flying there, and (a round early) where it will blow next
+    // the winds panel: each height's wind, who is flying there, and (a round early) where it will blow next
     const m = me();
     $('#blRows').innerHTML = Array.from({length: TOP}, (_, k) => TOP - k).map(h => { const w = G.winds[h - 1], nx = r.nextW && r.nextW[h - 1];
       return `<div class="bl-row${!m.landed && m.h === h ? ' me' : ''}${h >= 4 ? ' hi' : h <= 2 ? ' lo' : ''}"><span class="bl-h">${h}</span>${arrow(w.a, w.s)}<span class="bl-ws">${w.w}</span><span class="bl-who">${r.ps.map((p, i) => !p.landed && p.h === h ? `<i style="background:${RC_COLS[i]}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>` : '').join('')}</span>${nx ? `<span class="bl-nx" title="After this round">${arrow(nx.a, nx.s, true)}</span>` : ''}</div>`; }).join('')
