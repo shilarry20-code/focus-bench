@@ -301,16 +301,26 @@ const GM_BALLOON = (() => {
     return Math.max(0, Math.min(r.G.FX + 300 - W, fx - 340));
   }
   // balloons at the same height and almost the same spot fan out side by side, and every other name tag drops a line, so each one can be read
-  function spread(ps){
+  // side by side: balloons at one height stay at least GAP apart (each crowd centred on where its balloons really are),
+  // and each name tag drops to a lower row when it would touch the tag before it
+  function spread(ps, tws){
     const out = ps.map(p => ({ x: p.x, low: false })), GAP = 46;
     [...new Set(ps.map(p => p.h))].forEach(h => {
-      const row = ps.map((p, i) => i).filter(i => ps[i].h === h).sort((a, b) => ps[a].x - ps[b].x || a - b);
-      for (let k = 0; k < row.length;){
-        let e = k + 1; while (e < row.length && ps[row[e]].x - ps[row[e - 1]].x < GAP) e++;
-        const grp = row.slice(k, e), mid = grp.reduce((t, i) => t + ps[i].x, 0) / grp.length;
-        grp.forEach((i, j) => { out[i].x = grp.length > 1 ? mid + (j - (grp.length - 1) / 2) * GAP : ps[i].x; out[i].low = grp.length > 1 && j % 2 === 1; });
-        k = e;
-      }
+      const row = ps.map((p, i) => i).filter(i => ps[i].h === h).sort((a, b) => ps[a].x - ps[b].x || a - b), bl = [];
+      row.forEach(i => {
+        bl.push({ ids: [i], sum: ps[i].x });
+        while (bl.length > 1){
+          const a = bl[bl.length - 2], b = bl[bl.length - 1], st = c => c.sum / c.ids.length - (c.ids.length - 1) / 2 * GAP;
+          if (st(a) + a.ids.length * GAP <= st(b)) break;
+          bl.splice(-2, 2, { ids: [...a.ids, ...b.ids], sum: a.sum + b.sum });
+        }
+      });
+      bl.forEach(c => { const s0 = c.sum / c.ids.length - (c.ids.length - 1) / 2 * GAP; c.ids.forEach((i, j) => { out[i].x = s0 + j * GAP; }); });
+      let hiR = -1e9, loR = -1e9;
+      row.forEach(i => {
+        const w = (tws && tws[i]) || 64, l = out[i].x - w / 2, r = out[i].x + w / 2;
+        if (l >= hiR + 4 || l - hiR >= l - loR) hiR = r; else { out[i].low = true; loR = r; }
+      });
     });
     return out;
   }
@@ -322,13 +332,15 @@ const GM_BALLOON = (() => {
     $('#bsFar').style.transform = `translate(${f0(-cx * .3)}px, 0px)`;
     // balloons that have crossed park in a row past the line, in the order they finished
     const fins = r.ps.filter(p => p.fin).sort((a, b) => a.ft - b.ft);
-    const lay = spread(r.ps.map(p => p.fin ? {...p, x: r.G.FX + 56 + fins.indexOf(p) * 62} : p));
+    const tags = r.ps.map(p => (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : '')),
+      tws = tags.map(t => Math.max(64, Math.round(t.length * 6.6 + 16)));
+    const lay = spread(r.ps.map(p => p.fin ? {...p, x: r.G.FX + 56 + fins.indexOf(p) * 62} : p), tws);
     r.ps.forEach((p, i) => {
       const b = ST.querySelector(`.bs-b[data-b="${i}"]`); if (!b) return;
       b.style.transform = `translate(${lay[i].x.toFixed(1)}px, ${(bandY(p.h) - 8).toFixed(1)}px)`;
       b.querySelector('.bs-tagw').style.transform = lay[i].low ? 'translate(0px, 19px)' : '';
       b.classList.toggle('fin', p.fin);
-      const tag = (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : ''), tw = Math.max(64, Math.round(tag.length * 6.6 + 16));
+      const tag = tags[i], tw = tws[i];
       b.querySelector('.bs-tag').textContent = tag;
       const rc = b.querySelector('.bs-tagw rect'); rc.setAttribute('width', tw); rc.setAttribute('x', -tw / 2);
     });
