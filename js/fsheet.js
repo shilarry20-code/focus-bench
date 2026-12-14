@@ -1,7 +1,8 @@
 /* ---- Formula sheets. A guide can have a section headed "Formula sheet" (one for the whole guide, or one per unit, or
    "Formula sheet: Ratios"). It isn't shown in the guide's text: a Formula sheet button (or Alt+S) pulls it up in a window
    you can drag around and resize, on the guide, in its quizzes, in its games and on the Focus page. A guide without one
-   gets a sheet made of its "> Formula:" boxes, grouped by unit. ---- */
+   gets a sheet made of its "> Formula:" boxes, grouped by unit. You can also add pictures (a photo of the sheet your
+   class gives you, a screenshot): they're shrunk, kept with the guide (g.fsImgs) and sync with it. ---- */
 const FS_HEAD = /^formula\s+sheet\b/i;
 const FS_CACHE = {};
 let FS = (() => { try { return Object.assign({x: null, y: null, w: 380, h: 460}, store.get('fb.fs', {})); } catch(e){ return {x: null, y: null, w: 380, h: 460}; } })();
@@ -29,7 +30,7 @@ function fsBuild(root){
   }
   if (!parts.length){
     const groups = new Map();
-    kids.forEach((n, i) => { if (!n.isConnected) return;
+    kids.forEach((n, i) => { if (n.parentNode !== root) return;
       const boxes = (n.matches('.g-call') ? [n] : [...n.querySelectorAll('.g-call')]).filter(c => { const t = c.querySelector('.g-call-t'); return t && /^formula$/i.test(t.textContent.trim()); });
       if (!boxes.length) return; const u = top ? fsUnitOf(kids, i, top) : '';
       groups.set(u, (groups.get(u) || '') + boxes.map(b => b.outerHTML).join('')); });
@@ -50,12 +51,15 @@ function fsSheetOf(g){
   const d = document.createElement('div'); d.innerHTML = mdRender(g.body).html;
   const html = fsBuild(d).html; FS_CACHE[g.id] = {key, html}; return html;
 }
+const fsImgs = g => (g && Array.isArray(g.fsImgs)) ? g.fsImgs : [];
+const fsHas = g => !!g && (fsImgs(g).length > 0 || !!fsSheetOf(g));
+const FS_MAX_PICS = 6;
 const fsBtn = (gid, cls, label) => `<button class="${cls}" data-fs="${esc(gid)}" title="Formula sheet (Alt+S)">${label}</button>`;
 
 // the floating window
 const fsEl = (() => {
   const d = document.createElement('div'); d.id = 'fsheet'; d.className = 'fsheet'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Formula sheet');
-  d.innerHTML = `<div class="fs-head" id="fsHead"><b>Formula sheet</b><small class="fs-gt" id="fsGt"></small><span class="g-bar-sp"></span><button class="calc-x" data-fsx aria-label="Close the formula sheet">×</button></div>
+  d.innerHTML = `<div class="fs-head" id="fsHead"><b>Formula sheet</b><small class="fs-gt" id="fsGt"></small><span class="g-bar-sp"></span><label class="small-btn fs-add" title="Add a picture of a formula sheet (or paste or drop one here)">+ Picture<input type="file" id="fsFile" accept="image/*" multiple hidden></label><button class="calc-x" data-fsx aria-label="Close the formula sheet">×</button></div>
     <div class="fs-body"><div class="g-md fs-md" id="fsMd"></div></div><span class="calc-size fs-size" id="fsSize" aria-hidden="true"></span>`;
   document.body.appendChild(d); return d;
 })();
@@ -66,10 +70,17 @@ function fsPlace(){
   FS.x = Math.max(8, Math.min(FS.x, innerWidth - w - 8)); FS.y = Math.max(8, Math.min(FS.y, innerHeight - h - 8));
   Object.assign(fsEl.style, {left: FS.x + 'px', top: FS.y + 'px', width: w + 'px', height: h + 'px'});
 }
+// pictures first (a picture is usually the whole sheet), then the written sheet
+function fsRender(){
+  const g = guideById(FS.gid); if (!g) return;
+  const pics = fsImgs(g), html = fsSheetOf(g);
+  $('#fsGt').textContent = g.title;
+  $('#fsMd').innerHTML = (pics.length ? `<div class="fs-pics">${pics.map((p, k) => `<figure class="fs-pic"><img src="${p.src}" alt="Formula sheet picture ${k + 1}" data-fszoom title="Click to zoom in or out"><button class="fs-del" data-fsdel="${esc(p.id)}" aria-label="Remove picture ${k + 1}" title="Remove this picture">×</button></figure>`).join('')}</div>` : '')
+    + html + (!pics.length && !html ? `<div class="fs-empty"><p><b>No formula sheet yet.</b></p><p>Add a picture of one with <b>+ Picture</b> (or paste a screenshot, or drop an image here), or write a section headed “Formula sheet” in the guide.</p></div>` : '');
+}
 function fsOpen(gid){
-  const g = guideById(gid), html = fsSheetOf(g);
-  if (!html){ toast('This guide has no formula sheet. Add a section headed “Formula sheet”, or Formula: boxes.'); return; }
-  FS.gid = gid; $('#fsMd').innerHTML = html; $('#fsGt').textContent = g.title;
+  const g = guideById(gid); if (!g) return;
+  FS.gid = gid; fsRender();
   fsEl.hidden = false; fsPlace(); document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fs === gid)));
 }
 function fsClose(){ fsEl.hidden = true; FS.gid = null; document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
@@ -109,29 +120,82 @@ function fsGuideView(){
   const md = document.querySelector('#guidesBody .g-md[data-gid]');
   const pr = document.querySelector('#guidesBody .g-bar [data-ga="print"]');
   // the other tabs (quizzes, cheat sheet, games) get the button too
-  if (!md){ const g = typeof gView !== 'undefined' && guideById(gView); if (g && pr && fsSheetOf(g)) pr.insertAdjacentHTML('beforebegin', fsBtn(g.id, 'small-btn', 'Formula sheet')); return; }
+  if (!md){ const g = typeof gView !== 'undefined' && guideById(gView); if (g && pr) pr.insertAdjacentHTML('beforebegin', fsBtn(g.id, 'small-btn', 'Formula sheet')); return; }
   const g = guideById(md.dataset.gid); if (!g) return;
   const {html, ids} = fsBuild(md);
   ids.forEach(id => { const a = document.querySelector(`#guidesBody .g-toc [data-gh="${id}"]`); if (a) a.remove(); });
-  if (!html) return;
   FS_CACHE[g.id] = {key: `${g.updated || 0}:${(g.body || '').length}:${typeof katex !== 'undefined'}`, html};
   if (pr) pr.insertAdjacentHTML('beforebegin', fsBtn(g.id, 'small-btn', 'Formula sheet'));
-  if (!fsEl.hidden && FS.gid === g.id){ $('#fsMd').innerHTML = html; }
+  if (!fsEl.hidden && FS.gid === g.id) fsRender();
 }
 // the Focus page's copy of the guide
 { const _s = renderGuideSlot; renderGuideSlot = function(){ const x = _s.apply(this, arguments); try {
   const md = document.querySelector('#guideSlot .g-slot-md'); if (md){ const {html} = fsBuild(md), gid = md.dataset.gid;
-    if (html){ const o = document.querySelector('#guideSlot [data-gs="open"]'); o && o.insertAdjacentHTML('beforebegin', fsBtn(gid, 'link-btn', 'Formulas')); } }
+    if (html || fsImgs(guideById(gid)).length){ const o = document.querySelector('#guideSlot [data-gs="open"]'); o && o.insertAdjacentHTML('beforebegin', fsBtn(gid, 'link-btn', 'Formulas')); } }
   } catch(err){ console.error(err); } return x; }; }
 // a quiz in progress
 { const _q = renderQuizRun; renderQuizRun = function(){ const x = _q.apply(this, arguments); try {
-  if (QR && fsSheetOf(guideById(QR.gid))){ const bar = document.querySelector('#guidesBody .g-bar'); bar && bar.insertAdjacentHTML('beforeend', '<span class="g-bar-sp"></span>' + fsBtn(QR.gid, 'small-btn', 'Formula sheet')); }
+  if (QR && fsHas(guideById(QR.gid))){ const bar = document.querySelector('#guidesBody .g-bar'); bar && bar.insertAdjacentHTML('beforeend', '<span class="g-bar-sp"></span>' + fsBtn(QR.gid, 'small-btn', 'Formula sheet')); }
   } catch(err){ console.error(err); } return x; }; }
 // games: a button in the corner, next to the calculator (games.js loads after this file)
 addEventListener('DOMContentLoaded', () => {
   if (typeof gmStart !== 'function') return;
   const _st = gmStart; gmStart = function(g){ const x = _st.apply(this, arguments); try {
-    if (g && fsSheetOf(g) && !$('#gmFs')) document.body.insertAdjacentHTML('beforeend', `<button class="gm-calcbtn gm-fsbtn" id="gmFs" data-fs="${esc(g.id)}" title="Formula sheet (Alt+S)" aria-label="Formula sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 9h3M10 7.5v3M8.5 15h3M13.5 8.5l3 3M16.5 8.5l-3 3M13.5 15h3"/></svg></button>`);
+    if (g && fsHas(g) && !$('#gmFs')) document.body.insertAdjacentHTML('beforeend', `<button class="gm-calcbtn gm-fsbtn" id="gmFs" data-fs="${esc(g.id)}" title="Formula sheet (Alt+S)" aria-label="Formula sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11l3 3V20.5H5z"/><path d="M8.5 9h3M10 7.5v3M8.5 15h3M13.5 8.5l3 3M16.5 8.5l-3 3M13.5 15h3"/></svg></button>`);
   } catch(err){ console.error(err); } return x; };
   const _en = gmEnd; gmEnd = function(){ const b = $('#gmFs'); if (b) b.remove(); if (!fsEl.hidden) fsClose(); return _en.apply(this, arguments); };
+});
+
+/* ---- pictures: shrunk so they stay small enough to save and sync (longest side 1800px, JPEG), on a white background ---- */
+function fsShrink(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url);
+      const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+      let q = .86, src = c.toDataURL('image/jpeg', q);
+      while (src.length > 650000 && q > .5){ q -= .08; src = c.toDataURL('image/jpeg', q); }
+      res({src, w, h}); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('unreadable')); };
+    img.src = url;
+  });
+}
+async function fsAddPics(files){
+  const g = guideById(FS.gid); if (!g) return;
+  const list = [...files].filter(f => f && /^image\//.test(f.type)); if (!list.length){ toast('That isn’t a picture.'); return; }
+  const room = FS_MAX_PICS - fsImgs(g).length; if (room <= 0){ toast(`A formula sheet holds up to ${FS_MAX_PICS} pictures. Remove one first.`); return; }
+  let added = 0;
+  for (const f of list.slice(0, room)){
+    try { const p = await fsShrink(f); (g.fsImgs || (g.fsImgs = [])).push({id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...p, at: Date.now()}); added++; }
+    catch(e){ toast('Couldn’t read that picture. Try a JPG or PNG.'); }
+  }
+  if (!added) return;
+  if (list.length > room) toast(`Added ${added}. A formula sheet holds up to ${FS_MAX_PICS} pictures.`);
+  g.updated = Date.now(); saveGuides(); fsRender(); fsRefreshButtons();
+}
+function fsDelPic(id, btn){
+  if (!btn.dataset.sure){ btn.dataset.sure = 1; btn.textContent = 'Remove?'; btn.classList.add('sure'); setTimeout(() => { if (btn.isConnected){ delete btn.dataset.sure; btn.textContent = '×'; btn.classList.remove('sure'); } }, 3000); return; }
+  const g = guideById(FS.gid); if (!g) return;
+  g.fsImgs = fsImgs(g).filter(p => p.id !== id); g.updated = Date.now(); saveGuides(); fsRender(); fsRefreshButtons();
+}
+// after a picture is added or removed, quizzes and the Focus page show (or drop) their button
+function fsRefreshButtons(){
+  try { if (typeof QR !== 'undefined' && QR && !$('#page-guides').hidden && !document.querySelector('#guidesBody .g-bar [data-fs]')) renderQuizRun(); } catch(e){}
+  try { renderGuideSlot(); } catch(e){}
+}
+$('#fsFile').addEventListener('change', e => { const f = e.target.files; if (f && f.length) fsAddPics(f); e.target.value = ''; });
+fsEl.addEventListener('click', e => {
+  const d = e.target.closest('[data-fsdel]'); if (d){ fsDelPic(d.dataset.fsdel, d); return; }
+  const z = e.target.closest('[data-fszoom]'); if (z) z.closest('.fs-pic').classList.toggle('big');
+});
+fsEl.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')){ e.preventDefault(); fsEl.classList.add('drop'); } });
+fsEl.addEventListener('dragleave', e => { if (!fsEl.contains(e.relatedTarget)) fsEl.classList.remove('drop'); });
+fsEl.addEventListener('drop', e => { e.preventDefault(); fsEl.classList.remove('drop'); if (e.dataTransfer.files.length) fsAddPics(e.dataTransfer.files); });
+// paste a screenshot while the sheet is open (unless you're typing somewhere else)
+document.addEventListener('paste', e => {
+  if (fsEl.hidden) return; const a = document.activeElement;
+  if (a && !fsEl.contains(a) && (a.matches('input, textarea, [contenteditable=""], [contenteditable="true"]'))) return;
+  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type));
+  if (files.length){ e.preventDefault(); fsAddPics(files); }
 });
