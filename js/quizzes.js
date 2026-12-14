@@ -52,7 +52,18 @@ c) A wrong choice
 Why: Why those are the right ones.
 Review: The section or topic to go back to
 
-4. A short-answer question?
+4. A question that uses a table, statement or scenario (it goes right here, inside the question):
+| Item | Amount |
+|---|---|
+| A row | $500 |
+The question about it?
+*a) The right choice
+b) A wrong choice
+   Why not: Why this choice is wrong.
+Why: Why the right choice is right.
+Review: The section or topic to go back to
+
+5. A short-answer question?
 Answer: The answer
 Why: Why that's the answer.
 Review: The section or topic to go back to`;
@@ -65,6 +76,7 @@ Rules:
 - Write a question bank with as many questions as you can covering the whole topic, with a mix of question types and difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
+- Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - True/false or short answer: no choices, just an "Answer:" line.
 - Under every wrong choice of a multiple-choice or select-all question, put a "Why not:" line explaining why that choice is wrong (what mistake or misunderstanding would lead someone to pick it). Every wrong choice needs one, with no exceptions.
@@ -116,6 +128,30 @@ function parseQuizzes(text, fileName){
 }
 function parseQuestions(L){
   const qs = []; let cur = null, field = null;
+  // Text between questions (a statement, table or scenario, often "Use this for questions 4–6:") belongs to the questions
+  // after it, not to nobody: questions are drawn at random and shown alone, so each one carries its own copy.
+  let lead = [], shared = null;
+  const isDone = c => c && (c.choices.length || c.tf.length || c.ans);
+  const takeLead = num => {
+    // paragraphs (split at blank lines); a paragraph that's one short line with no punctuation is a section label ("Part 2")
+    const paras = []; lead.forEach(l => { if (l === '') { if (paras.length && paras[paras.length - 1].length) paras.push([]); } else { if (!paras.length) paras.push([]); paras[paras.length - 1].push(l); } });
+    let lines = paras.filter(pp => pp.length && !(pp.length === 1 && pp[0].length < 60 && !/[.:?)]$|[|$]/.test(pp[0]))).flat(); lead = [];
+    if (lines.length){
+      const all = lines.join(' '), rng = all.match(/questions?\s+(\d+)\s*(?:-|–|—|to|through|and)\s*(\d+)/i), nxt = all.match(/\bnext\s+(\d+|two|three|four|five|six)\s+questions\b/i);
+      // above the first question it's usually a greeting or instructions: keep it only when it's clearly material (it names
+      // the questions it's for, or it's a table)
+      if (!qs.length && !rng && !nxt && !lines.some(l => /^\|/.test(l))) lines = [];
+      // the "use this for questions 4–6" line itself is an instruction, not part of the material
+      lines = lines.filter(l => !/questions?\s+\d+\s*(?:-|–|—|to|through|and)\s*\d+|\bnext\s+\w+\s+questions\b/i.test(l) || l.length > 160);
+      if (lines.length){
+        const words = {two: 2, three: 3, four: 4, five: 5, six: 6};
+        shared = rng ? {lines, from: +rng[1], to: +rng[2]} : nxt ? {lines, left: +nxt[1] || words[nxt[1].toLowerCase()]} : {lines, left: 1};
+      }
+    }
+    if (!shared) return [];
+    if (shared.from != null){ if (num != null && num >= shared.from && num <= shared.to) return shared.lines; if (num != null && num > shared.to) shared = null; return []; }
+    const out = shared.lines; if (--shared.left <= 0) shared = null; return out;
+  };
   const startRe = /^\s*(?:Q(?:uestion)?\s*)?(\d+)\s*[.):]\s+(.*)$|^\s*Q\s*[:.)]\s+(.*)$/i;
   const choiceRe = /^\s*(?:[-+]\s+|\*\s+)?(\*|✅|✓)?\s*\(?([a-hA-H])[).]\s+(.*?)\s*(\(correct\)|✅|✓|\*)?\s*$/;
   const tfRe = /^\s*(?:[-+]\s+|\*\s+)?(\*|✅|✓)?\s*(True|False)\s*(\(correct\)|✅|✓|\*)?\s*$/i;
@@ -124,7 +160,8 @@ function parseQuestions(L){
   const flush = () => { if (cur) qs.push(cur); cur = null; field = null; };
   for (const raw of L){
     const line = raw.replace(/\*\*/g, '');
-    if (!line.trim() || /^\s*(---|\*\*\*|___)\s*$/.test(line) || /^\s*(```|~~~)/.test(line) || /^\s*#{1,6}\s/.test(line)){ field = null; continue; }
+    if (!line.trim() || /^\s*(---|\*\*\*|___)\s*$/.test(line) || /^\s*(```|~~~)/.test(line)){ field = null; if (lead.length) lead.push(''); continue; }
+    if (/^\s*#{1,6}\s/.test(line)){ field = null; lead = []; continue; }
     let m;
     // "Why not:" right under a choice: why that choice is wrong
     if (cur && (cur.choices.length || cur.tf.length) && (m = line.match(wnRe))){
@@ -143,10 +180,10 @@ function parseQuestions(L){
       cur.choices.push(m[3].trim()); if (m[1] || m[4]) cur.marked.push(cur.choices.length - 1); field = null; continue;
     }
     if (cur && !cur.choices.length && (m = line.match(tfRe))){ cur.tf.push({t: m[2], on: !!(m[1] || m[3])}); field = null; continue; }
-    if ((m = line.match(startRe))){ flush(); cur = {q: [(m[2] != null ? m[2] : m[3]).trim()], choices: [], marked: [], tf: [], wn: [], ans: '', why: '', review: ''}; continue; }
-    if (!cur) continue;
-    if (field === 'wn'){ cur.wn[cur.wnAt] += ' ' + line.trim(); continue; }
-    if (field){ cur[field] += ' ' + line.trim(); continue; }
+    if ((m = line.match(startRe))){ flush(); const pre = takeLead(m[1] != null ? +m[1] : null); cur = {q: [...pre, (m[2] != null ? m[2] : m[3]).trim()], choices: [], marked: [], tf: [], wn: [], ans: '', why: '', review: ''}; continue; }
+    if (field === 'wn' && cur){ cur.wn[cur.wnAt] += ' ' + line.trim(); continue; }
+    if (field && cur){ cur[field] += ' ' + line.trim(); continue; }
+    if (!cur || isDone(cur)){ lead.push(line.trim()); continue; }
     if (!cur.choices.length) cur.q.push(line.trim());
   }
   flush();
@@ -179,7 +216,10 @@ function ansToIdx(a, choices){
 }
 function normQuestion(x){
   if (!x || typeof x !== 'object') return null;
-  const q = String(x.q || x.question || x.prompt || x.text || '').trim(); if (!q) return null;
+  let q = String(x.q || x.question || x.prompt || x.text || '').trim(); if (!q) return null;
+  // the statement, table or scenario the question is about, if it came in its own field, goes in front of the question
+  const ctx = ['context', 'scenario', 'statement', 'passage', 'stem', 'setup', 'case', 'data', 'table', 'code', 'given'].map(k => x[k]).find(v => v && (typeof v === 'string' || Array.isArray(v)));
+  if (ctx) q = (Array.isArray(ctx) ? ctx.map(String).join('\n') : String(ctx)).trim() + '\n' + q;
   const out = {q, why: String(x.why || x.explanation || x.reason || '').trim(), review: String(x.review || x.study || x.topic || '').trim()};
   let ch = x.choices || x.options || x.answers;
   if (ch && !Array.isArray(ch) && typeof ch === 'object') ch = Object.values(ch);
@@ -438,7 +478,22 @@ function choicePerm(qz, x){
   return shuffled(ids);
 }
 const normAns = s => String(s).toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9.%$=+\-]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
-function qInline(s){ return String(s || '').split('\n').map(mdInline).join('<br>'); }
+// a question's text: its lines, with any | table | rows shown as a real table (a statement or data the question is about)
+function qInline(s){
+  const L = String(s || '').split('\n'); let h = '', prevTable = false;
+  for (let i = 0; i < L.length; i++){
+    if (/^\s*\|.*\|\s*$/.test(L[i])){ const rows = []; while (i < L.length && /^\s*\|.*\|\s*$/.test(L[i])) rows.push(L[i++]); i--; h += qTable(rows); prevTable = true; }
+    else { h += (h && !prevTable ? '<br>' : '') + mdInline(L[i]); prevTable = false; }
+  }
+  return h;
+}
+function qTable(rows){
+  const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  const sep = r => /^\s*\|?\s*:?-{2,}/.test(r) && cells(r).every(c => /^:?-+:?$/.test(c));
+  const head = rows.length > 1 && sep(rows[1]), body = rows.filter(r => !sep(r));
+  const num = c => /^[-−(]?\$?[\d,.]+%?\)?$/.test(c.replace(/\s/g, ''));
+  return `<table class="q-tbl">${body.map((r, k) => `<tr>${cells(r).map(c => k === 0 && head ? `<th>${mdInline(c)}</th>` : `<td${num(c) ? ' class="n"' : ''}>${mdInline(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+}
 
 /* per-question history and the mistake bank */
 const inMistakes = x => !!(x.st && (typeof x.st.missed === 'boolean' ? x.st.missed : x.st.lastOk === false));

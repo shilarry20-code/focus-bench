@@ -28,6 +28,7 @@ Rules:
 - Give every question a "Level:" line: easy ("what is…?", "can you explain…?"), medium ("how does this connect to…?", "what's the difference between…?") or hard ("why…?", "why not just…?", "what would happen if…?"). Use all three levels in every set, roughly a third each.
 - Make about one question in four a trap, at every level: the student states a common misconception as if it's true ("So X is just Y, right?"). Add a "Trap:" line saying what's wrong with it and what's actually true. A good answer corrects the student.
 - Give every question a "Points:" line with the key points a good answer must include, separated by semicolons. This is the hidden answer key that I'm graded against, so make the points specific and complete.
+- Every question must stand on its own (they're shown one at a time, in random order): if it's about a statement, table, scenario or set of numbers, put that inside the question itself. Never say "this statement" or "the one above" about something the question doesn't include.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
 - No other text inside the code block.
 
