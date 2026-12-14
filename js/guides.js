@@ -415,7 +415,7 @@ function fitGuideSide(){
 }
 addEventListener('scroll', fitGuideSide, {passive: true}); addEventListener('resize', fitGuideSide);
 const MD_HELP = `<details class="g-help"><summary>Formatting help</summary><div><code># Heading</code> <code>**bold**</code> <code>*italic*</code> <code>==highlight==</code> <code>- bullet</code> <code>1. numbered</code> <code>- [ ] checklist item</code> <code>&gt; tip box</code> <code>\`code\`</code> <code>| table | row |</code><br>Flashcards: a line starting <code>Q:</code> followed by a line starting <code>A:</code>. The answer stays hidden until clicked.
-  <br>Fill in the blank: <code>{{answer}}</code> · Glossary: <code>Term :: meaning</code> (a word used in another sense: <code>[[credit|-]]</code>; a word with two meanings: <code>Credit (borrowing) :: …</code> and <code>[[credit|Credit (borrowing)]]</code>) · Formula: <code>$$\\frac{a}{b}$$</code> (also <code>x^2</code>, <code>\\sqrt{x}</code>, <code>\\alpha</code>) · Image: <code>![caption](https://…)</code>
+  <br>Fill in the blank: <code>{{answer}}</code> · Glossary: <code>Term :: meaning</code> (a word used in another sense: <code>[[credit|-]]</code>; a word with two meanings: <code>Credit (borrowing) :: …</code> and <code>[[credit|Credit (borrowing)]]</code>) · Formula: <code>$$\\frac{a}{b}$$</code> (also <code>x^2</code>, <code>\\sqrt{x}</code>, <code>\\alpha</code>) · Formula sheet: a section headed <code>## Formula sheet</code> (or <code>### Formula sheet</code> inside a unit) opens from a Formula sheet button instead of showing in the guide · Image: <code>![caption](https://…)</code>
   <br>Callouts: <code>&gt; Goal:</code> (at the top of each unit) <code>&gt; Tip:</code> <code>&gt; Common mistake:</code> <code>&gt; Example:</code> <code>&gt; Definition:</code> <code>&gt; Exam tip:</code> <code>&gt; Mnemonic:</code> <code>&gt; Remember:</code> · Timeline: <code>@ 1914 — event</code>
   <br>Blocks that end with a line of <code>+++</code>: <code>+++ Title</code> (fold) · <code>+++ steps: Title</code> then numbered steps · <code>+++ match: Title</code> then <code>left = right</code> lines · <code>+++ order: Title</code> then lines in the right order
   <br>Diagram: <code>\`\`\`flow</code>, then lines like <code>Step one -&gt; Step two -&gt; Result</code>, then <code>\`\`\`</code>. Blanks and glossary terms become flashcards too.</div></details>`;
@@ -715,6 +715,9 @@ Term (meaning) :: definition    (one meaning of a word that has several)
 [[word|Term (meaning)]]         (this use means that entry)
 [[word|-]]                      (everyday meaning here: no hover)
 $$A = \\frac{b}{c}$$              (formula: \\frac \\sqrt ^ _ \\alpha \\times …)
+## Formula sheet                (kept out of the guide; a Formula sheet button opens it
+### Ratios                       anywhere: the guide, its quizzes and games. One per
+$$\\text{Current ratio} = …$$   unit also works: ### Formula sheet inside the unit)
 > Goal: (put one at the top of each unit: what you should be able to do after it)
 > Tip: / Common mistake: / Example: / Definition: / Exam tip: / Mnemonic: / Remember:
 @ 1914 — what happened          (timeline)
@@ -764,6 +767,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - Write like a patient tutor talking to me: short sentences, "you", no unexplained jargon, no bare lists of facts. A short paragraph that explains beats a bullet that only states.
 - Say how each new idea connects to ones already taught.
 - If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details.
+- If the subject uses formulas, end the guide with a "## Formula sheet" section: every formula from the guide, grouped under ### headings by topic or unit, each written as $$…$$ with a line saying what every letter stands for. It's the sheet I pull up while doing problems, so keep it to formulas and their symbols, no explanations.
 - Be complete without padding: explain, don't repeat.`;
 const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
 

@@ -574,8 +574,10 @@ function qxCard(i){
   } else {
     const picked = a || [];
     body = `<div class="qz-choices${x.type === 'multi' ? ' multi' : ''}">${it.perm.map((ci, d) => {
-      const on = picked.includes(ci), cls = sub ? (x.correct.includes(ci) ? ' right' : on ? ' wrong' : ' dim') : on ? ' on' : '';
-      return `<button class="qz-ch${cls}" data-qx="pick" data-i="${i}" data-c="${ci}" ${sub ? 'disabled' : ''} aria-pressed="${on}"><span class="qz-l">${x.type === 'tf' ? (ci ? 'F' : 'T') : LETTERS[d]}</span><span class="qz-t">${qInline(x.choices[ci])}</span>${sub && x.correct.includes(ci) ? '<span class="qz-mark">✓</span>' : sub && on ? '<span class="qz-mark">✗</span>' : ''}</button>`; }).join('')}</div>`;
+      // a crossed-out choice (you've ruled it out) is struck through until you pick it or un-cross it; grading shows them plainly
+      const on = picked.includes(ci), xo = !sub && ((QR.xo || {})[i] || []).includes(ci), cls = (sub ? (x.correct.includes(ci) ? ' right' : on ? ' wrong' : ' dim') : on ? ' on' : '') + (xo ? ' xo' : '');
+      const lt = x.type === 'tf' ? (ci ? 'False' : 'True') : LETTERS[d];
+      return `<div class="qz-chrow"><button class="qz-ch${cls}" data-qx="pick" data-i="${i}" data-c="${ci}" ${sub ? 'disabled' : ''} aria-pressed="${on}"><span class="qz-l">${x.type === 'tf' ? (ci ? 'F' : 'T') : LETTERS[d]}</span><span class="qz-t">${qInline(x.choices[ci])}</span>${sub && x.correct.includes(ci) ? '<span class="qz-mark">✓</span>' : sub && on ? '<span class="qz-mark">✗</span>' : ''}</button>${sub ? '' : `<button class="qz-xo" data-qx="xo" data-i="${i}" data-c="${ci}" aria-pressed="${xo}" aria-label="${xo ? 'Bring back' : 'Cross out'} ${lt}" title="${xo ? 'Bring this choice back' : 'Cross out this choice'} (or right-click it)"><s>abc</s></button>`}</div>`; }).join('')}</div>`;
   }
   let fb = '';
   if (sub){
@@ -642,6 +644,14 @@ function renderQuizRun(){
     <div class="qx-bar card" id="qxBar">${qxBar()}</div>
     <div class="qx-list${QR.onlyMissed ? ' only-missed' : ''}">${QR.items.map((_, i) => qxCard(i)).join('')}</div>
     ${QR.submitted ? '' : `<div class="qx-foot"><span class="hint">${n} question${n === 1 ? '' : 's'}. Answer in any order; nothing is graded until you submit.</span><span class="g-bar-sp"></span><button class="small-btn accent" data-qx="submit">Submit answers</button></div>`}`;
+}
+// cross a choice out (or bring it back); crossing out the choice you'd picked un-picks it
+function qxCross(i, c){
+  const xo = QR.xo || (QR.xo = {}), l = xo[i] || [];
+  xo[i] = l.includes(c) ? l.filter(v => v !== c) : [...l, c];
+  if (xo[i].includes(c) && (QR.ans[i] || []).includes?.(c)) QR.ans[i] = QR.ans[i].filter(v => v !== c);
+  qxRefresh(i);
+  const btn = document.querySelector(`#qx-${i} .qz-xo[data-c="${c}"]`); btn && btn.focus({preventScroll: true});
 }
 function qxRefresh(i){
   const c = document.getElementById('qx-' + i); if (c) c.outerHTML = qxCard(i);
@@ -1020,9 +1030,11 @@ $('#page-guides').addEventListener('click', e => {
   const a = b.dataset.qx, i = +b.dataset.i, g = guideById(QR.gid);
   if (a === 'pick' && !QR.submitted){
     const x = itemQ(QR.items[i]).x, c = +b.dataset.c, cur = QR.ans[i] || [];
+    if (QR.xo && QR.xo[i]) QR.xo[i] = QR.xo[i].filter(v => v !== c);      // picking a crossed-out choice brings it back
     QR.ans[i] = x.type === 'multi' ? (cur.includes(c) ? cur.filter(v => v !== c) : [...cur, c]) : cur[0] === c ? [] : [c];
     qxRefresh(i);
   }
+  else if (a === 'xo' && !QR.submitted) qxCross(i, +b.dataset.c);
   else if (a === 'flag'){ if (QR.past) return; QR.flags.has(i) ? QR.flags.delete(i) : QR.flags.add(i); if (QR.rec && QR.rec.it && QR.rec.it[i]){ QR.rec.it[i].f = QR.flags.has(i) ? 1 : 0; saveGuides(); } qxRefresh(i); }
   else if (a === 'go' || a === 'nextflag'){
     let j = i;
@@ -1111,4 +1123,8 @@ $('#page-guides').addEventListener('click', e => {
   else if (a === 'rm' && x){ x.st.missed = false; x.st.streak = 0; saveGuides(); const y = scrollY; renderGuides(); scrollTo(0, y); toast('Removed from the mistake bank.'); }
 
 });
-
+// right-click (or long-press on a touch screen) a choice to cross it out
+$('#page-guides').addEventListener('contextmenu', e => {
+  const b = e.target.closest('.qz-ch[data-qx="pick"]'); if (!b || !QR || QR.submitted || b.disabled) return;
+  e.preventDefault(); qxCross(+b.dataset.i, +b.dataset.c);
+});
