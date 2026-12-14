@@ -436,11 +436,11 @@ function gmMissedHtml(log, cls){
 // feedback after an answer: why it's right, why your pick was wrong, and what to review
 function gmFeedHtml(q, pick){
   const ok = pick === q.ok;
-  if (ok) return `<b class="gm-ok">Right!</b> ${q.why ? qInline(q.why) : `It’s <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}`}`;
+  if (ok) return `<b class="gm-ok">Right!</b> ${q.why ? qInline(q.why) : `It’s <b>${qInline(String(q.ch[q.ok]).replace(/^(The|A|An) /, w => w.toLowerCase()))}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}`}`;
   const wn = pick != null && pick >= 0 && q.wn && q.wn[pick];
   // don't say the same thing twice when "Why not" and "Why" match
   const why = q.why && (!wn || normAns(q.why) !== normAns(wn)) ? q.why : '';
-  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}${wn ? ` ${qInline(wn)}` : ''}${why ? ` ${qInline(why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}</span>` : ''}`;
+  return `<b class="gm-no">${pick == null || pick < 0 ? 'Out of time.' : 'Not quite.'}</b> The answer is <b>${qInline(q.ch[q.ok])}</b>${/[.!?]$/.test(String(q.ch[q.ok]).trim()) ? '' : '.'}${wn ? ` ${qInline(wn)}` : ''}${why ? ` ${qInline(why)}` : ''}${q.review ? ` <span class="gm-rev">Review: ${qInline(q.review)}${/[.!?]$/.test(String(q.review).trim()) ? '' : '.'}</span>` : ''}`;
 }
 
 /* =========================================================================================
