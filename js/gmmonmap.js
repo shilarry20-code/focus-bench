@@ -28,13 +28,14 @@ const MB_ICON = {
   legend: '<path d="M0 -11 L3 -4 L11 -4 L5 1 L7 9 L0 5 L-7 9 L-5 1 L-11 -4 L-3 -4Z"/>',
 };
 const MB_EVENTS = ['egg', 'cave', 'sage', 'berries', 'satchel'];
+const MB_LEG_CHANCE = .25;   // how often a fresh map hides a legendary that's still waiting in its region
 function mbRng(s){ return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const mbPickR = (R, a) => a[Math.floor(R() * a.length)];
 const mbPickWild = (R, a) => { const w = a.map(sp => mbRare(sp) ? 1 : 3); let x = R() * w.reduce((p, q) => p + q, 0); return a.find((_, i) => (x -= w[i]) < 0) || a[a.length - 1]; };
 
 // ---- the generator: paths climb from the bottom, each step up-left, up or up-right, never crossing another ----
 // deep = 0: a region's main map (14 floors, 6 paths, the boss at the top); 1, 2, …: a side area (6 floors, 3 paths,
-// an alpha at the top, 3 levels harder each time). leg: a legendary still waiting in the region gets a stop.
+// an alpha at the top, 3 levels harder each time). leg: a legendary still waiting in the region may hide in a wild stop (d.hid).
 function mbGenMap(ri, seed, deep, variant, leg){
   const R = mbRng(seed), r = MB_REG[ri], COLS = MBM.COLS;
   if (variant == null) variant = R() < .5 ? 0 : 1;
@@ -80,17 +81,18 @@ function mbGenMap(ri, seed, deep, variant, leg){
     const c = mbPickR(R, all().filter(([, n]) => n.f >= ELITE_FROM && n.f <= FLOORS - 2 && n.f !== TREASURE && (n.t === 'wild' || n.t === 'mystery')));
     if (c && !parents(c[0]).concat(kids(c[0])).some(k => nodes[k].t === 'elite')) c[1].t = 'elite';
   }
-  // a legendary still waiting here rests off to one side, high up the main map
-  if (!deep && leg){ const c = all().filter(([, n]) => n.f >= 8 && n.f <= 11 && n.f !== TREASURE && (n.t === 'wild' || n.t === 'mystery' || n.t === 'trainer'));
+  // a legendary still waiting here turns up on about 1 map in 4, off to one side high up the main map,
+  // hidden in an ordinary-looking wild stop so finding it is a surprise
+  if (!deep && leg && R() < MB_LEG_CHANCE){ const c = all().filter(([, n]) => n.f >= 8 && n.f <= 11 && n.f !== TREASURE && (n.t === 'wild' || n.t === 'mystery' || n.t === 'trainer'));
     if (c.length){ const x = c.sort((a, b) => Math.abs(b[1].c - 3) - Math.abs(a[1].c - 3))[0]; x[1].t = 'legend'; x[1].d = {sp: leg}; } }
   const pool = r.wild[variant], L = r.lv.map(x => x + deep * 3);
   for (const n of Object.values(nodes)){
     const lv = Math.round(L[0] + (L[1] - L[0]) * n.f / (FLOORS - 1));
+    if (n.t === 'legend'){ n.t = 'wild'; n.d = {sp: mbPickWild(R, pool), lv, hid: n.d.sp, hlv: L[1] + 2}; continue; }
     if (n.t === 'wild') n.d = {sp: mbPickWild(R, pool), lv};
     if (n.t === 'elite') n.d = R() < .5 ? {sp: mbPickR(R, pool), lv: lv + 3, alpha: 1} : {lv: lv + 3, size: 3, ace: 1};
     if (n.t === 'trainer') n.d = {lv, size: 1 + Math.floor(R() * Math.min(3, 1 + n.f / 5))};
     if (n.t === 'mystery') n.d = {ev: mbPickR(R, MB_EVENTS)};
-    if (n.t === 'legend') n.d.lv = L[1] + 2;
   }
   const vv = r.v[variant], ap = mbPickR(R, pool), last = MB_SP[ap].n.length - 1;
   const boss = deep ? {n: `Alpha ${MB_SP[ap].n[last]}`, mini: 1, t: 'The alpha of the deep trail', acc: Math.min(.92, vv.boss.acc + .02), team: [[ap, L[1] + 3]]}

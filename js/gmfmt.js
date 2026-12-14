@@ -4,7 +4,7 @@
      pick   choose the right answer (the usual question)
      tf     true or false: is this the right answer / the right meaning?
      match  connect 3 terms (or questions) to their meanings (answers)
-     order  put 3 to 4 steps in order (the guide's numbered steps and step-by-step blocks)
+     order  put 3 to 4 steps in order (the guide's numbered lists, timelines and "+++ order:" blocks; never a worked example)
      build  build the answer from letter tiles, or type a number answer on a keypad (tap only)
      spot   three statements, one is false: find it
    gfMake(fmt) builds one item (falling back to an easier format when the guide doesn't have what that format needs),
