@@ -1,7 +1,8 @@
 /* ---------- Game music ----------
    Background music for the reworked games, played live with Web Audio (no sound files, so nothing to download or license).
    A game lists its tracks in GM_MUSIC under its id. With one track it just loops; with several, the game says which one fits
-   right now through GMR.mood() ('map', 'battle', 'boss', or 'map:2' to pick a region's variation) and the music crossfades.
+   right now through GMR.mood() ('map', 'battle', 'boss', or 'map:2' for a region: the track 'map2' if there is one, else
+   variation 2 of 'map') and the music crossfades.
    The speaker button in the corner turns the music off and on along with the game sounds, and the music fades out when the
    results show or the game closes. Every game that gets reworked gets a track here.
    Writing a game's music, in this order, so no two games sound alike: first say what the game is trying to be; then pick
@@ -140,7 +141,10 @@ const GMUS = (() => {
     const set = GM_MUSIC[id]; if (!set) return null;
     let key = 'main';
     try { if (GMR && typeof GMR.mood === 'function') key = GMR.mood() || 'main'; } catch(e){}
-    const [k, v] = String(key).split(':'), tr = set[k] || set.main || Object.values(set)[0];
+    // 'map:2' plays the track 'map2' if the game has one (its own song for that place), or else 'map' in its variation 2
+    const [k, v] = String(key).split(':'), own = v != null && set[k + v];
+    if (own) return {key, tr: own, var: {}};
+    const tr = set[k] || set.main || Object.values(set)[0];
     return {key, tr, var: (tr.vars && v != null && tr.vars[+v % tr.vars.length]) || {}};
   }
   function begin(w){
@@ -191,13 +195,50 @@ GM_MUSIC['balloon-race'] = {main: {
     'F5:4 A5:4 D6:4 C6:4', 'B5:6 C6:2 D6:4 B5:4', 'A5:4 G5:4 F5:4 E5:4', 'F5:16'],
 }};
 // What Monster battle is: a young trainer's adventure across six regions with a team of monsters, from town to town,
-//   catching and battling.
-// The map, in words: bright, bouncy, heroic, a marching band on the open road; a brass fanfare over marimba off-beats,
-//   an oom-pah tuba bass and a marching snare, B-flat major. Each region plays it on its own instrument.
-// A battle, in words: urgent, punchy, a duel; a driving marimba ostinato under brass punches, E minor, fast.
-// A boss, in words: ominous, towering, cathedral-dark, relentless; pipe organ and choir in C minor, a limping 7/8
-//   beat with heavy toms.
+//   catching and battling. Every region has its own song on the map, and battles get their own calmer songs.
+// Sunny Meadow, in words: bright, bouncy, heroic, a marching band on the open road; brass fanfare, marimba off-beats,
+//   oom-pah bass, marching snare, B-flat major.
+// Coral Beach, in words: breezy, sun-warmed, laid-back, waves rolling in; a marimba tune with off-beat plucks and a
+//   shaker, G major, unhurried.
+// Crystal Caves, in words: glittering, echoing, hushed wonder; bell tones over slow harp runs and a far-off choir,
+//   E minor, one soft drum now and then.
+// Ember Volcano, in words: hot, rumbling, heavy-footed and brave; low brass over a growling bass and toms, D minor
+//   with the dark flat second (E-flat).
+// Shadow Woods, in words: eerie, creeping, a lantern in the dark; a lone flute in a slow 3/4 over a ghostly choir,
+//   A harmonic minor.
+// Summit City, in words: bustling, bright, modern streets; a synth lead over plucked chords, a backbeat and hi-hats,
+//   A major.
+// Battles, in words: a duel you can think through, not a panic; one clear tune, a steady bass and a simple beat at a
+//   walking-to-running pace, never a wall of notes. Three songs: a brave one (Meadow, Coral Beach), a wary one
+//   (Crystal Caves, Shadow Woods) and a fierce one (Ember Volcano, Summit City), each region on its own instrument.
+// A boss, in words: ominous, towering, cathedral-dark; pipe organ and choir in C minor, a limping 7/8 with heavy toms.
+const MBM_BRAVE = {
+  bpm: 112, lead: 'brass', leadVol: .85, comp: [2, 6, 10, 14], compV: 'marimba', bassType: 'tri', vol: .9,
+  chords: ['Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'E'],
+  mel: ['A5:4 C6:4 E6:6 D6:2', 'C6:4 A5:4 F5:8', 'G5:4 C6:4 E6:4 D6:4', 'D6:6 B5:2 G5:8',
+    'A5:4 C6:4 F6:4 E6:4', 'D6:4 B5:4 G5:8', 'C6:4 E6:4 A6:6 G6:2', 'G#6:4 E6:4 B5:8'],
+  bass: [[0, 0, 3], [4, 0, 3], [8, 7, 3], [12, 0, 3]],
+  drums: {k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.'}, drumVol: .6,
+};
+const MBM_WARY = {
+  bpm: 104, lead: 'bell', leadVol: .95, pad: .7, padV: 'choir', bassType: 'tri', vol: .9,
+  arp: {at: [0, 4, 8, 12], lo: 45, v: .05, voice: 'marimba'},
+  chords: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'C', 'A'],
+  mel: ['D5:6 E5:2 F5:4 A5:4', 'Bb5:6 A5:2 F5:8', 'G5:4 Bb5:4 D6:6 C6:2', 'C#6:8 A5:8',
+    'D6:4 C6:2 Bb5:2 A5:4 F5:4', 'F5:4 Bb5:4 D6:8', 'E6:4 C6:4 G5:4 C6:4', 'C#6:4 E6:4 A5:8'],
+  bass: [[0, 0, 6], [8, 0, 6]],
+  drums: {k: 'x.......x.......', t: '......x.......x.', h: '..x...x...x...x.'}, drumVol: .55,
+};
+const MBM_FIERCE = {
+  bpm: 116, lead: 'square', leadVol: .75, bassType: 'saw', vol: .9,
+  chords: ['Em', 'G', 'D', 'C', 'Em', 'G', 'Am', 'B'],
+  mel: ['E5:4 G5:4 B5:6 A5:2', 'G5:4 B5:4 D6:8', 'F#5:4 A5:4 D6:6 C6:2', 'E6:8 C6:8',
+    'B5:4 E6:4 G6:6 F#6:2', 'D6:4 B5:4 G5:8', 'A5:4 C6:4 E6:4 C6:4', 'D#6:4 F#6:4 B5:8'],
+  bass: [[0, 0, 2], [4, 0, 2], [8, 0, 2], [12, 7, 2]],
+  drums: {k: 'x.......x.x.....', s: '....x.......x...', h: 'x...x...x...x...'}, drumVol: .6,
+};
 GM_MUSIC['monster-battle'] = {
+  // Sunny Meadow (the first region, and the song for anywhere without its own)
   map: {
     bpm: 112, lead: 'brass', leadVol: .95, comp: [2, 6, 10, 14], compV: 'marimba', vol: .9, bassType: 'tri',
     chords: ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', 'Eb|F', 'Bb', 'Eb', 'F', 'Dm', 'Gm', 'Cm', 'F', 'Bb', 'F'],
@@ -207,27 +248,67 @@ GM_MUSIC['monster-battle'] = {
       'C6:2 Eb6:2 G6:4 F6:2 Eb6:2 C6:4', 'D6:2 C6:2 A5:2 F5:2 A5:4 C6:4', 'D6:2 F6:2 Bb6:4 A6:2 F6:2 D6:4', 'C6:4 A5:4 F5:4 r:4'],
     bass: [[0, 0, 2], [4, 7, 2], [8, 0, 2], [12, 7, 2]],
     drums: {k: 'x.......x.......', s: '....x.x.....x.xx'}, drumVol: .65,
-    // Meadow, Coral Beach, Crystal Caves, Ember Volcano, Shadow Woods, Summit City
-    vars: [{}, {tr: 2, lead: 'marimba'}, {tr: 4, lead: 'bell', bpm: .9}, {tr: -3, lead: 'organ'}, {tr: -2, lead: 'flute', bpm: .85}, {tr: 3, bpm: 1.05}],
   },
-  battle: {
-    bpm: 156, lead: 'brass', leadVol: .9, bassType: 'saw', vol: .95,
-    arp: {at: [...Array(16).keys()], lo: 57, v: .045, voice: 'marimba', up: 1},
-    chords: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'Em', 'Am', 'B', 'Em', 'B'],
-    mel: ['E5:2 r:2 E5:2 G5:2 B5:4 A5:2 G5:2', 'E5:2 r:2 E5:2 G5:2 C6:4 B5:2 A5:2', 'F#5:2 r:2 F#5:2 A5:2 D6:4 C6:2 A5:2', 'B5:6 A5:2 F#5:4 D#5:4',
-      'G5:2 B5:2 E6:4 D6:2 B5:2 G5:4', 'E6:4 C6:4 G5:4 E5:4', 'A5:2 C6:2 E6:4 D6:2 C6:2 A5:4', 'D#6:4 B5:4 F#5:8',
-      'G5:4 C6:4 E6:4 D6:4', 'F#5:4 A5:4 D6:4 C6:4', 'B5:2 C6:2 B5:2 A5:2 G5:4 E5:4', 'E5:12 r:4',
-      'A5:2 A5:2 C6:4 E6:4 A6:4', 'F#6:4 D#6:4 B5:4 F#5:4', 'G6:2 F#6:2 E6:2 D6:2 B5:4 G5:4', 'F#5:4 B5:4 D#6:4 r:4'],
-    bass: [[0, 0, 2], [2, 0, 2], [4, 0, 2], [6, 12, 2], [8, 0, 2], [10, 0, 2], [12, 7, 2], [14, 12, 2]],
-    drums: {k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.'}, drumVol: .8,
+  // Coral Beach
+  map1: {
+    bpm: 96, lead: 'marimba', leadVol: 1.1, comp: [4, 12], compV: 'pluck', bassType: 'tri', vol: .9,
+    chords: ['G', 'Em', 'C', 'D', 'G', 'Em', 'Am', 'D'],
+    mel: ['D5:2 G5:2 B5:4 A5:2 G5:2 E5:4', 'E5:2 G5:2 B5:3 A5:1 G5:4 E5:4', 'C5:2 E5:2 G5:4 A5:2 G5:2 E5:4', 'F#5:4 A5:4 D6:6 r:2',
+      'B5:2 A5:2 G5:2 B5:2 D6:4 B5:4', 'G5:2 B5:2 E6:4 D6:2 B5:2 G5:4', 'A5:2 C6:2 E6:4 D6:2 C6:2 A5:4', 'F#5:2 A5:2 D6:2 C6:2 A5:4 F#5:4'],
+    bass: [[0, 0, 3], [6, 7, 2], [10, 0, 2]],
+    drums: {m: '..x...x...x...x.', k: 'x.......x.......'}, drumVol: .55,
   },
+  // Crystal Caves
+  map2: {
+    bpm: 76, lead: 'bell', leadVol: .9, pad: .7, padV: 'choir', bassType: 'tri', vol: .85,
+    arp: {at: [0, 4, 8, 12], lo: 52, v: .035, voice: 'harp', up: 1},
+    chords: ['Em', 'C', 'G', 'D', 'Em', 'Am', 'B', 'Em'],
+    mel: ['B5:6 G5:2 E5:8', 'C6:6 B5:2 G5:8', 'D6:4 B5:4 G5:4 B5:4', 'A5:12 r:4', 'E6:6 D6:2 B5:8', 'C6:4 E6:4 A5:8', 'B5:4 D#6:4 F#6:4 D#6:4', 'E6:16'],
+    bass: [[0, 0, 16]],
+    drums: {t: 'x...............'}, drumVol: .4,
+  },
+  // Ember Volcano
+  map3: {
+    bpm: 100, lead: 'brass', leadVol: .9, bassType: 'saw', vol: .9,
+    chords: ['Dm', 'Eb', 'Dm', 'C', 'Dm', 'Eb', 'Bb', 'A'],
+    mel: ['D5:4 F5:4 A5:6 G5:2', 'Bb5:4 G5:4 Eb5:8', 'F5:2 A5:2 D6:4 C6:2 A5:2 F5:4', 'E5:4 G5:4 C6:8',
+      'A5:4 D6:4 F6:6 E6:2', 'Eb6:4 D6:2 C6:2 Bb5:8', 'D6:4 Bb5:4 F5:4 Bb5:4', 'C#6:4 A5:4 E5:8'],
+    bass: [[0, 0, 3], [4, 0, 3], [8, 0, 3], [12, 0, 3]],
+    drums: {k: 'x.....x.x.......', t: '..........x...x.'}, drumVol: .7,
+  },
+  // Shadow Woods
+  map4: {
+    bpm: 70, n: 12, lead: 'flute', leadVol: .8, pad: .6, padV: 'choir', bassType: 'tri', vol: .85,
+    chords: ['Am', 'Dm', 'E', 'Am', 'F', 'Dm', 'E', 'E'],
+    mel: ['A4:6 C5:3 E5:3', 'F5:6 E5:3 D5:3', 'G#4:6 B4:6', 'A4:12', 'C5:3 F5:3 A5:6', 'A5:4 F5:4 D5:4', 'E5:3 G#5:3 B5:6', 'E5:9 r:3'],
+    bass: [[0, 0, 12]],
+    drums: {t: 'x...........'}, drumVol: .35,
+  },
+  // Summit City
+  map5: {
+    bpm: 120, lead: 'square', leadVol: .7, comp: [2, 6, 10, 14], compV: 'pluck', bassType: 'tri', vol: .9,
+    chords: ['A', 'E', 'F#m', 'D', 'A', 'E', 'D', 'E'],
+    mel: ['C#6:2 E6:2 A6:4 G#6:2 E6:2 C#6:4', 'B5:2 E6:2 G#6:4 F#6:2 E6:2 B5:4', 'A5:2 C#6:2 F#6:4 E6:2 C#6:2 A5:4', 'F#5:4 A5:4 D6:4 C#6:4',
+      'E6:4 C#6:4 A5:4 C#6:4', 'B5:4 G#5:4 E5:4 G#5:4', 'A5:2 B5:2 C#6:2 D6:2 F#6:4 E6:4', 'E6:8 r:8'],
+    bass: [[0, 0, 2], [3, 0, 1], [6, 7, 2], [8, 0, 2], [11, 0, 1], [14, 7, 2]],
+    drums: {k: 'x.......x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.'}, drumVol: .6,
+  },
+  // battles: each region on its own instrument
+  battle: MBM_BRAVE,
+  battle0: MBM_BRAVE,
+  battle1: {...MBM_BRAVE, lead: 'marimba', leadVol: 1.1, compV: 'pluck', tr: 2, bpm: 108},
+  battle2: MBM_WARY,
+  battle4: {...MBM_WARY, lead: 'flute', leadVol: .8, tr: -2, bpm: 98},
+  battle3: MBM_FIERCE,
+  battle5: {...MBM_FIERCE, lead: 'brass', leadVol: .85, tr: 3, bassType: 'tri'},
   boss: {
-    bpm: 132, n: 14, lead: 'organ', leadVol: .85, pad: 1, padV: 'choir', padOct: -12, bassType: 'saw', vol: .95,
+    bpm: 116, n: 14, lead: 'organ', leadVol: .85, pad: 1, padV: 'choir', padOct: -12, bassType: 'saw', vol: .95,
     chords: ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Bb', 'G'],
     mel: ['C5:4 Eb5:2 G5:4 C6:4', 'Eb6:6 C6:2 Ab5:6', 'F5:2 Ab5:2 C6:4 F6:4 Eb6:2', 'D6:6 B5:4 G5:4',
       'C6:2 D6:2 Eb6:2 G6:4 Eb6:4', 'F6:4 Eb6:2 C6:4 Ab5:4', 'Bb5:4 D6:4 F6:6', 'G6:4 F6:2 D6:4 B5:4'],
     bass: [[0, 0, 3], [4, 0, 3], [8, 7, 3], [11, 0, 3]],
-    drums: {k: 'x...x...x..x..', t: '......x.....xx', s: '....x......x..'}, drumVol: .9,
+    drums: {k: 'x...x...x..x..', t: '......x.....xx', s: '....x......x..'}, drumVol: .8,
   },
 };
+
 

@@ -8,6 +8,8 @@
 4. Every game that gets reworked also gets its own music track in `GM_MUSIC` (`js/gmmusic.js`). Write it in this order so
    no two games sound alike: say what the game is trying to be, pick words that describe its music, then write the track
    from those words (its own instruments, mode, meter and drums), and keep the words in a comment above the track.
+   A game can have several songs: different places (regions, levels) and moments (battles, bosses) can each get their
+   own, written the same way. Battle music should stay clear enough to think over, not fast and busy.
 5. A game that gets reworked also gets its own start menu set in the game's world (like Kingdom's cartographer's table),
    instead of the shared start card. Its options (length, extra options, which quizzes and terms) become things in that
    scene, and a character from the game explains how to play. Design it from what the game is trying to be. Only do this
