@@ -160,7 +160,8 @@ function gsPanel(close){
   p.addEventListener('change', e => { const k = e.target.dataset.gsv; if (k && k !== 'mus' && GSFX.on) gsPlay('ding'); });
 }
 document.addEventListener('click', e => { if (!e.target.closest('#gmSnd')) gsPanel(true); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('gmSnd')) gsPanel(true); });
+// Escape closes only the sound panel, not the game behind it
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('gmSnd')){ e.preventDefault(); e.stopImmediatePropagation(); gsPanel(true); } }, true);
 // listen for results appearing on the stage: a fanfare when you won, a happy tune for a good run, a soft one otherwise
 function gsWatch(st){
   const seen = new WeakSet();
