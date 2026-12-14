@@ -254,3 +254,14 @@ fsEl.querySelector('.fs-body').addEventListener('wheel', e => {
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; };
   body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up);
 })();
+// drag the pictures to move around them (mouse or pen; on a touch screen one finger already scrolls)
+(() => {
+  const body = fsEl.querySelector('.fs-body'); let d = null;
+  body.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0 || !e.target.closest('.fs-pics') || e.target.closest('button')) return;
+    d = {x: e.clientX, y: e.clientY, l: body.scrollLeft, t: body.scrollTop, id: e.pointerId}; body.setPointerCapture(e.pointerId); body.classList.add('panning'); e.preventDefault();
+  });
+  body.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; body.scrollLeft = d.l - (e.clientX - d.x); body.scrollTop = d.t - (e.clientY - d.y); });
+  const end = e => { if (!d || e.pointerId !== d.id) return; d = null; body.classList.remove('panning'); };
+  body.addEventListener('pointerup', end); body.addEventListener('pointercancel', end);
+})();
