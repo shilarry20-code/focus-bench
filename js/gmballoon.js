@@ -136,7 +136,9 @@ const GM_BALLOON = (() => {
     out.push(`<path d="${rv}" stroke="#5f9a45" stroke-width="22" fill="none"/><path d="${rv}" stroke="#5aaee0" stroke-width="16" fill="none"/><path d="${rv}" stroke="#bfe7fb" stroke-width="2.5" stroke-dasharray="22 48" fill="none" class="bs-glint"/>`);
     for (let x = L; x < Rr; x += rnd(26, 60)) out.push(`<circle cx="${f0(x)}" cy="${f0(GY + rnd(80, 92))}" r="2.4" fill="${pick(['#fff', '#ffd54a', '#ff8fb1', '#fff'])}"/>`);
     // trees, farmhouses and barns along the far edge
-    for (let x = -200; x < end; x += rnd(55, 120)) out.push(Math.random() < .16 ? house(x, GY + 10) : [0, 1, 2].slice(0, 1 + Math.floor(Math.random() * 3)).map(k => tree(x + k * 15, GY + 10 - (k % 2) * 3, rnd(.75, 1.1))).join(''));
+    // (none where a hill stands, so nothing pokes out from under it)
+    const underHill = x => G.hills.some(hl => x > hl.x0 - HM - 90 && x < hl.x1 + HM + 50);
+    for (let x = -200; x < end; x += rnd(55, 120)) if (!underHill(x)) out.push(Math.random() < .16 ? house(x, GY + 10) : [0, 1, 2].slice(0, 1 + Math.floor(Math.random() * 3)).map(k => tree(x + k * 15, GY + 10 - (k % 2) * 3, rnd(.75, 1.1))).join(''));
     // warm air: a golden wheat field with heat shimmering up into the two lowest heights
     G.warm.forEach(w => {
       const wd = w.x1 - w.x0, xm = (w.x0 + w.x1) / 2;
@@ -145,10 +147,11 @@ const GM_BALLOON = (() => {
         ${Array.from({length: Math.floor(wd / 9)}, (_, k) => { const x = w.x0 + 5 + k * 9; return `<path d="M${f0(x)} ${GY + 4} v-13" stroke="#c99a1f" stroke-width="1.6"/><ellipse cx="${f0(x)}" cy="${GY - 11}" rx="2.4" ry="4.5" fill="#f5cf55"/>`; }).join('')}
         ${Array.from({length: Math.max(2, Math.floor(wd / 40))}, (_, k) => { const x = w.x0 + 20 + k * (wd - 40) / Math.max(1, Math.floor(wd / 40) - 1); return `<path class="bs-heat" style="animation-delay:${(-(k * .7) % 2.4).toFixed(2)}s" d="M${f0(x)} ${GY - 18} q6 -10 0 -20 q-6 -10 0 -20 q6 -10 0 -20" stroke="#ff9a3c" stroke-width="3" fill="none" stroke-linecap="round"/>`; }).join('')}`);
     });
-    // hills: steep sides, so a balloon too low stops at the foot
+    // hills: steep sides, so a balloon too low stops at the foot; the base sits down on the hedge line, on the same ground as the trees
+    const HB = GY + 15;
     G.hills.forEach(hl => {
       const w = hl.x1 - hl.x0, xm = (hl.x0 + hl.x1) / 2, top = GY - hl.h * BH + 12, P0 = [hl.x0 + w * .14, top + 20], C = [xm, top - 22], P2 = [hl.x1 - w * .14, top + 20];
-      const L = hl.x0 - HM - 26, Rr = hl.x1 + HM + 26, d = `M${f0(L)} ${GY} C${f0(L + 34)} ${GY} ${f0(hl.x0 - 4)} ${f0(top + 46)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 4)} ${f0(top + 46)} ${f0(Rr - 34)} ${GY} ${f0(Rr)} ${GY}Z`;
+      const L = hl.x0 - HM - 26, Rr = hl.x1 + HM + 26, d = `M${f0(L)} ${HB} C${f0(L + 34)} ${HB} ${f0(hl.x0 - 4)} ${f0(top + 46)} ${f0(P0[0])} ${f0(P0[1])} Q${f0(C[0])} ${f0(C[1])} ${f0(P2[0])} ${f0(P2[1])} C${f0(hl.x1 + 4)} ${f0(top + 46)} ${f0(Rr - 34)} ${HB} ${f0(Rr)} ${HB}Z`;
       const on = u => [0, 1].map(i => (1 - u) * (1 - u) * P0[i] + 2 * u * (1 - u) * C[i] + u * u * P2[i]);
       out.push(`<path d="${d}" fill="url(#${hl.h > 1 ? 'bsHillB' : 'bsHillA'})" stroke="#40702e" stroke-width="2.5" stroke-linejoin="round"/><path d="${d}" fill="url(#bsHillShade)"/>
         <path d="M${f0(hl.x0 + w * .2)} ${f0(top + 34)} Q${f0(xm)} ${f0(top + 4)} ${f0(hl.x1 - w * .2)} ${f0(top + 34)}" stroke="#b6e08a" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
