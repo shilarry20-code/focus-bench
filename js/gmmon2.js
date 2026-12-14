@@ -194,8 +194,9 @@ GB['monster-battle'] = (() => {
   }
   function enterRegion(i){
     if (J.tut || i > (J.open || 0) || !MB_REG[i]) return;
-    if (i === J.reg && !J.map.won && !J.map.deep && J.map.pos !== null){ if (!resumeStop()) mapScreen(); return; }
-    if (!(i === J.reg && !J.map.won && !J.map.deep)) newMap(i); save(); mapScreen(`You arrive at <b>${esc(reg().n)}</b>. ${esc(reg().flavor)}`);
+    // the region you're already on: pick up the trail where you left it, a deep trail included
+    if (i === J.reg && !J.map.won && (J.map.pos !== null || J.map.deep)){ if (!resumeStop()) mapScreen(); return; }
+    if (!(i === J.reg && !J.map.won)) newMap(i); save(); mapScreen(`You arrive at <b>${esc(reg().n)}</b>. ${esc(reg().flavor)}`);
     gmEvent(S, {icon: 'flag', kicker: `Level ${reg().lv[0]}–${reg().lv[1]}`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1600});
   }
   function go(k){
