@@ -178,7 +178,7 @@
 .bl-row.gr .bl-h{background:#3f8f3a}
 .bl-arw{flex:none;width:34px;height:34px}.bl-nx .bl-arw{width:28px;height:28px;display:block}
 .bl-ws{width:46px;font-size:12px;font-weight:800}.bl-gl{font-size:12px;font-weight:700}
-.bl-who{flex:1;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+.bl-who{flex:1;min-width:0;display:flex;flex-wrap:nowrap;justify-content:flex-end}.bl-who i+i{margin-left:-5px}
 .bl-who i{min-width:14px;height:16px;border-radius:99px;border:2px solid #2b2f3a;font-style:normal;font-size:10px;font-weight:800;line-height:12px;padding:0 4px;color:#1a0d05;box-sizing:border-box}
 .bl-key{margin-top:auto;display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:#4a6078;padding-top:4px}
 .bl-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}.bl-dot.warm{background:#ffb347}.bl-dot.storm{background:#6b7287}
