@@ -618,9 +618,11 @@ const gmMatch = (() => {
     // pairs: a term and its meaning, or a question and its right answer, kept short enough for a card
     const fits = q => gmPlain(q.pairL || q.q).length <= 150 && gmPlain(q.pairR || q.ch[q.ok]).length <= 150;
     // prefer pairs whose cards all read differently (no two "True" cards), when there are enough
-    const base = gmShuffle(r.pool.filter(fits).length >= r.len ? r.pool.filter(fits) : r.pool), seenL = new Set(), seenR = new Set(), uniq = [];
+    // in the pool's order (pairs you haven't had in a while first); the cards get shuffled on the board below
+    const base = r.pool.filter(fits).length >= r.len ? r.pool.filter(fits) : r.pool.slice(), seenL = new Set(), seenR = new Set(), uniq = [];
     base.forEach(q => { const l = normAns(gmPlain(q.pairL || q.q)), rt = normAns(gmPlain(q.pairR || q.ch[q.ok])); if (!seenL.has(l) && !seenR.has(rt)){ seenL.add(l); seenR.add(rt); uniq.push(q); } });
     const picked = (uniq.length >= Math.min(r.len, base.length) ? uniq : uniq.concat(base.filter(q => !uniq.includes(q)))).slice(0, r.len);
+    picked.forEach(gmSeen);
     r.pairs = picked.map((q, k) => ({k, q, l: q.pairL || q.q, rt: q.pairR || q.ch[q.ok], miss: 0, done: false}));
     r.cards = gmShuffle(r.pairs.flatMap(p => [{p: p.k, side: 'l'}, {p: p.k, side: 'r'}])).map((c, i) => ({...c, i, tilt: (Math.random() * 5 - 2.5).toFixed(1), pin: PINS[i % PINS.length]}));
     r.pen = 0; r.sel = null; r.wrong = 0;
