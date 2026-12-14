@@ -207,7 +207,7 @@
 .gm-monster-battle .mb-top .mb-banner{max-height:150px}
 .mb-wcard{padding:6px;overflow:hidden}.mb-world{display:block;width:100%;height:auto}
 .mb-isl{transition:transform .15s}.mb-isl[data-gb]{cursor:pointer}.mb-isl[data-gb]:hover{transform:translateY(-3px)}
-.mb-isl.locked{opacity:.55}.mb-isl.here path{filter:drop-shadow(0 0 6px #ffd34d)}
+.mb-isl.locked{opacity:.55}.mb-isl.here .mb-land{filter:drop-shadow(0 0 6px #ffd34d)}
 .mb-isn{font:800 16px 'Baloo 2',Fredoka,sans-serif;fill:#fff;stroke:#2a2230;stroke-width:4;paint-order:stroke}
 .mb-isl2{font:700 12px 'Baloo 2',Fredoka,sans-serif;fill:#fff;stroke:#2a2230;stroke-width:3;paint-order:stroke}
 @media (max-width:820px){.mb-rv{grid-template-columns:minmax(0,1fr)}.mb-mapw{max-height:70vh}}
@@ -218,7 +218,23 @@
 .mb-dexm b{font-size:15px}.mb-dexm small{opacity:.75}.mb-dexm.got{background:#e3f5e1;color:#1f6b2a}.mb-dexm.next{outline:2px solid #d4a017}
 .mb-dexgot b{display:block}.mb-orbl{margin:6px 0 0;font-weight:600}
 .mb-slot.inorb>g{opacity:0;transition:opacity .3s}
+.mb-tuft{transform-box:fill-box;transform-origin:50% 100%;animation:mbTuft .9s ease-in-out forwards}
+@keyframes mbTuft{0%,100%{transform:rotate(0)}12%{transform:rotate(-12deg)}24%{transform:rotate(10deg)}36%{transform:rotate(-12deg)}48%{transform:rotate(9deg)}60%{transform:rotate(-6deg);opacity:1}80%{transform:translateY(6px) scaleY(.7);opacity:.6}100%{transform:translateY(14px) scaleY(.4);opacity:0}}
+.mb-leaf{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:mbLeaf .7s .5s ease-out forwards}
+@keyframes mbLeaf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+.mb-slot.pop>g{transform-box:fill-box;transform-origin:50% 100%;animation:mbPopIn .45s .55s both}
+@keyframes mbPopIn{0%{opacity:0;transform:translateY(30px) scale(.4)}60%{opacity:1;transform:translateY(-14px) scale(1.08)}100%{opacity:1;transform:none}}
+.mb-sweep rect{animation:mbSweep .6s .1s ease-in forwards}
+@keyframes mbSweep{to{transform:translateY(var(--sw))}}
+.mb-sweep .t{--sw:-215px}.mb-sweep .b{--sw:215px}
 .mb-orbi{transform-box:fill-box;transform-origin:50% 100%}
+.mb-orbfly{animation:mbOrbX .76s linear forwards}.mb-orbup{animation:mbOrbY .76s linear forwards}
+.mb-orbspin{transform-box:fill-box;transform-origin:50% 50%;animation:mbOrbSpin .76s linear forwards}
+@keyframes mbOrbX{from{transform:translateX(var(--x0))}to{transform:translateX(var(--x1))}}
+@keyframes mbOrbY{0%{transform:translateY(var(--y0));animation-timing-function:cubic-bezier(.3,.7,.6,1)}45%{transform:translateY(var(--yt));animation-timing-function:cubic-bezier(.45,0,.8,.5)}100%{transform:translateY(var(--y1))}}
+@keyframes mbOrbSpin{from{transform:rotate(-30deg) scale(1.25)}to{transform:rotate(660deg) scale(1)}}
+.mb-orbi.land{animation:mbOrbLand .36s ease-out}
+@keyframes mbOrbLand{0%{transform:translateY(0) scaleY(.8)}40%{transform:translateY(-16px)}75%{transform:translateY(0) scaleY(.92)}100%{transform:none}}
 .mb-orbi.shake{animation:mbOrbShake .7s ease-in-out}
 @keyframes mbOrbShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-22deg)}45%{transform:rotate(18deg)}70%{transform:rotate(-10deg)}85%{transform:rotate(5deg)}}
 .mb-orbi.held{filter:drop-shadow(0 0 10px #ffd54a)}
@@ -226,7 +242,7 @@
 @keyframes mbOrbGot{0%{filter:drop-shadow(0 0 0 #fff)}40%{filter:drop-shadow(0 0 16px #fff6c0);transform:scale(1.15)}100%{filter:drop-shadow(0 0 4px #fff6c0);transform:scale(1)}}
 .mb-orbpop circle{animation:mbOrbPop .6s ease-out forwards}
 @keyframes mbOrbPop{from{transform:rotate(var(--a)) translateX(0);opacity:1}to{transform:rotate(var(--a)) translateX(46px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.mb-orbi.shake,.mb-orbi.caught,.mb-orbpop circle{animation:none}}
+@media (prefers-reduced-motion:reduce){.mb-rustle,.mb-sweep{display:none}.mb-slot.pop>g{animation:none}.mb-orbi.shake,.mb-orbi.caught,.mb-orbi.land,.mb-orbspin,.mb-orbpop circle{animation:none}}
 
 /* Pebbleford and Warden Hazel's lesson */
 .mb-guide{display:flex;gap:14px;align-items:flex-start}.mb-guide>svg{flex:none}
