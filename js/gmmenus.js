@@ -127,7 +127,7 @@ GM_MENU['rocket-race'] = g => {
     <path d="M580 850 V370 M630 850 V370" stroke="#9aa2b6" stroke-width="7"/>${tower}<path d="M560 370 H650" stroke="#9aa2b6" stroke-width="8"/><circle class="rk-blink" cx="605" cy="358" r="7" fill="#ff5d5d"/>
     <path d="M630 560 H560 M630 700 H560" stroke="#9aa2b6" stroke-width="6"/>
     <rect x="360" y="826" width="220" height="24" rx="4" fill="#3a3f4d" stroke="#141a2a" stroke-width="3"/><rect x="376" y="826" width="188" height="8" fill="#ffd34d"/>
-    <g class="gm-mbob" style="animation-duration:3s">${art({eng: 2, bst: 2, tank: 2, fin: 2}, C[col], 470, 700, 2.9)}</g>
+    ${art({eng: 2, bst: 2, tank: 2, fin: 2}, C[col], 470, 700, 2.9)}
     <g transform="translate(790 870)">${tamsin}</g>
   </svg>`;
   return `<div class="gm-menu gm-mrocket">${scene}
