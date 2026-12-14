@@ -152,3 +152,6 @@
 .kg-svg[data-n="many"]:not([data-z="near"]) .kg-ls{display:none}
 .kg-svg[data-n="many"]:not([data-z="near"]) .kg-lt{font-size:calc(var(--k) * 14px)}
 .kg-side .kg-council{position:sticky;bottom:68px;z-index:2;box-shadow:0 -6px 14px #f3e7c9}
+.kg-wisp{animation:kgwisp 26s ease-in-out infinite alternate}
+@keyframes kgwisp{from{transform:translate(-26px,-6px)}to{transform:translate(26px,8px)}}
+@media (prefers-reduced-motion:reduce){.kg-wisp{animation:none}}
