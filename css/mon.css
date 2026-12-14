@@ -64,7 +64,7 @@
 .mb-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .mb-act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;background:#fff;color:#1b1d24;border:4px solid #2b2f3a;border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:0 5px 0 #1b2230;text-align:left}
 .mb-act b{font-size:19px;font-family:'Baloo 2',Fredoka,sans-serif}.mb-act small{font-size:12px;opacity:.75}
-.mb-act.fight{background:#e5383b;color:#fff}.mb-act.charm{background:#ffe0ec}
+.mb-act.fight{background:#e5383b;color:#fff}.mb-act.charm{background:#dff3fb}
 .mb-act:disabled{opacity:.45;cursor:default}.mb-act:hover:not(:disabled){transform:translateY(-2px)}
 .mb-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .mb-mv{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font:inherit;background:#fff;color:#1b1d24;border:4px solid var(--tc);border-left-width:12px;border-radius:14px;padding:10px 14px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3)}
@@ -201,3 +201,18 @@
 .mb-isl2{font:700 12px 'Baloo 2',Fredoka,sans-serif;fill:#fff;stroke:#2a2230;stroke-width:3;paint-order:stroke}
 @media (max-width:820px){.mb-rv{grid-template-columns:minmax(0,1fr)}.mb-mapw{max-height:70vh}}
 @media (prefers-reduced-motion:reduce){.mb-me,.mb-isl{transition:none}}
+/* capture orbs, the Den and the Dex */
+.mb-logm.sil svg{filter:brightness(0);opacity:.5}.mb-logm.leg small{color:#1f9e96;font-weight:700}
+.mb-dexr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.mb-dexm{display:flex;flex-direction:column;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.05);font-size:12px;max-width:150px}
+.mb-dexm b{font-size:15px}.mb-dexm small{opacity:.75}.mb-dexm.got{background:#e3f5e1;color:#1f6b2a}.mb-dexm.next{outline:2px solid #d4a017}
+.mb-dexgot b{display:block}.mb-orbl{margin:6px 0 0;font-weight:600}
+.mb-slot.inorb>g{opacity:0;transition:opacity .3s}
+.mb-orbi{transform-box:fill-box;transform-origin:50% 100%}
+.mb-orbi.shake{animation:mbOrbShake .7s ease-in-out}
+@keyframes mbOrbShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-22deg)}45%{transform:rotate(18deg)}70%{transform:rotate(-10deg)}85%{transform:rotate(5deg)}}
+.mb-orbi.held{filter:drop-shadow(0 0 10px #ffd54a)}
+.mb-orbi.caught{animation:mbOrbGot 1s ease-out forwards}
+@keyframes mbOrbGot{0%{filter:drop-shadow(0 0 0 #fff)}40%{filter:drop-shadow(0 0 16px #fff6c0);transform:scale(1.15)}100%{filter:drop-shadow(0 0 4px #fff6c0);transform:scale(1)}}
+.mb-orbpop circle{animation:mbOrbPop .6s ease-out forwards}
+@keyframes mbOrbPop{from{transform:rotate(var(--a)) translateX(0);opacity:1}to{transform:rotate(var(--a)) translateX(46px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mb-orbi.shake,.mb-orbi.caught,.mb-orbpop circle{animation:none}}
