@@ -62,7 +62,7 @@
 .mb-feed .gm-ok{color:#1f7a3a}.mb-feed .gm-no{color:#b3362f}
 .mb-sup{color:#1f7a3a}.mb-weak{opacity:.75}.mb-crit{color:#c0392b}
 .mb-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.mb-act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;background:#fff;color:#1b1d24;border:4px solid #2b2f3a;border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:0 5px 0 #1b2230;text-align:left}
+.mb-act{display:flex;flex-direction:row;align-items:center;gap:12px;font:inherit;background:#fff;color:#1b1d24;border:4px solid #2b2f3a;border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:0 5px 0 #1b2230;text-align:left}
 .mb-act b{font-size:19px;font-family:'Baloo 2',Fredoka,sans-serif}.mb-act small{font-size:12px;opacity:.75}
 .mb-act.fight{background:#e5383b;color:#fff}.mb-act.charm{background:#dff3fb}
 .mb-act:disabled{opacity:.45;cursor:default}.mb-act:hover:not(:disabled){transform:translateY(-2px)}
@@ -306,3 +306,12 @@
 .mb-evoov.done .mb-evot2{display:block;animation:gmPop .4s}.mb-evoov.done .mb-evot1{display:none}
 @keyframes mbEvoBtn{to{opacity:1;pointer-events:auto}}
 @media (prefers-reduced-motion:reduce){.mb-evoa,.mb-evob,.mb-evoa>*,.mb-evob>*,.mb-evoflash,.mb-evorays,.mb-evobox .mb-go1{animation-duration:.01s!important;animation-delay:0s!important}}
+
+/* button icons: a round badge on each battle choice, a small picture before each map button's name */
+.mb-act>span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.mb-act .mb-ic{flex:none;width:44px;height:44px;padding:9px;border-radius:50%;border:3px solid #2b2f3a;background:#f3ecdc;color:#2b2f3a;box-sizing:border-box}
+.mb-act.fight .mb-ic{background:#fff;color:#e5383b}
+.mb-act .mb-ic-swap{background:#bfe8df;color:#167a64}.mb-act .mb-ic-bag{background:#f7e2bf}.mb-act .mb-ic-orb{background:#dff3fb;padding:6px}.mb-act .mb-ic-run{background:#e4e6ee;color:#4a5068}
+.mb-act:hover:not(:disabled) .mb-ic{transform:rotate(-8deg) scale(1.06);transition:transform .15s}
+.mb-bi{display:inline-flex;align-items:center;gap:7px}
+.mb-bi .mb-ic{width:20px;height:20px;flex:none}.mb-bi .mb-ic-team{color:#c4682a}
