@@ -39,7 +39,7 @@ const GM_BALLOON = (() => {
     for (let i = 0; i < 11; i++) for (let j = 0; j < 6; j++){
       const x = i * 112 - 20 + rnd(-8, 8), y = j * 104 - 10 + rnd(-8, 8), w = rnd(96, 112), h = rnd(88, 102);
       f.push(`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="7" fill="${pick(P)}" stroke="#7fae5c" stroke-width="3"/>`);
-      if (Math.random() < .4) f.push(`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="7" fill="url(#blRows)" opacity=".35"/>`);
+      if (Math.random() < .4) f.push(`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="7" fill="url(#blFurrow)" opacity=".35"/>`);
     }
     // the river runs top to bottom, a road crosses it on a bridge
     const rx = rnd(520, 700); let rv = `M${rx} -20`; for (let y = 80; y <= 640; y += 100) rv += ` Q${(rx + rnd(-90, 90)).toFixed(0)} ${y - 50} ${(rx + rnd(-50, 50)).toFixed(0)} ${y}`;
@@ -87,11 +87,11 @@ const GM_BALLOON = (() => {
     R0 = r; ST = st; $ = s => st.querySelector(s);
     r.N = r.len || 14; r.k = 0; r.right = 0; r.G = world(r.N);
     const G = r.G, bots = gmBots(3);
-    r.ps = [bots[0], {me: true, name: 'You'}, bots[1], bots[2]].map((p, i) => ({...p, i, x: G.s.x + [-20, 20, -20, 20][i], y: G.s.y + [-20, -20, 20, 20][i], h: 2, streak: 0, landed: false, trail: [], right: 0}));
+    r.ps = [bots[0], {me: true, name: 'You'}, bots[1], bots[2]].map((p, i) => ({...p, i, x: G.s.x + [-44, 44, -44, 44][i], y: G.s.y + [-40, -40, 44, 44][i], h: 2, streak: 0, landed: false, trail: [], right: 0}));
     r.ps.forEach(p => p.trail.push([p.x, p.y]));
     st.innerHTML = `<div class="bl-top"><div class="bl-mapw">
         <svg class="bl-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="Map of the countryside with the balloons, the warm fields, the storm and the target">
-          <defs><pattern id="blRows" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0 H10" stroke="#6b8a3a" stroke-width="3"/></pattern>
+          <defs><pattern id="blFurrow" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0 H10" stroke="#6b8a3a" stroke-width="3"/></pattern>
           <radialGradient id="blHeat"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity=".25"/></radialGradient></defs>
           <g>${ground(G)}</g>${launch(G.s)}${target(G.t)}<g>${G.therm.map(thermal).join('')}</g>
           <g id="blTrails"></g><g id="blShadows">${r.ps.map((p, i) => `<ellipse class="bl-sh" data-s="${i}" rx="20" ry="13" fill="#000"/>`).join('')}</g>
@@ -304,4 +304,4 @@ const GM_BALLOON = (() => {
 })();
 GM_PLAYS['balloon-race'] = () => GM_BALLOON;
 GM_LEN['balloon-race'] = [['Short', 10], ['Normal', 14], ['Long', 18]];
-GM_HOW['balloon-race'] = 'Steer by height. Every height has its own wind, and the flags beside the map show which way each one blows. Answer right to climb, hold or drop into the wind you want; three right in a row lets you move two heights at once. A wrong answer cools the air and you sink a height. After every question all the balloons drift. Warm fields lift low balloons, the storm cloud knocks high ones down, and the winds change every few rounds (the flags show the change a round early). Drop from height 1 to land. When the fuel runs out, anyone still up comes down where they are. The landing closest to the target wins. No timer.';
+GM_HOW['balloon-race'] = 'Steer by height. Every height has its own wind, and the winds panel beside the map shows which way each one blows. Answer right to climb, hold or drop into the wind you want; three right in a row lets you move two heights at once. A wrong answer cools the air and you sink a height. After every question all the balloons drift. Warm fields lift low balloons, the storm cloud knocks high ones down, and the winds change every few rounds (the panel shows the change a round early). From height 1 you can choose to land. When the fuel runs out, anyone still up comes down where they are. The landing closest to the target wins. No timer.';
