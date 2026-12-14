@@ -78,7 +78,7 @@ GB['monster-battle'] = (() => {
   function start(r, st){
     R = r; S = st; J = load(); B = null;
     // which music fits: the region's map theme, a fight, or a boss or legendary
-    r.mood = () => !B ? `map:${J && J.reg || 0}` : (B.kind === 'boss' || (B.op && B.op.boss) || B.legend) ? 'boss' : 'battle';
+    r.mood = () => !B ? `map:${J && J.reg || 0}` : (B.kind === 'boss' || (B.op && B.op.boss) || B.legend) ? 'boss' : `battle:${J && J.reg || 0}`;
     if (J && (!J.map || !J.mons || !J.mons.length)) J = null;
     // monsters from before natures get one now
     if (J && J.mons.some(m => !MB_NAT[m.nat])){ J.mons.forEach(m => { if (!MB_NAT[m.nat]){ m.nat = pick(MB_NATS); m.hp = Math.min(m.hp, mbStats(m).max); } }); save(); }
