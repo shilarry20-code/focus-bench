@@ -126,7 +126,7 @@ const GM_BALLOON = (() => {
     draw();
     if (me().landed){ watch(); return; }
     ask();
-    if (r.shifted) feed('<b>The winds have changed.</b> Check the flags before you pick a height.');
+    if (r.shifted) feed('<b>The winds have changed.</b> Check the winds panel before you pick a height.');
     else if (r.nextW) feed('<b>The winds change after this round.</b> The dashed arrows show where each height will blow next.');
   }
   function ask(){
