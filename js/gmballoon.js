@@ -288,7 +288,7 @@ const GM_BALLOON = (() => {
         ev('hill', '<em class="bs-warn">You would fly into the hill and stop</em>', '<em class="bs-warn">A strong gust could push you into the hill</em>'),
         ev('storm', '<em class="bs-warn">Storm: you would drop 2 heights and stop</em>', '<em class="bs-warn">A strong gust could push you into the storm</em>'),
         lo.ev === 'warm' && hi.ev === 'warm' ? '<em class="bs-ok">Warm air lifts you a height and adds fuel</em>' : lo.ev === 'warm' || hi.ev === 'warm' ? '<em class="bs-ok">You might land in warm air</em>' : ''].filter(Boolean);
-      const dist = lo.ev === 'hill' || lo.ev === 'storm' ? `${km(lo.x - m.x)} forward` : `${km(lo.x - m.x)} to ${km(hi.x - m.x)} forward`;
+      const a = km(lo.x - m.x), z = km(hi.x - m.x), dist = lo.ev === 'hill' || lo.ev === 'storm' || a === z ? a : a.slice(-2) === z.slice(-2) && a.endsWith(' m') === z.endsWith(' m') ? `${a.replace(/ k?m$/, '')} to ${z}` : `${a} to ${z}`;
       const fuel = c ? `Burns ${c} fuel` : 'No fuel', crowd = n ? ` · ${n === 1 ? '1 balloon' : `${n} balloons`} there now` : '';
       return `<button class="bl-opt${/bs-warn/.test(what.join('')) ? ' risk' : ''}${can ? '' : ' off'}" data-blh="${h}"${can ? '' : ' disabled'}><span class="bl-ic">${blIcon(h > m.h ? 'up' : h < m.h ? 'down' : 'hold')}</span><span><b>${verb} height ${h}</b><small>${w.n} wind · ${dist}</small><small>${can ? fuel + crowd : `<em class="bs-warn">Needs ${c} fuel, you have ${m.fuel}</em>`}</small>${can ? what.map(x => `<small>${x}</small>`).join('') : ''}</span><svg class="bs-chv" viewBox="0 0 44 18" aria-hidden="true">${chev(4, 9, w.c, '#1f5aa8')}</svg></button>`;
     }).join('')}</div>`;
