@@ -265,10 +265,9 @@ const GM_ROCKET = (() => {
     r.G = course(r.NC); r.dest = r.G.dest; r.cap = r.NC * 8 + 18;
     const bc = botCols(), mine = {me: true, name: 'You', acc: 1, kit: {...r.build}, pers: 0, col: COLS[r.build.col]};
     r.ps = [{...r.bots[0], col: COLS[bc[0]]}, mine, {...r.bots[1], col: COLS[bc[1]]}, {...r.bots[2], col: COLS[bc[2]]}]
-      .map((p, i) => ({...p, i, at: r.G.home, tgt: null, x: r.G.home.ax + 64, y: r.G.home.ay - 66 + i * 44, rot: 90, hs: 0, climb: 0, shield: p.kit.nose === 'dome', fin: false, right: 0, land: null}));
+      .map((p, i) => ({...p, i, at: r.G.home, tgt: null, x: r.G.home.ax + 64, y: r.G.home.ay - 96 + i * 64, rot: 90, hs: 0, climb: 0, shield: p.kit.nose === 'dome', fin: false, right: 0, land: null}));
     const G = r.G, FX = G.dest.ax + 140;
-    const belts = G.belts.map(b => b.seg.map(([a, z]) => { let s = ''; for (let y = a; y < z; y += 11){ const n = 1 + (Math.random() < .5); for (let k = 0; k < n; k++){ const x = b.x + rnd(-24, 24), yy = y + rnd(-4, 4), rr = rnd(2.5, 6.5); s += `<path d="M${f1(x - rr)} ${f1(yy)} L${f1(x - rr * .4)} ${f1(yy - rr)} L${f1(x + rr * .7)} ${f1(yy - rr * .8)} L${f1(x + rr)} ${f1(yy + rr * .2)} L${f1(x + rr * .2)} ${f1(yy + rr)} L${f1(x - rr * .7)} ${f1(yy + rr * .7)}Z" fill="${pick(['#8a7f75', '#a1968b', '#6f665e'])}" stroke="#3a332e" stroke-width="1"/>`; } } return s; }).join('')
-      + b.seg.map(([a, z]) => `<rect x="${b.x - 30}" y="${a}" width="60" height="${z - a}" rx="14" fill="#c9a27a" opacity=".07"/>`).join('')).join('');
+    const belts = G.belts.map(b => b.seg.map(([a, z]) => { let s = ''; for (let y = a; y < z; y += 11){ const n = 1 + (Math.random() < .5); for (let k = 0; k < n; k++){ const x = b.x + rnd(-24, 24), yy = y + rnd(-4, 4), rr = rnd(2.5, 6.5); s += `<path d="M${f1(x - rr)} ${f1(yy)} L${f1(x - rr * .4)} ${f1(yy - rr)} L${f1(x + rr * .7)} ${f1(yy - rr * .8)} L${f1(x + rr)} ${f1(yy + rr * .2)} L${f1(x + rr * .2)} ${f1(yy + rr)} L${f1(x - rr * .7)} ${f1(yy + rr * .7)}Z" fill="${pick(['#8a7f75', '#a1968b', '#6f665e'])}" stroke="#3a332e" stroke-width="1"/>`; } } return s; }).join('')).join('');
     const all = [G.home, ...G.bodies, G.dest];
     const sky = G.dest.look.sky, gr = G.dest.look.g;
     ST.innerHTML = `<div class="bs-top rk-top"><div class="bs-mapw rk-mapw">
@@ -353,7 +352,7 @@ const GM_ROCKET = (() => {
   // after a right answer in orbit: the worlds you can burn for
   function hopOpts(){
     const r = R0, m = me(), hs = hsOf(m), list = targets(m).map(b => ({b, e: est(m, b, hs, r.T)})).sort((a, z) => a.b.c - z.b.c || a.e.t - z.e.t);
-    $('#rkHint').textContent = 'Pick where to burn for';
+    $('#rkHint').textContent = 'Pick where to go'; $('#rcQ').textContent = 'Your burn is ready. Which world do you want to fly to?';
     $('#rcAns').innerHTML = `<div class="bl-opts rk-opts2">${list.map(({b, e}) => {
       const nxt = b.k === 'dest' ? 0 : Math.min(6, 2 + KIND[b.k].a + (m.kit.nose === 'scoop' ? 1 : 0) + (m.kit.engine === 'blaze' ? 1 : 0));
       const notes = [b.k === 'dest' ? `<em class="bs-ok">The landing planet</em>` : `Next hop from it: speed ${nxt}${nxt >= reachOf(m) ? ', far enough to skip a column' : ''}`,
@@ -367,11 +366,11 @@ const GM_ROCKET = (() => {
   // after a right answer while landing: brake, steer or coast, each with what it does to your fall
   function landOpts(){
     const r = R0, m = me(), L = m.land, acts = ['brake', ...(L.off ? ['steer'] : []), 'coast'];
-    $('#rkHint').textContent = 'Pick a thruster';
+    $('#rkHint').textContent = 'Pick a thruster'; $('#rcQ').textContent = 'Your thrusters are ready. How do you want to fire them?';
     $('#rcAns').innerHTML = `<div class="bl-opts">${acts.map(a => {
       const f = fore(m, a), nm = {brake: 'Brake', steer: 'Steer toward the pad', coast: 'Coast'}[a];
       const sub = a === 'brake' ? `Falling speed ${L.vs} → ${f.vs}` : a === 'steer' ? `${f.off ? `${Math.abs(f.off)} ${Math.abs(f.off) === 1 ? 'step' : 'steps'} from the pad’s center` : 'Right over the pad’s center'}` : 'Let gravity pull you down';
-      const out = f.down ? (f.vs <= SAFE ? `<em class="bs-ok">Touches down at speed ${f.vs}${Math.abs(f.off) <= 1 ? ', on the pad' : `, ${Math.abs(f.off) - 1} ${Math.abs(f.off) === 2 ? 'step' : 'steps'} off the pad`}</em>` : `<em class="bs-warn">Too fast: you’d hit at speed ${f.vs} and have to climb back up</em>`) : `Height ${L.alt} → ${f.alt}, then falling at ${f.nv}`;
+      const out = f.down ? (f.vs <= SAFE ? `<em class="bs-ok">Touches down at speed ${f.vs}${Math.abs(f.off) <= 1 ? ', on the pad' : `, ${Math.abs(f.off) - 1} ${Math.abs(f.off) === 2 ? 'step' : 'steps'} off the pad`}</em>` : `<em class="bs-warn">Too fast: you’d hit at speed ${f.vs} and have to climb back up</em>`) : f.alt === L.alt ? `Hover at height ${L.alt}, then start falling again` : `Height ${L.alt} → ${f.alt}, then falling at ${f.nv}`;
       const ic = {brake: 'M12 19V5M6 11l6-6 6 6', steer: L.off < 0 ? 'M5 12h14M13 6l6 6-6 6' : 'M19 12H5M11 6l-6 6 6 6', coast: 'M12 5v14M6 13l6 6 6-6'}[a];
       return `<button class="bl-opt${f.down && f.vs > SAFE ? ' risk' : ''}" data-rkl="${a}"><span class="bl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic}"/></svg></span><span><b>${nm}</b><small>${sub}</small><small>${out}</small></span></button>`;
     }).join('')}</div>`;
@@ -419,7 +418,7 @@ const GM_ROCKET = (() => {
     draw();
     const mine = evs.get(m) || [], out = [];
     mine.forEach(e => {
-      if (e.k === 'launch') out.push(`You burn for ${esc(KN(e.b))}${m.hops === 1 ? ' and lift off from Homeport' : ''}.`);
+      if (e.k === 'launch') out.push(m.hops === 1 ? `You lift off from Homeport and burn for ${esc(KN(e.b))}.` : `You burn for ${esc(KN(e.b))}.`);
       else if (e.k === 'wide') out.push(`<b class="rc-bad">Your burn goes wide and flings you toward ${esc(KN(e.b))}.</b>`);
       else if (e.k === 'sputter') out.push('<b class="rc-bad">Your engines sputter, and you sit on the launch pad this round.</b>');
       else if (e.k === 'climb') out.push(`<b class="rc-good">You climb out of ${esc(e.b.name)}’s deep gravity.</b> One more right answer breaks you free.`);
@@ -429,7 +428,7 @@ const GM_ROCKET = (() => {
       else if (e.k === 'dent') out.push(`<b class="rc-bad">An asteroid dents your hull. Your speed drops to ${m.hs}.</b>`);
       else if (e.k === 'shield') out.push('<b class="rc-good">Your dome nose shrugs off an asteroid.</b>');
       else if (e.k === 'orbit') out.push(`<b class="rc-good">You swing into orbit around ${esc(e.b.name)}.</b> It can launch you at speed ${hsOf(m)}.`);
-      else if (e.k === 'sky') out.push(`<b class="rc-good">You reach ${esc(r.G.dest.name)}’s sky. Time to land!</b> You’re falling at speed ${m.land.vs}, ${Math.abs(m.land.off)} steps ${m.land.off < 0 ? 'left' : 'right'} of the pad.`);
+      else if (e.k === 'sky') out.push(`<b class="rc-good">You reach ${esc(r.G.dest.name)}’s sky. Time to land!</b> You’re falling at speed ${m.land.vs}, ${m.land.off ? `${Math.abs(m.land.off)} ${Math.abs(m.land.off) === 1 ? 'step' : 'steps'} ${m.land.off < 0 ? 'left' : 'right'} of the pad’s center` : 'right over the pad’s center'}.`);
       else if (e.k === 'misfire') out.push('Gravity pulls you down faster.');
       else if (e.k === 'down') out.push(e.off === 0 ? '<b class="rc-good">A perfect landing, right in the center of the pad!</b>' : e.roll ? `<b class="rc-good">You touch down safely ${Math.abs(e.off) - 1} ${Math.abs(e.off) === 2 ? 'step' : 'steps'} off the pad.</b> Rolling over to it takes ${e.roll} more rounds.` : '<b class="rc-good">You touch down safely on the pad!</b>');
       else if (e.k === 'bounce') out.push(`<b class="rc-bad">Too fast! You came in at speed ${e.vs}, so you abort and climb back up to try again.</b>`);
@@ -483,6 +482,18 @@ const GM_ROCKET = (() => {
     return {x: q.x + Math.cos(a) * rr, y: q.y + Math.sin(a) * rr * .8};
   }
   const cam = () => { const r = R0, m = me(), fx = m.fin || m.land ? r.G.dest.ax : m.x; return Math.max(0, Math.min(r.G.dest.ax + 160 - W, fx - 420)); };
+  // keeps name tags off each other, off rockets and off world names: each tag takes the first spot in its list that is clear,
+  // or the one with the fewest overlaps; tags are placed in turn, yours first
+  const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+  function untangle(tags, fixed){
+    const taken = [];
+    tags.forEach(t => {
+      if (!t.el) return;
+      let best = t.opts[0], fewest = Infinity;
+      for (const d of t.opts){ const b = t.box(d), n = fixed.filter(o => hit(b, o)).length + taken.filter(o => hit(b, o)).length * 2; if (n < fewest){ best = d; fewest = n; if (!n) break; } }
+      t.el.style.transform = best ? `translate(0px,${best}px)` : ''; taken.push(t.box(best));
+    });
+  }
   function draw(){
     const r = R0, m = me(); if (!$('#rkWorld')) return;
     const cx = cam();
@@ -494,18 +505,31 @@ const GM_ROCKET = (() => {
       el.querySelector('.rk-rot').style.transform = `rotate(${f1(p.rot)}deg)`;
       el.classList.toggle('gone', !!p.land || p.fin); el.classList.toggle('burn', !!p.tgt);
     });
+    if (!m.land && !m.fin){
+      const up = r.ps.filter(p => !p.land && !p.fin).sort((a, b) => !!b.me - !!a.me), labels = [r.G.home, ...r.G.bodies, r.G.dest].map(b => {
+        const q = tpos(b, r.T), y = q.y + BR(b) + (b.k === 'giant' ? 30 : 17), w = b.name.length * (b.k === 'dest' ? 10 : 7.6) + 6;
+        return {x1: q.x - w / 2, x2: q.x + w / 2, y1: y - 13, y2: y + 4};
+      });
+      untangle(up.map(p => ({el: ST.querySelector(`[data-r="${p.i}"] .rk-tagw`), opts: [0, -69, 20], box: d => ({x1: p.x - 31, x2: p.x + 31, y1: p.y + 26 + d, y2: p.y + 43 + d})})),
+        [...up.map(p => ({x1: p.x - 17, x2: p.x + 17, y1: p.y - 18, y2: p.y + 18})), ...labels]);
+    }
     $('#rkTrails').innerHTML = r.ps.filter(p => p.tgt).map(p => { const q = tpos(p.tgt, r.T); return `<path d="M${f0(p.x)} ${f0(p.y)} L${f0(q.x)} ${f0(q.y)}" stroke="${p.col}" stroke-width="${p.me ? 3 : 2}" stroke-dasharray="6 8" opacity="${p.me ? .8 : .45}"/>`; }).join('');
     // the landing, seen from the side, once you're in the planet's sky
     const showLand = !!(m.land || m.fin);
     $('#rkLand').classList.toggle('rk-off', !showLand); $('#rkChart').classList.toggle('rk-dim', showLand);
-    const spot = {};
-    r.ps.forEach(p => {
+    const spot = {}, meFirst = r.ps.slice().sort((a, b) => !!b.me - !!a.me), lt = [];
+    meFirst.forEach(p => {
       const el = ST.querySelector(`[data-lr="${p.i}"]`); if (!el) return;
       if (!p.land){ el.style.opacity = 0; return; }
-      const L = p.land, key = `${L.off}:${L.alt}`, n = spot[key] = (spot[key] || 0) + 1, dx = (n - 1) * 26 * (n % 2 ? 1 : -1);
-      el.style.opacity = 1; el.style.transform = `translate(${f1(LX + L.off * LS + dx)}px,${f1(GY - L.alt * LH - (p.me ? 24 : 17))}px)`;
+      // rockets on the same spot stand side by side; one that rolled onto the pad is drawn on it
+      const L = p.land, off = p.fin && p.roll ? 0 : L.off, key = `${off}:${L.alt}`, n = spot[key] = (spot[key] || 0) + 1, dx = Math.ceil((n - 1) / 2) * 40 * (n % 2 ? 1 : -1);
+      const x = LX + off * LS + dx, y = GY - L.alt * LH - (p.me ? 24 : 17);
+      el.style.opacity = 1; el.style.transform = `translate(${f1(x)}px,${f1(y)}px)`;
       el.classList.toggle('burn', !p.fin && !!L.act && L.act !== 'coast'); el.classList.toggle('down', !!p.fin);
+      lt.push({p, x, y});
     });
+    if (showLand) untangle(lt.map(({p, x, y}) => { const t = y + (p.me ? 42 : 32); return {el: ST.querySelector(`[data-lr="${p.i}"] .rk-ltag`), opts: [0, 20, 40], box: d => ({x1: x - 31, x2: x + 31, y1: t + d, y2: t + d + 17})}; }),
+      [...lt.map(({p, x, y}) => p.me ? {x1: x - 20, x2: x + 20, y1: y - 30, y2: y + 23} : {x1: x - 15, x2: x + 15, y1: y - 22, y2: y + 17}), {x1: LX - 48, x2: LX + 48, y1: GY + 18, y2: GY + 34}]);
     const ma = $('#rkMyAlt'); if (ma && m.land) ma.style.transform = `translate(0,${f1(-m.land.alt * LH)}px)`;
     // the bar under the scene: how far everyone has come
     const span = r.G.dest.ax - r.G.home.ax;
@@ -515,7 +539,7 @@ const GM_ROCKET = (() => {
   function meter(){
     const m = me(), mt = $('#rcMeter'); if (!mt) return;
     const sh = m.kit.nose === 'dome' && !m.land && !m.fin ? `<span class="rk-sh${m.shield ? ' on' : ''}" title="Dome nose: shrugs off the first asteroid hit on every hop">${m.shield ? 'Shield ready' : 'Shield used'}</span>` : '';
-    if (m.fin) mt.innerHTML = `<span>Landed in round ${m.landT}${m.roll ? `, then rolled to the pad` : ''}</span>`;
+    if (m.fin) mt.innerHTML = `<span>${m.roll ? `Landed beside the pad in round ${m.landT}, on it in round ${m.landT + m.roll}` : `Landed in round ${m.landT}`}</span>`;
     else if (m.land) mt.innerHTML = `<span>Height <b>${m.land.alt}</b></span><span class="${m.land.vs > SAFE ? 'rk-hot' : 'rk-cool'}">Falling at <b>${m.land.vs}</b> (safe: ${SAFE} or less)</span><span>${m.land.off ? `${Math.abs(m.land.off)} ${Math.abs(m.land.off) === 1 ? 'step' : 'steps'} ${m.land.off < 0 ? 'left' : 'right'} of the pad’s center` : 'Right over the pad’s center'}</span>`;
     else if (m.tgt) mt.innerHTML = `<span>Flying to <b>${esc(m.tgt.name)}</b></span><span>Speed <span class="rc-bars">${Array.from({length: 6}, (_, k) => `<i class="${k < m.hs ? 'on' : ''}"></i>`).join('')}</span></span>${sh}`;
     else mt.innerHTML = `<span>${m.at.k === 'home' ? 'On the launch pad' : `In orbit around <b>${esc(m.at.name)}</b>`}</span><span>Launch speed <span class="rc-bars">${Array.from({length: 6}, (_, k) => `<i class="${k < hsOf(m) ? 'on' : ''}"></i>`).join('')}</span></span>${deep(m) ? `<span class="rk-hot">${m.climb ? '1 more right answer to break free' : 'Deep gravity: 2 right answers to climb out'}</span>` : ''}${sh}`;
@@ -525,9 +549,9 @@ const GM_ROCKET = (() => {
     const r = R0; if (r.done) return; r.done = true;
     const ord = order(), pl = placeOf(me()), secs = Math.round((Date.now() - r.t0) / 1000), m = me();
     gmRec('rocket-race', x => { x.best = x.best ? Math.min(x.best, pl) : pl; if (pl === 1) x.wins = (x.wins || 0) + 1; if (m.fin){ x.fast = x.fast ? Math.min(x.fast, m.landT) : m.landT; } });
-    const where = p => p.fin ? `Landed in round ${p.landT}${p.roll ? `, rolled ${p.roll}` : ''}` : p.land ? `Height ${p.land.alt} above ${esc(r.G.dest.name)}` : p.tgt ? `Flying to ${esc(p.tgt.name)}` : `In orbit around ${esc(p.at.name)}`;
+    const where = p => p.fin ? (p.roll ? `Landed beside the pad in round ${p.landT}, on it in round ${p.landT + p.roll}` : `Landed in round ${p.landT}`) : p.land ? `Height ${p.land.alt} above ${esc(r.G.dest.name)}` : p.tgt ? `Flying to ${esc(p.tgt.name)}` : `In orbit around ${esc(p.at.name)}`;
     $('.rc-main').innerHTML = `<div class="rc-res"><div class="rc-medal p${pl}">${gmOrd(pl)}</div><h2>${pl === 1 ? `First rocket down on ${esc(r.G.dest.name)}. You won!` : `You came ${gmOrd(pl)}.`}</h2>
-      <p>${m.fin ? `You landed in round ${m.landT}${m.land && m.land.off === 0 ? ', right in the center of the pad' : ''}.` : `You didn’t make it down in time.`} ${r.right} right out of ${r.log.length} · ${gmClock(secs)}</p>
+      <p>${m.fin ? (m.roll ? `You landed beside the pad in round ${m.landT} and rolled onto it in round ${m.landT + m.roll}.` : `You landed in round ${m.landT}${m.land && m.land.off === 0 ? ', right in the center of the pad' : ''}.`) : `You didn’t make it down in time.`} ${r.right} right out of ${r.log.length} · ${gmClock(secs)}</p>
       <ol class="rc-podium">${ord.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="rc-pl">${gmOrd(k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${where(p)}</small></li>`).join('')}</ol>
       ${gmMissedHtml(r.log, 'rc-paper')}
       <div class="rc-btns"><button class="rc-back" data-gx="done">Back to games</button><button class="rc-back" data-gx="copy">Copy results</button><button class="rc-go" data-gx="again">Fly again</button></div></div>`;
