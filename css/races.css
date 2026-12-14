@@ -195,6 +195,10 @@
 .bs-flash{animation:bsFlash 2.8s infinite;opacity:0}
 @keyframes bsFlash{0%,84%,90%,100%{opacity:0}87%{opacity:.22}93%{opacity:.14}}
 #bsMyH{transition:cy .6s ease-in-out,opacity .4s}
+/* fuel and held power-ups sit on the race scene, over the ground at the bottom left */
+.gm-balloon-race .bs-meter{position:absolute;left:50px;bottom:10px;z-index:2;background:rgba(10,24,48,.74);color:#fff;border:2px solid rgba(255,255,255,.75);border-radius:12px;padding:6px 12px;font-size:13px;gap:8px;box-shadow:0 3px 8px rgba(0,0,0,.25);pointer-events:none}
+.gm-balloon-race .bs-meter:empty{display:none}
+@media (max-width:640px){.gm-balloon-race .bs-meter{left:8px;bottom:6px;padding:4px 8px;font-size:11px}.gm-balloon-race .bs-meter .bs-fuel .rc-bars i{width:7px;height:10px}}
 .bs-fuel{display:inline-flex;align-items:center;gap:6px;font-weight:800}.bs-fuel .rc-bars i{width:10px;border-radius:3px}.bs-fuel .rc-bars i.on{background:#ff8a2a}
 .bl-opt.off{opacity:.55;cursor:not-allowed}.bl-opt.off:hover{transform:none;border-color:#cfe6fa}
 @media (prefers-reduced-motion:reduce){.bs-flow,.bs-drift,.bs-heat,.bs-glint,.bs-flash,.bs-pu{animation:none}.bs-heat{opacity:.6}}
