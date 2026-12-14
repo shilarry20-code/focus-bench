@@ -112,7 +112,7 @@ const MB_LIB = {
   'Tidal coil':      {t: 'water', k: 'main', pw: 26, sig: 1, fx: {trap: 3, coil: .1}, tip: 'Traps them, and heals you 10% each turn they stay trapped', an: ['spiral', {flat: 1, coil: 1}], sd: ['gush', 'crunch']},
   'Moonlit ambush':  {t: 'shadow', k: 'quick', pw: 18, sig: 1, fx: {prio: 1, dark: 1}, tip: 'Goes before other quick moves; a critical hit under the dark skies of Ember Volcano and Storm Peak', an: ['blink', {moon: 1}], sd: ['whisper', 'crunch']},
 };
-// mind moves: one per type, each using your answers its own way (the battle runs them: elMove in js/gmmon2.js)
+// mind moves: three per type, each using your answers its own way (the battle runs them: elMove in js/gmmon2.js)
 const MB_EL = {
   fire:   {n: 'Smolder', pw: 0, ask: 'Up to 3 in a row', tip: 'Each right answer in a row puts a burn stack on them (up to 3). Each stack burns 4% of their health every turn for 3 turns', an: ['motes', {}], sd: ['crackle', 'roar']},
   rock:   {n: 'Bulwark', pw: 0, ask: 'Up to 3 in a row', tip: 'Each right answer in a row adds a stone layer, and each layer halves one hit you take', an: ['shield', {wall: 1, layers: 1}], sd: ['thud', 'ring']},
@@ -124,17 +124,37 @@ const MB_EL = {
   shadow: {n: 'Soul siphon', pw: 0, ask: 'Pick one', tip: 'Spends your whole streak: 8 power for each right answer in it (up to 40), and heals you half the damage', an: ['drain', {big: 1}], sd: ['drone', 'shimmer']},
 };
 MB_TYPES.forEach(t => { const e = MB_EL[t]; MB_LIB[e.n] = {t, k: 'el', pw: e.pw, fx: {}, tip: e.tip, an: e.an, sd: e.sd, el: t, ask: e.ask}; });
+// two more mind moves for each type, each using your answers another way (el is the battle's key for the rule)
+const MB_EL2 = [
+  ['fire', 'flash', 'Flashpoint', 0, 'You choose how', 'Before the question, you choose how to answer it: true or false for 15 power, pick one for 25, or build it for 40', ['burst', {}], ['crackle', 'boom']],
+  ['fire', 'backdraft', 'Backdraft', 0, 'Pick one', '8 power for every question you have missed this battle (up to 40). Using it clears the count', ['wave', {big: 1}], ['roar', 'boom']],
+  ['rock', 'landfall', 'Landfall', 0, 'Keep going or throw', 'Keep answering: each right answer adds 10 power (up to 50). Throw it whenever you like; a miss drops it all', ['rain', {big: 1, rocks: 1}], ['rumble', 'boom']],
+  ['rock', 'mosaic', 'Mosaic', 36, 'Match or put in order', 'A match or put-in-order question: every part you get right adds power, up to 36', ['volley', {n: 5, sz: .5}], ['clatter', 'crunch']],
+  ['ice', 'refreeze', 'Refreeze', 30, 'A question you missed', 'Asks again a question you missed this battle: right hits for 30 and chills them. With nothing missed, a new question for 18', ['freezeover', {}], ['glint', 'crack']],
+  ['ice', 'hoard', 'Icicle hoard', 0, 'Pick one', '3 power for every right answer you have given this battle (up to 45)', ['volley', {n: 6, sz: .45}], ['chime', 'crack']],
+  ['leaf', 'bloom', 'Bloom', 0, 'Pick one', 'Heals you by how well you have answered this battle: 90% right heals 45% of your health', ['heal', {}], ['rustle', 'shimmer']],
+  ['leaf', 'twin', 'Twin bloom', 20, '2 questions', 'The first question heals you 15% if right, the second hits for 20 if right. Both right makes both 50% stronger', ['erupt', {n: 5}], ['pluck', 'shimmer']],
+  ['spark', 'rush', 'Lightning round', 0, 'True or false, fast', 'As many true-or-false questions as you can answer in 10 seconds: 6 power for each right one. A miss ends it', ['volley', {n: 5, sz: .4}], ['zap', 'zap']],
+  ['spark', 'cling', 'Static cling', 0, 'True or false', 'For 3 turns, every right answer you give on any move zaps them for 5% of their health', ['aura', {}], ['buzz', 'zap']],
+  ['wind', 'forecast', 'Forecast', 0, 'True or false', 'Answer right and, for 3 turns, you see their next move before you choose yours', ['aura', {}], ['chime', 'whoosh']],
+  ['wind', 'vane', 'Weathervane', 22, 'Say how sure you are', 'Say how sure you are first. Sure and right hits twice as hard; sure and wrong, the hit comes back at you; not sure is normal power', ['spiral', {tall: 1}], ['howl', 'boom']],
+  ['water', 'ebb', 'Ebb and flow', 30, 'Pick one', 'After a missed answer it hits for 30; after a right answer it heals you 25% instead', ['wave', {}], ['gush', 'splash']],
+  ['water', 'spring', 'Wellspring', 0, 'Pick one', 'Answer right to store a spring: your next wrong answer on any move still lands at full power', ['shield', {}], ['splash', 'chime']],
+  ['shadow', 'wager', 'Dark wager', 36, '2 questions', 'Two questions: both right hits for 36. One miss and it does nothing', ['eclipse', {}], ['drone', 'boom']],
+  ['shadow', 'dread', 'Creeping dread', 0, 'Pick one', 'Hurts them every turn while your streak lasts: 4%, then 8%, then 16%. Your first miss ends it', ['curse', {rings: 1}], ['whisper', 'drone']],
+];
+MB_EL2.forEach(([t, el, n, pw, ask, tip, an, sd]) => { MB_LIB[n] = {t, k: 'el', pw, fx: {}, tip, an, sd, el, ask}; });
 const MB_KINDN = {quick: 'Quick', main: 'Strike', util: 'Technique', sp: 'Special', el: 'Mind'};
-// the plan's learn levels (to 44, for the longer journey) for each line in the game. The mind move comes at 19.
+// the plan's learn levels (to 44, for the longer journey) for each line in the game. The mind moves come at 19, 24 and 34.
 const MB_LEARN = {
-  ember:  [[1, 'Ember snap'], [1, 'Flame fang'], [5, 'Heat up'], [9, 'Blaze rush'], [13, 'Smoke cloak'], [16, 'Flare dash'], [19, 'Smolder'], [22, 'Ring of fire'], [26, 'Scorch'], [30, 'Firestorm'], [32, 'Wildfire fang'], [38, 'Magma burst']],
-  pebble: [[1, 'Pebble toss'], [1, 'Rubble punch'], [5, 'Stone wall'], [9, 'Boulder bash'], [13, 'Bedrock'], [16, 'Gravel spray'], [19, 'Bulwark'], [22, 'Jagged spire'], [26, 'Spike field'], [30, 'Landslide'], [32, 'Landmass'], [38, 'Quake']],
-  frost:  [[1, 'Frost nip'], [1, 'Frost fang'], [5, 'Chill'], [9, 'Icicle dart'], [13, 'Frost armor'], [17, 'Hail barrage'], [19, 'Flash freeze'], [20, 'Frostbite pounce'], [23, 'Glacier crash'], [27, 'Snowfall'], [31, 'Whiteout'], [38, 'Absolute zero']],
-  sprout: [[1, 'Leaf flick'], [1, 'Vine lash'], [5, 'Regrow'], [9, 'Leech vine'], [13, 'Sleep spores'], [16, 'Seed spray'], [19, 'Seedbed'], [22, 'Log slam'], [26, 'Root down'], [30, 'Sun ray'], [32, 'Old growth'], [38, 'Overgrowth']],
-  zap:    [[1, 'Static zap'], [1, 'Charge bolt'], [5, 'Magnetize'], [9, 'Power surge'], [13, 'Overcharge'], [17, 'Volt dash'], [19, 'Static bank'], [20, 'Quill storm'], [23, 'Arc lash'], [27, 'Static field'], [31, 'Thunderstorm'], [38, 'Megavolt']],
-  puff:   [[1, 'Flutter'], [1, 'Wind blade'], [5, 'Slipstream'], [9, 'Aerial dart'], [13, 'Updraft'], [16, 'Dust devil'], [19, 'Second wind'], [22, 'Gale strike'], [26, 'Clear skies'], [30, 'Tornado'], [32, 'Storm dive'], [38, 'Cyclone']],
-  splash: [[1, 'Splash jab'], [1, 'Water jet'], [5, 'Drench'], [9, 'Riptide'], [13, 'Mist veil'], [16, 'Bubble burst'], [19, 'Undertow'], [22, 'Aqua crush'], [26, 'Rainfall'], [30, 'Tidal wave'], [32, 'Tidal coil'], [38, 'Maelstrom']],
-  shade:  [[1, 'Shade swipe'], [1, 'Night bite'], [5, 'Mirror trick'], [9, 'Sneak attack'], [13, 'Jinx'], [17, 'Night claws'], [19, 'Soul siphon'], [20, 'Moonlit ambush'], [23, 'Dread wave'], [27, 'Dread gaze'], [31, 'Eclipse'], [38, 'Night terror']],
+  ember:  [[1, 'Ember snap'], [1, 'Flame fang'], [5, 'Heat up'], [9, 'Blaze rush'], [13, 'Smoke cloak'], [16, 'Flare dash'], [19, 'Smolder'], [22, 'Ring of fire'], [24, 'Flashpoint'], [26, 'Scorch'], [30, 'Firestorm'], [32, 'Wildfire fang'], [34, 'Backdraft'], [38, 'Magma burst']],
+  pebble: [[1, 'Pebble toss'], [1, 'Rubble punch'], [5, 'Stone wall'], [9, 'Boulder bash'], [13, 'Bedrock'], [16, 'Gravel spray'], [19, 'Bulwark'], [22, 'Jagged spire'], [24, 'Landfall'], [26, 'Spike field'], [30, 'Landslide'], [32, 'Landmass'], [34, 'Mosaic'], [38, 'Quake']],
+  frost:  [[1, 'Frost nip'], [1, 'Frost fang'], [5, 'Chill'], [9, 'Icicle dart'], [13, 'Frost armor'], [17, 'Hail barrage'], [19, 'Flash freeze'], [20, 'Frostbite pounce'], [23, 'Glacier crash'], [24, 'Icicle hoard'], [27, 'Snowfall'], [31, 'Whiteout'], [34, 'Refreeze'], [38, 'Absolute zero']],
+  sprout: [[1, 'Leaf flick'], [1, 'Vine lash'], [5, 'Regrow'], [9, 'Leech vine'], [13, 'Sleep spores'], [16, 'Seed spray'], [19, 'Seedbed'], [22, 'Log slam'], [24, 'Twin bloom'], [26, 'Root down'], [30, 'Sun ray'], [32, 'Old growth'], [34, 'Bloom'], [38, 'Overgrowth']],
+  zap:    [[1, 'Static zap'], [1, 'Charge bolt'], [5, 'Magnetize'], [9, 'Power surge'], [13, 'Overcharge'], [17, 'Volt dash'], [19, 'Static bank'], [20, 'Quill storm'], [23, 'Arc lash'], [24, 'Static cling'], [27, 'Static field'], [31, 'Thunderstorm'], [34, 'Lightning round'], [38, 'Megavolt']],
+  puff:   [[1, 'Flutter'], [1, 'Wind blade'], [5, 'Slipstream'], [9, 'Aerial dart'], [13, 'Updraft'], [16, 'Dust devil'], [19, 'Second wind'], [22, 'Gale strike'], [24, 'Forecast'], [26, 'Clear skies'], [30, 'Tornado'], [32, 'Storm dive'], [34, 'Weathervane'], [38, 'Cyclone']],
+  splash: [[1, 'Splash jab'], [1, 'Water jet'], [5, 'Drench'], [9, 'Riptide'], [13, 'Mist veil'], [16, 'Bubble burst'], [19, 'Undertow'], [22, 'Aqua crush'], [24, 'Ebb and flow'], [26, 'Rainfall'], [30, 'Tidal wave'], [32, 'Tidal coil'], [34, 'Wellspring'], [38, 'Maelstrom']],
+  shade:  [[1, 'Shade swipe'], [1, 'Night bite'], [5, 'Mirror trick'], [9, 'Sneak attack'], [13, 'Jinx'], [17, 'Night claws'], [19, 'Soul siphon'], [20, 'Moonlit ambush'], [23, 'Dread wave'], [24, 'Dark wager'], [27, 'Dread gaze'], [31, 'Eclipse'], [34, 'Creeping dread'], [38, 'Night terror']],
 };
 const MB_SLOTS = 5;
 // a plan level in this game: 16 (the first evolution) lands on MB_EVO
@@ -157,7 +177,7 @@ const mbKnown = m => { if (!m.mv || !m.mv.length) m.mv = mbDefaultMoves(m.sp, m.
 // a move ready for battle: how it's answered, its power
 function mbMove(n){
   const d = MB_LIB[n]; if (!d) return null;
-  const fmt = d.k === 'quick' ? 'tf' : d.k === 'main' ? 'pick' : d.k === 'sp' ? 'build' : d.k === 'util' ? d.fmt : ({ice: 'build', fire: 'tf', rock: 'tf', water: 'pick', wind: 'tf', spark: 'tf'}[d.el] || 'pick');
+  const fmt = d.k === 'quick' ? 'tf' : d.k === 'main' ? 'pick' : d.k === 'sp' ? 'build' : d.k === 'util' ? d.fmt : ({ice: 'build', fire: 'tf', rock: 'tf', water: 'pick', wind: 'tf', spark: 'tf', rush: 'tf', cling: 'tf', forecast: 'tf', landfall: 'tf', mosaic: 'match'}[d.el] || 'pick');
   return {name: n, type: d.t, k: d.k, pw: d.pw || 0, fmt, fx: d.fx || {}, tip: d.tip, sig: d.sig, el: d.el, ask: d.ask, focus: d.k === 'sp' ? 3 : 0, an: d.an, sd: d.sd};
 }
 
