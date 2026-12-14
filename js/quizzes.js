@@ -62,7 +62,7 @@ const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study ap
 ${QZ_FORMAT}
 
 Rules:
-- Write a question bank with as many questions as you can (up to 300) covering the whole topic, with a mix of question types and difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
+- Write a question bank with as many questions as you can covering the whole topic (a big exam can need well over 300), with a mix of question types and difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
@@ -214,7 +214,7 @@ function normQuiz(o, base){
     if (x && x.st && typeof x.st === 'object') q.st = {seen: +x.st.seen || 0, right: +x.st.right || 0, lastOk: typeof x.st.lastOk === 'boolean' ? x.st.lastOk : null, last: +x.st.last || 0,
       streak: +x.st.streak || 0, missed: typeof x.st.missed === 'boolean' ? x.st.missed : x.st.lastOk === false};
     return q;
-  }).filter(Boolean).slice(0, 300);
+  }).filter(Boolean);
   if (!questions.length) return null;
   const now = Date.now();
   return {id: o.id && typeof o.id === 'string' ? o.id : qid(), title: String(o.title || o.quiz || o.name || base || 'Practice quiz').trim().slice(0, 120), questions,
@@ -229,7 +229,7 @@ const quizAvg = qz => qz.scores && qz.scores.length ? qz.scores.reduce((a, b) =>
 function parsePick(v){
   if (v == null || String(v).trim() === '') return null;
   if (/^(all|every|0)$/i.test(String(v).trim())) return 0;
-  const n = parseInt(v, 10); return n > 0 ? Math.min(n, 300) : null;
+  const n = parseInt(v, 10); return n > 0 ? n : null;
 }
 const perAttempt = qz => { const n = qz.questions.length; return qz.pick === 0 ? n : Math.min(qz.pick || 10, n); };
 // when a quiz's questions are replaced (editing, re-importing), questions with the same text keep their id and history
@@ -924,7 +924,7 @@ function renderQuizEditor(){
   };
   $('#guidesBody').innerHTML = bar + head + `
     <div class="card qe-set"><label class="qe-title">Quiz title<input type="text" id="qeTitle" maxlength="120" value="${esc(QE.title)}" placeholder="e.g. Chapter 5 practice"></label>
-      <div class="qe-opts"><label>Questions per attempt<input type="number" id="qePick" min="1" max="300" value="${pickN}" ${QE.pick === 0 ? 'disabled' : ''}></label>
+      <div class="qe-opts"><label>Questions per attempt<input type="number" id="qePick" min="1" value="${pickN}" ${QE.pick === 0 ? 'disabled' : ''}></label>
         <label class="qe-chk"><input type="checkbox" id="qeAll" ${QE.pick === 0 ? 'checked' : ''}> Use every question each time</label>
         <label class="qe-chk"><input type="checkbox" id="qeShuffle" ${QE.shuffle ? 'checked' : ''}> Shuffle answer choices</label></div>
       <p class="hint" id="qePickHint">${qePickHint()}</p></div>
