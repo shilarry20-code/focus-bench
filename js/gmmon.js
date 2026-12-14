@@ -4,11 +4,12 @@
    (toward your side); yours is mirrored. */
 
 const MB_TYPES = ['fire', 'rock', 'ice', 'leaf', 'spark', 'wind', 'water', 'shadow'];
-const MB_TN = {fire: 'Fire', rock: 'Rock', ice: 'Ice', leaf: 'Leaf', spark: 'Spark', wind: 'Wind', water: 'Water', shadow: 'Shadow'};
-const MB_TC = {fire: '#f0652f', rock: '#9a7f62', ice: '#4fc3e8', leaf: '#4caf3f', spark: '#e8b414', wind: '#8aa6e0', water: '#2f86e0', shadow: '#7b52c4'};
+const MB_TN = {fire: 'Fire', rock: 'Rock', ice: 'Ice', leaf: 'Leaf', spark: 'Spark', wind: 'Wind', water: 'Water', shadow: 'Shadow', common: 'Common'};
+const MB_TC = {fire: '#f0652f', rock: '#9a7f62', ice: '#4fc3e8', leaf: '#4caf3f', spark: '#e8b414', wind: '#8aa6e0', water: '#2f86e0', shadow: '#7b52c4', common: '#9a8f82'};
 // each type is strong against two others (and so weak against the two that are strong against it)
 const MB_STRONG = {fire: ['ice', 'leaf'], rock: ['leaf', 'spark'], ice: ['spark', 'wind'], leaf: ['wind', 'water'], spark: ['water', 'shadow'], wind: ['shadow', 'fire'], water: ['fire', 'rock'], shadow: ['rock', 'ice']};
-const mbEff = (a, d) => MB_STRONG[a].includes(d) ? 1.5 : MB_STRONG[d].includes(a) ? .67 : 1;
+// common moves (no element) hit every type for normal damage
+const mbEff = (a, d) => !MB_STRONG[a] || !MB_STRONG[d] ? 1 : MB_STRONG[a].includes(d) ? 1.5 : MB_STRONG[d].includes(a) ? .67 : 1;
 const mbWeakTo = t => MB_TYPES.filter(o => MB_STRONG[o].includes(t));
 
 // species: base stats grow with level (see mbStats)

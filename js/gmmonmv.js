@@ -144,6 +144,23 @@ const MB_EL2 = [
   ['shadow', 'dread', 'Creeping dread', 0, 'Pick one', 'Hurts them every turn while your streak lasts: 4%, then 8%, then 16%. Your first miss ends it', ['creep', {}], ['whisper', 'drone']],
 ];
 MB_EL2.forEach(([t, el, n, pw, ask, tip, an, sd]) => { MB_LIB[n] = {t, k: 'el', pw, fx: {}, tip, an, sd, el, ask}; });
+// common moves: no element, so every line learns them. They hit every type for normal damage and weather leaves them alone
+const MB_COMMON = {
+  'Ram':           {t: 'common', k: 'main', pw: 16, fx: {}, tip: 'A plain, dependable hit', an: ['ram', {}], sd: ['whoosh', 'thud']},
+  'Grumble':       {t: 'common', k: 'util', fmt: 'match', fx: {grumble: 1}, tip: 'Their attacks get 15% weaker while they stay in; stacks up to 3 times', an: ['grumble', {}], sd: ['drone', 'hiss']},
+  'Shoulder bump': {t: 'common', k: 'quick', pw: 12, fx: {bump: 1}, tip: 'A right answer counts twice toward your streak', an: ['bump', {}], sd: ['dash', 'pop']},
+  'Stare down':    {t: 'common', k: 'util', fmt: 'spot', fx: {stare: 1}, tip: 'Their defense drops 15% while they stay in; stacks up to 3 times', an: ['staredown', {}], sd: ['glint', 'crack']},
+  'Battle cry':    {t: 'common', k: 'util', fmt: 'order', fx: {cry: 3}, tip: 'For 3 turns, a wrong answer doesn’t break your streak', an: ['battlecry', {}], sd: ['howl', 'ring']},
+  'Limber up':     {t: 'common', k: 'util', fmt: 'build', fx: {limber: 1}, tip: 'Your attacks get 15% stronger while you stay in; stacks up to 3 times', an: ['limber', {}], sd: ['rise', 'pluck']},
+  'Grit strike':   {t: 'common', k: 'main', pw: 18, fx: {grit: 1}, tip: 'Hits 50% harder when you have less of your health left than they do', an: ['grit', {}], sd: ['rumble', 'crunch']},
+  'Shake off':     {t: 'common', k: 'util', fmt: 'spot', fx: {shake: 1}, tip: 'Throws your burns, chills, jinxes and other statuses back onto them', an: ['shakeoff', {}], sd: ['rustle', 'swish']},
+  'Stampede':      {t: 'common', k: 'main', pw: 14, fx: {stamp: 8}, tip: '8 more power for each other monster on your team still standing', an: ['stampede', {}], sd: ['clatter', 'boom']},
+  'Double take':   {t: 'common', k: 'el', el: 'double', pw: 20, ask: 'Pick one, two tries', fx: {}, tip: 'A wrong answer gets one more try with a new question, at half power', an: ['doubletake', {}], sd: ['chime', 'thud']},
+  'Haymaker':      {t: 'common', k: 'sp', pw: 30, fx: {hay: 3}, tip: '3 more power for every turn the battle has gone on (up to 45)', an: ['haymaker', {}], sd: ['roar', 'boom']},
+};
+Object.assign(MB_LIB, MB_COMMON);
+// when each line learns them, on the plan's level scale
+const MB_COMMON_LV = [[1, 'Ram'], [2, 'Grumble'], [3, 'Shoulder bump'], [5, 'Stare down'], [7, 'Battle cry'], [9, 'Limber up'], [11, 'Grit strike'], [15, 'Shake off'], [21, 'Stampede'], [28, 'Double take'], [36, 'Haymaker']];
 const MB_KINDN = {quick: 'Quick', main: 'Strike', util: 'Technique', sp: 'Special', el: 'Mind'};
 // the plan's learn levels (to 44, for the longer journey) for each line in the game. The mind moves come at 19, 24 and 34.
 const MB_LEARN = {
@@ -159,13 +176,15 @@ const MB_LEARN = {
 const MB_SLOTS = 5;
 // a plan level in this game: 16 (the first evolution) lands on MB_EVO
 const mbLearnLv = L => Math.max(1, Math.round(L * MB_EVO / 16));
-const mbLearnset = sp => (MB_LEARN[sp] || []).map(([L, n]) => [mbLearnLv(L), n]);
+const mbLearnset = sp => MB_LEARN[sp] ? MB_LEARN[sp].concat(MB_COMMON_LV).map(([L, n], k) => [mbLearnLv(L), n, k]).sort((x, y) => x[0] - y[0] || x[2] - y[2]).map(([l, n]) => [l, n]) : [];
 // what a monster knows at its level when nobody has chosen (wild monsters, rivals, saves from before moves could be
 // learned): a mix, newest first: a quick move, two strikes, a technique, and its special or mind move, then any others
 function mbDefaultMoves(sp, lv){
   const all = mbLearnset(sp).filter(([l]) => l <= lv).map(x => x[1]).reverse(), out = [];
-  const take = (test, n) => all.filter(x => !out.includes(x) && test(MB_LIB[x])).slice(0, n).forEach(x => out.push(x));
-  take(d => d.k === 'quick', 1); take(d => d.k === 'main', 2); take(d => d.k === 'util', 1); take(d => d.k === 'sp' || d.k === 'el', 1); take(() => true, MB_SLOTS - out.length);
+  // its own element's moves come first; common moves fill whatever slots are left
+  const take = (test, n) => all.filter(x => !out.includes(x) && test(MB_LIB[x])).slice(0, n).forEach(x => out.push(x)), own = d => d.t !== 'common';
+  take(d => own(d) && d.k === 'quick', 1); take(d => own(d) && d.k === 'main', 2); take(d => own(d) && d.k === 'util', 1); take(d => own(d) && (d.k === 'sp' || d.k === 'el'), 1);
+  take(own, MB_SLOTS - out.length); take(() => true, MB_SLOTS - out.length);
   return all.filter(x => out.includes(x)).reverse();
 }
 // every move it has learned by its level (it fights with up to 5 of them)
@@ -182,7 +201,7 @@ function mbMove(n){
 }
 
 /* ---------- sounds: every move has its own, made from these on the fly ---------- */
-const MB_PITCH = {fire: 1, rock: .7, ice: 1.5, leaf: 1.15, spark: 1.3, wind: 1.1, water: .9, shadow: .6};
+const MB_PITCH = {fire: 1, rock: .7, ice: 1.5, leaf: 1.15, spark: 1.3, wind: 1.1, water: .9, shadow: .6, common: .85};
 const MB_SND = {
   whoosh: p => gsNoise(0, .28, .32, 500 * p, 1.2, 'bandpass', 2600 * p),
   dash: p => { gsNoise(0, .32, .34, 300 * p, .8, 'lowpass', 2200 * p); gsTone(180 * p, 'triangle', 0, .25, .12, 90 * p); },
@@ -216,7 +235,7 @@ function mbSound(name, type, at){ if (!name || !MB_SND[name] || typeof gsNoise !
 
 /* ---------- animations: each move plays its own, in the arena's effects layer ---------- */
 const MB_PAL = {fire: ['#e8461c', '#ffb02e', '#fff2a8'], rock: ['#7a6450', '#b8a68c', '#e8dcc8'], ice: ['#2fa6d6', '#9fe4ff', '#ffffff'], leaf: ['#2f8a24', '#7fd35a', '#e2f9c0'],
-  spark: ['#d99a00', '#ffe14d', '#fffbe0'], wind: ['#7b96d6', '#cfdcf6', '#ffffff'], water: ['#1f6fd0', '#5ab4ff', '#d8f0ff'], shadow: ['#2a1a48', '#7b52c4', '#ffe27a']};
+  spark: ['#d99a00', '#ffe14d', '#fffbe0'], wind: ['#7b96d6', '#cfdcf6', '#ffffff'], water: ['#1f6fd0', '#5ab4ff', '#d8f0ff'], shadow: ['#2a1a48', '#7b52c4', '#ffe27a'], common: ['#6f6458', '#b9ad9e', '#f3ede3']};
 // a small piece of a type: a flame, a rock, a crystal, a leaf, a bolt, a gust, a drop, a dark orb (centred on 0,0)
 function mbBit(t, s, c){
   const P = MB_PAL[t], f = c || P[1], o = P[0];
@@ -228,7 +247,7 @@ function mbBit(t, s, c){
     spark: `<path d="M${-3 * s} ${-16 * s} L${7 * s} ${-2 * s} L${1 * s} ${-1 * s} L${5 * s} ${15 * s} L${-7 * s} ${1 * s} L${-1 * s} 0Z" fill="${f}" stroke="${o}" stroke-width="2"/>`,
     wind: `<path d="M${-14 * s} 0 A${12 * s} ${12 * s} 0 1 1 0 ${12 * s}" stroke="${f}" stroke-width="${4 * s}" fill="none" stroke-linecap="round"/><path d="M${-7 * s} 0 A${6 * s} ${6 * s} 0 1 1 0 ${6 * s}" stroke="${P[2]}" stroke-width="${2.5 * s}" fill="none" stroke-linecap="round"/>`,
     water: `<path d="M0 ${-15 * s} Q${11 * s} ${2 * s} 0 ${11 * s} Q${-11 * s} ${2 * s} 0 ${-15 * s}Z" fill="${f}" stroke="${o}" stroke-width="2"/><circle cx="${-3 * s}" cy="${2 * s}" r="${3 * s}" fill="${P[2]}"/>`,
-    shadow: `<circle r="${12 * s}" fill="${o}"/><circle r="${8 * s}" fill="${f}" opacity=".85"/><circle r="${3 * s}" fill="${P[2]}"/>`,
+    shadow: `<circle r="${12 * s}" fill="${o}"/><circle r="${8 * s}" fill="${f}" opacity=".85"/><circle r="${3 * s}" fill="${P[2]}"/>`,    common: `<circle cx="${-6 * s}" cy="${2 * s}" r="${8 * s}" fill="${f}" stroke="${o}" stroke-width="2"/><circle cx="${6 * s}" cy="${3 * s}" r="${7 * s}" fill="${f}" stroke="${o}" stroke-width="2"/><circle cy="${-5 * s}" r="${8 * s}" fill="${P[2]}" stroke="${o}" stroke-width="2"/>`,
   };
   return d[t] || d.shadow;
 }
@@ -279,13 +298,18 @@ const MB_ANIM = {
     if (o.ice) MB_ANIM.freezeover(L, {...c, o: {fast: 1}});
     if (o.blaze) setTimeout(() => MB_ANIM.scorch(L, c), 320);
     return {hit: 360, end: 600}; },
-  lunge(L, c){ const {a, b, t, o, self, dir} = c, dx = (b[0] - a[0]) * .62, dy = (b[1] - a[1]) * .62, P = MB_PAL[t];
-    if (self && self.animate){ const k = [{transform: 'translate(0px,0px)'}, {transform: `translate(${-dir * 26}px,6px)`, offset: .25}, {transform: `translate(${dx}px,${dy - (o.fly ? 60 : 0)}px)`, offset: .55}, {transform: `translate(${dx * .9}px,${dy}px)`, offset: .65}, {transform: 'translate(0px,0px)'}];
-      self.animate(k, {duration: o.twice ? 1000 : 720, easing: 'ease-in-out'}); if (o.twice) setTimeout(() => self.animate(k, {duration: 520, easing: 'ease-in-out'}), 520); }
-    if (o.trail) for (let i = 0; i < 8; i++){ const s = MBA.add(L, o.zig ? `<path d="M-8 -10 L4 -2 L-2 0 L8 10" stroke="${P[1]}" stroke-width="5" fill="none"/>` : mbBit(t, .8, i % 2 ? P[1] : P[2]));
-      const f = .15 + i * .06; MBA.go(s, [{transform: MBA.T(a[0] + dx * f, a[1] + dy * f - (o.fly ? 40 : 0), 0, 1), opacity: .9}, {transform: MBA.T(a[0] + dx * f - dir * 30, a[1] + dy * f + 20, 90, .3), opacity: 0}], 420, {delay: 140 + i * 30}); }
-    if (o.claws) setTimeout(() => MB_ANIM.claws(L, c), 360); else MB_ANIM.burst(L, {...c, o: {n: o.big ? 12 : 7, big: o.big}}, 400);
-    return {hit: 400, end: o.twice ? 1060 : 760}; },
+  lunge(L, c){ const {a, b, t, o, self, dir} = c, dx = (b[0] - a[0]) * .62, dy = (b[1] - a[1]) * .62, P = MB_PAL[t], up = o.fly ? 60 : 0;
+    // one dash: wind up, then forward; with twice, two dashes in one smooth motion
+    const dash = (s, e) => [{transform: `translate(${-dir * 26}px,6px)`, offset: s + (e - s) * .25}, {transform: `translate(${dx}px,${dy - up}px)`, offset: s + (e - s) * .55}, {transform: `translate(${dx * .9}px,${dy}px)`, offset: s + (e - s) * .65}];
+    const ms = o.twice ? 1400 : 720, runs = o.twice ? [[0, .5], [.5, 1]] : [[0, 1]];
+    if (self && self.animate) self.animate([{transform: 'translate(0px,0px)'}, ...runs.flatMap(([s0, e]) => [...dash(s0, e), ...(e < 1 ? [{transform: 'translate(0px,0px)', offset: e}] : [])]), {transform: 'translate(0px,0px)'}], {duration: ms, easing: 'ease-in-out'});
+    // the trail starts once the monster moves forward and follows just behind it
+    const hits = runs.map(([s0, e]) => Math.round(ms * (s0 + (e - s0) * .55)));
+    runs.forEach(([s0, e]) => { const go = ms * (s0 + (e - s0) * .25), arrive = ms * (s0 + (e - s0) * .55);
+      if (o.trail) for (let i = 0; i < 8; i++){ const f = i / 8, s = MBA.add(L, o.zig ? `<path d="M-8 -10 L4 -2 L-2 0 L8 10" stroke="${P[1]}" stroke-width="5" fill="none"/>` : mbBit(t, .8, i % 2 ? P[1] : P[2]));
+        MBA.go(s, [{transform: MBA.T(a[0] + dx * f, a[1] + (dy - up) * f, 0, 1), opacity: .9}, {transform: MBA.T(a[0] + dx * f - dir * 30, a[1] + (dy - up) * f + 20, 90, .3), opacity: 0}], 420, {delay: go + (arrive - go) * (f + .08)}); } });
+    hits.forEach(h => { if (o.claws) setTimeout(() => MB_ANIM.claws(L, c), h - 40); else MB_ANIM.burst(L, {...c, o: {n: o.big ? 12 : 7, big: o.big}}, h); });
+    return {hit: hits[0], end: ms + 40, ...(hits.length > 1 ? {beats: hits} : {})}; },
   spiral(L, c){ const {b, t, o, gb} = c, P = MB_PAL[t], n = o.big ? 16 : 10, h = o.tall ? 220 : 110, cy = o.flat ? gb - 10 : b[1];
     for (let i = 0; i < n; i++){ const el = MBA.add(L, `<g transform="translate(${b[0]} ${cy})"><g>${mbBit(t, o.coil ? 1 : .9, [P[0], P[1], P[2]][i % 3])}</g></g>`), ph = i / n * 360, rx = o.flat ? 110 : 80;
       const kf = Array.from({length: 9}, (_, k) => { const ang = (ph + k * 90) * Math.PI / 180, y = o.flat ? Math.sin(ang) * 26 : (k / 8 - .5) * h * -1; return {transform: `translate(${(Math.cos(ang) * rx * (o.coil ? 1 - k / 12 : 1)).toFixed(1)}px, ${y.toFixed(1)}px) rotate(${k * 90}deg)`}; });
@@ -430,7 +454,7 @@ Object.assign(MB_ANIM, {
   comet(L, c){ const {a, b, t, self, dir} = c, P = MB_PAL[t], dx = b[0] - a[0], dy = b[1] - a[1];
     if (self && self.animate) self.animate([{transform: 'translate(0,0)', filter: 'none'}, {transform: `translate(${-dir * 40}px,0px)`, filter: `drop-shadow(0 0 18px ${P[1]})`, offset: .3}, {transform: `translate(${dx * .7}px,${dy * .7}px)`, filter: `drop-shadow(0 0 26px ${P[0]})`, offset: .55}, {transform: 'translate(0,0)', filter: 'none'}], {duration: 900, easing: 'ease-in-out'});
     for (let i = 0; i < 14; i++){ const f = i / 14, el = MBA.add(L, `<circle r="${30 - i * 1.5}" fill="${P[i % 3]}" opacity=".85"/>`);
-      MBA.go(el, [{transform: MBA.T(a[0] + dx * f * .7, a[1] + dy * f * .7, 0, 1), opacity: .9}, {transform: MBA.T(a[0] + dx * f * .7 - dir * 60, a[1] + dy * f * .7 - 30, 0, .2), opacity: 0}], 520, {delay: 260 + i * 16}); }
+      MBA.go(el, [{transform: MBA.T(a[0] + dx * f * .7, a[1] + dy * f * .7, 0, 1), opacity: .9}, {transform: MBA.T(a[0] + dx * f * .7 - dir * 60, a[1] + dy * f * .7 - 30, 0, .2), opacity: 0}], 520, {delay: 290 + f * 225}); }
     MB_ANIM.burst(L, {...c, o: {n: 12, big: 1}}, 500); return {hit: 500, end: 950}; },
   // Rubble punch: a fist of rock flies out and slams in
   punch(L, c){ const {a, b, dir} = c, P = MB_PAL.rock;
@@ -470,7 +494,7 @@ Object.assign(MB_ANIM, {
   // Ring of fire: a ring of flames rises from the ground all around them
   firering(L, c){ const {b, gb, t} = c, P = MB_PAL[t], n = 12;
     for (let i = 0; i < n; i++){ const g = i / n * Math.PI * 2, x = b[0] + Math.cos(g) * 110, y = gb - 10 + Math.sin(g) * 26, s = .8 + (Math.sin(g) + 1) * .25;
-      const el = MBA.pin(L, x, y, `<path d="M-14 0 Q-16 -40 0 -66 Q16 -40 14 0Z" fill="${P[1]}" stroke="${P[0]}" stroke-width="3"/><path d="M-6 0 Q0 -30 6 0Z" fill="${P[2]}"/>`);
+      const el = MBA.pin(Math.sin(g) < 0 && c.U || L, x, y, `<path d="M-14 0 Q-16 -40 0 -66 Q16 -40 14 0Z" fill="${P[1]}" stroke="${P[0]}" stroke-width="3"/><path d="M-6 0 Q0 -30 6 0Z" fill="${P[2]}"/>`);
       MBA.run(el, [{transform: `scale(${s}, 0)`}, {transform: `scale(${s}, 1.15)`, offset: .3}, {transform: `scale(${s}, .9)`, offset: .55}, {transform: `scale(${s}, 1.05)`, offset: .8}, {transform: `scale(${s}, 0)`}], 1000, {delay: i * 35}); }
     return {hit: 420, end: 1450}; },
   // Tornado: a funnel cloud sweeps across the field and swallows them
@@ -481,7 +505,7 @@ Object.assign(MB_ANIM, {
     return {hit: 900, end: 1400}; },
   // Maelstrom: a whirlpool opens under them and drags everything down into it
   vortex(L, c){ const {b, gb, t} = c, P = MB_PAL[t];
-    for (let k = 0; k < 4; k++){ const el = MBA.pin(L, b[0], gb - 6, `<ellipse rx="${150 - k * 30}" ry="${36 - k * 7}" fill="${k ? 'none' : P[0]}" fill-opacity=".35" stroke="${P[k % 2 ? 2 : 1]}" stroke-width="7" stroke-dasharray="${60 - k * 10} 24"/>`);
+    for (let k = 0; k < 4; k++){ const el = MBA.pin(c.U || L, b[0], gb - 6, `<ellipse rx="${150 - k * 30}" ry="${36 - k * 7}" fill="${k ? 'none' : P[0]}" fill-opacity=".35" stroke="${P[k % 2 ? 2 : 1]}" stroke-width="7" stroke-dasharray="${60 - k * 10} 24"/>`);
       MBA.run(el, [{transform: 'rotate(0deg) scale(1.3)', opacity: 0}, {transform: 'rotate(80deg) scale(1)', opacity: 1, offset: .25}, {transform: `rotate(${360 + k * 60}deg) scale(.35)`, opacity: .9, offset: .85}, {transform: `rotate(${420 + k * 60}deg) scale(.1)`, opacity: 0}], 1300, {delay: k * 60}); }
     for (let i = 0; i < 10; i++){ const g = i / 10 * Math.PI * 2, el = MBA.add(L, mbBit('water', .5));
       MBA.go(el, [{transform: MBA.T(b[0] + Math.cos(g) * 170, gb - 10 + Math.sin(g) * 40, 0, 1)}, {transform: MBA.T(b[0] + Math.cos(g + 2) * 60, gb - 10 + Math.sin(g + 2) * 16, 200, .7), offset: .6}, {transform: MBA.T(b[0], gb - 6, 400, .1), opacity: 0}], 1000, {delay: 200 + i * 30, ease: 'ease-in'}); }
@@ -518,14 +542,14 @@ Object.assign(MB_ANIM, {
     MBA.run(cr, [{transform: 'scale(.2, 0)', opacity: 1}, {transform: 'scale(1, 1)', opacity: 1, offset: .5}, {transform: 'scale(1.2, .9)', opacity: 0}], 500, {delay: 330}); return {hit: 340, end: 850}; },
   // Scorch: the ground under them blackens while embers and smoke rise
   scorch(L, c){ const {b, gb, t} = c, P = MB_PAL[t];
-    const mark = MBA.pin(L, b[0], gb, `<ellipse rx="120" ry="24" fill="#2a1a12" opacity=".7"/><ellipse rx="80" ry="15" fill="${P[0]}" opacity=".6"/>`);
+    const mark = MBA.pin(c.U || L, b[0], gb, `<ellipse rx="120" ry="24" fill="#2a1a12" opacity=".7"/><ellipse rx="80" ry="15" fill="${P[0]}" opacity=".6"/>`);
     MBA.run(mark, [{transform: 'scale(.1)', opacity: 0}, {transform: 'scale(1)', opacity: 1, offset: .3}, {transform: 'scale(1.05)', opacity: .8, offset: .8}, {transform: 'scale(1.1)', opacity: 0}], 1300);
     for (let i = 0; i < 12; i++){ const x = b[0] + (Math.random() - .5) * 200, el = MBA.add(L, i % 3 ? `<circle r="${3 + Math.random() * 3}" fill="${P[1 + i % 2]}"/>` : `<circle r="${18 + Math.random() * 12}" fill="#5b5058" opacity=".6"/>`);
       MBA.go(el, [{transform: MBA.T(x, gb, 0, .5), opacity: 0}, {transform: MBA.T(x + (Math.random() - .5) * 30, gb - 60, 0, 1), opacity: 1, offset: .3}, {transform: MBA.T(x + (Math.random() - .5) * 60, b[1] - 140, 0, 1.4), opacity: 0}], 1000, {delay: 150 + i * 45}); }
     return {hit: 300, end: 1400}; },
   // Old growth: an old tree shoots up behind them and its heavy canopy comes down
   oldgrowth(L, c){ const {b, gb, t, dir} = c, P = MB_PAL[t], x = b[0] + dir * 90;
-    const tr = MBA.pin(L, x, gb, `<path d="M-20 0 Q-14 -120 -6 -220 L8 -220 Q14 -120 22 0Z" fill="#7a4f2a" stroke="#4e3420" stroke-width="5"/><path d="M-2 -150 Q-40 -170 -60 -200 M2 -120 Q36 -140 56 -170" stroke="#4e3420" stroke-width="8" fill="none" stroke-linecap="round"/>${[[-60, -230, 60], [20, -260, 70], [70, -210, 55], [-10, -200, 60]].map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${P[1]}" stroke="${P[0]}" stroke-width="5"/>`).join('')}`);
+    const tr = MBA.pin(c.U || L, x, gb, `<path d="M-20 0 Q-14 -120 -6 -220 L8 -220 Q14 -120 22 0Z" fill="#7a4f2a" stroke="#4e3420" stroke-width="5"/><path d="M-2 -150 Q-40 -170 -60 -200 M2 -120 Q36 -140 56 -170" stroke="#4e3420" stroke-width="8" fill="none" stroke-linecap="round"/>${[[-60, -230, 60], [20, -260, 70], [70, -210, 55], [-10, -200, 60]].map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${P[1]}" stroke="${P[0]}" stroke-width="5"/>`).join('')}`);
     MBA.run(tr, [{transform: 'scale(1, 0)', opacity: 1}, {transform: 'scale(1, 1.05)', offset: .35}, {transform: 'scale(1, 1) rotate(0deg)', offset: .5}, {transform: `rotate(${-dir * 38}deg)`, offset: .75}, {transform: `rotate(${-dir * 40}deg)`, opacity: 0}], 1300, {ease: 'ease-in'});
     for (let i = 0; i < 10; i++){ const el = MBA.add(L, mbBit('leaf', .8, P[i % 3])); MBA.go(el, [{transform: MBA.T(b[0] + (Math.random() - .5) * 180, b[1] - 220, 0, 1), opacity: 0}, {transform: MBA.T(b[0] + (Math.random() - .5) * 160, gb, 360, 1), opacity: 1}], 700, {delay: 900 + i * 40, ease: 'ease-in'}); }
     MBA.shake(L, 400, 980, 10); return {hit: 980, end: 1700}; },
@@ -552,12 +576,18 @@ Object.assign(MB_ANIM, {
       MBA.run(el, [{transform: `rotate(${k * 40}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${k * 40 + 180}deg) scale(1)`, opacity: 1, offset: .4}, {transform: `rotate(${k * 40 + 540}deg) scale(1.5)`, opacity: 0}], 1100, {delay: k * 70, ease: 'ease-out'}); }
     MBA.shake(L, 600, 300, 7); return {hit: 400, end: 1450}; },
   // Frost nip: a breath of cold air, and frost crystals grow over them
-  frostnip(L, c){ const {a, b, t} = c, P = MB_PAL[t];
-    for (let i = 0; i < 10; i++){ const f = i / 10, el = MBA.add(L, `<circle r="${10 + i * 1.5}" fill="${P[2]}" opacity=".55"/>`);
-      MBA.go(el, [{transform: MBA.T(a[0], a[1] - 10, 0, .3), opacity: 0}, {transform: MBA.T(a[0] + (b[0] - a[0]) * .5, a[1] + (b[1] - a[1]) * .5 - 20 + f * 30, 0, 1), opacity: .7, offset: .5}, {transform: MBA.T(b[0], b[1] - 10 + (f - .5) * 40, 0, 1.4), opacity: 0}], 520, {delay: i * 22}); }
+  frostnip(L, c){ const {a, b, t} = c, P = MB_PAL[t], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+    // a spray of small ice shards, each pointing where it flies
+    for (let i = 0; i < 7; i++){ const dy = (i % 3 - 1) * 22 + (Math.random() - .5) * 12, el = MBA.add(L, `<path d="M-16 0 L-2 -6 L18 0 L-2 6Z" fill="#eefaff" stroke="${P[0]}" stroke-width="2.5"/><path d="M-2 -6 L18 0 L-2 0Z" fill="${P[2]}"/>`);
+      MBA.go(el, [{transform: MBA.T(a[0], a[1] - 10 + dy * .3, ang, .4), opacity: 0}, {transform: MBA.T(a[0] + (b[0] - a[0]) * .2, a[1] + (b[1] - a[1]) * .2 - 10 + dy * .5, ang, 1), opacity: 1, offset: .2}, {transform: MBA.T(b[0] + (Math.random() - .5) * 30, b[1] - 10 + dy, ang, 1), opacity: 1}], 380, {delay: i * 40, ease: 'ease-in'});
+      mbSound('glint', t, 380 + i * 40); }
+    // a thin glittering frost trail behind the shards
+    for (let i = 0; i < 8; i++){ const f = (i + 1) / 9, el = MBA.add(L, `<path d="M0 -5 L1.5 -1.5 L5 0 L1.5 1.5 L0 5 L-1.5 1.5 L-5 0 L-1.5 -1.5Z" fill="#fff"/>`);
+      MBA.go(el, [{transform: MBA.T(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 10, 0, 0), opacity: 1}, {transform: MBA.T(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 4, 90, 1.2), opacity: 1, offset: .4}, {transform: MBA.T(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 6, 180, 0), opacity: 0}], 500, {delay: 60 + f * 320}); }
+    // frost crystals bloom where the shards stick
     for (let i = 0; i < 6; i++){ const g = i / 6 * Math.PI * 2, el = MBA.pin(L, b[0] + Math.cos(g) * 40, b[1] + Math.sin(g) * 36, mbBit('ice', .55));
       MBA.run(el, [{transform: 'scale(0) rotate(0deg)'}, {transform: 'scale(1) rotate(45deg)', offset: .4}, {transform: 'scale(1) rotate(45deg)', offset: .8}, {transform: 'scale(.6) rotate(45deg)', opacity: 0}], 700, {delay: 420 + i * 30}); }
-    return {hit: 440, end: 1200}; },
+    return {hit: 400, end: 1200}; },
   // Night bite: a mouth opens in the dark beside them, eyes first, then the fangs snap shut
   nightbite(L, c){ const {b, t} = c, P = MB_PAL[t];
     const dark = MBA.pin(L, b[0], b[1], `<ellipse rx="110" ry="90" fill="${P[0]}" opacity=".7"/><ellipse cx="-34" cy="-56" rx="14" ry="7" fill="${P[2]}"/><ellipse cx="34" cy="-56" rx="14" ry="7" fill="${P[2]}"/>`);
@@ -575,7 +605,7 @@ Object.assign(MB_ANIM, {
     return {hit: 500, end: 1250}; },
   // Night terror: a huge shadow shape looms up behind them, all eyes and teeth
   terror(L, c){ const {b, gb, t} = c, P = MB_PAL[t];
-    const el = MBA.pin(L, b[0], gb, `<path d="M-130 0 Q-150 -200 -60 -280 Q0 -320 60 -280 Q150 -200 130 0 Q90 -30 60 0 Q30 -30 0 0 Q-30 -30 -60 0 Q-90 -30 -130 0Z" fill="${P[0]}" opacity=".92"/><ellipse cx="-44" cy="-200" rx="22" ry="12" fill="${P[2]}"/><ellipse cx="44" cy="-200" rx="22" ry="12" fill="${P[2]}"/><path d="M-60 -140 L-40 -118 L-20 -140 L0 -118 L20 -140 L40 -118 L60 -140" stroke="${P[2]}" stroke-width="6" fill="none"/>`);
+    const el = MBA.pin(c.U || L, b[0], gb, `<path d="M-130 0 Q-150 -200 -60 -280 Q0 -320 60 -280 Q150 -200 130 0 Q90 -30 60 0 Q30 -30 0 0 Q-30 -30 -60 0 Q-90 -30 -130 0Z" fill="${P[0]}" opacity=".92"/><ellipse cx="-44" cy="-200" rx="22" ry="12" fill="${P[2]}"/><ellipse cx="44" cy="-200" rx="22" ry="12" fill="${P[2]}"/><path d="M-60 -140 L-40 -118 L-20 -140 L0 -118 L20 -140 L40 -118 L60 -140" stroke="${P[2]}" stroke-width="6" fill="none"/>`);
     MBA.run(el, [{transform: 'scale(.6, .1)', opacity: 0}, {transform: 'scale(1, 1.05)', opacity: 1, offset: .4}, {transform: 'scale(1.05, 1)', opacity: 1, offset: .75}, {transform: 'scale(1.2, 1.1)', opacity: 0}], 1300, {ease: 'ease-out'});
     MBA.flash(L, P[0], 900, .5); return {hit: 600, end: 1350}; },
   // Whiteout: the whole field goes white as snow blows sideways through it
@@ -615,7 +645,7 @@ Object.assign(MB_ANIM, {
     MBA.rings(L, b, P[2], 1, 380, 50); return {hit: 380, end: 700}; },
   // Landmass: a slab of ground heaves up under them and drops back down
   landmass(L, c){ const {b, gb, self} = c, P = MB_PAL.rock;
-    const el = MBA.pin(L, b[0], gb + 6, `<path d="M-130 0 L-110 -40 L100 -48 L130 0 L100 40 L-120 34Z" fill="${P[1]}" stroke="${P[0]}" stroke-width="6"/><path d="M-110 -40 L-120 34 M100 -48 L100 40" stroke="${P[0]}" stroke-width="4"/><path d="M-60 -20 l20 10 l20 -8 M30 -26 l16 12" stroke="${P[0]}" stroke-width="4" fill="none"/>`);
+    const el = MBA.pin(c.U || L, b[0], gb + 6, `<path d="M-130 0 L-110 -40 L100 -48 L130 0 L100 40 L-120 34Z" fill="${P[1]}" stroke="${P[0]}" stroke-width="6"/><path d="M-110 -40 L-120 34 M100 -48 L100 40" stroke="${P[0]}" stroke-width="4"/><path d="M-60 -20 l20 10 l20 -8 M30 -26 l16 12" stroke="${P[0]}" stroke-width="4" fill="none"/>`);
     MBA.run(el, [{transform: 'translate(0px,30px) rotate(0deg)', opacity: 0}, {transform: 'translate(0px,0px) rotate(0deg)', opacity: 1, offset: .15}, {transform: 'translate(0px,-110px) rotate(-8deg)', offset: .5}, {transform: 'translate(0px,0px) rotate(0deg)', offset: .75}, {transform: 'translate(0px,10px) rotate(0deg)', opacity: 0}], 1100, {ease: 'ease-in-out'});
     if (c.foe && c.foe.animate) c.foe.animate([{transform: 'translate(0,0)'}, {transform: 'translate(0px,-110px)', offset: .5}, {transform: 'translate(0,0)', offset: .75}, {transform: 'translate(0,0)'}], {duration: 1100, easing: 'ease-in-out'});
     MBA.shake(L, 400, 800, 12); MB_ANIM.burst(L, {...c, t: 'rock', o: {n: 10, big: 1}}, 820); return {hit: 820, end: 1200}; },
@@ -701,11 +731,18 @@ Object.assign(MB_ANIM, {
     MBA.run(sun, [{transform: 'scale(.2)', opacity: 0}, {transform: 'scale(.2)', opacity: 0, offset: .25}, {transform: 'scale(1)', opacity: 1, offset: .6}, {transform: 'scale(1.05)', opacity: 1, offset: .85}, {transform: 'scale(1.1)', opacity: 0}], 1400);
     MBA.flash(L, '#fff6c0', 900, .3); return {hit: 700, end: 1450}; },
   // Undertow: three bands of current sweep out and drag back toward it
-  undertow(L, c){ const {a, b, ga, gb, t, dir} = c, P = MB_PAL[t];
-    for (let i = 0; i < 3; i++){ const el = MBA.add(L, `<path d="M0 -40 Q${-dir * 30} 0 0 40" stroke="${P[1]}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M${-dir * 18} -14 L${-dir * 34} 0 L${-dir * 18} 14" stroke="${P[2]}" stroke-width="6" fill="none"/>`);
-      MBA.go(el, [{transform: MBA.T(b[0] + dir * 60, gb - 30, 0, .6), opacity: 0}, {transform: MBA.T(b[0], gb - 30, 0, 1), opacity: 1, offset: .25}, {transform: MBA.T(a[0] + dir * 80, ga - 30, 0, 1), opacity: 0}], 800, {delay: i * 260, ease: 'ease-in'}); }
-    if (c.foe && c.foe.animate) c.foe.animate([{transform: 'translate(0,0)'}, {transform: `translate(${-dir * 30}px,0px)`, offset: .3}, {transform: 'translate(0,0)', offset: .4}, {transform: `translate(${-dir * 30}px,0px)`, offset: .6}, {transform: 'translate(0,0)', offset: .7}, {transform: `translate(${-dir * 30}px,0px)`, offset: .9}, {transform: 'translate(0,0)'}], {duration: 1300});
-    return {hit: 300, end: 1400, beats: [300, 560, 820]}; },
+  undertow(L, c){ const {b, gb, t, foe} = c, P = MB_PAL[t], U = c.U || L;
+    // a whirlpool opens at their feet, under them
+    for (let k = 0; k < 3; k++){ const el = MBA.pin(U, b[0], gb - 4, `<ellipse rx="${130 - k * 34}" ry="${30 - k * 8}" fill="${k ? 'none' : P[0]}" fill-opacity=".45" stroke="${P[k % 2 ? 2 : 1]}" stroke-width="7" stroke-dasharray="${50 - k * 10} 20"/>`);
+      MBA.run(el, [{transform: 'scale(.2) rotate(0deg)', opacity: 0}, {transform: 'scale(1) rotate(-120deg)', opacity: 1, offset: .2}, {transform: 'scale(1) rotate(-560deg)', opacity: 1, offset: .85}, {transform: 'scale(.6) rotate(-680deg)', opacity: 0}], 1400, {delay: k * 60, ease: 'linear'}); }
+    // three curls of water wrap up over them and pull down
+    [300, 560, 820].forEach((at, i) => { const s = i % 2 ? -1 : 1, el = MBA.pin(L, b[0] + s * 70, gb - 6, `<path d="M0 0 Q${-s * 10} -90 ${-s * 70} -120 Q${-s * 110} -126 ${-s * 120} -96" stroke="${P[1]}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M0 0 Q${-s * 10} -90 ${-s * 70} -120" stroke="${P[2]}" stroke-width="6" fill="none" stroke-linecap="round"/>`);
+      MBA.run(el, [{transform: 'scale(1,0)', opacity: 0}, {transform: 'scale(1,1)', opacity: 1, offset: .5}, {transform: 'scale(1,.2) translate(0px,40px)', opacity: 0}], 420, {delay: at - 200, ease: 'ease-in'});
+      for (let d = 0; d < 4; d++){ const dr = MBA.add(L, `<circle r="${5 + d}" fill="${P[2]}"/>`), x = b[0] + (Math.random() - .5) * 120;
+        MBA.go(dr, [{transform: MBA.T(x, gb - 20, 0, 1), opacity: 1}, {transform: MBA.T(x + (Math.random() - .5) * 40, gb - 70 - Math.random() * 40, 0, 1), opacity: 1, offset: .4}, {transform: MBA.T(x, gb, 0, .5), opacity: 0}], 500, {delay: at}); } });
+    // they get dragged down a little with each pull
+    if (foe && foe.animate) foe.animate([{transform: 'translate(0,0)'}, ...[300, 560, 820].flatMap(at => [{transform: 'translate(0px,22px) rotate(-4deg)', offset: at / 1300}, {transform: 'translate(0px,6px)', offset: (at + 160) / 1300}]), {transform: 'translate(0,0)'}], {duration: 1300, easing: 'ease-in-out'});
+    return {hit: 300, end: 1450, beats: [300, 560, 820]}; },
   // Flash freeze: one blinding white flash and they are locked in a star of ice that then shatters
   flashfreeze(L, c){ const {b, t} = c, P = MB_PAL[t]; MBA.flash(L, '#ffffff', 300, .85);
     const st = MBA.pin(L, b[0], b[1], `${Array.from({length: 8}, (_, k) => `<path d="M0 0 L${k % 2 ? 26 : 40} -6 L${k % 2 ? 70 : 110} 0 L${k % 2 ? 26 : 40} 6Z" fill="${P[2]}" stroke="${P[0]}" stroke-width="3" transform="rotate(${k * 45})"/>`).join('')}<circle r="34" fill="${P[1]}" fill-opacity=".6" stroke="#fff" stroke-width="4"/>`);
@@ -821,6 +858,90 @@ Object.assign(MB_ANIM, {
     const wrap = MBA.pin(L, b[0], gb - 20, `<ellipse rx="80" ry="22" fill="none" stroke="${P[0]}" stroke-width="10"/><ellipse rx="64" ry="16" cy="-24" fill="none" stroke="${P[1]}" stroke-width="5"/>`);
     MBA.run(wrap, [{transform: 'scale(1.5)', opacity: 0}, {transform: 'scale(1)', opacity: 1, offset: .5}, {transform: 'scale(.9)', opacity: 0}], 700, {delay: 700});
     MBA.flash(L, P[0], 1300, .3); return {hit: 900, end: 1450}; },
+});
+/* ---- common moves: plain, physical, no element sparkle ---- */
+const mbDust = (L, x, y, n, dir, delay) => { for (let i = 0; i < n; i++){ const r = 10 + Math.random() * 10, el = MBA.pin(L, x, y, `<circle r="${r}" fill="#cfc3b3" stroke="#8d8070" stroke-width="3"/>`);
+  MBA.run(el, [{transform: 'translate(0px,0px) scale(.4)', opacity: .9}, {transform: `translate(${-dir * (30 + Math.random() * 60)}px,${-10 - Math.random() * 30}px) scale(1.3)`, opacity: 0}], 520, {delay: (delay || 0) + i * 40}); } };
+const mbStars = (L, p, n, delay) => { for (let i = 0; i < n; i++){ const ang = i * 2 * Math.PI / n, el = MBA.pin(L, p[0], p[1] - 70, `<path d="M0 -12 L4 -4 L12 -3 L6 3 L8 12 L0 7 L-8 12 L-6 3 L-12 -3 L-4 -4Z" fill="#ffe27a" stroke="#a07a1a" stroke-width="2"/>`);
+  MBA.run(el, [{transform: 'translate(0px,0px) rotate(0deg) scale(.3)', opacity: 0}, {transform: `translate(${Math.cos(ang) * 40}px,${Math.sin(ang) * 14}px) rotate(120deg) scale(1)`, opacity: 1, offset: .3}, {transform: `translate(${Math.cos(ang + 2) * 40}px,${Math.sin(ang + 2) * 14}px) rotate(300deg) scale(.8)`, opacity: 0}], 900, {delay: (delay || 0) + i * 30}); } };
+Object.assign(MB_ANIM, {
+  // Ram: head down, a dusty dash and a solid bonk
+  ram(L, c){ const {a, b, ga, self, dir} = c, dx = b[0] - a[0], dy = b[1] - a[1];
+    if (self && self.animate) self.animate([{transform: 'translate(0,0) rotate(0deg)'}, {transform: `translate(${-dir * 30}px,6px) rotate(${dir * 14}deg)`, offset: .25}, {transform: `translate(${dx * .8}px,${dy * .8}px) rotate(${dir * 14}deg)`, offset: .55}, {transform: `translate(${dx * .7}px,${dy * .7}px) rotate(${-dir * 6}deg)`, offset: .65}, {transform: 'translate(0,0) rotate(0deg)'}], {duration: 780, easing: 'ease-in-out'});
+    mbDust(L, a[0], ga - 8, 5, dir, 160);
+    MBA.rings(L, b, '#efe7da', 2, 430, 90); MBA.shake(L, 260, 430, 7); return {hit: 430, end: 800}; },
+  // Shoulder bump: a quick hop, a shoulder check, and two gold ticks for the streak
+  bump(L, c){ const {a, b, self, dir} = c, dx = b[0] - a[0], dy = b[1] - a[1];
+    if (self && self.animate) self.animate([{transform: 'translate(0,0) rotate(0deg)'}, {transform: `translate(${dx * .3}px,${dy * .3 - 40}px) rotate(${-dir * 10}deg)`, offset: .3}, {transform: `translate(${dx * .78}px,${dy * .78}px) rotate(${dir * 18}deg)`, offset: .5}, {transform: 'translate(0,0) rotate(0deg)'}], {duration: 600, easing: 'ease-in-out'});
+    MB_ANIM.burst(L, {...c, t: 'common', o: {n: 6}}, 300);
+    for (let i = 0; i < 2; i++){ const el = MBA.pin(L, a[0] + (i ? 22 : -22), a[1] - 70, `<path d="M-10 0 L-3 8 L12 -10" stroke="#f2c14e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`);
+      MBA.run(el, [{transform: 'translate(0px,10px) scale(.4)', opacity: 0}, {transform: 'translate(0px,-20px) scale(1.1)', opacity: 1, offset: .4}, {transform: 'translate(0px,-60px) scale(1)', opacity: 0}], 700, {delay: 420 + i * 110}); }
+    return {hit: 300, end: 1100}; },
+  // Grumble: low gray waves roll over them and they sag
+  grumble(L, c){ const {a, b, foe, dir} = c;
+    for (let i = 0; i < 4; i++){ const el = MBA.pin(L, a[0], a[1], `<path d="M0 -26 Q${dir * 18} 0 0 26" stroke="#8d8070" stroke-width="${9 - i}" fill="none" stroke-linecap="round" opacity=".8"/>`);
+      MBA.run(el, [{transform: 'translate(0px,0px) scale(.5)', opacity: .9}, {transform: `translate(${b[0] - a[0]}px,${b[1] - a[1]}px) scale(1.6)`, opacity: 0}], 900, {delay: i * 160, ease: 'ease-in'}); }
+    if (foe && foe.animate) foe.animate([{filter: 'none', transform: 'translate(0,0)'}, {filter: 'brightness(.6) saturate(.4)', transform: 'translate(0px,8px)', offset: .5}, {filter: 'none', transform: 'translate(0,0)'}], {duration: 1100, delay: 600});
+    return {hit: 800, end: 1500}; },
+  // Stare down: an eye glints, a hard line of focus, and they flinch back
+  staredown(L, c){ const {a, b, foe, dir} = c;
+    const eye = MBA.pin(L, a[0] + dir * 20, a[1] - 40, `<ellipse rx="26" ry="12" fill="#fff" stroke="#3a332c" stroke-width="4"/><circle r="8" fill="#3a332c"/><circle cx="-3" cy="-3" r="2.5" fill="#fff"/>`);
+    MBA.run(eye, [{transform: 'scale(1,0)', opacity: 0}, {transform: 'scale(1,1)', opacity: 1, offset: .2}, {transform: 'scale(1.2,1)', opacity: 1, offset: .7}, {transform: 'scale(1,0)', opacity: 0}], 1000);
+    const ln = MBA.add(L, `<line x1="${a[0] + dir * 40}" y1="${a[1] - 40}" x2="${b[0]}" y2="${b[1] - 20}" stroke="#f3ede3" stroke-width="3" stroke-dasharray="10 8"/>`);
+    MBA.go(ln, [{opacity: 0}, {opacity: 0, offset: .3}, {opacity: 1, offset: .45}, {opacity: 0}], 1000);
+    const g = MBA.pin(L, a[0] + dir * 36, a[1] - 50, mbBit('common', .5, '#fff')); MBA.run(g, [{transform: 'scale(0) rotate(0deg)'}, {transform: 'scale(1.3) rotate(90deg)', offset: .5}, {transform: 'scale(0) rotate(180deg)'}], 400, {delay: 200});
+    if (foe && foe.animate) foe.animate([{transform: 'translate(0,0)'}, {transform: 'translate(0,0)', offset: .45}, {transform: `translate(${dir * 30}px,-6px)`, offset: .6}, {transform: 'translate(0,0)'}], {duration: 1000});
+    return {hit: 550, end: 1050}; },
+  // Battle cry: it rears back and shouts, with gold rings and a gold band under it
+  battlecry(L, c){ const {a, ga, self, dir} = c;
+    if (self && self.animate) self.animate([{transform: 'translate(0,0) scale(1)'}, {transform: `translate(${-dir * 14}px,8px) scale(.94)`, offset: .25}, {transform: 'translate(0px,-16px) scale(1.12)', offset: .45}, {transform: 'translate(0,0) scale(1)'}], {duration: 1000, easing: 'ease-out'});
+    for (let i = 0; i < 5; i++){ const ang = -60 + i * 30, el = MBA.pin(L, a[0] + dir * 30, a[1] - 40, `<path d="M0 0 L${dir * 46} 0" stroke="#f3ede3" stroke-width="6" stroke-linecap="round"/>`, dir > 0 ? ang : 180 - ang);
+      MBA.run(el, [{transform: 'translate(0px,0px) scale(.2)', opacity: 0}, {transform: `translate(${dir * 30}px,0px) scale(1)`, opacity: 1, offset: .4}, {transform: `translate(${dir * 70}px,0px) scale(.6)`, opacity: 0}], 600, {delay: 400 + i * 30}); }
+    MBA.rings(L, a, '#f2c14e', 3, 420, 120);
+    const band = MBA.pin(L, a[0], ga - 4, `<ellipse rx="70" ry="14" fill="none" stroke="#f2c14e" stroke-width="6"/>`);
+    MBA.run(band, [{transform: 'scale(.3)', opacity: 0}, {transform: 'scale(1)', opacity: 1, offset: .4}, {transform: 'scale(1.1)', opacity: 0}], 1000, {delay: 450});
+    return {hit: 450, end: 1450}; },
+  // Limber up: two stretches and bounces, with a warm glow and sparkles
+  limber(L, c){ const {a, self} = c;
+    if (self && self.animate) self.animate([{transform: 'scale(1,1) translate(0,0)'}, {transform: 'scale(.85,1.15) translate(0px,-10px)', offset: .18}, {transform: 'scale(1.1,.9) translate(0,0)', offset: .32}, {transform: 'scale(1,1) translate(0px,-24px)', offset: .45}, {transform: 'scale(.85,1.15) translate(0px,-10px)', offset: .62}, {transform: 'scale(1.1,.9) translate(0,0)', offset: .76}, {transform: 'scale(1,1) translate(0,0)'}], {duration: 1100, easing: 'ease-in-out'});
+    MBA.glow(self, '#f2a65a', 1100, 18);
+    for (let i = 0; i < 6; i++){ const el = MBA.pin(L, a[0] + (Math.random() - .5) * 90, a[1] + 20, `<path d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2Z" fill="#fff3d6" stroke="#f2a65a" stroke-width="2"/>`);
+      MBA.run(el, [{transform: 'translate(0px,0px) scale(.3)', opacity: 0}, {transform: 'translate(0px,-50px) scale(1)', opacity: 1, offset: .5}, {transform: 'translate(0px,-100px) scale(.4)', opacity: 0}], 800, {delay: 200 + i * 110}); }
+    return {hit: 500, end: 1200}; },
+  // Grit strike: it digs in low, dirt kicks back, then it charges into a crack
+  grit(L, c){ const {a, b, ga, gb, self, dir} = c, dx = b[0] - a[0], dy = b[1] - a[1];
+    if (self && self.animate) self.animate([{transform: 'translate(0,0) scale(1,1)'}, {transform: 'translate(0px,10px) scale(1.12,.85)', offset: .35}, {transform: 'translate(0px,10px) scale(1.12,.85)', offset: .45}, {transform: `translate(${dx * .8}px,${dy * .8}px) scale(1,1)`, offset: .62}, {transform: 'translate(0,0) scale(1,1)'}], {duration: 1000, easing: 'ease-in-out'});
+    mbDust(L, a[0] - dir * 20, ga - 6, 7, dir, 100);
+    const crack = MBA.add(L, `<path d="M${b[0] - 30} ${gb - 4} L${b[0] - 10} ${gb - 16} L${b[0] + 4} ${gb - 2} L${b[0] + 22} ${gb - 18} L${b[0] + 40} ${gb - 6}" stroke="#4e4338" stroke-width="5" fill="none" stroke-linejoin="round"/>`);
+    MBA.go(crack, [{opacity: 0}, {opacity: 0, offset: .5}, {opacity: 1, offset: .55}, {opacity: 0}], 1200);
+    MB_ANIM.burst(L, {...c, t: 'common', o: {n: 10, big: 1}}, 620); MBA.shake(L, 320, 620, 9); return {hit: 620, end: 1150}; },
+  // Shake off: a hard wiggle, and colored drops fly off and arc onto them
+  shakeoff(L, c){ const {a, b, self} = c, cols = ['#e2683c', '#6fb8e8', '#9b6bd1', '#7c7368', '#e8c84a'];
+    if (self && self.animate) self.animate([{transform: 'rotate(0deg)'}, {transform: 'rotate(-12deg)', offset: .1}, {transform: 'rotate(12deg)', offset: .2}, {transform: 'rotate(-10deg)', offset: .3}, {transform: 'rotate(10deg)', offset: .4}, {transform: 'rotate(-5deg)', offset: .5}, {transform: 'rotate(0deg)'}], {duration: 900});
+    for (let i = 0; i < 7; i++){ const el = MBA.pin(L, a[0], a[1], `<circle r="9" fill="${cols[i % 5]}" stroke="#fff" stroke-width="2"/>`), up = -120 - Math.random() * 80;
+      MBA.run(el, [{transform: 'translate(0px,0px)', opacity: 1}, {transform: `translate(${(b[0] - a[0]) * .5}px,${up}px)`, opacity: 1, offset: .5}, {transform: `translate(${b[0] - a[0] + (Math.random() - .5) * 60}px,${b[1] - a[1] + (Math.random() - .5) * 40}px)`, opacity: 0}], 700, {delay: 250 + i * 50, ease: 'ease-in-out'}); }
+    return {hit: 900, end: 1250}; },
+  // Stampede: ghostly outlines of the whole team thunder across while the ground shakes
+  stampede(L, c){ const {a, b, ga, dir} = c, n = 1 + (c.herd || 0), dx = b[0] - a[0];
+    for (let i = 0; i < n + 1; i++){ const y = ga - 40 - i * 26, el = MBA.pin(L, a[0] - dir * 60, y, `<g transform="scale(${dir} 1)"><ellipse rx="34" ry="22" fill="#b9ad9e" fill-opacity=".45" stroke="#f3ede3" stroke-width="3"/><circle cx="30" cy="-16" r="14" fill="#b9ad9e" fill-opacity=".45" stroke="#f3ede3" stroke-width="3"/><path d="M-20 18 v14 M0 20 v14 M18 18 v14" stroke="#f3ede3" stroke-width="4" stroke-linecap="round"/></g>`);
+      MBA.run(el, [{transform: 'translate(0px,0px)', opacity: 0}, {transform: `translate(${dir * 40}px,-6px)`, opacity: .9, offset: .15}, {transform: `translate(${dx * .5 + dir * 60}px,0px)`, opacity: .9, offset: .5}, {transform: `translate(${dx + dir * 120}px,-6px)`, opacity: 0}], 900, {delay: i * 110, ease: 'linear'});
+      mbDust(L, a[0] + dx * .5, ga - 6, 2, dir, 300 + i * 110); }
+    MBA.shake(L, 700, 250, 6); MB_ANIM.burst(L, {...c, t: 'common', o: {n: 8}}, 650);
+    return {hit: 650, end: 1100 + n * 110, beats: Array.from({length: Math.min(4, n + 1)}, (_, i) => 500 + i * 130)}; },
+  // Double take: everything freezes, they flicker as if seen twice, then the hit lands
+  doubletake(L, c){ const {b, foe, dir} = c;
+    MBA.flash(L, '#f3ede3', 260, .35);
+    if (foe && foe.animate) foe.animate([{transform: 'translate(0,0)', opacity: 1}, {transform: `translate(${-dir * 16}px,0px)`, opacity: .45, offset: .2}, {transform: 'translate(0,0)', opacity: 1, offset: .32}, {transform: `translate(${dir * 16}px,0px)`, opacity: .45, offset: .44}, {transform: 'translate(0,0)', opacity: 1, offset: .56}, {transform: 'translate(0,0)'}], {duration: 1000});
+    const ring = MBA.pin(L, b[0], b[1], `<circle r="70" fill="none" stroke="#b9ad9e" stroke-width="5" stroke-dasharray="14 10"/>`);
+    MBA.run(ring, [{transform: 'scale(1.4) rotate(0deg)', opacity: 0}, {transform: 'scale(1) rotate(-90deg)', opacity: 1, offset: .5}, {transform: 'scale(.4) rotate(-180deg)', opacity: 0}], 700, {delay: 150});
+    MB_ANIM.burst(L, {...c, t: 'common', o: {n: 8}}, 700); return {hit: 700, end: 1100}; },
+  // Haymaker: a full spin wind-up, then a huge fist with motion lines, stars and a heavy shake
+  haymaker(L, c){ const {a, b, self, dir} = c;
+    if (self && self.animate) self.animate([{transform: 'rotate(0deg)'}, {transform: `rotate(${-dir * 360}deg)`, offset: .45}, {transform: `translate(${dir * 30}px,0px) rotate(${-dir * 360}deg)`, offset: .6}, {transform: `rotate(${-dir * 360}deg)`}], {duration: 1100, easing: 'ease-in-out'});
+    const fist = MBA.pin(L, a[0], a[1] - 20, `<g transform="scale(${dir} 1)">${[0, 1, 2].map(k => `<path d="M-60 ${-20 + k * 20} h-50" stroke="#f3ede3" stroke-width="5" stroke-linecap="round" opacity=".8"/>`).join('')}<rect x="-40" y="-36" width="70" height="72" rx="20" fill="#b9ad9e" stroke="#6f6458" stroke-width="6"/>${[0, 1, 2].map(k => `<rect x="18" y="${-34 + k * 23}" width="30" height="21" rx="8" fill="#b9ad9e" stroke="#6f6458" stroke-width="5"/>`).join('')}<rect x="-34" y="18" width="28" height="18" rx="6" fill="#f3ede3" stroke="#6f6458" stroke-width="4"/></g>`);
+    MBA.run(fist, [{transform: 'translate(0px,0px) scale(.3)', opacity: 0}, {transform: `translate(${-dir * 20}px,-30px) scale(.8)`, opacity: 1, offset: .45}, {transform: `translate(${b[0] - a[0] - dir * 30}px,${b[1] - a[1] + 20}px) scale(1.5)`, opacity: 1, offset: .75}, {transform: `translate(${b[0] - a[0] - dir * 20}px,${b[1] - a[1] + 20}px) scale(1.4)`, opacity: 0}], 1000, {ease: 'ease-in'});
+    MBA.shake(L, 500, 750, 14); MBA.flash(L, '#fff', 300, .5); MB_ANIM.burst(L, {...c, t: 'common', o: {n: 14, big: 1}}, 750); mbStars(L, b, 5, 800);
+    return {hit: 750, end: 1500}; },
 });
 // play a move's animation and sounds; returns when it lands and ends (ms)
 function mbAnim(L, mvName, c){
