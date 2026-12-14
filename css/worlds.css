@@ -91,7 +91,7 @@
 .gm-train-race .rc-main{padding-top:32px}
 .gm-train-race .rc-a{border-radius:6px;-webkit-mask:radial-gradient(circle 8px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
 /* Balloon: the sky continues, answers are clouds */
-.gm-balloon-race{background:linear-gradient(#cdeeff,#7dc36b 70%,#5aad3c)}
+.gm-balloon-race{background:linear-gradient(#9fd6ff,#dff3ff 55%,#e6f4dc)}
 .gm-balloon-race .rc-a{border:0;border-radius:40px;box-shadow:0 6px 0 #cfe6fa,0 0 0 3px #fff inset}
 /* Swim relay: the pool deck tiles continue, answers are lane floats */
 .gm-swim-relay{background:linear-gradient(90deg,#d6dee8 2px,transparent 2px) 0 0/30px 30px,linear-gradient(#d6dee8 2px,transparent 2px) 0 0/30px 30px,#f1f5f9;--tx:#123a5c}

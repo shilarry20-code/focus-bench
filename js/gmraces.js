@@ -1,6 +1,6 @@
 /* ---------- Games: the races ----------
-   Ten races on one engine, each with its own scene, racers, question board, answer tiles, results and a rule of its
-   own (Boat race lives in games.js). Answer questions to move; you race 3 other players (Turtle vs hare: one hare).
+   Nine races on one engine, each with its own scene, racers, question board, answer tiles, results and a rule of its
+   own (Boat race lives in games.js, Balloon race in gmballoon.js). Answer questions to move; you race 3 other players (Turtle vs hare: one hare).
    A race is set up by a config:
      axis    'x' (left to right), 'up' (bottom to top) or 'down' (top to bottom)
      scene   the background drawing; sprite(color, p) draws a racer at its spot
@@ -222,18 +222,6 @@ const RC_SCENE = {
     ${[80, 460, 840, 1220].map(x => `<g><path d="M${x} 180 V128" stroke="#6b4220" stroke-width="4"/><path d="M${x - 10} 134 H${x + 10}" stroke="#6b4220" stroke-width="3"/></g>`).join('')}<path d="M80 136 Q270 146 460 136 Q650 146 840 136 Q1030 146 1220 136" stroke="#2b2f3a" stroke-width="1.2" fill="none"/>
     ${L.map(y => `<rect y="${y + 4}" width="1440" height="18" fill="#c9b79a" opacity=".6"/>${Array.from({length: 49}, (_, k) => `<rect x="${k * 30}" y="${y + 6}" width="14" height="14" rx="1" fill="#7a5a3a" stroke="#5a3a1a" stroke-width="1"/>`).join('')}<path d="M0 ${y + 9} H1440 M0 ${y + 17} H1440" stroke="#5b616b" stroke-width="3"/><path d="M0 ${y + 8} H1440 M0 ${y + 16} H1440" stroke="#c9ccd2" stroke-width="1"/>`).join('')}
     <g transform="translate(1290 118)"><rect x="-10" y="40" width="160" height="10" fill="#c9b79a" stroke="#8a6a3a" stroke-width="2"/><rect x="0" y="0" width="140" height="40" fill="#e9d8b6" stroke="#8a6a3a" stroke-width="3"/><path d="M-14 2 L70 -30 L154 2Z" fill="#b3362f" stroke="#7a1416" stroke-width="2.5"/><rect x="14" y="10" width="22" height="18" fill="#9fd6ff" stroke="#8a6a3a" stroke-width="2"/><rect x="104" y="10" width="22" height="18" fill="#9fd6ff" stroke="#8a6a3a" stroke-width="2"/><rect x="58" y="12" width="24" height="28" fill="#6b4220"/><rect x="40" y="-18" width="60" height="14" rx="3" fill="#fff" stroke="#8a6a3a" stroke-width="2"/><text x="70" y="-7" text-anchor="middle" font-size="10" font-weight="800" fill="#5a3e26" font-family="Lexend, sans-serif">STATION</text><circle cx="70" cy="-24" r="0" fill="none"/></g>`,
-  // a summer sky over farmland: soft gradient, layered clouds, birds, distant hills over a patchwork of fields with
-  // hedges, a red barn and trees, and the finish: a cloud bank with a pennant line strung across it
-  balloon: () => `<defs><linearGradient id="rcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9be8"/><stop offset=".6" stop-color="#9fd6ff"/><stop offset="1" stop-color="#dff3ff"/></linearGradient></defs><rect width="1440" height="560" fill="url(#rcSky)"/>
-    ${[[150, 380, 1], [1260, 300, .9], [270, 190, .7], [1160, 460, .8], [700, 300, .5]].map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="rc-cloud" style="animation-delay:${-i * 7}s"><ellipse cx="0" cy="10" rx="90" ry="18" fill="#e3f1ff"/><ellipse cx="-36" cy="0" rx="40" ry="22" fill="#fff"/><ellipse cx="10" cy="-12" rx="46" ry="30" fill="#fff"/><ellipse cx="54" cy="0" rx="32" ry="18" fill="#fff"/></g></g>`).join('')}
-    <g class="rc-birds"><g stroke="#2a3a5a" stroke-width="2.5" fill="none" stroke-linecap="round"><path class="rc-wing" d="M420 250 q7 -7 14 0 q7 -7 14 0"/><path class="rc-wing" style="animation-delay:-.25s" d="M460 236 q5 -5 10 0 q5 -5 10 0"/><path class="rc-wing" style="animation-delay:-.5s" d="M1000 200 q6 -6 12 0 q6 -6 12 0"/></g></g>
-    <g><ellipse cx="560" cy="92" rx="160" ry="34" fill="#e3f1ff"/><ellipse cx="720" cy="78" rx="190" ry="44" fill="#fff"/><ellipse cx="880" cy="92" rx="160" ry="34" fill="#e3f1ff"/><ellipse cx="640" cy="64" rx="90" ry="34" fill="#fff"/><ellipse cx="800" cy="60" rx="96" ry="36" fill="#fff"/></g>
-    <path d="M420 106 Q720 140 1020 106" stroke="#5a3a1a" stroke-width="2" fill="none"/>${Array.from({length: 14}, (_, k) => { const t = (k + .5) / 14, x = 420 + 600 * t, y = 106 + 4 * 34 * t * (1 - t); return `<path d="M${x - 9} ${y} L${x + 9} ${y} L${x} ${y + 16}Z" fill="${['#e5383b', '#ffd34d', '#2f7de1', '#7dc36b'][k % 4]}"/>`; }).join('')}
-    <path d="M0 500 Q240 466 480 488 T960 482 T1440 484 V560 H0Z" fill="#a6cf8a"/>
-    <path d="M0 516 L300 506 L620 514 L980 504 L1440 512 V560 H0Z" fill="#7dc36b"/><path d="M0 532 L360 524 L740 532 L1100 522 L1440 530 V560 H0Z" fill="#e8d08f"/><path d="M0 546 L420 540 L860 548 L1440 542 V560 H0Z" fill="#5aad3c"/>
-    <path d="M0 516 L300 506 L620 514 L980 504 L1440 512 M0 532 L360 524 L740 532 L1100 522 L1440 530" stroke="#3d8a2a" stroke-width="3" fill="none"/>
-    <g transform="translate(1220 486)"><rect x="0" y="0" width="40" height="26" fill="#c0392b" stroke="#6b1a12" stroke-width="2"/><path d="M-4 2 L20 -14 L44 2Z" fill="#7a2a1a" stroke="#4a1a0a" stroke-width="2"/><rect x="14" y="10" width="12" height="16" fill="#fff"/><path d="M14 10 L26 26 M26 10 L14 26" stroke="#c0392b" stroke-width="1.5"/></g>
-    ${[[120, 500], [190, 504], [1320, 498], [380, 512]].map(([x, y]) => `<g transform="translate(${x} ${y})"><rect x="-2" y="0" width="4" height="10" fill="#6b4220"/><circle cy="-6" r="10" fill="#3d8a2a"/></g>`).join('')}`,
   // an indoor pool: tiled deck, a scoreboard, bleachers with fans, starting blocks with lane numbers at both ends,
   // lane ropes, backstroke flags strung across, depth markings, a T on the bottom of each lane, and light on the water
   swim: (L) => `<defs><pattern id="rcTiles" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#f1f5f9"/><path d="M30 0 V30 H0" stroke="#d6dee8" stroke-width="2" fill="none"/></pattern><linearGradient id="rcWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc3ef"/><stop offset="1" stop-color="#1f8fd0"/></linearGradient></defs>
@@ -402,9 +390,6 @@ const RC = {
     step: (p, ok, t, len) => { if (!ok) return {d: 0}; const next = p.pos + 1; if (next % 4 === 0 && next < len && p.streak < 2) return {d: 0, note: 'Refused the hurdle! Get two in a row to jump it.'}; return {d: 1, note: next % 4 === 0 && next < len ? 'Cleared the hurdle!' : ''}; }},
   'train-race': {sp: 'train', axis: 'x', wind: 0, back: '← Leave the station', board: 'Departures', streak: null,
     tip: 'Every right answer hooks another car onto your train and pulls it forward. First to the station wins.'},
-  'balloon-race': {sp: 'balloon', axis: 'up', wind: 0, back: '← Land the balloon', board: 'Flight log', streak: null,
-    tip: 'Right answers fire the burner and lift you higher. Wrong ones let a little air out.',
-    step: (p, ok) => ok ? {d: 1} : {d: p.pos > 0 ? -1 : 0, note: p.pos > 0 ? 'Lost some air.' : ''}},
   'swim-relay': {sp: 'swim', axis: 'x', wind: 0, back: '← Out of the pool', board: 'Scoreboard', streak: null, lapLen: 5,
     tip: 'Five right answers is one lap. First swimmer to finish four laps wins.'},
   'ski-slalom': {sp: 'ski', axis: 'down', wind: 0, back: '← Back to the lodge', board: 'Gate card', streak: null,
