@@ -1,7 +1,8 @@
 /* ---------- Monster battle, part 1: the monsters, their moves and the world ----------
    A monster-collecting journey (see js/gmmon2.js for the game). Eight types, each strong against two and weak against
-   two; eight species, each with a base form and an evolved form (at level 5). Every monster is drawn facing left
-   (toward your side); yours is mirrored. */
+   two. The first eight lines are here; the rest of the roster and the legendaries are in js/gmmonsp.js, and every
+   drawing is in js/gmmonart.js. A line has one, two or three forms (m.evo is the form: 0, 1 or 2), and some gain a
+   second type. Every monster is drawn facing left (toward your side); yours is mirrored. */
 
 const MB_TYPES = ['fire', 'rock', 'ice', 'leaf', 'spark', 'wind', 'water', 'shadow'];
 const MB_TN = {fire: 'Fire', rock: 'Rock', ice: 'Ice', leaf: 'Leaf', spark: 'Spark', wind: 'Wind', water: 'Water', shadow: 'Shadow', common: 'Common'};
@@ -11,19 +12,26 @@ const MB_STRONG = {fire: ['ice', 'leaf'], rock: ['leaf', 'spark'], ice: ['spark'
 // common moves (no element) hit every type for normal damage
 const mbEff = (a, d) => !MB_STRONG[a] || !MB_STRONG[d] ? 1 : MB_STRONG[a].includes(d) ? 1.5 : MB_STRONG[d].includes(a) ? .67 : 1;
 const mbWeakTo = t => MB_TYPES.filter(o => MB_STRONG[o].includes(t));
+// a monster's types in its current form: some lines gain a second type (t2 holds it per form)
+const mbTypes = m => { const s = MB_SP[m.sp], t2 = s.t2 && s.t2[Math.min(m.evo || 0, s.t2.length - 1)]; return t2 && t2 !== s.type ? [s.type, t2] : [s.type]; };
+// how well an attack of type a lands on a monster: both of its types count
+const mbEffOn = (a, m) => mbTypes(m).reduce((x, d) => x * mbEff(a, d), 1);
+// the best any of x's own types does against y (for hints about matchups)
+const mbBestEff = (x, y) => Math.max(...mbTypes(x).map(t => mbEffOn(t, y)));
 
 // species: base stats grow with level (see mbStats)
 const MB_SP = {
-  ember:  {type: 'fire',   n: ['Emberpup', 'Blazehound'], hp: 44, atk: 13, def: 9,  spd: 12, about: 'A pup with a flame for a tail. It wags harder when it’s winning.', trait: 'hot'},
-  pebble: {type: 'rock',   n: ['Pebblit', 'Bouldron'],    hp: 54, atk: 11, def: 14, spd: 6,  about: 'Slow, sturdy and very hard to knock over.', trait: 'sturdy'},
-  frost:  {type: 'ice',    n: ['Frostkit', 'Glacilynx'],  hp: 42, atk: 12, def: 10, spd: 13, about: 'Leaves a trail of frost wherever it naps.', trait: 'cool'},
-  sprout: {type: 'leaf',   n: ['Sproutle', 'Thornbloom'], hp: 48, atk: 11, def: 11, spd: 9,  about: 'Grows a little every time it’s in the sun.', trait: 'photo'},
-  zap:    {type: 'spark',  n: ['Zaphog', 'Thunderhog'],   hp: 40, atk: 14, def: 8,  spd: 14, about: 'Its quills crackle when it’s excited, which is often.', trait: 'clock'},
-  puff:   {type: 'wind',   n: ['Puffwing', 'Galehawk'],   hp: 42, atk: 12, def: 9,  spd: 15, about: 'Floats more than it flies, until it evolves.', trait: 'tail'},
-  splash: {type: 'water',  n: ['Splashlotl', 'Tidewyrm'], hp: 48, atk: 12, def: 11, spd: 10, about: 'Always smiling, even in a storm.', trait: 'adapt'},
-  shade:  {type: 'shadow', n: ['Shadekit', 'Umbracat'],   hp: 44, atk: 13, def: 10, spd: 12, about: 'Only its eyes show at night.', trait: 'mind'},
+  ember:  {type: 'fire',   n: ['Emberpup', 'Blazehound', 'Infernolf'], evo: [5, 10], hp: 44, atk: 13, def: 9,  spd: 12, about: 'A pup with a flame for a tail. It wags harder when it’s winning.', trait: 'hot'},
+  pebble: {type: 'rock',   n: ['Pebblit', 'Cragling', 'Bouldron'], evo: [5, 10], hp: 54, atk: 11, def: 14, spd: 6,  about: 'Slow, sturdy and very hard to knock over.', trait: 'sturdy'},
+  frost:  {type: 'ice',    n: ['Frostkit', 'Glacilynx'], evo: [6], hp: 42, atk: 12, def: 10, spd: 13, about: 'Leaves a trail of frost wherever it naps.', trait: 'cool'},
+  sprout: {type: 'leaf',   n: ['Sproutle', 'Thornbloom', 'Elderoak'], evo: [5, 10], hp: 48, atk: 11, def: 11, spd: 9,  about: 'Grows a little every time it’s in the sun.', trait: 'photo'},
+  zap:    {type: 'spark',  n: ['Zaphog', 'Thunderhog'], evo: [6], hp: 40, atk: 14, def: 8,  spd: 14, about: 'Its quills crackle when it’s excited, which is often.', trait: 'clock'},
+  puff:   {type: 'wind',   n: ['Puffwing', 'Gustling', 'Galehawk'], evo: [5, 10], hp: 42, atk: 12, def: 9,  spd: 15, about: 'Floats more than it flies, until it evolves.', trait: 'tail'},
+  splash: {type: 'water',  n: ['Splashlotl', 'Waverlotl', 'Tidewyrm'], evo: [5, 10], hp: 48, atk: 12, def: 11, spd: 10, about: 'Always smiling, even in a storm.', trait: 'adapt'},
+  shade:  {type: 'shadow', n: ['Shadekit', 'Umbracat'], evo: [6], hp: 44, atk: 13, def: 10, spd: 12, about: 'Only its eyes show at night.', trait: 'mind'},
 };
-const MB_SPS = Object.keys(MB_SP);
+const MB_SPS = Object.keys(MB_SP);   // every line you can meet (js/gmmonsp.js adds the rest; legendaries are in MB_LEG)
+const MB_LEG = [];
 // natures: each raises one stat 10% and lowers another (the four where they match change nothing)
 const MB_NATN = {max: 'Health', atk: 'Attack', def: 'Defense', spd: 'Speed'};
 const MB_NAT = {
@@ -54,7 +62,10 @@ const MB_TRAITS = {
   mind:    {n: 'Mind game', el: 'shadow', tip: 'When the other monster misses, it takes 5% of its own health in damage'},
   sneak:   {n: 'Shadow sneak', el: 'shadow', tip: 'Its moves hit 20% harder against a monster at full health'},
 };
-const MB_EVO = 5;   // evolves on reaching this level
+const MB_EVO = 5;   // the first evolution of a three-form line (each line's own levels are in its evo list)
+// the form a line takes at a level, and the level of its next evolution (null if none)
+const mbStageAt = (sp, lv) => (MB_SP[sp].evo || []).filter(l => lv >= l).length;
+const mbNextEvo = m => { const e = MB_SP[m.sp].evo || []; return e[m.evo || 0] == null ? null : e[m.evo || 0]; };
 
 // moves live in js/gmmonmv.js: every type's library, each line's signature move, the mind moves and who learns what
 const MB_FMTN = {tf: 'True or false', pick: 'Pick one', match: 'Match', order: 'Put in order', spot: 'Spot the wrong one', build: 'Build it'};
@@ -110,18 +121,21 @@ const MB_REG = [
 
 // stats at a level (evolved monsters are bigger and stronger)
 function mbStats(m){
-  const s = MB_SP[m.sp], L = m.lv, e = m.evo ? 1 : 0;
+  // each form adds to the stats; a line with fewer forms gets more from each, and the legendaries the most
+  const s = MB_SP[m.sp], L = m.lv, e = (s.eb || [0, 1, 1.9])[Math.min(m.evo || 0, (s.eb || [0, 1, 1.9]).length - 1)];
   const r = {max: s.hp + 7 * L + 18 * e, atk: s.atk + 1.6 * L + 5 * e, def: s.def + 1.4 * L + 4 * e, spd: s.spd + L + 3 * e}, n = MB_NAT[m.nat];
   if (n && n[0] !== n[1]){ r[n[0]] *= 1.1; r[n[1]] *= .9; }
   r.max = Math.round(r.max); return r;
 }
-const mbName = m => m.nick || MB_SP[m.sp].n[m.evo ? 1 : 0];
+const mbName = m => m.nick || MB_SP[m.sp].n[Math.min(m.evo || 0, MB_SP[m.sp].n.length - 1)];
 const mbXpNeed = lv => 30 + lv * 20;
 
 /* ---- drawing the monsters ---- */
 const MB_OL = '#2a2230';
 // an eye looking left, with a shine
-const mbEye = (x, y, r, glow) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 1.15).toFixed(1)}" fill="${glow || '#fff'}" stroke="${MB_OL}" stroke-width="2.4"/><circle cx="${(x - r * .28).toFixed(1)}" cy="${(y + r * .12).toFixed(1)}" r="${(r * .6).toFixed(1)}" fill="#1d1a24"/><circle cx="${(x - r * .48).toFixed(1)}" cy="${(y - r * .22).toFixed(1)}" r="${(r * .24).toFixed(1)}" fill="#fff"/>`;
+// eyes: the plain eye, and the drawn styles from js/gmmonart.js (each monster has its own look, see MB_EYES there)
+const mbEyeBase = (x, y, r, glow) => { const rx = (r * .92).toFixed(1), ry = (r * 1.12).toFixed(1); return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${glow || '#fff'}" stroke="${MB_OL}" stroke-width="2"/><ellipse cx="${(x - r * .3).toFixed(1)}" cy="${(y + r * .16).toFixed(1)}" rx="${(r * .38).toFixed(1)}" ry="${(r * .58).toFixed(1)}" fill="#1d1a24"/>`; };
+const mbEye = (x, y, r, glow) => (typeof mbEyeDraw === 'function' ? mbEyeDraw : mbEyeBase)(x, y, r, glow);
 const mbBlush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.6" fill="#ff8fa0" opacity=".55"/>`;
 const mbFlame = (x, y, s, c1, c2) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 18 C-14 14 -16 -2 -6 -12 C-6 -4 -2 -2 0 -6 C0 -16 6 -24 12 -30 C10 -18 20 -10 16 4 C14 14 8 18 0 18Z" fill="${c1}" stroke="${MB_OL}" stroke-width="${(2.4 / s).toFixed(1)}"/><path d="M0 14 C-6 10 -6 2 -2 -4 C0 2 4 0 4 -6 C8 0 10 8 6 12 C4 14 2 15 0 14Z" fill="${c2}"/></g>`;
 // Each monster is drawn as silhouettes: every part is a filled shape that overlaps the body, the whole group gets one
@@ -297,13 +311,30 @@ const MB_ART = {
       <path d="M-98 -10 Q-92 -5 -86 -10 Q-80 -5 -74 -10" stroke="${MB_OL}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-90 -9 l2 6 l2 -6" fill="#fff" stroke="${MB_OL}" stroke-width="1.2"/>
       ${mbEye(-68, -36, 8, '#ffe27a')}<path d="M-82 -48 L-56 -45" stroke="${MB_OL}" stroke-width="3.5" stroke-linecap="round"/>`],
 };
+// the names of each line's forms, in order (js/gmmonart.js fills it in, so a drawing knows who it is)
+const MB_ART_N = {};
+// a form's drawn extent [x0, y0, x1, y1] (from js/gmmonart.js), or a rough box
+const mbFit = (sp, st) => { const n = (MB_ART_N[sp] || [])[st]; return (typeof MB_FIT === 'object' && MB_FIT[n]) || (st ? [-120, -110, 120, 74] : [-80, -80, 80, 62]); };
+const mbStage = (sp, evo) => Math.max(0, Math.min(evo || 0, MB_ART[sp].length - 1));
+// how a form stands: centred, its feet on the ground at y 62, the biggest scaled down to fit a battle slot and the tiniest
+// scaled up a little (so a final form is still clearly bigger than its first)
+function mbPose(sp, st){
+  const b = mbFit(sp, st), w = b[2] - b[0], h = b[3] - b[1], big = Math.max(w, h), leg = MB_SP[sp] && MB_SP[sp].leg;
+  const z = big < 110 ? Math.min(1.25, 110 / big) : Math.min(1, (leg ? 300 : 255) / w, (leg ? 250 : 215) / h);
+  return {z, x: -(b[0] + b[2]) / 2 * z, y: 62 - (b[3] - 3) * z, w: w * z, h: h * z, top: 62 - h * z};
+}
 // one monster, ready to place: idle bob around it; flip for your side
 function mbArt(sp, evo, opt){
   opt = opt || {};
-  const body = MB_ART[sp][evo ? 1 : 0]();
-  return `<g class="mb-mon${opt.idle === false ? '' : ' mb-idle'}"${opt.d ? ` style="animation-delay:${opt.d}s"` : ''}><ellipse cx="0" cy="${evo ? 70 : 58}" rx="${evo ? 70 : 48}" ry="${evo ? 12 : 9}" fill="#000" opacity=".18"/><g class="mb-body">${body}</g></g>`;
+  const st = mbStage(sp, evo), p = mbPose(sp, st), rx = Math.max(34, Math.min(96, p.w * .36));
+  globalThis.MB_CUR = (MB_ART_N[sp] || [])[st];
+  const body = MB_ART[sp][st]();
+  globalThis.MB_CUR = '';
+  return `<g class="mb-mon${opt.idle === false ? '' : ' mb-idle'}"${opt.d ? ` style="animation-delay:${opt.d}s"` : ''}><ellipse cx="0" cy="62" rx="${rx.toFixed(1)}" ry="${(rx * .18).toFixed(1)}" fill="#000" opacity=".18"/><g class="mb-body"><g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.z.toFixed(3)})">${body}</g></g></g>`;
 }
-// a small round badge for a type
+// a small round badge for a type, and both of a monster's
 const mbTypeChip = t => `<span class="mb-type" style="--tc:${MB_TC[t]}">${MB_TN[t]}</span>`;
-// a monster as a little picture for buttons and lists
-const mbThumb = (m, sz) => `<svg class="mb-thumb" viewBox="${m.evo ? '-130 -150 260 250' : '-100 -120 200 200'}" width="${sz || 56}" height="${sz || 56}" aria-hidden="true"><g transform="scale(-1 1)">${mbArt(m.sp, m.evo, {idle: false})}</g></svg>`;
+const mbTypeChips = m => mbTypes(m).map(mbTypeChip).join('');
+// a monster as a little picture for buttons and lists: framed square around its drawing
+const mbThumb = (m, sz) => { const p = mbPose(m.sp, mbStage(m.sp, m.evo)), side = Math.max(p.w, 62 - p.top + 10) + 16, cy = (p.top + 72) / 2;
+  return `<svg class="mb-thumb" viewBox="${(-side / 2).toFixed(1)} ${(cy - side / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}" width="${sz || 56}" height="${sz || 56}" aria-hidden="true"><g transform="scale(-1 1)">${mbArt(m.sp, m.evo, {idle: false})}</g></svg>`; };
