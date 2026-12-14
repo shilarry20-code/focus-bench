@@ -1,584 +1,483 @@
-/* ---------- Rocket race: gravity hop ----------
-   First the rocket workshop: pick a nose, an engine and fins (and a paint colour). Each part changes how your rocket looks
-   and gives it one strength, and the three rivals build their own. Then the race, on a star chart seen from above: you hop
-   from world to world toward the far planet. The worlds sit in columns and every one circles its own orbit, so the
-   distances keep changing. In orbit, a right answer lets you pick where to burn for: a world in the next column, or two
-   columns ahead when your hop speed is high enough. Leaving a world swings you off it, so bigger worlds launch you faster
-   (moon +0, planet +1, giant +2), but a giant's deep gravity takes two right answers in a row to climb out of. A wrong
-   answer in orbit sends your burn wide, toward a world you didn't pick. In flight, a right answer is a full burn and a
-   wrong one drifts you off course (you cover half the distance). Asteroid belts lie across some gaps, with one clear
-   channel: a wrong answer while you fly through the rocks dents your hull and slows you by 1.
-   At the far planet you land, seen from the side: a right answer lets you brake, steer toward the pad or coast, and
-   coasting or a wrong answer lets gravity speed your fall by 1. Touch down at speed 3 or less to land; faster and you have
-   to climb back up and try again. Landing off the pad costs 2 rounds for each step you roll over to it. First rocket down
-   wins. No timer. */
+/* ---------- Rocket race: the workshop, then a real-time climb to the moon ----------
+   The workshop: answer 8 questions at your own pace. Each right answer earns credits (100, then 150, 200 and 250 while
+   the streak lasts). Spend them on four parts, each in three levels that look different on the rocket:
+   engine (cruising speed), boosters (how hard a boost pushes, and how fast you climb off the pad), fuel tank (how many
+   boosts you can store) and fins and hull (steering, and how much a hit slows you). Better parts are heavier, and a heavy
+   rocket is slow off the pad and slow to speed back up. The three rivals earn credits and build their own rockets too.
+   The race runs in real time, but no question has a clock: your rocket cruises at its own speed while you think.
+   A right answer stores a boost (or fires it at once when the tank is full); you fire stored boosts when you choose.
+   A wrong answer stores no boost and makes the engine sputter for a few seconds, the same every time. You steer between three lanes to dodge weather balloons, lightning, asteroids and old satellites, and
+   to fly through boost rings and boost cells. Four zones each favour a part: the launch (boosters), the storm layer
+   (fins), the asteroid belt (engine) and the moon approach. First rocket to dock at the moon station wins. */
 const GM_ROCKET = (() => {
-  const W = 1200, H = 560, X0 = 150, SP = 330, U = 60, ALT = 10, SAFE = 3, GY = 470, LX = 600, LS = 58, LH = 30;
+  const W = 1200, H = 560, RY = 440, PX = 3.4, LX = [480, 600, 720], NQ = 8, BOOST_T = 2.5;
   const COLS = ['#ff7a45', '#3be0ff', '#7dc36b', '#ffd34d', '#b9a7ff', '#ff5d8f'];
   const CNAME = ['Ember orange', 'Ice blue', 'Fern green', 'Solar yellow', 'Lilac', 'Rose'];
-  const PART = {
-    nose: {needle: {n: 'Needle nose', tip: 'Reach two columns ahead from hop speed 3 instead of 4'},
-      dome: {n: 'Dome nose', tip: 'Shrugs off the first asteroid hit on every hop'},
-      scoop: {n: 'Scoop nose', tip: 'Every world launches you 1 faster'}},
-    engine: {blaze: {n: 'Blaze engine', tip: 'Every hop is 1 faster, but a wrong answer in flight only gets you a quarter of the way'},
-      steady: {n: 'Steady engine', tip: 'A wrong answer in flight still gets you three quarters of the way'},
-      twin: {n: 'Twin engine', tip: 'Climbing out of a giant takes one right answer, not two'}},
-    fins: {grid: {n: 'Grid fins', tip: 'Landing brakes slow you by 3 instead of 2'},
-      wide: {n: 'Wide fins', tip: 'Steering moves you 2 steps toward the pad instead of 1'},
-      swept: {n: 'Swept fins', tip: 'You come into the planet’s sky 1 slower'}},
-  };
-  const SLOTS = [['nose', 'Nose'], ['engine', 'Engine'], ['fins', 'Fins']];
-  const KIND = {moon: {r: 13, a: 0, n: 'moon'}, planet: {r: 23, a: 1, n: 'planet'}, giant: {r: 38, a: 2, n: 'giant planet'}, home: {r: 34, a: 1, n: 'home'}, dest: {r: 62, a: 0, n: 'planet'}};
-  const NAMES = {moon: ['Pip', 'Nib', 'Tock', 'Wisp', 'Fennel', 'Dot', 'Quill', 'Brisk', 'Lumo', 'Sprig'],
-    planet: ['Kessa', 'Mirro', 'Pell', 'Zuri', 'Ondo', 'Lyre', 'Teska', 'Varn', 'Corra', 'Isel'],
-    giant: ['Vasta', 'Orrum', 'Belloc', 'Tyrian', 'Magnor', 'Halvane', 'Grendal']};
-  const PCOL = [['#e9a35c', '#b86a2c'], ['#7cc6a0', '#3f8a68'], ['#c49be8', '#7d55a8'], ['#e8d07a', '#b29433'], ['#e57f8a', '#a8434f'], ['#79a8e8', '#3f66a8']];
-  const DEST = [{n: 'Rubra', c: ['#e2704a', '#8c3220'], sky: ['#1a0c1e', '#6a2a2a', '#c4683f'], g: ['#b04a2e', '#6e2818']},
-    {n: 'Glacis', c: ['#bfe8ff', '#5a8fc0'], sky: ['#0a1030', '#28406e', '#7fa8d0'], g: ['#d8ecf8', '#8fb0cc']},
-    {n: 'Verdana', c: ['#8fd07a', '#3f7a36'], sky: ['#081a1a', '#1f4a40', '#6aa07a'], g: ['#6a9a4a', '#3a5a2a']}];
+  const SLOTS = [
+    {k: 'eng', n: 'Engine', stat: 'Top speed', lv: ['Spark engine', 'Comet engine', 'Nova engine'], tip: ['Cruises at 11 km/s', 'Cruises at 12.5 km/s', 'Cruises at 14 km/s']},
+    {k: 'bst', n: 'Boosters', stat: 'Thrust', lv: ['Puff boosters', 'Kick boosters', 'Thunder boosters'], tip: ['A boost adds 6 km/s', 'A boost adds 9 km/s, and you climb off the pad faster', 'A boost adds 12 km/s, and you climb off the pad fastest']},
+    {k: 'tank', n: 'Fuel tank', stat: 'Boost tank', lv: ['Small tank', 'Long tank', 'Mega tank'], tip: ['Stores 2 boosts', 'Stores 3 boosts', 'Stores 4 boosts']},
+    {k: 'fin', n: 'Fins and hull', stat: 'Steering', lv: ['Light fins', 'Swept fins', 'Armored fins'], tip: ['Slow steering, and a hit costs half your speed', 'Quicker steering, and a hit costs 40% of your speed', 'Quickest steering, and a hit costs a quarter of your speed']},
+  ];
+  const PRICE = [0, 250, 550];
+  const CRUISE = [11, 12.5, 14], BONUS = [6, 9, 12], CAP = [2, 3, 4], KEEP = [.5, .6, .75], STEER = [.42, .3, .2];
+  const ZONES = [
+    {n: 'Launch', tip: 'Boosters count most here. Heavy rockets climb off the pad slowly.'},
+    {n: 'Storm layer', tip: 'Fins count most here. Steer around the lightning while the wind holds you back.'},
+    {n: 'Asteroid belt', tip: 'Your engine’s top speed counts most on this long stretch.'},
+    {n: 'Moon approach', tip: 'Dock at the moon station to win.'},
+  ];
+  const PLANS = [['eng', 'bst', 'tank', 'fin'], ['bst', 'tank', 'eng', 'fin'], ['fin', 'eng', 'tank', 'bst']];
   let R0, ST, $;
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const f0 = n => n.toFixed(0), f1 = n => n.toFixed(1);
-  const colX = c => X0 + c * SP;
-  const BR = b => KIND[b.k].r;
   const me = () => R0.ps.find(p => p.me);
+  const mass = k => k.eng + k.bst + k.tank + k.fin;
+  const zoneOf = (d, D) => { const f = d / D; return f >= .8 ? 3 : f >= .4 ? 2 : f >= .15 ? 1 : 0; };
+  const zoneAt = d => zoneOf(d, R0.D);
+  const laneOf = p => Math.max(0, Math.min(2, Math.round((p.x - LX[0]) / 120)));
+  const short = n => String(n).split(' ')[0].slice(0, 9);
   function feed(h){ const f = $('#rcFeed'); if (f) f.innerHTML = h; }
 
-  /* ---- the rocket, built from its parts (pointing up, about 160 tall, centred on its middle) ---- */
-  const flame = (x, y, s) => `<g class="rk-fl"><path d="M${f1(x - 6.5 * s)} ${y} Q${f1(x - 5 * s)} ${f1(y + 18 * s)} ${f1(x)} ${f1(y + 32 * s)} Q${f1(x + 5 * s)} ${f1(y + 18 * s)} ${f1(x + 6.5 * s)} ${y}Z" fill="#ff6a3d"/><path d="M${f1(x - 3.5 * s)} ${y} Q${f1(x - 2.5 * s)} ${f1(y + 12 * s)} ${f1(x)} ${f1(y + 21 * s)} Q${f1(x + 2.5 * s)} ${f1(y + 12 * s)} ${f1(x + 3.5 * s)} ${y}Z" fill="#ffd166"/></g>`;
-  function rocketArt(b, c){
+  /* ---- the rocket, built from its four parts (pointing up, centred near its middle) ---- */
+  const flame = (x, y, s) => `<g class="rk-fl"><path d="M${f1(x - 6.5 * s)} ${f1(y)} Q${f1(x - 5 * s)} ${f1(y + 18 * s)} ${f1(x)} ${f1(y + 32 * s)} Q${f1(x + 5 * s)} ${f1(y + 18 * s)} ${f1(x + 6.5 * s)} ${f1(y)}Z" fill="#ff6a3d"/><path d="M${f1(x - 3.5 * s)} ${f1(y)} Q${f1(x - 2.5 * s)} ${f1(y + 12 * s)} ${f1(x)} ${f1(y + 21 * s)} Q${f1(x + 2.5 * s)} ${f1(y + 12 * s)} ${f1(x + 3.5 * s)} ${f1(y)}Z" fill="#ffd166"/></g>`;
+  function rocketArt(k, c){
     const K = '#2b2f3a', sk = `stroke="${K}" stroke-width="3" stroke-linejoin="round"`;
     const mir = s => `${s}<g transform="scale(-1 1)">${s}</g>`;
-    const eng = {
-      blaze: `${flame(0, 47, 1.5)}<path d="M-11 33 H11 L17 47 H-17Z" fill="#5b616b" ${sk}/><path d="M-15 43 H15" stroke="#ff8a2a" stroke-width="2.5"/>`,
-      steady: `${flame(0, 44, 1.1)}<path d="M-9 33 H9 L12 44 H-12Z" fill="#5b616b" ${sk}/>`,
-      twin: `${flame(-8, 43, .8)}${flame(8, 43, .8)}<path d="M-13 33 H-3 L-1 43 H-15Z" fill="#5b616b" ${sk}/><path d="M3 33 H13 L15 43 H1Z" fill="#5b616b" ${sk}/>`,
-    }[b.engine];
-    const back = {
-      swept: mir(`<path d="M-13 4 L-31 34 L-29 43 L-13 32Z" fill="${c}" ${sk}/>`),
-      wide: mir(`<path d="M-13 12 L-40 28 L-40 42 L-13 34Z" fill="${c}" ${sk}/>`),
-      grid: mir(`<path d="M-13 20 L-23 38 L-13 34Z" fill="${c}" ${sk}/>`),
-    }[b.fins];
-    const front = b.fins === 'grid' ? mir(`<rect x="-29" y="-16" width="13" height="13" rx="2" fill="none" stroke="${K}" stroke-width="5"/><rect x="-29" y="-16" width="13" height="13" rx="2" fill="none" stroke="${c}" stroke-width="2.6"/><path d="M-22.5 -16 v13 M-29 -9.5 h13" stroke="${c}" stroke-width="1.6"/><path d="M-16 -10 H-13" stroke="${K}" stroke-width="3"/>`) : '';
-    const nose = {
-      needle: `<path d="M0 -80 V-70" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><path d="M-14 -20 C-12 -42 -4 -62 0 -72 C4 -62 12 -42 14 -20Z" fill="${c}" ${sk}/><path d="M-6 -40 C-4 -52 -2 -60 0 -64" stroke="#fff" stroke-width="2.5" opacity=".45" fill="none" stroke-linecap="round"/>`,
-      dome: `<path d="M-14 -20 C-14 -40 -8 -47 0 -47 C8 -47 14 -40 14 -20Z" fill="${c}" ${sk}/><path d="M-8 -34 C-7 -39 -3 -42 2 -42" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/>`,
-      scoop: `<path d="M-14 -20 C-14 -34 -11 -48 -7 -53 H7 C11 -48 14 -34 14 -20Z" fill="${c}" ${sk}/><ellipse cx="0" cy="-53" rx="7.5" ry="3.2" fill="#1b1d24" stroke="${K}" stroke-width="2"/><path d="M-12.5 -33 H12.5" stroke="${K}" stroke-width="2" opacity=".45"/>`,
-    }[b.nose];
-    return `<g>${eng}${back}<path d="M-14 -20 C-16 0 -15 18 -13 34 H13 C15 18 16 0 14 -20Z" fill="#f3f5fa" ${sk}/><path d="M7 -19 C10 0 9 18 8 33 H13 C15 18 16 0 14 -20Z" fill="#d3d9e6"/><path d="M-15 20 H15" stroke="${c}" stroke-width="4.5"/><path d="M-14 -20 C-16 0 -15 18 -13 34 H13 C15 18 16 0 14 -20Z" fill="none" ${sk}/><circle cy="-3" r="7.5" fill="#8fd3ff" ${sk}/><path d="M-3.5 -6 q2 -3 5 -2.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>${nose}${front}</g>`;
+    const yT = -20 - 12 * (k.tank - 1);
+    const eng = [
+      `${flame(0, 42, .95)}<path d="M-8 33 H8 L10 42 H-10Z" fill="#5b616b" ${sk}/>`,
+      `${flame(0, 45, 1.25)}<path d="M-10 33 H10 L14 45 H-14Z" fill="#5b616b" ${sk}/><path d="M-12 41 H12" stroke="#ffb347" stroke-width="2"/>`,
+      `${flame(-8, 44, .95)}${flame(8, 44, .95)}<path d="M-14 33 H-2 L0 44 H-16Z" fill="#5b616b" ${sk}/><path d="M2 33 H14 L16 44 H0Z" fill="#5b616b" ${sk}/><path d="M-15 40 H-1 M1 40 H15" stroke="#ff8a2a" stroke-width="2"/>`,
+    ][k.eng - 1];
+    const bst = [
+      mir(`${flame(-18.5, 33, .45)}<rect x="-22" y="12" width="7" height="21" rx="3.5" fill="#e6e9f0" ${sk}/><path d="M-22 16 H-15" stroke="${c}" stroke-width="3"/>`),
+      mir(`${flame(-21.5, 36, .6)}<path d="M-26 34 V4 Q-21.5 -8 -17 4 V34Z" fill="#e6e9f0" ${sk}/><path d="M-26 22 H-17" stroke="${c}" stroke-width="3.5"/>`),
+      mir(`${flame(-24, 40, .85)}<path d="M-31 38 V-6 Q-24 -24 -17 -6 V38Z" fill="#e6e9f0" ${sk}/><path d="M-31 6 H-17 M-31 26 H-17" stroke="${c}" stroke-width="4"/><path d="M-28 38 L-27 41 H-21 L-20 38" fill="#5b616b" ${sk}/>`),
+    ][k.bst - 1];
+    const fins = [
+      mir(`<path d="M-13 18 L-27 38 L-13 33Z" fill="${c}" ${sk}/>`),
+      mir(`<path d="M-13 4 L-33 34 L-31 43 L-13 32Z" fill="${c}" ${sk}/>`),
+      mir(`<path d="M-13 8 L-42 30 L-42 45 L-13 34Z" fill="${c}" ${sk}/><path d="M-42 30 L-42 45 L-35 40 L-35 33Z" fill="#7d8494" stroke="${K}" stroke-width="2"/>`),
+    ][k.fin - 1];
+    const nose = [
+      `<path d="M0 ${yT - 58} V${yT - 48}" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><path d="M-14 ${yT} C-12 ${yT - 22} -4 ${yT - 42} 0 ${yT - 50} C4 ${yT - 42} 12 ${yT - 22} 14 ${yT}Z" fill="${c}" ${sk}/><path d="M-6 ${yT - 20} C-4 ${yT - 32} -2 ${yT - 40} 0 ${yT - 44}" stroke="#fff" stroke-width="2.5" opacity=".45" fill="none" stroke-linecap="round"/>`,
+      `<path d="M-14 ${yT} C-14 ${yT - 24} -8 ${yT - 34} 0 ${yT - 34} C8 ${yT - 34} 14 ${yT - 24} 14 ${yT}Z" fill="${c}" ${sk}/><path d="M-8 ${yT - 14} C-7 ${yT - 22} -3 ${yT - 27} 2 ${yT - 28}" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/>`,
+      `<path d="M-14 ${yT} C-14 ${yT - 22} -8 ${yT - 30} 0 ${yT - 30} C8 ${yT - 30} 14 ${yT - 22} 14 ${yT}Z" fill="#7d8494" ${sk}/><path d="M-12 ${yT - 12} C-10 ${yT - 22} -6 ${yT - 26} 0 ${yT - 26} C6 ${yT - 26} 10 ${yT - 22} 12 ${yT - 12}Z" fill="${c}" stroke="${K}" stroke-width="2"/><path d="M-14 ${yT - 2} H14" stroke="${K}" stroke-width="5"/>${[-9, -3, 3, 9].map(x => `<circle cx="${x}" cy="${yT - 2}" r="1.3" fill="#c9ccd2"/>`).join('')}`,
+    ][k.fin - 1];
+    const body = `M-14 ${yT} C-16 ${yT + 20} -15 18 -13 34 H13 C15 18 16 ${yT + 20} 14 ${yT}Z`;
+    const seams = (k.tank > 1 ? `<path d="M-15 ${yT + 14} H15" stroke="${K}" stroke-width="1.6" opacity=".35"/>` : '') + (k.tank > 2 ? `<path d="M-15.5 ${yT + 28} H15.5" stroke="${K}" stroke-width="1.6" opacity=".35"/>` : '');
+    const port = yT + (k.tank > 1 ? 24 : 17);
+    return `<g>${bst}${eng}${fins}<path d="${body}" fill="#f3f5fa" ${sk}/><path d="M7 ${yT + 1} C10 ${yT + 20} 9 18 8 33 H13 C15 18 16 ${yT + 20} 14 ${yT}Z" fill="#d3d9e6"/>${seams}<path d="M-15 20 H15" stroke="${c}" stroke-width="4.5"/><path d="${body}" fill="none" ${sk}/><circle cy="${port}" r="7.5" fill="#8fd3ff" ${sk}/><path d="M-3.5 ${port - 3} q2 -3 5 -2.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>${nose}</g>`;
   }
-  const buildText = b => `${PART.nose[b.nose].n}, ${PART.engine[b.engine].n.toLowerCase()}, ${PART.fins[b.fins].n.toLowerCase()}`;
-
-  /* ---- the worlds ---- */
-  function bodyArt(b){
-    const r = BR(b), id = `rkb${b.id}`;
-    if (b.k === 'moon') return `<circle r="${r}" fill="#b9bcc6"/><circle cx="-4" cy="-3" r="3.4" fill="#8f939e"/><circle cx="4" cy="4" r="2.4" fill="#8f939e"/><circle cx="5" cy="-5" r="1.6" fill="#9a9ea8"/><circle r="${r}" fill="url(#rkShade)"/>`;
-    if (b.k === 'home') return `<circle r="${r}" fill="#3f86d8"/><path d="M-22 -14 q10 -8 18 -2 q4 8 -6 12 q-10 2 -12 -10Z M6 8 q10 -6 16 2 q-2 12 -12 12 q-8 -4 -4 -14Z M4 -26 q8 2 10 8 q-6 2 -10 -2Z" fill="#6cc26a"/><circle r="${r}" fill="url(#rkShade)"/><circle r="${r + 5}" fill="none" stroke="#8fd3ff" stroke-width="3" opacity=".35"/>`;
-    if (b.k === 'dest'){ const d = R0.dest.look; return `<circle r="${r + 14}" fill="${d.c[0]}" opacity=".14"/><circle r="${r}" fill="${d.c[0]}"/><circle cx="-18" cy="-14" r="9" fill="${d.c[1]}" opacity=".45"/><circle cx="20" cy="12" r="13" fill="${d.c[1]}" opacity=".4"/><circle cx="-6" cy="26" r="6" fill="${d.c[1]}" opacity=".45"/><circle r="${r}" fill="url(#rkShade)"/>`; }
-    const [c1, c2] = PCOL[b.hue];
-    if (b.k === 'planet') return `<circle r="${r}" fill="${c1}"/><path d="M${-r} -4 Q0 4 ${r} -6 L${r} 2 Q0 12 ${-r} 4Z" fill="${c2}" opacity=".45"/><circle r="${r}" fill="url(#rkShade)"/>${b.ring ? `<ellipse rx="${r + 12}" ry="6" fill="none" stroke="${c1}" stroke-width="3" opacity=".8" transform="rotate(-18)"/>` : ''}`;
-    // a giant: bands, a storm spot, a faint glow for its deep gravity, and rings
-    return `<circle r="${r + 16}" fill="${c1}" opacity=".08"/><circle r="${r + 8}" fill="${c1}" opacity=".1"/><clipPath id="${id}"><circle r="${r}"/></clipPath><g clip-path="url(#${id})"><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" fill="${c1}"/>${[-26, -12, 2, 16, 28].map((y, k) => `<path d="M${-r} ${y} Q0 ${y + (k % 2 ? 5 : -5)} ${r} ${y} V${y + 6} Q0 ${y + 6 + (k % 2 ? 5 : -5)} ${-r} ${y + 6}Z" fill="${c2}" opacity="${k % 2 ? .5 : .32}"/>`).join('')}<ellipse cx="12" cy="10" rx="7" ry="4.5" fill="${c2}" opacity=".7"/></g><circle r="${r}" fill="url(#rkShade)"/><ellipse rx="${r + 22}" ry="9" fill="none" stroke="#f3e2c0" stroke-width="3.5" opacity=".7" transform="rotate(-14)"/>`;
-  }
-  function course(NC){
-    const used = new Set(), bodies = [];
-    const nm = k => { const l = NAMES[k].filter(n => !used.has(n)), n = pick(l.length ? l : NAMES[k]); used.add(n); return n; };
-    for (let c = 1; c <= NC; c++){
-      const n = Math.random() < .3 ? 2 : 3, ys = n === 3 ? [118, 280, 442] : [170, 390];
-      const kinds = gmShuffle(['moon', 'planet', 'giant', pick(['moon', 'planet'])]).slice(0, n);
-      kinds.forEach((k, j) => bodies.push({id: `${c}${j}`, c, k, name: nm(k), ax: colX(c) + rnd(-34, 34), ay: ys[j] + rnd(-24, 24),
-        rr: rnd(24, 54), ph: rnd(0, 6.28), w: (Math.random() < .5 ? -1 : 1) * rnd(.32, .62), hue: Math.floor(Math.random() * PCOL.length), ring: Math.random() < .4}));
-    }
-    const look = pick(DEST);
-    const home = {id: 'h', c: 0, k: 'home', name: 'Homeport', ax: X0 - 20, ay: H / 2, rr: 0, ph: 0, w: 0};
-    const dest = {id: 'd', c: NC + 1, k: 'dest', name: look.n, look, ax: colX(NC + 1) + 30, ay: H / 2, rr: 0, ph: 0, w: 0};
-    // asteroid belts across some of the gaps between columns, each with one clear channel
-    const belts = [], gaps = []; for (let c = 1; c < NC; c++) gaps.push(c);
-    gmShuffle(gaps).slice(0, Math.max(1, Math.round(gaps.length * .5))).forEach(c => { const gy = rnd(120, H - 240); belts.push({x: colX(c) + SP / 2, seg: [[46, gy], [gy + 120, H - 46]]}); });
-    return {NC, bodies, home, dest, belts};
-  }
-  const tpos = (b, T) => ({x: b.ax + b.rr * Math.cos(b.ph + b.w * T), y: b.ay + b.rr * .75 * Math.sin(b.ph + b.w * T)});
-  const inBelt = (x, y) => R0.G.belts.some(b => Math.abs(x - b.x) <= 26 && b.seg.some(([a, z]) => y >= a && y <= z));
-  const segBelt = (x1, y1, x2, y2) => { for (let k = 0; k <= 14; k++){ const t = k / 14; if (inBelt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return true; } return false; };
-
-  /* ---- the rules ---- */
-  const hsOf = p => Math.min(6, (p.at.k === 'home' ? 3 : 2 + KIND[p.at.k].a + (p.kit.nose === 'scoop' ? 1 : 0)) + (p.kit.engine === 'blaze' ? 1 : 0));
-  const reachOf = p => p.kit.nose === 'needle' ? 3 : 4;
-  const deep = p => p.at && p.at.k === 'giant' && p.kit.engine !== 'twin';
-  const wrongF = p => p.kit.engine === 'blaze' ? .25 : p.kit.engine === 'steady' ? .75 : .5;
-  const brakeOf = p => p.kit.fins === 'grid' ? 3 : 2, steerOf = p => p.kit.fins === 'wide' ? 2 : 1;
-  const bodiesIn = c => c === R0.G.NC + 1 ? [R0.G.dest] : R0.G.bodies.filter(b => b.c === c);
-  function targets(p){ const c = p.at.c, hs = hsOf(p); let out = bodiesIn(c + 1); if (hs >= reachOf(p) && c + 2 <= R0.G.NC + 1) out = out.concat(bodiesIn(c + 2)); return out; }
-  // where p would be after each round of flying at hop speed hs to b, if every answer were right
-  function est(p, b, hs, T){
-    let x = p.x, y = p.y, belt = false; const path = [[x, y]];
-    for (let t = 1; t <= 14; t++){
-      const q = tpos(b, T + t), d = Math.hypot(q.x - x, q.y - y), s = hs * U, nx = d <= s ? q.x : x + (q.x - x) / d * s, ny = d <= s ? q.y : y + (q.y - y) / d * s;
-      if (segBelt(x, y, nx, ny)) belt = true; x = nx; y = ny; path.push([x, y]);
-      if (d <= s) return {t, belt, path};
-    }
-    return {t: 15, belt, path};
-  }
-  function fly(p, f, ok){
-    const q = tpos(p.tgt, R0.T), d = Math.hypot(q.x - p.x, q.y - p.y), s = p.hs * U * f, ev = [];
-    const nx = d <= s ? q.x : p.x + (q.x - p.x) / d * s, ny = d <= s ? q.y : p.y + (q.y - p.y) / d * s;
-    if (!ok && segBelt(p.x, p.y, nx, ny)){
-      if (p.shield){ p.shield = false; ev.push({k: 'shield'}); }
-      else { p.hs = Math.max(1, p.hs - 1); ev.push({k: 'dent'}); }
-    }
-    p.rot = turn(p.rot, Math.atan2(ny - p.y, nx - p.x) * 180 / Math.PI + 90);
-    p.x = nx; p.y = ny;
-    if (!ok) ev.push({k: 'drift'});
-    if (d <= s) ev.push(arrive(p));
-    return ev;
-  }
-  function arrive(p){
-    const b = p.tgt; p.at = b; p.tgt = null; p.climb = 0; p.shield = p.kit.nose === 'dome';
-    if (b.k === 'dest'){ p.skyT = R0.T;
-      const side = Math.random() < .5 ? -1 : 1;
-      p.land = {alt: ALT, vs: Math.max(1, p.hs - (p.kit.fins === 'swept' ? 1 : 0)), off: side * (1 + Math.floor(Math.random() * 3)), act: null};
-      return {k: 'sky'};
-    }
-    return {k: 'orbit', b};
-  }
-  function launch(p, b){ p.hs = hsOf(p); p.from = p.at; p.at = null; p.tgt = b; p.climb = 0; p.hops = (p.hops || 0) + 1; }
-  function orbitStep(p, ok, tgt){
-    const b = p.at;
-    if (deep(p)){
-      if (!ok){ const was = p.climb; p.climb = 0; return [{k: was ? 'slip' : 'stuck', b}]; }
-      if (!p.climb){ p.climb = 1; return [{k: 'climb', b}]; }
-    }
-    if (!ok){
-      if (b.k === 'home') return [{k: 'sputter'}];
-      if (b.k === 'giant') return [{k: 'stuck', b}];
-      const t = pick(bodiesIn(b.c + 1)); launch(p, t);
-      return [{k: 'wide', b: t}, ...fly(p, .5, false).filter(e => e.k !== 'drift')];
-    }
-    launch(p, tgt); return [{k: 'launch', b: tgt}, ...fly(p, 1, true)];
-  }
-  function landStep(p, ok, act){
-    const L = p.land, ev = [];
-    L.act = ok ? act : null;
-    if (!ok) ev.push({k: 'misfire'});
-    else if (act === 'brake') L.vs = Math.max(0, L.vs - brakeOf(p));
-    else if (act === 'steer'){ const s = Math.min(Math.abs(L.off), steerOf(p)); L.off -= Math.sign(L.off) * s; }
-    L.alt -= L.vs;
-    if (L.alt <= 0){
-      if (L.vs <= SAFE){
-        L.alt = 0; p.fin = true; const roll = 2 * Math.max(0, Math.abs(L.off) - 1);
-        p.ft = R0.T + roll + L.vs / 10 + Math.abs(L.off) / 100; p.landT = R0.T; p.roll = roll;
-        ev.push({k: 'down', roll, off: L.off, vs: L.vs}); return ev;
-      }
-      ev.push({k: 'bounce', vs: L.vs}); L.alt = 5; L.vs = 1; p.bounces = (p.bounces || 0) + 1; return ev;
-    }
-    if (!ok || act === 'coast') L.vs += 1;
-    return ev;
-  }
-  function step(p, ok, choice){
-    if (p.land) return landStep(p, ok, choice);
-    if (p.tgt) return fly(p, ok ? 1 : wrongF(p), ok);
-    return orbitStep(p, ok, choice);
-  }
-  const turn = (prev, a) => prev == null ? a : prev + ((a - prev + 540) % 360 - 180);
-
-  /* ---- the rivals ---- */
-  const PERS = [{belt: 0, boost: .8, n: 'flies straight through the asteroids'}, {belt: 2.2, boost: .7, n: 'stays clear of the asteroids'}, {belt: .7, boost: 1.5, n: 'loves a big slingshot off a giant'}];
-  function botPick(p){
-    const T = R0.T, hs = hsOf(p), P = PERS[p.pers]; let best = null, bv = -1e9;
-    targets(p).forEach(b => {
-      const e = est(p, b, hs, T), a = b.k === 'dest' ? 0 : KIND[b.k].a;
-      const v = (b.c - p.at.c) * 2.4 - e.t + (b.k === 'dest' ? 2 : 0) + a * P.boost - (b.k === 'giant' && p.kit.engine !== 'twin' ? .9 : 0) - (e.belt ? P.belt : 0) + rnd(-.5, .5);
-      if (v > bv){ bv = v; best = b; }
-    });
-    return best;
-  }
-  // the bots plan their landing a few rounds ahead, as if every answer were right
-  function lsim(p, L, a){
-    let {alt, vs, off} = L;
-    if (a === 'brake') vs = Math.max(0, vs - brakeOf(p));
-    else if (a === 'steer'){ const s = Math.min(Math.abs(off), steerOf(p)); off -= Math.sign(off) * s; }
-    alt -= vs;
-    if (alt <= 0) return vs <= SAFE ? {done: 1 + 2 * Math.max(0, Math.abs(off) - 1)} : {done: 9};
-    return {alt, vs: a === 'coast' ? vs + 1 : vs, off};
-  }
-  function lcost(p, L, d){
-    if (!d) return 2 + L.alt / Math.max(1, L.vs) + Math.max(0, Math.abs(L.off) - 1);
-    let best = 99;
-    for (const a of ['brake', 'steer', 'coast']){
-      if (a === 'steer' && !L.off) continue;
-      const n = lsim(p, L, a), c = n.done != null ? n.done : 1 + lcost(p, n, d - 1);
-      if (c < best) best = c;
-    }
-    return best;
-  }
-  function botLand(p){
-    const L = p.land; let best = 'brake', bc = 1e9;
-    ['steer', 'brake', 'coast'].forEach(a => { if (a === 'steer' && !L.off) return; const n = lsim(p, L, a), c = (n.done != null ? n.done : 1 + lcost(p, n, 4)) + Math.random() * .2; if (c < bc){ bc = c; best = a; } });
-    return best;
-  }
-  function botTurn(p){
-    if (p.fin) return [];
-    const ok = Math.random() < p.acc; if (ok) p.right++;
-    if (p.land) return step(p, ok, ok ? botLand(p) : null);
-    if (p.tgt) return step(p, ok);
-    return step(p, ok, ok && !(deep(p) && !p.climb) ? botPick(p) : null);
-  }
-  function randBuild(){ return {nose: pick(Object.keys(PART.nose)), engine: pick(Object.keys(PART.engine)), fins: pick(Object.keys(PART.fins))}; }
+  const VB = '-50 -112 100 165';
+  const partsText = k => SLOTS.map(s => s.lv[k[s.k] - 1]).join(', ');
 
   /* ---- the workshop ---- */
   function start(r, st){
     R0 = r; ST = st; $ = s => st.querySelector(s);
-    const NC = [3, 4, 5].includes(+r.len) ? +r.len : 4;
-    r.NC = NC; r.T = 0; r.right = 0; r.stage = 'shop';
+    const L = +r.len; r.D = L >= 1000 ? L : 2600;
+    Object.assign(r, {stage: 'shop', cr: 0, earned: 0, qn: 0, streak: 0, wsRight: 0, ts: 1, clock: 0, q: null, wsDone: false});
     let saved = null; try { saved = store.get('fb.rocket', null); } catch(e){}
-    r.build = Object.assign({nose: 'needle', engine: 'steady', fins: 'grid', col: 0}, saved || {});
-    ['nose', 'engine', 'fins'].forEach(k => { if (!PART[k][r.build[k]]) r.build[k] = Object.keys(PART[k])[0]; });
-    if (!(r.build.col >= 0 && r.build.col < COLS.length)) r.build.col = 0;
-    const bots = gmBots(3);
-    r.bots = bots.map((b, k) => ({...b, kit: randBuild(), pers: k}));
-    r.mood = () => { const m = r.ps && me(); return m && m.land && !m.fin ? 'land' : 'main'; };
-    shop();
+    r.kit = {eng: 1, bst: 1, tank: 1, fin: 1};
+    r.col = saved && saved.col >= 0 && saved.col < COLS.length ? saved.col : 0;
+    r.bots = gmBots(3).map((b, k) => ({...b, kit: {eng: 1, bst: 1, tank: 1, fin: 1}, cr: 0, streak: 0, plan: PLANS[k % PLANS.length]}));
+    r.mood = () => r.stage !== 'shop' && r.ps && zoneAt(me().d) === 3 ? 'land' : 'main';
+    shop(); shopQ();
   }
-  function botCols(){ const mine = R0.build.col; return COLS.map((c, k) => k).filter(k => k !== mine).slice(0, 3); }
+  const gainOf = s => 100 + 50 * Math.min(3, s - 1);
+  const botCols = () => COLS.map((c, k) => k).filter(k => k !== R0.col).slice(0, 3);
+  function botBuy(b){
+    for (let guard = 0; guard < 12; guard++){
+      const s = b.plan.find(s => b.kit[s] < 3 && PRICE[b.kit[s]] - PRICE[b.kit[s] - 1] <= b.cr);
+      if (!s) return; b.cr -= PRICE[b.kit[s]] - PRICE[b.kit[s] - 1]; b.kit[s]++;
+    }
+  }
   function shop(){
-    const r = R0, b = r.build, bc = botCols();
-    const opt = (slot, k) => { const tb = {...b, [slot]: k}, on = b[slot] === k;
-      return `<button class="rk-opt${on ? ' on' : ''}" data-rkp="${slot}:${k}" aria-pressed="${on}"><svg viewBox="-46 -86 92 140" aria-hidden="true">${rocketArt(tb, COLS[b.col])}</svg><span><b>${PART[slot][k].n}</b><small>${PART[slot][k].tip}</small></span></button>`; };
     ST.innerHTML = `<div class="rk-shop"><div class="rk-sky" aria-hidden="true">${stars(70, 1200, 700, 1)}</div>
-      <div class="rk-shead"><button class="rc-back" data-gx="leave">← Abort mission</button><div><h2>Rocket workshop</h2><p>Pick the parts for your rocket. Each one changes how it looks and gives it one strength for the race to ${esc('the far planet')}.</p></div></div>
-      <div class="rk-sbody"><div class="rk-bay"><div class="rk-pad"><svg viewBox="-60 -92 120 170" aria-label="Your rocket">${rocketArt(b, COLS[b.col])}</svg></div>
-          <ul class="rk-sum">${SLOTS.map(([s]) => `<li><b>${PART[s][b[s]].n}:</b> ${PART[s][b[s]].tip}</li>`).join('')}</ul>
-          <div class="rk-paint"><b>Paint</b><div>${COLS.map((c, k) => `<button class="rk-sw${k === b.col ? ' on' : ''}" data-rkc="${k}" style="--c:${c}" title="${CNAME[k]}" aria-label="${CNAME[k]}" aria-pressed="${k === b.col}"></button>`).join('')}</div></div>
-          <button class="rc-go rk-go" data-rk="go">Roll out to the launch pad →</button></div>
-        <div class="rk-parts">${SLOTS.map(([s, n]) => `<div class="rk-slot"><h3>${n}</h3><div class="rk-opts">${Object.keys(PART[s]).map(k => opt(s, k)).join('')}</div></div>`).join('')}</div></div>
-      <div class="rk-rivals"><b>On the launch pads next to you</b>${r.bots.map((p, k) => `<div class="rk-rival"><svg viewBox="-46 -86 92 140" aria-hidden="true">${rocketArt(p.kit, COLS[bc[k]])}</svg><span><b>${esc(p.name)}</b><small>${buildText(p.kit)}</small></span></div>`).join('')}</div></div>`;
+      <div class="rk-shead"><button class="rc-back" data-gx="leave">← Abort mission</button><div class="rk-sh1"><h2>Rocket workshop</h2><p>Answer ${NQ} questions to earn credits, then spend them on parts. Better parts make you faster, but they also make your rocket heavier.</p></div><div class="rk-cr"><b id="rkCr">0</b><small>credits</small></div></div>
+      <div class="rk-sbody"><div class="rk-bay" id="rkBay"></div><div class="rk-right"><div class="rk-qc" id="rkQc"></div><div class="rk-parts" id="rkParts"></div></div></div>
+      <div class="rk-rivals" id="rkRiv"></div></div>`;
+    shopBay(); shopParts(); shopRivals();
+  }
+  const bars = (n, of) => `<span class="rk-bars">${Array.from({length: of}, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  function shopBay(){
+    const r = R0, k = r.kit, m = mass(k), ready = r.wsDone;
+    $('#rkCr').textContent = r.cr;
+    $('#rkBay').innerHTML = `<div class="rk-pad"><svg viewBox="${VB}" role="img" aria-label="Your rocket: ${partsText(k)}">${rocketArt(k, COLS[r.col])}</svg></div>
+      <ul class="rk-stats">${SLOTS.map(s => `<li><span>${s.stat}</span>${bars(k[s.k], 3)}</li>`).join('')}<li class="rk-wt"><span>Weight</span>${bars(m - 3, 9)}<small>${m <= 6 ? 'Light' : m <= 9 ? 'Medium' : 'Heavy'}</small></li></ul>
+      <div class="rk-paint"><b>Paint</b><div>${COLS.map((c, j) => `<button class="rk-sw${j === r.col ? ' on' : ''}" data-rkc="${j}" style="--c:${c}" title="${CNAME[j]}" aria-label="${CNAME[j]}" aria-pressed="${j === r.col}"></button>`).join('')}</div></div>
+      <button class="rc-go rk-go" data-rk="go"${ready ? '' : ' disabled'}>${ready ? 'Roll out to the launch pad →' : `Answer all ${NQ} questions first`}</button>`;
+  }
+  function shopParts(){
+    const r = R0, k = r.kit;
+    $('#rkParts').innerHTML = SLOTS.map(s => `<div class="rk-slot"><h3>${s.n}</h3><div class="rk-opts">${[1, 2, 3].map(L => {
+      const on = k[s.k] === L, cost = PRICE[L - 1] - PRICE[k[s.k] - 1], can = on || cost <= r.cr, tk = {...k, [s.k]: L};
+      const price = on ? 'Fitted' : cost < 0 ? `Swap back for ${-cost} credits` : L === 1 ? 'Free' : can ? `${cost} credits` : `${cost} credits (${cost - r.cr} more)`;
+      return `<button class="rk-opt${on ? ' on' : ''}${can ? '' : ' no'}" data-rkp="${s.k}:${L}" aria-pressed="${on}"${can ? '' : ' disabled'}><svg viewBox="${VB}" aria-hidden="true">${rocketArt(tk, COLS[r.col])}</svg><span><b>${s.lv[L - 1]}</b><small>${s.tip[L - 1]}</small><em>${price}</em></span></button>`;
+    }).join('')}</div></div>`).join('');
+  }
+  function shopRivals(){
+    const r = R0, bc = botCols();
+    $('#rkRiv').innerHTML = `<b>In the hangar next to you</b>${r.bots.map((p, j) => `<div class="rk-rival"><svg viewBox="${VB}" aria-hidden="true">${rocketArt(p.kit, COLS[bc[j]])}</svg><span><b>${esc(p.name)}</b><small>${partsText(p.kit)}</small></span></div>`).join('')}`;
+  }
+  function shopQ(){
+    const r = R0, box = $('#rkQc'); if (!box) return;
+    if (r.qn >= NQ){
+      r.wsDone = true;
+      box.innerHTML = `<div class="rk-qh"><span>Workshop questions done</span></div><p class="rk-qdone">You earned <b>${r.earned}</b> credits from ${r.wsRight} right ${r.wsRight === 1 ? 'answer' : 'answers'}. Spend what you have on parts, then roll out to the launch pad.</p>`;
+      shopBay(); return;
+    }
+    r.q = gmNextQ(); r.locked = false;
+    box.innerHTML = `<div class="rk-qh"><span>Question ${r.qn + 1} of ${NQ}</span><span>${r.streak ? `${r.streak} in a row: the next right answer earns ${gainOf(r.streak + 1)}` : 'A right answer earns 100 credits, more on a streak'}</span></div>
+      <p class="rk-qq">${qInline(r.q.q)}</p><div class="rc-ans">${r.q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('')}</div><div class="rk-qfb" id="rkQfb"></div>`;
+  }
+  function shopAnswer(i){
+    const r = R0; if (r.locked || r.qn >= NQ) return; r.locked = true;
+    const ok = gmRecord(r.q, i), fb = gmFeedHtml(r.q, i);
+    [...ST.querySelectorAll('[data-gans]')].forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+    let note;
+    if (ok){ r.streak++; r.wsRight++; const g = gainOf(r.streak); r.cr += g; r.earned += g; note = `<b class="rc-good">+${g} credits${r.streak > 1 ? ` (${r.streak} in a row)` : ''}</b>`; gsPlay('coin'); }
+    else { r.streak = 0; note = '<b class="rc-bad">No credits this time, and your streak starts over.</b>'; }
+    // the rivals answer their own questions at the same time, and buy what they can afford
+    r.bots.forEach(b => { if (Math.random() < b.acc){ b.streak++; b.cr += gainOf(b.streak); } else b.streak = 0; botBuy(b); });
+    r.qn++;
+    $('#rkQfb').innerHTML = `${fb} ${note}${ok ? '' : ` <button class="rc-next" data-gnext>${r.qn >= NQ ? 'Done →' : 'Next question →'}</button>`}`;
+    shopBay(); shopParts(); shopRivals();
+    if (ok) gmLater(() => { if (R0 === r && r.stage === 'shop') shopQ(); }, 1100);
+  }
+  function buy(slot, L){
+    const r = R0, cost = PRICE[L - 1] - PRICE[r.kit[slot] - 1]; if (cost > r.cr || r.kit[slot] === L) return;
+    r.cr -= cost; r.kit[slot] = L; gsPlay(cost > 0 ? 'coin' : 'toast'); shopBay(); shopParts();
   }
   function stars(n, w, h, big){
     let s = ''; for (let k = 0; k < n; k++){ const r = Math.random() < .12 * big ? rnd(1.4, 2.2) : rnd(.5, 1.3); s += `<circle cx="${f0(rnd(0, w))}" cy="${f0(rnd(0, h))}" r="${f1(r)}" fill="#fff" opacity="${f1(rnd(.35, 1))}"${Math.random() < .15 ? ' class="rk-tw"' : ''}/>`; }
     return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">${s}</svg>`;
   }
 
-  /* ---- the race ---- */
-  function race(){
-    const r = R0; r.stage = 'q'; r.t0 = Date.now();
-    try { store.set('fb.rocket', r.build); } catch(e){}
-    r.G = course(r.NC); r.dest = r.G.dest; r.cap = r.NC * 8 + 18;
-    const bc = botCols(), mine = {me: true, name: 'You', acc: 1, kit: {...r.build}, pers: 0, col: COLS[r.build.col]};
-    r.ps = [{...r.bots[0], col: COLS[bc[0]]}, mine, {...r.bots[1], col: COLS[bc[1]]}, {...r.bots[2], col: COLS[bc[2]]}]
-      .map((p, i) => ({...p, i, at: r.G.home, tgt: null, x: r.G.home.ax + 64, y: r.G.home.ay - 96 + i * 64, rot: 90, hs: 0, climb: 0, shield: p.kit.nose === 'dome', fin: false, right: 0, land: null}));
-    const G = r.G, FX = G.dest.ax + 140;
-    const belts = G.belts.map(b => b.seg.map(([a, z]) => { let s = ''; for (let y = a; y < z; y += 11){ const n = 1 + (Math.random() < .5); for (let k = 0; k < n; k++){ const x = b.x + rnd(-24, 24), yy = y + rnd(-4, 4), rr = rnd(2.5, 6.5); s += `<path d="M${f1(x - rr)} ${f1(yy)} L${f1(x - rr * .4)} ${f1(yy - rr)} L${f1(x + rr * .7)} ${f1(yy - rr * .8)} L${f1(x + rr)} ${f1(yy + rr * .2)} L${f1(x + rr * .2)} ${f1(yy + rr)} L${f1(x - rr * .7)} ${f1(yy + rr * .7)}Z" fill="${pick(['#8a7f75', '#a1968b', '#6f665e'])}" stroke="#3a332e" stroke-width="1"/>`; } } return s; }).join('')).join('');
-    const all = [G.home, ...G.bodies, G.dest];
-    const sky = G.dest.look.sky, gr = G.dest.look.g;
-    ST.innerHTML = `<div class="bs-top rk-top"><div class="bs-mapw rk-mapw">
-        <svg class="rk-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The star chart seen from above: the worlds you can hop between, asteroid belts and the rockets">
-          <defs><radialGradient id="rkShade" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
-            <radialGradient id="rkNeb1"><stop offset="0" stop-color="#7b4cc9" stop-opacity=".38"/><stop offset="1" stop-color="#7b4cc9" stop-opacity="0"/></radialGradient>
-            <radialGradient id="rkNeb2"><stop offset="0" stop-color="#2a8fbf" stop-opacity=".3"/><stop offset="1" stop-color="#2a8fbf" stop-opacity="0"/></radialGradient>
-            <linearGradient id="rkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".6" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient>
-            <linearGradient id="rkGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gr[0]}"/><stop offset="1" stop-color="${gr[1]}"/></linearGradient></defs>
-          <g id="rkChart">
-            <rect width="${W}" height="${H}" fill="#060a22"/>
-            <g id="rkFar" class="rk-cam">${Array.from({length: 4}, (_, k) => `<ellipse cx="${f0(rnd(100, FX * .4 + W))}" cy="${f0(rnd(60, H - 60))}" rx="${f0(rnd(220, 360))}" ry="${f0(rnd(120, 200))}" fill="url(#rkNeb${1 + k % 2})"/>`).join('')}${(() => { let s = ''; for (let k = 0; k < 140; k++) s += `<circle cx="${f0(rnd(0, FX * .4 + W))}" cy="${f0(rnd(0, H))}" r="${f1(rnd(.4, 1.1))}" fill="#fff" opacity="${f1(rnd(.25, .7))}"/>`; return s; })()}</g>
-            <g id="rkNear" class="rk-cam">${(() => { let s = ''; for (let k = 0; k < 110; k++) s += `<circle cx="${f0(rnd(0, FX * .75 + W))}" cy="${f0(rnd(0, H))}" r="${f1(rnd(.8, 1.9))}" fill="#fff" opacity="${f1(rnd(.4, 1))}"${Math.random() < .2 ? ' class="rk-tw"' : ''}/>`; return s; })()}</g>
-            <g id="rkWorld" class="rk-cam">
-              <g>${G.bodies.map(b => `<ellipse cx="${f0(b.ax)}" cy="${f0(b.ay)}" rx="${f0(b.rr)}" ry="${f0(b.rr * .75)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 7" opacity=".16"/>`).join('')}</g>
-              <g>${belts}</g>
-              <g id="rkBodies">${all.map(b => `<g class="rk-bd" data-bd="${b.id}"><g class="rk-spin">${bodyArt(b)}</g><text class="rk-bn${b.k === 'dest' ? ' big' : ''}" y="${BR(b) + (b.k === 'giant' ? 30 : 17)}" text-anchor="middle">${esc(b.name)}</text></g>`).join('')}</g>
-              <g id="rkTrails"></g><g id="rkPrev"></g>
-              <g id="rkRockets">${r.ps.map(p => [p]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p]) => `<g class="rk-r${p.me ? ' me' : ''}" data-r="${p.i}"><g class="rk-rot"><g transform="scale(${p.me ? .34 : .29})">${rocketArt(p.kit, p.col)}</g></g><g class="rk-tagw"><rect x="-30" y="26" width="60" height="17" rx="8.5" fill="${p.me ? p.col : 'rgba(6,10,34,.8)'}" stroke="${p.col}" stroke-width="2"/><text class="rk-tag${p.me ? ' me' : ''}" y="38.5" text-anchor="middle">${esc(p.me ? 'You' : p.name.split(' ')[0].slice(0, 9))}</text></g></g>`).join('')}</g>
-            </g>
-          </g>
-          <g id="rkLand" class="rk-off">
-            <rect width="${W}" height="${H}" fill="url(#rkSky)"/>
-            <g>${(() => { let s = ''; for (let k = 0; k < 90; k++) s += `<circle cx="${f0(rnd(0, W))}" cy="${f0(rnd(0, GY - 160))}" r="${f1(rnd(.5, 1.6))}" fill="#fff" opacity="${f1(rnd(.2, .8))}"/>`; return s; })()}</g>
-            <circle cx="1010" cy="90" r="46" fill="#cfd3e0" opacity=".85"/><circle cx="996" cy="80" r="9" fill="#aab0c0"/><circle cx="1024" cy="104" r="6" fill="#aab0c0"/>
-            <path d="M0 ${GY - 40} L90 ${GY - 96} L170 ${GY - 58} L260 ${GY - 120} L360 ${GY - 52} L430 ${GY - 80} L470 ${GY - 30} V${H} H0Z" fill="${gr[1]}" opacity=".55"/>
-            <path d="M730 ${GY - 30} L800 ${GY - 92} L880 ${GY - 60} L980 ${GY - 132} L1080 ${GY - 70} L1200 ${GY - 104} V${H} H730Z" fill="${gr[1]}" opacity=".55"/>
-            <path d="M0 ${GY} Q150 ${GY - 14} 300 ${GY - 4} T560 ${GY} H640 Q800 ${GY - 10} 950 ${GY + 2} T1200 ${GY - 6} V${H} H0Z" fill="url(#rkGround)"/>
-            ${[[140, 506, 16], [300, 520, 10], [860, 512, 14], [1040, 528, 9], [420, 540, 7]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .35}" fill="#000" opacity=".18"/>`).join('')}
-            <g><rect x="${LX - LS * 1.5}" y="${GY - 6}" width="${LS * 3}" height="12" rx="3" fill="#3a3f4d" stroke="#1b1d24" stroke-width="2"/><rect x="${LX - LS * .5}" y="${GY - 6}" width="${LS}" height="5" fill="#ffd34d"/>${[-1.5, -.5, .5, 1.5].map(k => `<circle class="rk-blink" cx="${LX + k * LS}" cy="${GY - 8}" r="3.4" fill="#7dff9a"/>`).join('')}<text class="rk-padt" x="${LX}" y="${GY + 30}" text-anchor="middle">LANDING PAD</text></g>
-            <g>${Array.from({length: 11}, (_, k) => k - 5).map(k => `<path d="M${LX + k * LS} ${GY + 10} v6" stroke="#fff" stroke-width="2" opacity=".35"/>`).join('')}</g>
-            <g class="rk-alt"><rect x="18" y="${GY - 30 - ALT * LH - 14}" width="40" height="${ALT * LH + 30}" rx="20" fill="rgba(6,10,34,.5)" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>${Array.from({length: ALT / 2 + 1}, (_, k) => k * 2).map(a => `<text x="38" y="${GY - 30 - a * LH + 5}" text-anchor="middle" class="rk-an">${a}</text>`).join('')}<circle id="rkMyAlt" cx="38" cy="${GY - 30}" r="11" fill="${COLS[r.build.col]}" stroke="#fff" stroke-width="2"/></g>
-            <g id="rkLGhost"></g>
-            <g id="rkLR">${r.ps.map(p => [p]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p]) => `<g class="rk-lr${p.me ? ' me' : ''}" data-lr="${p.i}" style="opacity:0"><g transform="scale(${p.me ? .5 : .36})"><g class="rk-legs"><path d="M-13 26 L-26 46 M13 26 L26 46" stroke="#2b2f3a" stroke-width="4"/><path d="M-31 46 H-21 M21 46 H31" stroke="#2b2f3a" stroke-width="4" stroke-linecap="round"/></g>${rocketArt(p.kit, p.col)}</g><g class="rk-ltag"><rect x="-30" y="${p.me ? 42 : 32}" width="60" height="17" rx="8.5" fill="${p.me ? p.col : 'rgba(6,10,34,.8)'}" stroke="${p.col}" stroke-width="2"/><text class="rk-tag${p.me ? ' me' : ''}" y="${p.me ? 54.5 : 44.5}" text-anchor="middle">${esc(p.me ? 'You' : p.name.split(' ')[0].slice(0, 9))}</text></g></g>`).join('')}</g>
-          </g>
-        </svg>
-        <div class="rc-hud"><button class="rc-back" data-gx="leave">← Abort mission</button><span class="g-bar-sp"></span><div class="rc-score"><b id="rkRound"></b><small>round</small></div><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
-        <div class="rc-meter rk-meter" id="rcMeter"></div>
-      </div>
-      <div class="bs-prog"><span class="bs-pl">Homeport</span><div class="bs-track" id="rkTrack"></div><span class="bs-pl">${esc(G.dest.name)}</span></div></div>
-      <div class="rc-main"><div class="rc-board"><div class="rc-bh"><span id="rcTag"></span><span id="rkHint"></span></div><p id="rcQ"></p></div>
-        <div class="rc-ans" id="rcAns"></div>
-        <div class="rc-foot"><div class="rc-feed" id="rcFeed">Hop from world to world to reach ${esc(G.dest.name)}, then land on it. A right answer in orbit lets you pick where to burn for. Bigger worlds launch you faster, but a giant’s deep gravity takes two right answers to climb out of. Every world circles its own orbit, so the best route keeps changing.</div></div></div>`;
-    gsPlay('liftoff');
-    draw(); round();
-    setTimeout(() => { const m = $('.rk-map'); if (m) m.classList.add('rk-live'); }, 80);
+  /* ---- the course: hazards and pickups in the three lanes, and scenery on the way up ---- */
+  function course(D){
+    const obj = [];
+    let d = 70;
+    while (d < D - 60){
+      const z = zoneOf(d, D), gap = [[60, 85], [34, 52], [26, 42], [55, 80]][z], k = ['balloon', 'bolt', 'rock', 'junk'][z];
+      const n = Math.random() < [.12, .28, .38, .15][z] ? 2 : 1;
+      gmShuffle([0, 1, 2]).slice(0, n).forEach(l => obj.push({t: 'h', k, d: d + rnd(-2, 2), lane: l, hit: new Set(), dec: {}, s: rnd(.85, 1.15)}));
+      d += rnd(gap[0], gap[1]);
+    }
+    for (d = 105; d < D - 70; d += rnd(85, 140)){
+      const near = obj.filter(o => o.t === 'h' && Math.abs(o.d - d) < 20).map(o => o.lane), free = [0, 1, 2].filter(l => !near.includes(l));
+      if (free.length) obj.push({t: Math.random() < .5 ? 'ring' : 'cell', d, lane: pick(free), got: new Set(), dec: {}});
+    }
+    return obj.sort((a, b) => a.d - b.d);
+  }
+  function scenery(D){
+    const out = [];
+    for (let d = -20; d < D * .42; d += rnd(16, 30)) out.push({k: zoneOf(d, D) ? 'storm' : 'cloud', d, x: rnd(-40, 1240), p: rnd(.45, .85), s: rnd(.6, 1.5)});
+    for (let d = D * .36; d < D; d += rnd(4, 9)) out.push({k: 'dust', d, x: rnd(0, 1200), p: 1, s: rnd(.6, 1.4)});
+    [[.48, 170, 0], [.62, 1040, 1], [.74, 150, 2]].forEach(([f, x, j]) => out.push({k: 'planet', d: D * f, x, p: .22, s: 1, j}));
+    return out;
+  }
+  function hazArt(o){
+    const s = o.s || 1;
+    if (o.k === 'balloon') return `<g transform="scale(${f1(s)})"><path d="M0 14 V30" stroke="#9aa3b3" stroke-width="1.6"/><path d="M-5 30 h10 v8 h-10Z" fill="#c9ccd2" stroke="#2b2f3a" stroke-width="1.5"/><circle cy="-6" r="20" fill="#f4f5f8" stroke="#2b2f3a" stroke-width="2.5"/><path d="M-12 -16 q6 -8 14 -6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-20 -6 h40" stroke="#e5383b" stroke-width="3" opacity=".7"/></g>`;
+    if (o.k === 'bolt') return `<g transform="scale(${f1(s)})"><path class="rk-zap" d="M-4 10 L-12 28 L-2 26 L-8 44 L10 20 L0 22 L6 10Z" fill="#ffe14d" stroke="#ff9f1c" stroke-width="2" stroke-linejoin="round"/><g fill="#4a5270" stroke="#2b2f3a" stroke-width="2"><circle cx="-18" cy="0" r="13"/><circle cx="2" cy="-8" r="17"/><circle cx="20" cy="0" r="12"/><rect x="-30" y="0" width="62" height="12" rx="6"/></g><path d="M-29 4 H31" stroke="#4a5270" stroke-width="8"/><path d="M-8 -16 q6 -6 14 -2" stroke="#8a93b3" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+    if (o.k === 'rock') return `<g transform="scale(${f1(s)})"><g class="rk-spin"><path d="M-22 -6 L-12 -20 L6 -22 L22 -10 L20 10 L6 22 L-14 18 L-24 6Z" fill="#8a7f75" stroke="#3a332e" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-6" cy="-6" r="5" fill="#6f665e"/><circle cx="8" cy="8" r="3.5" fill="#6f665e"/><circle cx="10" cy="-10" r="2.5" fill="#a1968b"/></g></g>`;
+    if (o.k === 'junk') return `<g transform="scale(${f1(s)})"><g class="rk-spin"><rect x="-9" y="-9" width="18" height="18" rx="2" fill="#c9a24a" stroke="#2b2f3a" stroke-width="2"/><path d="M-9 0 H-14 M9 0 H14" stroke="#2b2f3a" stroke-width="2"/><rect x="-34" y="-7" width="20" height="14" fill="#2f5fa8" stroke="#2b2f3a" stroke-width="2"/><rect x="14" y="-7" width="20" height="14" fill="#2f5fa8" stroke="#2b2f3a" stroke-width="2"/><path d="M-27 -7 v14 M-20 -7 v14 M21 -7 v14 M28 -7 v14" stroke="#9fc6ff" stroke-width="1" opacity=".7"/><path d="M0 -9 V-16" stroke="#2b2f3a" stroke-width="2"/><circle cy="-17" r="2.5" fill="#e5383b"/></g></g>`;
+    if (o.t === 'ring') return `<g class="rk-bob"><ellipse rx="30" ry="12" fill="none" stroke="#3be0ff" stroke-width="7" opacity=".35"/><ellipse rx="30" ry="12" fill="none" stroke="#bff6ff" stroke-width="3"/><path d="M-6 -20 l6 -8 l6 8" stroke="#3be0ff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+    return `<g class="rk-bob"><circle r="19" fill="#7dff9a" opacity=".18"/><rect x="-9" y="-15" width="18" height="28" rx="5" fill="#2bd46a" stroke="#0e3b22" stroke-width="2.5"/><rect x="-5" y="-19" width="10" height="5" rx="1.5" fill="#c9ccd2" stroke="#0e3b22" stroke-width="2"/><path d="M1 -9 L-4 1 H1 L-1 9 L5 -2 H0Z" fill="#fff"/></g>`;
+  }
+  function sceneArt(o){
+    if (o.k === 'cloud' || o.k === 'storm'){ const c = o.k === 'cloud' ? '#fff' : '#6b7392', a = o.k === 'cloud' ? .8 : .7; return `<g transform="scale(${f1(o.s)})" opacity="${a}"><ellipse cx="0" cy="8" rx="46" ry="12" fill="${c}"/><ellipse cx="-18" cy="0" rx="22" ry="15" fill="${c}"/><ellipse cx="8" cy="-6" rx="24" ry="19" fill="${c}"/><ellipse cx="30" cy="3" rx="16" ry="11" fill="${c}"/></g>`; }
+    if (o.k === 'dust') return `<path d="M0 0 V${f0(14 * o.s)}" stroke="#fff" stroke-width="${f1(1.2 * o.s)}" opacity=".45" stroke-linecap="round"/>`;
+    const P = [['#c49be8', '#7d55a8'], ['#e9a35c', '#b86a2c'], ['#79a8e8', '#3f66a8']][o.j];
+    return `<g opacity=".9"><circle r="54" fill="${P[0]}"/><path d="M-54 -6 Q0 6 54 -8 L54 4 Q0 18 -54 6Z" fill="${P[1]}" opacity=".45"/><circle r="54" fill="url(#rkShade)"/>${o.j === 1 ? '' : `<ellipse rx="86" ry="14" fill="none" stroke="${P[0]}" stroke-width="5" opacity=".8" transform="rotate(-16)"/>`}</g>`;
   }
 
-  /* ---- rounds ---- */
-  function round(){
-    const r = R0; if (r.done) return;
-    if (r.T >= r.cap){ finish(); return; }
-    $('#rkRound').textContent = r.T + 1;
-    draw();
-    if (me().fin){ watch(); return; }
+  /* ---- the race ---- */
+  function race(){
+    const r = R0; r.stage = 'race'; r.clock = 0; r.t0 = Date.now();
+    try { store.set('fb.rocket', {col: r.col}); } catch(e){}
+    const bc = botCols(), D = r.D;
+    const mk = (p, i, lane) => ({...p, i, d: 0, v: 0, lane, x: LX[lane], vo: 0, boostT: 0, sputT: 0, stallT: 0, hitT: 0, ch: 0, wrong: 0, right: 0, asked: 0, hits: 0, fin: false, ft: 0, nq: 0});
+    r.ps = [mk({me: true, name: 'You', kit: {...r.kit}, col: COLS[r.col]}, 0, 1), ...r.bots.map((b, j) => mk({...b, col: COLS[bc[j]]}, j + 1, [0, 2, 1][j]))];
+    r.ps.forEach(p => { if (!p.me) p.nq = gmBotDelay(p) / 1000; });
+    r.obj = course(D); r.scene = scenery(D); r.zone = -1; r.cache = {};
+    const art = p => rocketArt(p.kit, p.col);
+    let sky = ''; for (let k = 0; k < 150; k++) sky += `<circle cx="${f0(rnd(0, W))}" cy="${f0(rnd(0, H))}" r="${f1(rnd(.5, 1.7))}" fill="#fff" opacity="${f1(rnd(.3, 1))}"${Math.random() < .15 ? ' class="rk-tw"' : ''}/>`;
+    ST.innerHTML = `<div class="bs-top rk-top"><div class="bs-mapw rk-mapw">
+        <svg class="rk-view" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your rocket climbing toward the moon in three lanes, with the other rockets, hazards and pickups">
+          <defs><radialGradient id="rkShade" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+            <linearGradient id="rkZ0g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa6f5"/><stop offset="1" stop-color="#c8ebff"/></linearGradient>
+            <linearGradient id="rkZ1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a44"/><stop offset="1" stop-color="#525b78"/></linearGradient>
+            <radialGradient id="rkZ2g" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#2c1f66"/><stop offset=".6" stop-color="#120f3a"/><stop offset="1" stop-color="#060a22"/></radialGradient>
+            <radialGradient id="rkMoonG" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#f1f2f7"/><stop offset=".7" stop-color="#c9ccd8"/><stop offset="1" stop-color="#8d92a6"/></radialGradient></defs>
+          <rect width="${W}" height="${H}" fill="url(#rkZ0g)"/>
+          <rect id="rkZ1" width="${W}" height="${H}" fill="url(#rkZ1g)" opacity="0"/>
+          <g id="rkZ2" opacity="0"><rect width="${W}" height="${H}" fill="url(#rkZ2g)"/>${sky}</g>
+          <g id="rkZ3" opacity="0"><g id="rkMoon" transform="translate(0 -180)"><circle cx="600" cy="0" r="300" fill="url(#rkMoonG)"/>${[[-120, -60, 34], [80, -130, 22], [150, 40, 46], [-40, 90, 18], [-200, 60, 26]].map(([x, y, rr]) => `<circle cx="${600 + x}" cy="${y}" r="${rr}" fill="#a9adbd" opacity=".55"/>`).join('')}</g></g>
+          <g id="rkScene"></g>
+          <g id="rkGnd"><rect x="0" y="${RY + 40}" width="${W}" height="${H}" fill="#6aa84f"/><path d="M0 ${RY + 40} Q200 ${RY + 20} 360 ${RY + 36} T720 ${RY + 34} T1200 ${RY + 30} V${RY + 50} H0Z" fill="#7dc36b"/>
+            <rect x="400" y="${RY + 34}" width="400" height="24" rx="4" fill="#9aa1ad" stroke="#2b2f3a" stroke-width="2"/>${LX.map(x => `<rect x="${x - 34}" y="${RY + 30}" width="68" height="10" rx="3" fill="#5b616b" stroke="#2b2f3a" stroke-width="2"/><path d="M${x - 26} ${RY + 34} h52" stroke="#ffd34d" stroke-width="3" stroke-dasharray="6 6"/>`).join('')}
+            ${[330, 870].map(x => `<g><path d="M${x} ${RY + 40} V${RY - 150}" stroke="#c0392b" stroke-width="8"/><path d="M${x - 14} ${RY + 40} V${RY - 150}" stroke="#c0392b" stroke-width="5"/>${Array.from({length: 9}, (_, k) => `<path d="M${x - 14} ${RY + 30 - k * 20} L${x} ${RY + 10 - k * 20}" stroke="#c0392b" stroke-width="3"/>`).join('')}<circle class="rk-blink" cx="${x - 7}" cy="${RY - 156}" r="5" fill="#ff5d5d"/></g>`).join('')}
+            ${[[120, 18], [210, 12], [1000, 16], [1110, 22]].map(([x, s]) => `<g transform="translate(${x} ${RY + 40})"><path d="M0 0 V-${s}" stroke="#6b4220" stroke-width="4"/><circle cy="-${s + 10}" r="${s * .7}" fill="#3f8a3a"/></g>`).join('')}</g>
+          <g class="rk-lanes">${[420, 540, 660, 780].map(x => `<path d="M${x} 0 V${H}" stroke="#fff" stroke-width="2" stroke-dasharray="10 16" opacity=".14"/>`).join('')}</g>
+          <g id="rkBase"><rect x="300" y="-20" width="600" height="16" rx="5" fill="#8d93a3" stroke="#2b2f3a" stroke-width="2.5"/>${Array.from({length: 15}, (_, k) => `<path d="M${310 + k * 40} -20 l20 16 l20 -16" stroke="#2b2f3a" stroke-width="1.6" fill="none"/>`).join('')}
+            <rect x="160" y="-40" width="130" height="56" fill="#2f5fa8" stroke="#2b2f3a" stroke-width="2.5"/><rect x="910" y="-40" width="130" height="56" fill="#2f5fa8" stroke="#2b2f3a" stroke-width="2.5"/>${[190, 225, 260, 940, 975, 1010].map(x => `<path d="M${x} -40 v56" stroke="#9fc6ff" stroke-width="1.2" opacity=".6"/>`).join('')}
+            ${LX.map(x => `<g transform="translate(${x} 0)"><ellipse rx="40" ry="14" fill="#1b1d24" stroke="#c9ccd2" stroke-width="5"/><ellipse rx="40" ry="14" fill="none" stroke="#7dff9a" stroke-width="2" class="rk-blink"/></g>`).join('')}
+            <text class="rk-bt" x="600" y="-30" text-anchor="middle">MOON STATION</text></g>
+          <g id="rkObj"></g>
+          <g id="rkRiv">${r.ps.filter(p => !p.me).map(p => `<g class="rk-rv" data-r="${p.i}"><g class="rk-sp"><g transform="scale(.34)">${art(p)}</g></g><g class="rk-rtag"><rect x="-32" y="24" width="64" height="17" rx="8.5" fill="rgba(6,10,34,.8)" stroke="${p.col}" stroke-width="2"/><text class="rk-tag" y="36.5" text-anchor="middle">${esc(short(p.name))}</text></g></g>`).join('')}</g>
+          <g id="rkMe" class="rk-me"><g class="rk-tilt"><g class="rk-sp"><g transform="scale(.48)">${art(me())}</g></g></g><g class="rk-rtag"><rect x="-22" y="34" width="44" height="17" rx="8.5" fill="${me().col}" stroke="#fff" stroke-width="2"/><text class="rk-tag me" y="46.5" text-anchor="middle">You</text></g><text id="rkPop" class="rk-pop" y="-62" text-anchor="middle"></text></g>
+          <g id="rkEdge">${r.ps.filter(p => !p.me).map(p => `<g class="rk-edge" data-e="${p.i}" style="display:none"><path class="rk-chev" d="M-9 5 L0 -5 L9 5" stroke="${p.col}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text class="rk-tag" y="22" text-anchor="middle">${esc(short(p.name))}</text></g>`).join('')}</g>
+          <g id="rkBan" class="rk-ban"><rect x="360" y="24" width="480" height="68" rx="16" fill="rgba(6,10,34,.8)" stroke="#3be0ff" stroke-width="2"/><text id="rkBanT" class="rk-bant" x="600" y="54" text-anchor="middle"></text><text id="rkBanS" class="rk-bans" x="600" y="78" text-anchor="middle"></text></g>
+        </svg>
+        <div class="rc-hud"><button class="rc-back" data-gx="leave">← Abort mission</button><span class="g-bar-sp"></span><div class="rc-score"><b id="rkTogo"></b><small>km to go</small></div><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
+        <div class="rk-ctl"><button class="rk-st" data-rks="-1" aria-label="Steer left (left arrow key)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="rk-boost" data-rkb aria-label="Fire a boost (up arrow key)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 C15 6 16 10 15 15 H9 C8 10 9 6 12 3Z M9 15 L7 19 M15 15 L17 19 M12 16 V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Boost</b><span class="rk-pips" id="rkPips"></span></button><button class="rk-st" data-rks="1" aria-label="Steer right (right arrow key)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="rc-meter rk-meter" id="rcMeter"></div>
+      </div>
+      <div class="bs-prog"><span class="bs-pl">Launch pad</span><div class="bs-track" id="rkTrack"></div><span class="bs-pl">Moon station</span></div></div>
+      <div class="rc-main"><div class="rc-board"><div class="rc-bh"><span id="rcTag"></span><span id="rkHint">A right answer stores a boost</span></div><p id="rcQ"></p></div>
+        <div class="rc-ans" id="rcAns"></div>
+        <div class="rc-foot"><div class="rc-feed" id="rcFeed">Your rocket flies on its own, so take your time with each question. Fire stored boosts with the Boost button or the up arrow key, and steer with the arrow buttons or the left and right arrow keys.</div></div></div>`;
+    gsPlay('liftoff');
+    render();
     ask();
+    r.last = 0;
+    const loop = now => {
+      if (GMR !== r || r.done) return;
+      r.raf = requestAnimationFrame(loop);
+      const dt = r.last ? Math.min(.1, (now - r.last) / 1000) * r.ts : 0; r.last = now;
+      if (dt > 0) sim(dt);
+      render();
+    };
+    r.raf = requestAnimationFrame(loop);
+    r.timers.push(() => cancelAnimationFrame(r.raf));
   }
+
+  /* ---- the rules ---- */
+  function target(p){
+    const k = p.kit, z = zoneAt(p.d);
+    let v = CRUISE[k.eng - 1];
+    if (z === 0) v *= Math.max(.45, Math.min(1, (.45 + .2 * k.bst) * (1.15 - .035 * (mass(k) - 4))));
+    else if (z === 1) v *= .78 + .07 * k.fin;
+    else if (z === 3) v *= .95;
+    if (p.boostT > 0) v += BONUS[k.bst - 1];
+    if (p.stallT > 0) v *= .2; else if (p.sputT > 0) v *= .55;
+    return v;
+  }
+  const accel = k => Math.max(3, 5 + 3 * k.bst - .5 * (mass(k) - 4));
+  // an answer, for you or a rival: a wrong one stores no boost and makes the engine sputter, the same every time
+  const SPUT = 2.5;
+  function result(p, ok){
+    p.asked++;
+    if (ok){ p.right++; if (p.ch < CAP[p.kit.tank - 1]){ p.ch++; return {w: 'stored'}; } p.boostT = Math.min(6, p.boostT + BOOST_T); return {w: 'fired'}; }
+    p.wrong++; p.sputT = Math.max(p.sputT, SPUT); p.boostT = 0;
+    return {w: 'sputter'};
+  }
+  function fire(p){ if (p.ch <= 0 || p.stallT > 0 || p.fin) return false; p.ch--; p.boostT = Math.min(6, p.boostT + BOOST_T); return true; }
+  function steer(p, dir){ if (p.fin) return; p.lane = Math.max(0, Math.min(2, p.lane + dir)); }
+  const clearAt = (l, d) => !R0.obj.some(o => o.t === 'h' && o.lane === l && Math.abs(o.d - d) < 22);
+  function botThink(p){
+    const r = R0;
+    if (r.clock >= p.nq){ result(p, Math.random() < p.acc); p.nq = r.clock + gmBotDelay(p) / 1000; }
+    if (p.ch > 0 && p.stallT <= 0 && p.boostT <= .2){
+      const z = zoneAt(p.d), roll = Math.random();
+      if (p.ch >= CAP[p.kit.tank - 1] || r.D - p.d < 170 || (z === 2 && roll < .012) || (z === 0 && roll < .02)) fire(p);
+    }
+    if (Math.abs(p.x - LX[p.lane]) > 2) return;
+    for (const o of r.obj){
+      if (o.d <= p.d) continue; if (o.d > p.d + 40) break;
+      if (o.t === 'h' && o.lane === p.lane){
+        if (o.dec[p.i] === undefined) o.dec[p.i] = Math.random() < .7 + .08 * p.kit.fin;
+        if (o.dec[p.i]){ const opts = [p.lane - 1, p.lane + 1].filter(l => l >= 0 && l <= 2 && clearAt(l, o.d)); if (opts.length) p.lane = pick(opts); }
+        return;
+      }
+      if (o.t !== 'h' && Math.abs(o.lane - p.lane) === 1 && o.dec[p.i] === undefined){
+        o.dec[p.i] = Math.random() < .4 && clearAt(o.lane, o.d) && clearAt(o.lane, p.d + 12);
+        if (o.dec[p.i]){ p.lane = o.lane; return; }
+      }
+    }
+  }
+  const HIT = {balloon: 'Hit a weather balloon', bolt: 'Struck by lightning', rock: 'Hit an asteroid', junk: 'Hit an old satellite'};
+  function sim(dt){
+    const r = R0; r.clock += dt;
+    r.ps.forEach(p => {
+      if (p.fin) return;
+      p.boostT = Math.max(0, p.boostT - dt); p.sputT = Math.max(0, p.sputT - dt); p.stallT = Math.max(0, p.stallT - dt); p.hitT = Math.max(0, p.hitT - dt);
+      if (!p.me) botThink(p);
+      const tx = LX[p.lane], sp = 120 / STEER[p.kit.fin - 1] * dt;
+      p.x = Math.abs(tx - p.x) <= sp ? tx : p.x + Math.sign(tx - p.x) * sp;
+      const vt = target(p);
+      p.v = p.v < vt ? Math.min(vt, p.v + accel(p.kit) * dt) : Math.max(vt, p.v - 10 * dt);
+      const d0 = p.d; p.d += p.v * dt;
+      const eff = laneOf(p);
+      for (const o of r.obj){
+        if (o.d <= d0) continue; if (o.d > p.d) break; if (o.lane !== eff) continue;
+        if (o.t === 'h'){
+          if (o.hit.has(p.i)) continue;
+          o.hit.add(p.i); p.v *= KEEP[p.kit.fin - 1]; p.hitT = .6; p.hits++;
+          if (p.me){ gsPlay('dent'); pop(HIT[o.k], 'bad'); }
+        } else if (!o.got.has(p.i)){
+          o.got.add(p.i);
+          if (o.t === 'ring'){ p.boostT = Math.min(6, p.boostT + 1.6); if (p.me){ gsPlay('thrust'); pop('Boost ring', 'good'); } }
+          else if (p.ch < CAP[p.kit.tank - 1]){ p.ch++; if (p.me){ gsPlay('swing'); pop('+1 boost', 'good'); } }
+          else { p.boostT = Math.min(6, p.boostT + 1.2); if (p.me){ gsPlay('thrust'); pop('Tank full, so it burns now', 'good'); } }
+        }
+      }
+      if (p.d >= r.D){ p.d = r.D; p.v = 0; p.fin = true; p.ft = r.clock; if (p.me) docked(); }
+    });
+    if (r.stage === 'race' && !r.endT && r.ps.every(p => p.me || p.fin)){ r.endT = r.clock + 30; banner('Everyone else has docked', 'You have 30 seconds to reach the station.'); }
+    if (r.stage === 'race' && r.endT && r.clock >= r.endT){ r.stage = 'end'; $('#rcAns').innerHTML = ''; $('#rcQ').textContent = 'The race is over.'; gmLater(finish, 1200); }
+    const z = zoneAt(me().d); if (z !== r.zone){ r.zone = z; banner(ZONES[z].n, ZONES[z].tip); }
+  }
+  function pop(t, cls){
+    const e = $('#rkPop'); if (!e) return;
+    e.textContent = t; e.setAttribute('class', `rk-pop ${cls}`); e.getBoundingClientRect(); e.setAttribute('class', `rk-pop ${cls} go`);
+  }
+  function banner(t, s){
+    const b = $('#rkBan'); if (!b) return; $('#rkBanT').textContent = t; $('#rkBanS').textContent = s;
+    b.classList.add('on'); clearTimeout(R0.banT); R0.banT = setTimeout(() => b.classList.remove('on'), 3400);
+  }
+
+  /* ---- drawing, every frame ---- */
+  const yOf = (d, cam, par) => RY - (d - cam) * PX * (par || 1);
+  const ramp = (f, b) => Math.max(0, Math.min(1, (f - b + .02) / .04));
+  function setT(el, t){ if (el && el.__t !== t){ el.setAttribute('transform', t); el.__t = t; } }
+  function show(el, on){ if (el && el.__on !== on){ el.style.display = on ? '' : 'none'; el.__on = on; } }
+  function setA(el, a, v){ if (el && el.getAttribute(a) !== v) el.setAttribute(a, v); }
+  function txt(id, s){ const c = R0.cache; if (c[id] === s) return; c[id] = s; const e = $(id); if (e) e.textContent = s; }
+  function html(id, s){ const c = R0.cache; if (c[id] === s) return; c[id] = s; const e = $(id); if (e) e.innerHTML = s; }
+  function add(g, s){ g.insertAdjacentHTML('beforeend', s); return g.lastElementChild; }
+  function render(){
+    const r = R0, m = me(), cam = m.d, f = cam / r.D;
+    if (!$('#rkZ1')) return;
+    setA($('#rkZ1'), 'opacity', f1(ramp(f, .15) * (1 - ramp(f, .4))));
+    setA($('#rkZ2'), 'opacity', f1(ramp(f, .38)));
+    setA($('#rkZ3'), 'opacity', f1(ramp(f, .8)));
+    if (f >= .76) setT($('#rkMoon'), `translate(0 ${f0(-180 + 300 * Math.min(1, Math.max(0, (f - .78) / .22)))})`);
+    setT($('#rkGnd'), `translate(0 ${f0(Math.min(cam * PX, 900))})`);
+    setT($('#rkBase'), `translate(0 ${f0(yOf(r.D, cam) - 6)})`);
+    // the course near you
+    const og = $('#rkObj'), lo = cam - 40, hi = cam + 140;
+    for (const o of r.obj){
+      if (o.d < lo || o.d > hi){ if (o.el){ o.el.remove(); o.el = null; } if (o.d > hi) break; continue; }
+      if (!o.el) o.el = add(og, `<g class="rk-o">${hazArt(o)}</g>`);
+      setT(o.el, `translate(${LX[o.lane]} ${f0(yOf(o.d, cam))})`);
+      if (o.t === 'h' ? o.hit.has(m.i) : o.got.has(m.i)) o.el.classList.add(o.t === 'h' ? 'hit' : 'got');
+    }
+    const sg = $('#rkScene');
+    for (const o of r.scene){
+      const y = yOf(o.d, cam, o.p), on = y > -140 && y < H + 140;
+      if (!on){ if (o.el){ o.el.remove(); o.el = null; } continue; }
+      if (!o.el) o.el = add(sg, `<g>${sceneArt(o)}</g>`);
+      setT(o.el, `translate(${f0(o.x)} ${f0(y)})`);
+    }
+    // the rockets
+    r.ps.forEach(p => {
+      if (p.me) return;
+      const el = ST.querySelector(`[data-r="${p.i}"]`), eg = ST.querySelector(`[data-e="${p.i}"]`), y = yOf(p.d, cam);
+      const near = laneOf(p) === laneOf(m) && Math.abs(y - RY) < 80;
+      p.vo += ((near ? (p.lane === 0 ? 46 : -46) : 0) - p.vo) * .15;
+      const on = y > -40 && y < H + 50; show(el, on);
+      if (on){ setT(el, `translate(${f0(p.x + p.vo)} ${f0(y)})`); el.classList.toggle('burn', p.boostT > 0); el.classList.toggle('hurt', p.hitT > 0 || p.stallT > 0); }
+      show(eg, !on);
+      if (!on && eg){
+        const up = y < 0;
+        setT(eg, `translate(${f0(p.x)} ${up ? 26 : H - 46})`);
+        setT(eg.firstElementChild, up ? '' : 'rotate(180)');
+        setA(eg.lastElementChild, 'y', up ? '22' : '-12');
+      }
+    });
+    const tilt = Math.max(-14, Math.min(14, (LX[m.lane] - m.x) / 6));
+    setT($('#rkMe'), `translate(${f0(m.x)} ${RY})`); setT($('#rkMe .rk-tilt'), `rotate(${f0(tilt)})`);
+    const mel = $('#rkMe'); mel.classList.toggle('burn', m.boostT > 0); mel.classList.toggle('hurt', m.hitT > 0); mel.classList.toggle('stall', m.sputT > 0);
+    hud();
+  }
+  const order = () => R0.ps.slice().sort((a, b) => (b.fin - a.fin) || (a.fin && b.fin ? a.ft - b.ft : b.d - a.d) || (a.me ? -1 : 1));
+  const placeOf = p => order().indexOf(p) + 1;
+  function hud(){
+    const r = R0, m = me(), cap = CAP[m.kit.tank - 1];
+    txt('#rkTogo', f0(Math.max(0, r.D - m.d)));
+    txt('#rcRight', `${m.right}/${m.asked}`);
+    txt('#rcPlace', `${gmOrd(placeOf(m))} place`);
+    html('#rkPips', Array.from({length: cap}, (_, k) => `<i class="${k < m.ch ? 'on' : ''}"></i>`).join(''));
+    const b = $('[data-rkb]'); if (b){ const can = m.ch > 0 && m.stallT <= 0 && !m.fin; if (b.disabled === can) b.disabled = !can; }
+    const state = m.fin ? '<span class="rk-cool">Docked</span>' : m.stallT > 0 ? '<span class="rk-hot">Engine stalled</span>' : m.sputT > 0 ? '<span class="rk-hot">Engine sputtering</span>' : m.boostT > 0 ? '<span class="rk-cool">Boosting</span>' : '';
+    html('#rcMeter', `<span>${ZONES[zoneAt(m.d)].n}</span><span>Speed <b>${f1(m.v)}</b> km/s</span>${state}`);
+    html('#rkTrack', r.ps.map(p => `<i class="${p.me ? 'me' : ''}" style="left:${(Math.min(1, p.d / r.D) * 100).toFixed(1)}%;background:${p.col}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>`).join(''));
+  }
+
+  /* ---- questions during the race ---- */
   function ask(){
-    const r = R0, m = me(); r.q = gmNextQ(); r.locked = false; r.stage = 'q';
-    $('#rcTag').textContent = r.q.tag;
-    $('#rkHint').textContent = m.land ? 'Answer to fire your thrusters' : m.tgt ? 'Answer to keep on course' : deep(m) && !m.climb ? 'Answer to climb out' : m.at.k === 'home' ? 'Answer to launch' : 'Answer to aim your burn';
+    const r = R0, m = me(); if (r.stage !== 'race' || m.fin) return;
+    r.q = gmNextQ(); r.locked = false;
+    $('#rcTag').textContent = r.q.tag || '';
     $('#rcQ').innerHTML = qInline(r.q.q);
     $('#rcAns').innerHTML = r.q.ch.map((c, i) => `<button class="rc-a" data-gans="${i}"><span class="rc-k">${'ABCD'[i]}</span><span>${qInline(c)}</span></button>`).join('');
   }
   function answer(i){
-    const r = R0, m = me(); if (r.locked || r.done || r.stage !== 'q') return; r.locked = true;
+    const r = R0, m = me(); if (r.locked || r.stage !== 'race' || m.fin) return; r.locked = true;
     const ok = gmRecord(r.q, i), fb = gmFeedHtml(r.q, i);
     [...ST.querySelectorAll('[data-gans]')].forEach((b, k) => { b.disabled = true; if (k === r.q.ok) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
-    $('#rcRight').textContent = `${r.right + (ok ? 1 : 0)}/${r.log.length}`;
-    r.fb = fb;
-    if (ok){
-      r.right++; m.right++;
-      if (m.land){ r.stage = 'pick'; gmLater(() => landOpts(), 700); return; }
-      if (m.tgt || (deep(m) && !m.climb)){ r.stage = 'go'; feed(fb); gmLater(() => resolve({ok: true}), 900); return; }
-      r.stage = 'pick'; gmLater(() => hopOpts(), 700); return;
-    }
-    r.stage = 'wrong';
-    const what = m.land ? 'Your thrusters misfire, so gravity pulls you down faster this round.' : m.tgt ? `You drift off course and only get ${m.kit.engine === 'blaze' ? 'a quarter' : m.kit.engine === 'steady' ? 'three quarters' : 'half'} of the way this round.` : m.at.k === 'home' ? 'Your engines sputter on the launch pad.' : m.at.k === 'giant' ? `Your burn is too weak to escape ${esc(m.at.name)}.` : 'Your burn goes wide, so you won’t get to pick where you go.';
-    feed(`${fb} <b class="rc-bad">${what}</b>`);
-    $('#rcAns').insertAdjacentHTML('beforeend', `<button class="rc-next" data-gnext>${m.land ? 'Keep falling →' : 'Fly on →'}</button>`);
+    const res = result(m, ok), cap = CAP[m.kit.tank - 1];
+    const note = {
+      stored: `<b class="rc-good">+1 boost.</b> You have ${m.ch} of ${cap} stored.`,
+      fired: '<b class="rc-good">Your tank is full, so this boost burns right away.</b>',
+      sputter: `<b class="rc-bad">No boost, and your engine sputters for ${SPUT} seconds.</b>`,
+    }[res.w];
+    feed(`${fb} ${note}`);
+    if (ok){ gsPlay(res.w === 'fired' ? 'thrust' : 'swing'); pop(res.w === 'fired' ? 'Boost!' : '+1 boost', 'good'); }
+    else { gsPlay('dent'); pop('Sputtering', 'bad'); }
+    hud();
+    gmLater(ask, ok ? 900 : 1500);
   }
-  // after a right answer in orbit: the worlds you can burn for
-  function hopOpts(){
-    const r = R0, m = me(), hs = hsOf(m), list = targets(m).map(b => ({b, e: est(m, b, hs, r.T)})).sort((a, z) => a.b.c - z.b.c || a.e.t - z.e.t);
-    $('#rkHint').textContent = 'Pick where to go'; $('#rcQ').textContent = 'Your burn is ready. Which world do you want to fly to?';
-    $('#rcAns').innerHTML = `<div class="bl-opts rk-opts2">${list.map(({b, e}) => {
-      const nxt = b.k === 'dest' ? 0 : Math.min(6, 2 + KIND[b.k].a + (m.kit.nose === 'scoop' ? 1 : 0) + (m.kit.engine === 'blaze' ? 1 : 0));
-      const notes = [b.k === 'dest' ? `<em class="bs-ok">The landing planet</em>` : `Next hop from it: speed ${nxt}${nxt >= reachOf(m) ? ', far enough to skip a column' : ''}`,
-        b.k === 'giant' && m.kit.engine !== 'twin' ? '<em class="bs-warn">Deep gravity: two right answers to climb back out</em>' : '',
-        e.belt ? '<em class="bs-warn">Through the asteroid belt: a wrong answer there dents your hull</em>' : '',
-        b.c - m.at.c > 1 ? '<em class="bs-ok">Skips a column</em>' : ''].filter(Boolean);
-      return `<button class="bl-opt rk-hop${e.belt ? ' risk' : ''}" data-rkh="${b.id}"><span class="rk-ic"><svg viewBox="-46 -46 92 92" aria-hidden="true"><g transform="scale(${(40 / (BR(b) + (b.k === 'giant' ? 22 : 12))).toFixed(2)})">${bodyArt(b)}</g></svg></span><span><b>${esc(b.name)}</b><small>${b.k === 'dest' ? 'The far planet' : `A ${KIND[b.k].n}`} · about ${e.t} ${e.t === 1 ? 'round' : 'rounds'} away</small>${notes.map(x => `<small>${x}</small>`).join('')}</span></button>`;
-    }).join('')}</div>`;
-    feed(`${r.fb} <b class="rc-good">Your burn is ready at hop speed ${hs}.</b> Pick where to go.`);
+  function docked(){
+    const r = R0, m = me(); r.stage = 'end'; gsPlay('touch');
+    banner('Docked!', `You reached the moon station in ${gmClock(Math.round(m.ft))}.`);
+    $('#rcAns').innerHTML = ''; $('#rcQ').textContent = 'You docked at the moon station.'; $('#rkHint').textContent = '';
+    gmLater(finish, 2400);
   }
-  // after a right answer while landing: brake, steer or coast, each with what it does to your fall
-  function landOpts(){
-    const r = R0, m = me(), L = m.land, acts = ['brake', ...(L.off ? ['steer'] : []), 'coast'];
-    $('#rkHint').textContent = 'Pick a thruster'; $('#rcQ').textContent = 'Your thrusters are ready. How do you want to fire them?';
-    $('#rcAns').innerHTML = `<div class="bl-opts">${acts.map(a => {
-      const f = fore(m, a), nm = {brake: 'Brake', steer: 'Steer toward the pad', coast: 'Coast'}[a];
-      const sub = a === 'brake' ? `Falling speed ${L.vs} → ${f.vs}` : a === 'steer' ? `${f.off ? `${Math.abs(f.off)} ${Math.abs(f.off) === 1 ? 'step' : 'steps'} from the pad’s center` : 'Right over the pad’s center'}` : 'Let gravity pull you down';
-      const out = f.down ? (f.vs <= SAFE ? `<em class="bs-ok">Touches down at speed ${f.vs}${Math.abs(f.off) <= 1 ? ', on the pad' : `, ${Math.abs(f.off) - 1} ${Math.abs(f.off) === 2 ? 'step' : 'steps'} off the pad`}</em>` : `<em class="bs-warn">Too fast: you’d hit at speed ${f.vs} and have to climb back up</em>`) : f.alt === L.alt ? `Hover at height ${L.alt}, then start falling again` : `Height ${L.alt} → ${f.alt}, then falling at ${f.nv}`;
-      const ic = {brake: 'M12 19V5M6 11l6-6 6 6', steer: L.off < 0 ? 'M5 12h14M13 6l6 6-6 6' : 'M19 12H5M11 6l-6 6 6 6', coast: 'M12 5v14M6 13l6 6 6-6'}[a];
-      return `<button class="bl-opt${f.down && f.vs > SAFE ? ' risk' : ''}" data-rkl="${a}"><span class="bl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic}"/></svg></span><span><b>${nm}</b><small>${sub}</small><small>${out}</small></span></button>`;
-    }).join('')}</div>`;
-    feed(`${r.fb} <b class="rc-good">Your thrusters are ready.</b> Touch down at speed ${SAFE} or less to land safely.`);
-  }
-  function fore(p, a){
-    const L = p.land; let vs = L.vs, off = L.off;
-    if (a === 'brake') vs = Math.max(0, vs - brakeOf(p));
-    else if (a === 'steer'){ const s = Math.min(Math.abs(off), steerOf(p)); off -= Math.sign(off) * s; }
-    const alt = L.alt - vs; return {vs, off, alt: Math.max(0, alt), down: alt <= 0, nv: a === 'coast' ? vs + 1 : vs};
-  }
-  // a dashed line along the route a hop would take, red where it runs through rocks
-  function preview(id){
-    const g = $('#rkPrev'); if (!g) return; const m = me();
-    if (id == null || !m || m.tgt || m.land){ g.innerHTML = ''; return; }
-    const b = [R0.G.dest, ...R0.G.bodies].find(x => x.id === id); if (!b){ g.innerHTML = ''; return; }
-    const e = est(m, b, hsOf(m), R0.T), pts = e.path.map(([x, y]) => `${f0(x)},${f0(y)}`).join(' '), end = e.path[e.path.length - 1], c = e.belt ? '#ff5a5a' : m.col;
-    g.innerHTML = `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="7" opacity=".35" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="10 8" stroke-linecap="round" stroke-linejoin="round"/>${e.path.slice(1, -1).map(([x, y]) => `<circle cx="${f0(x)}" cy="${f0(y)}" r="4" fill="${c}"/>`).join('')}<circle cx="${f0(end[0])}" cy="${f0(end[1])}" r="${BR(b) + 9}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="6 5"/>`;
-  }
-  function lghost(a){
-    const g = $('#rkLGhost'); if (!g) return; const m = me();
-    if (a == null || !m || !m.land){ g.innerHTML = ''; return; }
-    const f = fore(m, a), x = LX + f.off * LS, y = GY - f.alt * LH;
-    g.innerHTML = `<g transform="translate(${x} ${y - 24}) scale(.5)" opacity=".35">${rocketArt(m.kit, m.col)}</g><path d="M${LX + m.land.off * LS} ${GY - m.land.alt * LH} L${x} ${y}" stroke="${f.down && f.vs > SAFE ? '#ff5a5a' : '#fff'}" stroke-width="3" stroke-dasharray="7 6" opacity=".7"/>`;
-  }
-  function chooseHop(id){
-    const r = R0, m = me(); if (r.stage !== 'pick' || r.done || m.land) return;
-    const b = targets(m).find(x => x.id === id); if (!b) return;
-    r.stage = 'go'; preview(null); $('#rcAns').innerHTML = ''; resolve({ok: true, c: b});
-  }
-  function chooseLand(a){
-    const r = R0, m = me(); if (r.stage !== 'pick' || r.done || !m.land) return;
-    r.stage = 'go'; lghost(null); $('#rcAns').innerHTML = ''; resolve({ok: true, c: a});
-  }
-
-  /* ---- everyone moves at once ---- */
-  const KN = b => b.k === 'dest' ? b.name : `${b.name}, a ${KIND[b.k].n}`;
-  function resolve(act){
-    const r = R0, m = me(), was = placeOf(m);
-    r.T++;
-    const evs = new Map();
-    r.ps.forEach(p => { if (p.me){ if (!p.fin){ p.lastOk = act.ok; evs.set(p, step(p, act.ok, act.c)); } } else evs.set(p, botTurn(p)); });
-    // anyone in orbit swings round with their world
-    r.ps.forEach(p => { if (p.at && !p.tgt && !p.land && p.at.k !== 'home') { const q = orbitXY(p); p.x = q.x; p.y = q.y; } });
-    draw();
-    const mine = evs.get(m) || [], out = [];
-    mine.forEach(e => {
-      if (e.k === 'launch') out.push(m.hops === 1 ? `You lift off from Homeport and burn for ${esc(KN(e.b))}.` : `You burn for ${esc(KN(e.b))}.`);
-      else if (e.k === 'wide') out.push(`<b class="rc-bad">Your burn goes wide and flings you toward ${esc(KN(e.b))}.</b>`);
-      else if (e.k === 'sputter') out.push('<b class="rc-bad">Your engines sputter, and you sit on the launch pad this round.</b>');
-      else if (e.k === 'climb') out.push(`<b class="rc-good">You climb out of ${esc(e.b.name)}’s deep gravity.</b> One more right answer breaks you free.`);
-      else if (e.k === 'slip') out.push(`<b class="rc-bad">You slip back down into ${esc(e.b.name)}’s gravity.</b> You need two right answers in a row to climb out.`);
-      else if (e.k === 'stuck') out.push(`You stay in orbit around ${esc(e.b.name)}.`);
-      else if (e.k === 'drift') out.push('You drift off course.');
-      else if (e.k === 'dent') out.push(`<b class="rc-bad">An asteroid dents your hull. Your speed drops to ${m.hs}.</b>`);
-      else if (e.k === 'shield') out.push('<b class="rc-good">Your dome nose shrugs off an asteroid.</b>');
-      else if (e.k === 'orbit') out.push(`<b class="rc-good">You swing into orbit around ${esc(e.b.name)}.</b> It can launch you at speed ${hsOf(m)}.`);
-      else if (e.k === 'sky') out.push(`<b class="rc-good">You reach ${esc(r.G.dest.name)}’s sky. Time to land!</b> You’re falling at speed ${m.land.vs}, ${m.land.off ? `${Math.abs(m.land.off)} ${Math.abs(m.land.off) === 1 ? 'step' : 'steps'} ${m.land.off < 0 ? 'left' : 'right'} of the pad’s center` : 'right over the pad’s center'}.`);
-      else if (e.k === 'misfire') out.push('Gravity pulls you down faster.');
-      else if (e.k === 'down') out.push(e.off === 0 ? '<b class="rc-good">A perfect landing, right in the center of the pad!</b>' : e.roll ? `<b class="rc-good">You touch down safely ${Math.abs(e.off) - 1} ${Math.abs(e.off) === 2 ? 'step' : 'steps'} off the pad.</b> Rolling over to it takes ${e.roll} more rounds.` : '<b class="rc-good">You touch down safely on the pad!</b>');
-      else if (e.k === 'bounce') out.push(`<b class="rc-bad">Too fast! You came in at speed ${e.vs}, so you abort and climb back up to try again.</b>`);
-    });
-    if (m.tgt && act.ok && act.c == null && !mine.length) out.push(`You burn hard toward ${esc(m.tgt.name)}.`);
-    if (m.land && !m.fin && act.ok && act.c && !mine.some(e => e.k === 'sky')) out.unshift({brake: 'You fire the retro thrusters.', steer: 'You steer toward the pad.', coast: 'You coast and let gravity pull you down.'}[act.c]);
-    r.ps.forEach(p => { if (p.me) return; (evs.get(p) || []).forEach(e => {
-      const who = esc(p.name);
-      if (e.k === 'sky') out.push(`${who} reaches ${esc(r.G.dest.name)}’s sky.`);
-      else if (e.k === 'down') out.push(`${who} lands${e.off === 0 ? ' right in the center of the pad' : ''}.`);
-      else if (e.k === 'bounce') out.push(`${who} came in too fast and has to climb back up.`);
-      else if (e.k === 'dent' && Math.abs(p.x - m.x) < 500) out.push(`${who} got dented in the asteroid belt.`);
-    }); });
-    if (mine.some(e => e.k === 'launch' || e.k === 'wide')) gsPlay('liftoff');
-    if (mine.some(e => e.k === 'dent')) gsPlay('dent');
-    if (mine.some(e => e.k === 'orbit' || e.k === 'sky')) gsPlay('swing');
-    if (mine.some(e => e.k === 'down')) gsPlay('touch');
-    if (mine.some(e => e.k === 'bounce')) gsPlay('bonk');
-    if (act.c === 'brake' || act.c === 'steer') gsPlay('thrust');
-    const now = placeOf(m);
-    feed(`${act.ok && act.c == null && r.fb && !m.fin ? r.fb + ' ' : !act.ok && r.fb ? r.fb + ' ' : ''}${out.join(' ')}${!m.fin && now < was ? ` <b class="rc-good">You moved up to ${gmOrd(now)}!</b>` : ''}`);
-    r.fb = '';
-    if (r.ps.every(p => p.fin)){ gmLater(finish, 1600); return; }
-    if (!m.fin && r.ps.every(p => p.fin || p.me) && r.T >= r.cap){ gmLater(finish, 1600); return; }
-    gmLater(round, m.fin ? 1100 : 1700);
-  }
-  function watch(){
-    const r = R0; r.stage = 'watch';
-    $('#rcTag').textContent = 'Landed'; $('#rkHint').textContent = '';
-    $('#rcQ').textContent = `You landed in ${gmOrd(placeOf(me()))} place. The others are still on their way down.`;
-    if (!$('#rcAns [data-gnext]')) $('#rcAns').innerHTML = '<button class="rc-next" data-gnext>Skip to the end →</button>';
-    const live = r.ps.filter(p => !p.fin);
-    r.T++; live.forEach(p => botTurn(p)); r.ps.forEach(p => { if (p.at && !p.tgt && !p.land && p.at.k !== 'home'){ const q = orbitXY(p); p.x = q.x; p.y = q.y; } });
-    draw();
-    if (r.ps.every(p => p.fin) || r.T >= r.cap){ gmLater(finish, 1400); return; }
-    gmLater(round, 1200);
-  }
-  function skip(){
-    const r = R0; if (r.done) return;
-    r.timers.forEach(f => f()); r.timers.length = 0;
-    while (r.ps.some(p => !p.fin) && r.T < r.cap){ r.T++; r.ps.forEach(p => { if (!p.me) botTurn(p); }); }
-    finish();
-  }
-
-  /* ---- drawing ---- */
-  const order = () => R0.ps.slice().sort((a, b) => (b.fin - a.fin) || (a.fin ? a.ft - b.ft : 0) || (!!b.land - !!a.land) || (a.land && b.land ? a.land.alt - b.land.alt : b.x - a.x) || (a.me ? -1 : 1));
-  const placeOf = p => order().indexOf(p) + 1;
-  function orbitXY(p){
-    const b = p.at, q = tpos(b, R0.T), a = p.i * 1.57 + R0.T * .7, rr = BR(b) + (b.k === 'giant' ? 20 : 14);
-    p.rot = turn(p.rot, a * 180 / Math.PI + 180);
-    return {x: q.x + Math.cos(a) * rr, y: q.y + Math.sin(a) * rr * .8};
-  }
-  const cam = () => { const r = R0, m = me(), fx = m.fin || m.land ? r.G.dest.ax : m.x; return Math.max(0, Math.min(r.G.dest.ax + 160 - W, fx - 420)); };
-  // keeps name tags off each other, off rockets and off world names: each tag takes the first spot in its list that is clear,
-  // or the one with the fewest overlaps; tags are placed in turn, yours first
-  const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
-  function untangle(tags, fixed){
-    const taken = [];
-    tags.forEach(t => {
-      if (!t.el) return;
-      let best = t.opts[0], fewest = Infinity;
-      for (const d of t.opts){ const b = t.box(d), n = fixed.filter(o => hit(b, o)).length + taken.filter(o => hit(b, o)).length * 2; if (n < fewest){ best = d; fewest = n; if (!n) break; } }
-      t.el.style.transform = best ? `translate(0px,${best}px)` : ''; taken.push(t.box(best));
-    });
-  }
-  function draw(){
-    const r = R0, m = me(); if (!$('#rkWorld')) return;
-    const cx = cam();
-    $('#rkWorld').style.transform = `translate(${-cx}px,0)`; $('#rkNear').style.transform = `translate(${f0(-cx * .5)}px,0)`; $('#rkFar').style.transform = `translate(${f0(-cx * .22)}px,0)`;
-    [r.G.home, ...r.G.bodies, r.G.dest].forEach(b => { const el = ST.querySelector(`[data-bd="${b.id}"]`); if (el){ const q = tpos(b, r.T); el.style.transform = `translate(${f1(q.x)}px,${f1(q.y)}px)`; } });
-    r.ps.forEach(p => {
-      const el = ST.querySelector(`[data-r="${p.i}"]`); if (!el) return;
-      el.style.transform = `translate(${f1(p.x)}px,${f1(p.y)}px)`;
-      el.querySelector('.rk-rot').style.transform = `rotate(${f1(p.rot)}deg)`;
-      el.classList.toggle('gone', !!p.land || p.fin); el.classList.toggle('burn', !!p.tgt);
-    });
-    if (!m.land && !m.fin){
-      const up = r.ps.filter(p => !p.land && !p.fin).sort((a, b) => !!b.me - !!a.me), labels = [r.G.home, ...r.G.bodies, r.G.dest].map(b => {
-        const q = tpos(b, r.T), y = q.y + BR(b) + (b.k === 'giant' ? 30 : 17), w = b.name.length * (b.k === 'dest' ? 10 : 7.6) + 6;
-        return {x1: q.x - w / 2, x2: q.x + w / 2, y1: y - 13, y2: y + 4};
-      });
-      untangle(up.map(p => ({el: ST.querySelector(`[data-r="${p.i}"] .rk-tagw`), opts: [0, -69, 20], box: d => ({x1: p.x - 31, x2: p.x + 31, y1: p.y + 26 + d, y2: p.y + 43 + d})})),
-        [...up.map(p => ({x1: p.x - 17, x2: p.x + 17, y1: p.y - 18, y2: p.y + 18})), ...labels]);
-    }
-    $('#rkTrails').innerHTML = r.ps.filter(p => p.tgt).map(p => { const q = tpos(p.tgt, r.T); return `<path d="M${f0(p.x)} ${f0(p.y)} L${f0(q.x)} ${f0(q.y)}" stroke="${p.col}" stroke-width="${p.me ? 3 : 2}" stroke-dasharray="6 8" opacity="${p.me ? .8 : .45}"/>`; }).join('');
-    // the landing, seen from the side, once you're in the planet's sky
-    const showLand = !!(m.land || m.fin);
-    $('#rkLand').classList.toggle('rk-off', !showLand); $('#rkChart').classList.toggle('rk-dim', showLand);
-    const spot = {}, meFirst = r.ps.slice().sort((a, b) => !!b.me - !!a.me), lt = [];
-    meFirst.forEach(p => {
-      const el = ST.querySelector(`[data-lr="${p.i}"]`); if (!el) return;
-      if (!p.land){ el.style.opacity = 0; return; }
-      // rockets on the same spot stand side by side; one that rolled onto the pad is drawn on it
-      const L = p.land, off = p.fin && p.roll ? 0 : L.off, key = `${off}:${L.alt}`, n = spot[key] = (spot[key] || 0) + 1, dx = Math.ceil((n - 1) / 2) * 40 * (n % 2 ? 1 : -1);
-      const x = LX + off * LS + dx, y = GY - L.alt * LH - (p.me ? 24 : 17);
-      el.style.opacity = 1; el.style.transform = `translate(${f1(x)}px,${f1(y)}px)`;
-      el.classList.toggle('burn', !p.fin && !!L.act && L.act !== 'coast'); el.classList.toggle('down', !!p.fin);
-      lt.push({p, x, y});
-    });
-    if (showLand) untangle(lt.map(({p, x, y}) => { const t = y + (p.me ? 42 : 32); return {el: ST.querySelector(`[data-lr="${p.i}"] .rk-ltag`), opts: [0, 20, 40], box: d => ({x1: x - 31, x2: x + 31, y1: t + d, y2: t + d + 17})}; }),
-      [...lt.map(({p, x, y}) => p.me ? {x1: x - 20, x2: x + 20, y1: y - 30, y2: y + 23} : {x1: x - 15, x2: x + 15, y1: y - 22, y2: y + 17}), {x1: LX - 48, x2: LX + 48, y1: GY + 18, y2: GY + 34}]);
-    const ma = $('#rkMyAlt'); if (ma && m.land) ma.style.transform = `translate(0,${f1(-m.land.alt * LH)}px)`;
-    // the bar under the scene: how far everyone has come
-    const span = r.G.dest.ax - r.G.home.ax;
-    $('#rkTrack').innerHTML = r.ps.map(p => { const f = p.fin ? 1 : p.land ? .9 + .08 * (1 - p.land.alt / ALT) : Math.max(0, Math.min(.88, (p.x - r.G.home.ax) / span * .88)); return `<i class="${p.me ? 'me' : ''}" style="left:${(f * 100).toFixed(1)}%;background:${p.col}" title="${p.me ? 'You' : esc(p.name)}">${p.me ? 'You' : ''}</i>`; }).join('');
-    meter(); place();
-  }
-  function meter(){
-    const m = me(), mt = $('#rcMeter'); if (!mt) return;
-    const sh = m.kit.nose === 'dome' && !m.land && !m.fin ? `<span class="rk-sh${m.shield ? ' on' : ''}" title="Dome nose: shrugs off the first asteroid hit on every hop">${m.shield ? 'Shield ready' : 'Shield used'}</span>` : '';
-    if (m.fin) mt.innerHTML = `<span>${m.roll ? `Landed beside the pad in round ${m.landT}, on it in round ${m.landT + m.roll}` : `Landed in round ${m.landT}`}</span>`;
-    else if (m.land) mt.innerHTML = `<span>Height <b>${m.land.alt}</b></span><span class="${m.land.vs > SAFE ? 'rk-hot' : 'rk-cool'}">Falling at <b>${m.land.vs}</b> (safe: ${SAFE} or less)</span><span>${m.land.off ? `${Math.abs(m.land.off)} ${Math.abs(m.land.off) === 1 ? 'step' : 'steps'} ${m.land.off < 0 ? 'left' : 'right'} of the pad’s center` : 'Right over the pad’s center'}</span>`;
-    else if (m.tgt) mt.innerHTML = `<span>Flying to <b>${esc(m.tgt.name)}</b></span><span>Speed <span class="rc-bars">${Array.from({length: 6}, (_, k) => `<i class="${k < m.hs ? 'on' : ''}"></i>`).join('')}</span></span>${sh}`;
-    else mt.innerHTML = `<span>${m.at.k === 'home' ? 'On the launch pad' : `In orbit around <b>${esc(m.at.name)}</b>`}</span><span>Launch speed <span class="rc-bars">${Array.from({length: 6}, (_, k) => `<i class="${k < hsOf(m) ? 'on' : ''}"></i>`).join('')}</span></span>${deep(m) ? `<span class="rk-hot">${m.climb ? '1 more right answer to break free' : 'Deep gravity: 2 right answers to climb out'}</span>` : ''}${sh}`;
-  }
-  function place(){ const e = $('#rcPlace'); if (e) e.textContent = `${gmOrd(placeOf(me()))} place`; }
   function finish(){
     const r = R0; if (r.done) return; r.done = true;
-    const ord = order(), pl = placeOf(me()), secs = Math.round((Date.now() - r.t0) / 1000), m = me();
-    gmRec('rocket-race', x => { x.best = x.best ? Math.min(x.best, pl) : pl; if (pl === 1) x.wins = (x.wins || 0) + 1; if (m.fin){ x.fast = x.fast ? Math.min(x.fast, m.landT) : m.landT; } });
-    const where = p => p.fin ? (p.roll ? `Landed beside the pad in round ${p.landT}, on it in round ${p.landT + p.roll}` : `Landed in round ${p.landT}`) : p.land ? `Height ${p.land.alt} above ${esc(r.G.dest.name)}` : p.tgt ? `Flying to ${esc(p.tgt.name)}` : `In orbit around ${esc(p.at.name)}`;
-    $('.rc-main').innerHTML = `<div class="rc-res"><div class="rc-medal p${pl}">${gmOrd(pl)}</div><h2>${pl === 1 ? `First rocket down on ${esc(r.G.dest.name)}. You won!` : `You came ${gmOrd(pl)}.`}</h2>
-      <p>${m.fin ? (m.roll ? `You landed beside the pad in round ${m.landT} and rolled onto it in round ${m.landT + m.roll}.` : `You landed in round ${m.landT}${m.land && m.land.off === 0 ? ', right in the center of the pad' : ''}.`) : `You didn’t make it down in time.`} ${r.right} right out of ${r.log.length} · ${gmClock(secs)}</p>
+    const ord = order(), m = me(), pl = placeOf(m), secs = Math.round(m.ft || r.clock);
+    gmRec('rocket-race', x => { x.best = x.best ? Math.min(x.best, pl) : pl; if (pl === 1) x.wins = (x.wins || 0) + 1; if (m.fin) x.sec = x.sec ? Math.min(x.sec, secs) : secs; });
+    const where = p => p.fin ? `Docked in ${gmClock(Math.round(p.ft))}` : `${f0(r.D - p.d)} km from the station`;
+    $('.rc-main').innerHTML = `<div class="rc-res"><div class="rc-medal p${pl}">${gmOrd(pl)}</div><h2>${pl === 1 ? 'First rocket to the moon station. You won!' : `You came ${gmOrd(pl)}.`}</h2>
+      <p>${m.fin ? `You docked in ${gmClock(secs)}` : `You were ${f0(r.D - m.d)} km from the station when the race ended`}, flying ${partsText(m.kit)}. ${m.right} right out of ${m.asked} in the race and ${r.wsRight} of ${NQ} in the workshop, with ${m.hits ? `${m.hits} ${m.hits === 1 ? 'hit' : 'hits'}` : 'no hits'} on the way up.</p>
       <ol class="rc-podium">${ord.map((p, k) => `<li class="${p.me ? 'me' : ''}"><span class="rc-pl">${gmOrd(k + 1)}</span>${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${where(p)}</small></li>`).join('')}</ol>
       ${gmMissedHtml(r.log, 'rc-paper')}
       <div class="rc-btns"><button class="rc-back" data-gx="done">Back to games</button><button class="rc-back" data-gx="copy">Copy results</button><button class="rc-go" data-gx="again">Fly again</button></div></div>`;
   }
 
-  /* ---- clicks ---- */
+  /* ---- clicks and keys ---- */
+  const mine = () => GMR && GMR.id === 'rocket-race' && GMR === R0;
+  const boostNow = () => { if (fire(me())){ gsPlay('thrust'); pop('Boost!', 'good'); hud(); } };
   document.addEventListener('click', e => {
-    if (!GMR || GMR.id !== 'rocket-race' || !e.target.closest('#gmStage') || GMR !== R0) return;
+    if (!mine() || !e.target.closest || !e.target.closest('#gmStage')) return;
     const r = R0;
     if (r.stage === 'shop'){
-      const p = e.target.closest('[data-rkp]'); if (p){ const [s, k] = p.dataset.rkp.split(':'); r.build[s] = k; gsPlay('toast'); shop(); return; }
-      const c = e.target.closest('[data-rkc]'); if (c){ r.build.col = +c.dataset.rkc; gsPlay('toast'); shop(); return; }
-      if (e.target.closest('[data-rk="go"]')){ race(); return; }
+      const p = e.target.closest('[data-rkp]'); if (p){ const [s, L] = p.dataset.rkp.split(':'); buy(s, +L); return; }
+      const c = e.target.closest('[data-rkc]'); if (c){ r.col = +c.dataset.rkc; gsPlay('toast'); shopBay(); shopParts(); shopRivals(); return; }
+      const a = e.target.closest('[data-gans]'); if (a){ shopAnswer(+a.dataset.gans); return; }
+      if (e.target.closest('[data-gnext]')){ shopQ(); return; }
+      if (e.target.closest('[data-rk="go"]') && r.wsDone){ race(); return; }
       return;
     }
+    if (r.stage !== 'race') return;
     const a = e.target.closest('[data-gans]'); if (a){ answer(+a.dataset.gans); return; }
-    const h = e.target.closest('[data-rkh]'); if (h){ chooseHop(h.dataset.rkh); return; }
-    const l = e.target.closest('[data-rkl]'); if (l){ chooseLand(l.dataset.rkl); return; }
-    const n = e.target.closest('[data-gnext]'); if (n){ if (r.stage === 'wrong'){ r.stage = 'go'; n.remove(); resolve({ok: false}); } else if (r.stage === 'watch') skip(); }
+    const s = e.target.closest('[data-rks]'); if (s){ steer(me(), +s.dataset.rks); return; }
+    if (e.target.closest('[data-rkb]')) boostNow();
   });
-  const hover = e => {
-    if (!GMR || GMR.id !== 'rocket-race' || !R0 || R0.stage !== 'pick' || !e.target.closest) return;
-    const h = e.target.closest('[data-rkh]'), l = e.target.closest('[data-rkl]');
-    if (me().land) lghost(l ? l.dataset.rkl : null); else preview(h ? h.dataset.rkh : null);
-  };
-  document.addEventListener('mouseover', hover); document.addEventListener('focusin', hover);
-  return {start, _peek: () => R0, _land: () => botLand(me())};
+  document.addEventListener('keydown', e => {
+    if (!mine() || R0.stage !== 'race' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest('.calc, input, textarea, select')) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A'){ e.preventDefault(); steer(me(), -1); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D'){ e.preventDefault(); steer(me(), 1); }
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W'){ e.preventDefault(); boostNow(); }
+  });
+  return {start, _peek: () => R0, _ts: n => { if (R0) R0.ts = n; }, _steer: d => steer(me(), d), _fire: () => fire(me())};
 })();
 // the race's own sounds
 Object.assign(GS, {
@@ -589,9 +488,9 @@ Object.assign(GS, {
   touch: () => { gsTone(110, 'sine', 0, .25, .4, 60); gsNoise(0, .3, .18, 500, .8, 'lowpass', 200); [784, 988, 1319].forEach((f, k) => gsTone(f, 'triangle', .25 + k * .09, .2, .2)); },
 });
 GM_PLAYS['rocket-race'] = () => GM_ROCKET;
-GM_LEN['rocket-race'] = [['Short', 3], ['Normal', 4], ['Long', 5]];
-GM_HOW['rocket-race'] = 'Start in the rocket workshop: pick a nose, an engine and fins. Each part changes how your rocket looks and gives it one strength, and your three rivals build their own. Then race to the far planet across a star chart. You hop from world to world, and every world circles its own orbit, so the distances keep changing. In orbit, a right answer lets you pick where to burn for: a world in the next column, or two columns ahead when your launch speed is 4 or more. Bigger worlds launch you faster (a moon at 2, a planet at 3, a giant at 4), but a giant’s deep gravity takes two right answers in a row to climb out of. A wrong answer in orbit sends your burn wide toward a world you didn’t pick. In flight, a wrong answer drifts you off course, and in an asteroid belt it dents your hull and slows you down. At the far planet you land: a right answer lets you brake, steer toward the pad or coast, and coasting or a wrong answer lets gravity speed up your fall. Touch down at speed 3 or less or you have to climb back up, and landing off the pad costs 2 rounds for each step you roll over to it. First rocket down wins. No timer.';
-// music: drifting through space on the star chart, and a tense, quicker version for the landing
+GM_LEN['rocket-race'] = [['Short', 1800], ['Normal', 2600], ['Long', 3600]];
+GM_HOW['rocket-race'] = 'Start in the rocket workshop. Answer 8 questions at your own pace: each right answer earns credits, and more while your streak lasts. Spend them on an engine (top speed), boosters (how hard a boost pushes, and how fast you climb off the pad), a fuel tank (how many boosts you can store) and fins and hull (steering, and how much a hit slows you). Better parts are heavier, so a heavy rocket is slow off the pad and slow to speed back up. Then the race to the moon runs live, but no question has a clock: your rocket keeps flying while you think. A right answer stores a boost, and you fire boosts when you choose. A wrong answer stores no boost and makes your engine sputter for a few seconds. Once every rival has docked, you have 30 seconds to reach the station. Steer between three lanes to dodge weather balloons, lightning, asteroids and old satellites, and fly through boost rings and boost cells. First rocket to dock at the moon station wins.';
+// music: a drifting climb through the sky and space, and a tense, quicker version for the moon approach
 GM_MUSIC['rocket-race'] = {
   main: {
     bpm: 92, lead: 'bell', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 3, 6, 10, 13], compV: 'pluck', vol: .9,

@@ -305,7 +305,7 @@ const GM_XOPT = {};       // extra start-screen options per game
 const gmXopt = (id, k) => { const o = (GM_XOPT[id] || []).find(x => x[0] === k); return GM.opt[id + ':' + k] || (o && o[3]); };
 const gmFoes = id => gmXopt(id, 'n') ? gmXopt(id, 'n') - 1 : GM_FOES[id] != null ? GM_FOES[id] : gmGame(id).solo ? 0 : 3;
 const gmHow = id => GM_HOW[id] || (typeof RC !== 'undefined' && RC[id] && RC[id].tip) || gmGame(id).blurb;
-const gmLenLabel = id => id === 'match' ? 'Size' : id === 'tug-of-war' ? 'Rope length' : id === 'paper-planes' ? 'Flight time (seconds)' : id === 'swim-relay' ? 'Relay length' : id === 'showdown' ? 'Rounds' : id === 'sumo-push' ? 'Ring size' : id === 'rocket-race' ? 'Columns of worlds' : gmGame(id).sec === 'races' ? 'Race length' : 'Length';
+const gmLenLabel = id => id === 'match' ? 'Size' : id === 'tug-of-war' ? 'Rope length' : id === 'paper-planes' ? 'Flight time (seconds)' : id === 'swim-relay' ? 'Relay length' : id === 'showdown' ? 'Rounds' : id === 'sumo-push' ? 'Ring size' : gmGame(id).sec === 'races' ? 'Race length' : 'Length';
 const gmNeed = id => id === 'match' ? 6 : 4;
 // the quizzes and terms to play with, as ticks on the start screen (the same choice as the Games page)
 function gmSrcHtml(g){
