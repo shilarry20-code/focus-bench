@@ -484,8 +484,11 @@ function tlSeqs(g){
   L.forEach(l => {
     if (/^\s*(```|~~~)/.test(l)){ fence = !fence; flush(); return; } if (fence) return;
     const h = l.match(/^#{1,6}\s+(.*)/); if (h){ flush(); head = clean(h[1]); return; }
-    const st = l.match(/^\+\+\+\s*steps:\s*(.*)/i); if (st){ flush(); cur = {t: clean(st[1]) || head, items: []}; return; }
-    if (cur){ if (/^\+\+\+\s*$/.test(l)){ if (cur.items.length >= 3) out.push(cur); cur = null; return; } const m = l.match(/^\s*\d+[.)]\s+(.*)/); if (m) cur.items.push(clean(m[1])); return; }
+    // an "+++ order:" block is written to be put in order; a "+++ steps:" worked example is not (its steps are often
+    // separate cases, like four debts sorted one by one), so it is skipped
+    const st = l.match(/^\+\+\+\s*(steps|order):\s*(.*)/i); if (st){ flush(); cur = {t: clean(st[2]) || head, items: [], kind: st[1].toLowerCase()}; return; }
+    if (cur){ if (/^\+\+\+\s*$/.test(l)){ if (cur.kind === 'order' && cur.items.length >= 3) out.push(cur); cur = null; return; }
+      if (cur.kind === 'order'){ const x = clean(l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')); if (x) cur.items.push(x); } return; }
     const at = l.match(/^@\s*(.+?)\s+[—–-]\s+(.*)/); if (at){ if (!list || list.kind !== 'at') { flush(); list = {t: head ? `${head}` : 'Timeline', items: [], kind: 'at'}; } list.items.push(`${clean(at[1])}: ${clean(at[2])}`); return; }
     const m = l.match(/^\s*\d+[.)]\s+(?!\[[ xX]\])(.*)/); if (m){ if (!list || list.kind !== 'num'){ flush(); list = {t: head || 'Steps', items: [], kind: 'num'}; } list.items.push(clean(m[1])); return; }
     if (l.trim() && list) flush();

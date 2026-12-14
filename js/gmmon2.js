@@ -192,7 +192,7 @@ GB['monster-battle'] = (() => {
     const M = J.map;
     if (k === 'boss'){ battle('boss'); return; }
     const n = M.nodes[k], d = n.d || {};
-    if (n.t === 'wild') battle('wild', d); else if (n.t === 'legend') battle('wild', {...d, legend: 1}); else if (n.t === 'trainer' || n.t === 'elite') battle(d.ace ? 'trainer' : n.t === 'elite' ? 'wild' : 'trainer', {...d, elite: n.t === 'elite' ? 1 : 0});
+    if (n.t === 'wild') battle('wild', d.hid && MB_SP[d.hid] ? {sp: d.hid, lv: d.hlv || d.lv, legend: 1} : d); else if (n.t === 'legend') battle('wild', {...d, legend: 1}); else if (n.t === 'trainer' || n.t === 'elite') battle(d.ace ? 'trainer' : n.t === 'elite' ? 'wild' : 'trainer', {...d, elite: n.t === 'elite' ? 1 : 0});
     else if (n.t === 'camp') camp(); else if (n.t === 'shop') shop(); else if (n.t === 'mystery') event(d.ev); else if (n.t === 'treasure') treasure();
   }
   const stopDone = () => { if (J && J.map) delete J.map.cur; };
@@ -216,7 +216,7 @@ GB['monster-battle'] = (() => {
     return `${MB_NAT[m.nat] ? `<small class="mb-natl"><b>${mbNatName(m.nat)}</b> nature: ${mbNatLine(m.nat)}</small>` : ''}${tr ? `<small class="mb-trl"><b>${tr.n}:</b> ${tr.tip}.</small>` : ''}`; };
   function teamScreen(sel){
     const others = J.mons.filter(m => !J.team.includes(m.id)), camp = !!R.atCamp;
-    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChips(m)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${mbNextEvo(m) != null ? ` · evolves at level ${mbNextEvo(m)}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${stl(m, 'max', s.max + ' HP')} · ${stl(m, 'atk', 'attack ' + Math.round(s.atk))} · ${stl(m, 'def', 'defense ' + Math.round(s.def))} · ${stl(m, 'spd', 'speed ' + Math.round(s.spd))}</small>${natTr(m)}<small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small>${m.held && MB_ITEMS[m.held] ? `<small class="mb-held">${mbItemIcon(m.held, false, 18)} Holding ${MB_ITEMS[m.held].n}${m.held === 'badge' && m.badgeF ? ` (${MB_FMTN[m.badgeF]})` : ''}</small>` : ''}</div>`; };
+    const card = m => { const s = mbStats(m), sp = MB_SP[m.sp], mv = kit(m); return `<div class="mb-mcard${sel === m.id ? ' sel' : ''}">${mbThumb(m, 70)}<div><b>${esc(mbName(m))}</b> ${mbTypeChips(m)}<small>Level ${m.lv} · ${m.xp} / ${mbXpNeed(m.lv)} XP${mbNextEvo(m) != null ? ` · evolves at level ${mbNextEvo(m)}` : ''}</small>${gbBar(m.hp, s.max, m.hp > s.max * .3 ? '#3fae5c' : '#e5383b')}<small>${Math.max(0, m.hp)} / ${stl(m, 'max', s.max + ' HP')} · ${stl(m, 'atk', 'attack ' + Math.round(s.atk))} · ${stl(m, 'def', 'defense ' + Math.round(s.def))} · ${stl(m, 'spd', 'speed ' + Math.round(s.spd))}</small>${natTr(m)}<small class="mb-mvl">${mv.map(x => `<span style="--tc:${MB_TC[x.type]}">${esc(x.name)}${x.sig ? ' ★' : ''}</span>`).join(' · ')}</small>${m.held && MB_ITEMS[m.held] ? `<small class="mb-held">${mbItemIcon(m.held, false, 18)} Holding ${MB_ITEMS[m.held].n}${m.held === 'badge' && m.badgeF ? ` (${MB_FMTN[m.badgeF]})` : ''}</small>` : ''}</div></div>`; };
     pan(`<div class="mb-card"><h2>${camp ? 'Team and Den' : 'Your team'}</h2><p>${camp ? 'Three travel with you and the first one leads. Swap them with the Den here.' : `Three travel with you and the first one leads.${others.length ? ' The rest wait in your Den, and you can swap them at a camp.' : ''}`}</p>
       <div class="mb-list">${team().map((m, k) => `<div class="mb-row">${card(m)}<div class="mb-rb">${k ? `<button class="mb-b sm" data-gb="lead${m.id}">Make lead</button>` : '<span class="mb-lead">Leads</span>'}<button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="hold${m.id}">Item</button>${camp && J.team.length > 1 ? `<button class="mb-b sm" data-gb="bench${m.id}">To the Den</button>` : ''}</div></div>`).join('')}</div>
       ${others.length ? `<h3>Den (${others.length})</h3><div class="mb-list">${others.map(m => `<div class="mb-row">${card(m)}<div class="mb-rb"><button class="mb-b sm" data-gb="moves${m.id}">Moves</button><button class="mb-b sm" data-gb="hold${m.id}">Item</button>${camp ? `<button class="mb-b sm" data-gb="join${m.id}"${J.team.length >= 3 ? ' disabled title="Your team is full: send one to the Den first"' : ''}>Join the team</button>` : ''}</div></div>`).join('')}</div>` : ''}
@@ -1239,40 +1239,48 @@ GB['monster-battle'] = (() => {
     if (forced){ B.lines = [line]; drawBoxes(); if (faintCheck(menu)) return; menu(); return; }
     B.busy = true; turn({kind: 'swapped', line});
   }
-  /* ---- capture orbs: throw one, then answer. Each right answer is a shake; enough shakes and it's caught.
-     A wrong answer lets it break free (a Gold orb holds through one, except against a legendary). ---- */
+  /* ---- capture orbs: throw one, then answer. Each right answer is a shake, but the monster can still break out
+     on any shake, more likely the healthier it is. Enough shakes and it's caught. A wrong answer lets it break
+     free (a Gold orb holds through one, except against a legendary). ---- */
   const ORBS = ['charm', 'silver', 'gold'];
   const orbN = () => ORBS.reduce((n, k) => n + (J.bag[k] || 0), 0);
-  // shakes to catch: common lines 1–3, rare lines 4–5, legendaries 5. Weaker, hurt by a status, or a better orb: fewer
-  function shakesFor(f, k){
-    if (B.legend || MB_LEG.includes(f.sp)) return 5;
-    const s = mbStats(f), cut = (f.hp <= s.max * .5 ? 1 : 0) + (f.hp <= s.max * .2 ? 1 : 0) + (sick(f) ? 1 : 0) + (k === 'silver' ? 1 : k === 'gold' ? 2 : 0);
-    return mbRare(f.sp) || f.alpha ? Math.max(4, 5 - cut) : Math.max(1, 3 - cut);
+  // shakes to catch: 3 for common lines, 4 for rare lines and alphas, 5 for legendaries
+  function shakesFor(f){ return B.legend || MB_LEG.includes(f.sp) ? 5 : mbRare(f.sp) || f.alpha ? 4 : 3; }
+  // the chance the whole throw ends in a catch if every answer is right: low at full health, much better once it's
+  // weak, better still with a status or a better orb, lower for rare lines, alphas and legendaries
+  function catchChance(f, k){
+    if (B.tut) return 1;
+    const s = mbStats(f), hp = Math.max(0, f.hp) / s.max, leg = B.legend || MB_LEG.includes(f.sp);
+    const c = (.12 + .63 * (1 - hp)) * (sick(f) ? 1.5 : 1) * (k === 'gold' ? 2 : k === 'silver' ? 1.5 : 1) * (leg ? .35 : f.alpha ? .5 : mbRare(f.sp) ? .6 : 1);
+    return Math.min(.95, c);
   }
+  const chanceWord = c => c >= .75 ? 'Great chance' : c >= .5 ? 'Good chance' : c >= .25 ? 'Fair chance' : 'Slim chance';
   function orbMenu(){
     if (B.busy || B.kind !== 'wild' || !alive(fo())) return; const have = ORBS.filter(k => J.bag[k]);
     if (!have.length) return;
-    pan(`${feed()}<div class="mb-card"><h3>Throw an orb at ${esc(mbName(fo()))}</h3><div class="mb-shop">${have.map(k => { const n = shakesFor(fo(), k);
-      return `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small>${n} shake${n > 1 ? 's' : ''} to catch${k === 'gold' && !B.legend ? ', and it holds through one wrong answer' : ''}</small></div><button class="mb-b sm" data-gb="orbt${k}">Throw</button></div>`; }).join('')}</div>
+    pan(`${feed()}<div class="mb-card"><h3>Throw an orb at ${esc(mbName(fo()))}</h3><div class="mb-shop">${have.map(k => { const n = shakesFor(fo()), c = catchChance(fo(), k);
+      return `<div class="mb-item">${mbItemIcon(k)}<div><b>${MB_ITEMS[k].n} ×${J.bag[k]}</b><small><b class="mb-odds">${chanceWord(c)}: about ${Math.round(c * 100)}%</b> if you get all ${n} right${k === 'gold' && !B.legend ? ', and it holds through one wrong answer' : ''}</small></div><button class="mb-b sm" data-gb="orbt${k}">Throw</button></div>`; }).join('')}</div>
+      ${catchChance(fo(), 'charm') < .5 ? `<p class="mb-soon">The healthier it is, the more likely it breaks out. Weaken it or give it a status first for better odds.</p>` : ''}
       <div class="mb-btns"><button class="mb-b" data-gb="back">Back</button></div></div>`);
   }
   const MB_AUTO_MS = 2500;   // how long a right answer's result stays up before the next shake
   function throwOrb(k){
     if (B.busy || !J.bag[k] || B.kind !== 'wild' || !alive(fo())) return;
     B.busy = true; R.orbK = k; J.bag[k]--; if (!J.bag[k]) delete J.bag[k]; save();
-    const f = fo(), need = shakesFor(f, k), fmts = ['pick', 'tf', 'spot', 'match', 'order'], hits = [], tc = k === 'gold' ? '#d4a017' : k === 'silver' ? '#7d8a99' : '#2f9bd0';
+    const f = fo(), need = shakesFor(f), per = Math.pow(catchChance(f, k), 1 / need), fmts = ['pick', 'tf', 'spot', 'match', 'order'], hits = [], tc = k === 'gold' ? '#d4a017' : k === 'silver' ? '#7d8a99' : '#2f9bd0';
     let n = 0, hold = k === 'gold' && !B.legend;
     const bar = () => `<div class="mb-chainbar">${Array.from({length: need}, (_, j) => `<i class="${j < n ? 'on' : j === n ? 'now' : ''}"></i>`).join('')}</div>`;
     const ask = () => { const it = gfMake(fmts[hits.length % fmts.length]);
       pan(`${B.tut && !hits.length ? `<div class="mb-card mb-tut">${hazel('<p>Now answer. Every right answer makes the orb shake, and when the bar fills, it’s caught. Get one wrong and it breaks free, but you can throw again.</p>', 60)}</div>` : ''}<div class="mb-askh" style="--tc:${tc}"><b>${MB_ITEMS[k].n}</b> <small>Shake ${n + 1} of ${need}</small></div>${bar()}<div id="mbQ"></div><div id="mbQf" class="mb-fb"></div>`);
       gfShow(S.querySelector('#mbQ'), it, res => { hits.push(res.ok); streakUp(res.ok, null); drawBoxes();
         let line = '', go, lab = 'Continue';
-        if (res.ok){ n++; orbFx('shake'); if (n >= need){ line = `<b>Click!</b> ${esc(mbName(f))} is caught!`; go = caught; } else { line = `The orb shakes… ${n} of ${need}.`; lab = 'Next shake'; go = ask; } }
+        if (res.ok && (globalThis.mbCatchRoll || Math.random)() >= per){ orbFx('free'); line = `Right, but ${esc(mbName(f))} burst out on shake ${n + 1}! ${f.hp > mbStats(f).max * .5 ? 'It’s still strong. Weaken it first.' : 'So close.'}`; go = () => turn({kind: 'item', line: `${mbName(f)} broke out of the orb!`}); res = {...res, ok: false, broke: 1}; }
+        else if (res.ok){ n++; orbFx('shake'); if (n >= need){ line = `<b>Click!</b> ${esc(mbName(f))} is caught!`; go = caught; } else { line = `The orb shakes… ${n} of ${need}.`; lab = 'Next shake'; go = ask; } }
         else if (hold){ hold = false; orbFx('hold'); line = 'The gold orb trembles, but it holds!'; lab = 'Keep going'; go = ask; }
         else { orbFx('free'); line = `${esc(mbName(f))} breaks free!`; go = () => turn({kind: 'item', line}); }
         const bw = S.querySelector('.mb-chainbar'); if (bw) bw.outerHTML = bar();
         // a right answer moves on by itself after a short pause; a break-free waits so you can read why
-        const auto = res.ok || go === ask;
+        const auto = (res.ok || go === ask) && !res.broke;
         S.querySelector('#mbQf').innerHTML = res.fb + `<p class="mb-orbl">${line}</p>` + (auto ? `<div class="mb-autobar" style="--ms:${MB_AUTO_MS}ms"><i></i></div>` : `<div class="mb-btns"><button class="mb-go1" data-gb="elgo">${lab}</button></div>`);
         R.elGo = go; if (auto) gmLater(() => { if (R.elGo === go){ R.elGo = null; go(); } }, MB_AUTO_MS); }, {tag: MB_ITEMS[k].n}); };
     const caught = () => { orbFx('caught'); B.over = true; B.lines.push(`<b>${esc(mbName(f))}</b> is caught!`);
