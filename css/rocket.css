@@ -21,7 +21,7 @@
 .rk-sw{width:28px;height:28px;border-radius:50%;background:var(--c);border:3px solid #0a1a2e;box-shadow:0 0 0 2px #3b5b8a;cursor:pointer;padding:0}
 .rk-sw.on{box-shadow:0 0 0 3px #fff,0 0 10px var(--c)}
 .rk-go{font-size:17px;padding:11px 18px}
-.rk-parts{display:grid;gap:12px}
+.rk-parts{display:grid;gap:12px;align-content:start}
 .rk-slot h3{margin:0 0 6px;font:800 22px VT323,monospace;letter-spacing:.05em;color:#bff6ff}
 .rk-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rk-opt{display:flex;align-items:center;gap:8px;text-align:left;background:#16243f;color:#e8f6ff;border:2px solid #3b5b8a;border-radius:14px;padding:6px 10px 6px 4px;cursor:pointer;transition:transform .1s,border-color .1s}
