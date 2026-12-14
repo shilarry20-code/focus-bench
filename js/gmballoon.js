@@ -136,12 +136,15 @@ const GM_BALLOON = (() => {
         <svg class="bs-map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The race from the side: five heights of wind, the balloons, hills, storms, warm air and the finish line">
           <defs><linearGradient id="bsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ea"/><stop offset=".75" stop-color="#bfe3ff"/><stop offset="1" stop-color="#fff1d6"/></linearGradient>
           <linearGradient id="bsHeat" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></linearGradient>
-          <pattern id="bsCheck" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fff"/><rect width="7" height="7" fill="#1b1d24"/><rect x="7" y="7" width="7" height="7" fill="#1b1d24"/></pattern></defs>
+          <pattern id="bsCheck" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fff"/><rect width="7" height="7" fill="#1b1d24"/><rect x="7" y="7" width="7" height="7" fill="#1b1d24"/></pattern>
+          <linearGradient id="bsEdgeG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0"><stop offset=".62" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+          <mask id="bsEdge" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#bsEdgeG)"/></mask></defs>
           <rect width="${W}" height="${H}" fill="url(#bsSky)"/>
           <g id="bsFar" class="bs-cam">${far()}</g>
           <g id="bsBands">${[1, 2, 3, 4].map(k => `<path d="M0 ${GY - k * BH} H${W}" stroke="#fff" stroke-width="2" stroke-dasharray="3 9" opacity=".55"/>`).join('')}<rect id="bsMine" x="0" width="${W}" height="${BH}" fill="#fff" opacity=".16"/></g>
+          <g mask="url(#bsEdge)"><g id="bsWinds" class="bs-cam">${winds(G)}</g></g>
           <g id="bsWorld" class="bs-cam">
-            <g>${winds(G)}</g><g>${ground(G)}</g>
+            <g>${ground(G)}</g>
             <g id="bsPrev"></g>
             <g id="bsBalloons">${r.ps.map((p, i) => [p, i]).sort((a, b) => !!a[0].me - !!b[0].me).map(([p, i]) => `<g class="bs-b${p.me ? ' me' : ''}" data-b="${i}"><g transform="scale(.5)">${balloon(p, i)}</g><g class="bs-tagw"><rect x="-32" y="34" width="64" height="18" rx="9" fill="${p.me ? RC_COLS[i] : 'rgba(10,20,40,.72)'}" stroke="${RC_COLS[i]}" stroke-width="2"/><text class="bs-tag${p.me ? ' me' : ''}" y="47" text-anchor="middle"></text></g></g>`).join('')}</g>
             <g>${storms(G)}</g>
@@ -297,14 +300,31 @@ const GM_BALLOON = (() => {
     const fx = m.fin ? (up.length ? Math.max(...up.map(p => p.x)) : m.x) : m.x;
     return Math.max(0, Math.min(r.G.FX + 300 - W, fx - 340));
   }
+  // balloons at the same height and almost the same spot fan out side by side, and every other name tag drops a line, so each one can be read
+  function spread(ps){
+    const out = ps.map(p => ({ x: p.x, low: false })), GAP = 46;
+    [...new Set(ps.map(p => p.h))].forEach(h => {
+      const row = ps.map((p, i) => i).filter(i => ps[i].h === h).sort((a, b) => ps[a].x - ps[b].x || a - b);
+      for (let k = 0; k < row.length;){
+        let e = k + 1; while (e < row.length && ps[row[e]].x - ps[row[e - 1]].x < GAP) e++;
+        const grp = row.slice(k, e), mid = grp.reduce((t, i) => t + ps[i].x, 0) / grp.length;
+        grp.forEach((i, j) => { out[i].x = grp.length > 1 ? mid + (j - (grp.length - 1) / 2) * GAP : ps[i].x; out[i].low = grp.length > 1 && j % 2 === 1; });
+        k = e;
+      }
+    });
+    return out;
+  }
   function draw(){
     const r = R0; if (!r || !ST.isConnected) return;
     const cx = cam(), m = me(), ord = order();
     $('#bsWorld').style.transform = `translate(${-cx}px, 0px)`;
+    $('#bsWinds').style.transform = `translate(${-cx}px, 0px)`;
     $('#bsFar').style.transform = `translate(${f0(-cx * .3)}px, 0px)`;
+    const lay = spread(r.ps);
     r.ps.forEach((p, i) => {
       const b = ST.querySelector(`.bs-b[data-b="${i}"]`); if (!b) return;
-      b.style.transform = `translate(${(p.x + [-14, 4, 16, -6][i]).toFixed(1)}px, ${(bandY(p.h) - 8 + [-5, 1, 6, -2][i]).toFixed(1)}px)`;
+      b.style.transform = `translate(${lay[i].x.toFixed(1)}px, ${(bandY(p.h) - 8).toFixed(1)}px)`;
+      b.querySelector('.bs-tagw').style.transform = lay[i].low ? 'translate(0px, 19px)' : '';
       b.classList.toggle('fin', p.fin);
       b.querySelector('.bs-tag').textContent = (p.me ? 'You' : p.name.split(' ')[0].slice(0, 7)) + (p.fin ? ` · ${gmOrd(ord.indexOf(p) + 1)}` : '');
     });

@@ -170,6 +170,7 @@
 .bs-mapw{position:relative;border-radius:18px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.12);background:#bfe3ff}
 .bs-map{display:block;width:100%;height:auto;aspect-ratio:1200/540}
 .bs-cam,.bs-b{transition:transform 1.4s ease-in-out}
+.bs-tagw{transition:transform .5s ease}
 #bsMine{transition:y .6s ease-in-out,opacity .4s}
 .bs-env .rc-burn{opacity:.9}
 .bs-b.me .bs-env{filter:drop-shadow(0 0 6px rgba(255,255,255,.95))}
