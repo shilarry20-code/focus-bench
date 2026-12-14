@@ -266,11 +266,12 @@ const GM_BALLOON = (() => {
           <g class="bs-hts"><rect x="8" y="${Y0 + 4}" width="30" height="${TOP * BH - 8}" rx="15" fill="rgba(16,42,84,.36)" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><circle id="bsMyH" cx="23" cy="${bandY(2)}" r="12" fill="${RC_COLS[1]}" stroke="#fff" stroke-width="2"/>${[1, 2, 3, 4, 5].map(h => `<text x="23" y="${bandY(h) + 5}" text-anchor="middle" class="bs-hn">${h}</text>`).join('')}</g>
         </svg>
         <div class="rc-hud"><button class="rc-back" data-gx="leave">← Pack up the balloon</button><span class="g-bar-sp"></span><div class="rc-score"><b id="blRound"></b><small>round</small></div><div class="rc-score"><b id="rcRight">0/0</b><small>right</small></div><div class="rc-place" id="rcPlace">1st</div></div>
+        <div class="rc-meter bs-meter" id="rcMeter"></div>
       </div>
       <div class="bs-prog"><span class="bs-pl">Start</span><div class="bs-track" id="bsTrack"></div><span class="bs-pl">Finish</span></div></div>
       <div class="rc-main"><div class="rc-board"><div class="rc-bh"><span id="rcTag"></span><span id="blHint"></span></div><p id="rcQ"></p></div>
         <div class="rc-ans" id="rcAns"></div>
-        <div class="rc-foot"><div class="rc-meter" id="rcMeter"></div><div class="rc-feed" id="rcFeed">Every height blows at its own speed, and more chevrons mean a stronger wind. Right answers add burner fuel and let you change height, but climbing burns fuel. Balloons flying close together at one height share its wind and go slower.</div></div></div>`;
+        <div class="rc-foot"><div class="rc-feed" id="rcFeed">Every height blows at its own speed, and more chevrons mean a stronger wind. Right answers add burner fuel and let you change height, but climbing burns fuel. Balloons flying close together at one height share its wind and go slower.</div></div></div>`;
     place(); round();
   }
   const me = () => R0.ps.find(p => p.me);
