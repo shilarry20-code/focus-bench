@@ -4,10 +4,10 @@
 .gm-monster-battle.mb-r2{background:linear-gradient(#3a4856,#1e2832)}
 .gm-monster-battle.mb-r3{background:linear-gradient(#3a2e2c,#221a1a)}
 .gm-monster-battle.mb-r4{background:linear-gradient(#3a3048,#1e1a2a)}
-.gm-monster-battle.mb-r5{background:linear-gradient(#5a6478,#3c4252)}
+.gm-monster-battle.mb-r5{background:linear-gradient(#5a6070,#3a3f4e)}
 .gm-monster-battle.mb-r0.mb-v1{background:linear-gradient(#a9c9a0,#7aa07a)}.gm-monster-battle.mb-r1.mb-v1{background:linear-gradient(#a8a48e,#6e6c60)}
 .gm-monster-battle.mb-r2.mb-v1{background:linear-gradient(#3e2e56,#1e1830)}.gm-monster-battle.mb-r3.mb-v1{background:linear-gradient(#5a5452,#2e2a2a)}
-.gm-monster-battle.mb-r4.mb-v1{background:linear-gradient(#2a3456,#161a30)}.gm-monster-battle.mb-r5.mb-v1{background:linear-gradient(#6a6450,#3c3a2e)}
+.gm-monster-battle.mb-r4.mb-v1{background:linear-gradient(#2a3456,#161a30)}.gm-monster-battle.mb-r5.mb-v1{background:linear-gradient(#1c2034,#10131f)}
 .gm-monster-battle .mb-top .rc-scene{max-height:440px}
 /* room below the last buttons so the floating sound and calculator buttons never cover them */
 .gm-monster-battle{padding-bottom:84px}
@@ -174,16 +174,27 @@
 .mb-natc small{font-size:10.5px;opacity:.8;text-align:center}.mb-natc.on{background:#e8f4dd;cursor:default}.mb-natc:not(:disabled):hover{background:#fff1c8}
 
 /* ---- the region map (js/gmmonmap.js) and the world map ---- */
-.mb-rv{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
+.mb-rv{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr);gap:14px;align-items:start;margin-top:12px}
 .mb-side{display:flex;flex-direction:column;gap:12px;min-width:0}.mb-side .mb-card{margin:0}
-.mb-mapw{max-height:min(78vh,900px);overflow:auto;border-radius:18px;border:4px solid #2a2230;background:#cfe8b8;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.mb-mapw{max-height:min(88vh,1400px);overflow:auto;border-radius:18px;border:4px solid #2a2230;background:#cfe8b8;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .mb-mapw.dark{background:#1e2230}
 .mb-rmap{display:block;width:100%;height:auto}
 .mb-ed{fill:none;stroke:#2a2230;stroke-width:4;stroke-dasharray:2 10;stroke-linecap:round;opacity:.55}
 .mb-rmap.dark .mb-ed{stroke:#e8e4f4}
 .mb-ed.on{stroke:#ffd34d;stroke-dasharray:none;stroke-width:6;opacity:1}
+/* the trails you can take next glow and flow; trails you can no longer reach fade away */
+.mb-ed.nx{stroke:#ffd34d;stroke-width:5;stroke-dasharray:10 9;opacity:1;animation:mbFlow 1.1s linear infinite}
+.mb-ed.shut{opacity:.13;stroke-dasharray:1 12}.mb-rmap.dark .mb-ed.shut{opacity:.16}
+@keyframes mbFlow{to{stroke-dashoffset:-19}}
+.mb-nd.shut{opacity:.3;filter:grayscale(1)}.mb-nd.shut.done{opacity:.5}
+.mb-ndl rect{fill:rgba(255,255,255,.94);stroke:#2a2230;stroke-width:2}.mb-ndl text{font:800 11.5px system-ui,sans-serif;fill:#2a2230}.mb-ndl{pointer-events:none}
+.mb-startl rect{fill:rgba(255,255,255,.94);stroke:#2a2230;stroke-width:2.5}.mb-startl text{font:800 15px system-ui,sans-serif;fill:#2a2230;letter-spacing:.02em}
 .mb-nd{transition:opacity .2s}.mb-nd.done{opacity:.5}.mb-nd.here{opacity:1}
-.mb-nd.can{cursor:pointer}.mb-nd.can:hover>circle,.mb-nd.can:focus>circle{stroke:#ffd34d}.mb-nd.can:focus{outline:none}
+.mb-nd.can{cursor:pointer}.mb-nd.can:focus{outline:none}
+.mb-ring{fill:rgba(255,255,255,.28);stroke-width:3.5}
+.mb-ndi{transform-box:fill-box;transform-origin:center;transition:transform .15s ease-out}
+.mb-nd.can:hover .mb-ndi,.mb-nd.can:focus-visible .mb-ndi{transform:scale(1.14)}
+.mb-nd.can:hover .mb-ring,.mb-nd.can:focus-visible .mb-ring{stroke:#ffd34d;fill:rgba(255,211,77,.35);stroke-width:5;animation:none}
 .mb-nd.boss.can:hover>rect,.mb-nd.boss.can:focus>rect{stroke:#ff9b3d}
 .mb-bossn{font:800 18px 'Baloo 2',Fredoka,sans-serif;fill:#2a2230}
 .mb-me{pointer-events:none;transition:transform .5s}
@@ -193,7 +204,7 @@
 .mb-bmon b{font-size:14px}.mb-bmon small{font-size:12px;opacity:.75}
 .mb-side .mb-weak{opacity:1;margin:8px 0 0;font-size:14px}
 .mb-after{text-align:center}.mb-after .mb-badge{justify-content:center}
-.mb-banner{max-height:240px}
+.gm-monster-battle .mb-top .mb-banner{max-height:150px}
 .mb-wcard{padding:6px;overflow:hidden}.mb-world{display:block;width:100%;height:auto}
 .mb-isl{transition:transform .15s}.mb-isl[data-gb]{cursor:pointer}.mb-isl[data-gb]:hover{transform:translateY(-3px)}
 .mb-isl.locked{opacity:.55}.mb-isl.here path{filter:drop-shadow(0 0 6px #ffd34d)}
@@ -216,3 +227,12 @@
 .mb-orbpop circle{animation:mbOrbPop .6s ease-out forwards}
 @keyframes mbOrbPop{from{transform:rotate(var(--a)) translateX(0);opacity:1}to{transform:rotate(var(--a)) translateX(46px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.mb-orbi.shake,.mb-orbi.caught,.mb-orbpop circle{animation:none}}
+
+/* Pebbleford and Warden Hazel's lesson */
+.mb-guide{display:flex;gap:14px;align-items:flex-start}.mb-guide>svg{flex:none}
+.mb-say{background:#fff;border:3px solid #2a2230;border-radius:16px;padding:10px 14px;position:relative;flex:1;min-width:0}
+.mb-say b{display:block;font-size:14px;color:#3f7a4a;margin-bottom:2px}.mb-say p{margin:4px 0;line-height:1.45}
+.mb-tut{margin-bottom:10px}
+.mb-act.charm.glow{animation:mbGlow 1.2s ease-in-out infinite}
+@keyframes mbGlow{50%{box-shadow:0 0 0 6px rgba(47,155,208,.45),0 5px 0 rgba(0,0,0,.25)}}
+@media (prefers-reduced-motion:reduce){.mb-ed.nx,.mb-act.charm.glow{animation:none}.mb-ndi{transition:none}}

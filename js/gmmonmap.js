@@ -169,58 +169,98 @@ function mbMapScenery(M, H){
     for (let i = 0; i < 12; i++){ const x = R() < .6 ? side() : any(), y = ys(), c = v ? '#7fd3f2' : '#b07cff'; o.push(`${glow(x, y - 6, 20, c, .6)}<rect x="${x - 2}" y="${y - 6}" width="4" height="8" fill="#e8e0ff"/><path d="M${x - 9} ${y - 5} Q${x} ${y - 18} ${x + 9} ${y - 5}Z" fill="${c}"/>`); }
     for (let i = 0; i < (v ? 50 : 30); i++){ const x = any(), y = ys(); o.push(v ? `${glow(x, y, 7, '#ffe27a', .8)}<circle cx="${x}" cy="${y}" r="1.6" fill="#fff6a8"/>` : `<circle cx="${x}" cy="${y}" r="1.4" fill="#fff" opacity="${.2 + R() * .3}"/>`); }
   }
-  if (ri === 5){ // storm peak
-    const b = v ? ['#8a84a8', '#2c2844'] : ['#aab4c8', '#4a5266'], m = v ? '#3c3858' : '#5a6478';
-    o.push(`<defs>${grad('a', b[0], b[1])}</defs><rect width="${W}" height="${H}" fill="${U('a')}"/>`);
-    o.push(cloud(-20, 30, 1.8, '#3c4252', .9), cloud(200, 10, 2, '#4a5060', .9), cloud(460, 34, 1.7, '#3c4252', .9));
-    const bolt = (x, y, k) => `<path d="M${x} ${y} l${-10 * k} ${24 * k} l${10 * k} 0 l${-8 * k} ${26 * k} l${22 * k} ${-34 * k} l${-11 * k} 0 l${8 * k} ${-16 * k}Z" fill="#ffe14d" stroke="#fff" stroke-width="1.5"/>`;
-    o.push(bolt(150, 60, 1.4), bolt(520, 74, 1.1));
-    if (v) for (let i = 0; i < 6; i++) o.push(bolt(R() < .5 ? R() * 40 + 10 : W - 40 + R() * 20, ys(), .8));
-    for (let i = 0; i < 14; i++){ const x = side(), y = ys(), r = 40 + R() * 50; o.push(`<path d="M${x - r} ${y} L${x} ${y - r * 1.2} L${x + r} ${y}Z" fill="${m}" opacity=".85"/><path d="M${x - r * .3} ${y - r * .84} L${x} ${y - r * 1.2} L${x + r * .3} ${y - r * .84} L${x + r * .12} ${y - r * .78} L${x} ${y - r * .9} L${x - r * .14} ${y - r * .76}Z" fill="#fff"/>`); }
-    for (let i = 0; i < 28; i++){ const x = any(), y = ys(); o.push(`<path d="M${x} ${y} q20 -8 40 0" stroke="#fff" stroke-width="2" fill="none" opacity=".3"/>`); }
-    for (let i = 0; i < 60; i++) o.push(`<circle cx="${any()}" cy="${R() * H}" r="${1 + R() * 2}" fill="#fff" opacity="${.3 + R() * .5}"/>`);
+  if (ri === 5){ // Summit City: streets and rooftops from above, lit windows; brighter by day, glowing by night
+    const g = v ? ['#232a44', '#141826'] : ['#6c7894', '#47506a'], road = v ? '#1a1f33' : '#3a4258', roof = v ? ['#2e3654', '#38406a', '#2a2f48'] : ['#8a94ae', '#9aa4bc', '#7c86a2', '#a8b0c4'], lit = v ? .9 : .45;
+    o.push(`<defs>${grad('a', g[0], g[1])}</defs><rect width="${W}" height="${H}" fill="${U('a')}"/>`);
+    if (v) o.push(`${glow(560, 60, 90, '#f4f0ff', .4)}<circle cx="560" cy="60" r="26" fill="#f4f0ff"/>`);
+    // the street grid
+    for (let y = TOP - 30; y < H; y += 120) o.push(`<rect y="${y}" width="${W}" height="22" fill="${road}"/><path d="M0 ${y + 11} H${W}" stroke="#ffe27a" stroke-width="2" stroke-dasharray="12 14" opacity=".35"/>`);
+    for (const x of [60, 330, 600]) o.push(`<rect x="${x - 11}" y="${TOP - 40}" width="22" height="${H}" fill="${road}"/>`);
+    // blocks of rooftops
+    for (let i = 0; i < 70; i++){ const x = any(), y = ys(), w = 26 + R() * 40, h = 20 + R() * 30, c = pick(roof);
+      o.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="3" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width="2"/><rect x="${x - w / 2 + 5}" y="${y - h / 2 + 5}" width="${w * .3}" height="${h * .3}" fill="rgba(255,255,255,.12)"/>`);
+      if (R() < .6) o.push(`<rect x="${x - 2}" y="${y - 2}" width="4" height="4" fill="#ffe27a" opacity="${lit}"/>`); }
+    // a few little parks
+    for (let i = 0; i < 6; i++){ const x = side(), y = ys(); o.push(`<rect x="${x - 30}" y="${y - 20}" width="60" height="40" rx="8" fill="${v ? '#24402e' : '#6aa05a'}"/>${[0, 1, 2].map(j => `<circle cx="${x - 16 + j * 16}" cy="${y - 2 + (j % 2) * 6}" r="8" fill="${v ? '#1c3424' : '#4e8a42'}"/>`).join('')}`); }
+    // street lights
+    for (let i = 0; i < (v ? 40 : 18); i++){ const x = any(), y = ys(); o.push(v ? `${glow(x, y, 14, '#ffe27a', .7)}<circle cx="${x}" cy="${y}" r="2" fill="#fff6c8"/>` : `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff6c8" opacity=".6"/>`); }
+    // the League stadium waits at the top
+    o.push(`<ellipse cx="${W / 2}" cy="104" rx="230" ry="66" fill="${v ? '#2a3050' : '#c9cfdc'}" stroke="#141826" stroke-width="3" opacity=".9"/><ellipse cx="${W / 2}" cy="104" rx="190" ry="48" fill="${v ? '#3a6a4a' : '#7cbf6a'}" opacity=".8"/>`);
   }
   // numbers to one decimal keep the drawing small enough to save with the page
   return o.join('').replace(/(\d+\.\d)\d+/g, '$1') + `<defs>${[...GL].map(c => `<radialGradient id="${id}gl${c.slice(1)}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
 }
 
 // ---- the region map: stops you can reach glow and carry data-gb="go<stop>"; your lead stands where you are ----
-function mbMapSvg(M, lead){
-  const W = MBM.W, H = MBM.TOP + M.floors * MBM.GAP + 40, bx = W / 2, by = 92, dark = MB_DARK[M.ri];
-  const P = k => mbMapXY(M.nodes[k], M), reach = mbMapReach(M), path = M.path || [];
-  const walked = new Set(path.slice(1).map((k, i) => path[i] + '>' + k)), won = !!M.won;
-  const curve = (x1, y1, x2, y2, on) => `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${((x1 + x2) / 2 + (x2 - x1) * .1).toFixed(1)} ${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" class="mb-ed${on ? ' on' : ''}"/>`;
-  const edges = M.E.map(([a, b]) => { const [x1, y1] = P(a), [x2, y2] = P(b); return curve(x1, y1, x2, y2, walked.has(a + '>' + b)); }).join('')
-    + Object.keys(M.nodes).filter(k => M.nodes[k].f === M.floors - 1).map(k => { const [x, y] = P(k); return curve(x, y, bx, by + 50, walked.has(k + '>boss')); }).join('');
-  const nodes = Object.entries(M.nodes).map(([k, n]) => { const [x, y] = P(k), t = MB_NT[n.t], rr = n.t === 'elite' || n.t === 'legend' ? 21 : 17, can = reach.includes(k), done = path.includes(k);
-    return `<g class="mb-nd${can ? ' can' : ''}${done ? ' done' : ''}${M.pos === k ? ' here' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${can ? ` data-gb="go${k}" role="button" tabindex="0" aria-label="${t.n}"` : ''}>
-      ${can ? `<circle r="${rr + 7}" class="mb-ring" style="stroke:${dark ? '#fff' : t.c}"/>` : ''}<circle r="${rr}" fill="${done ? t.c : '#fff'}" stroke="${t.c}" stroke-width="3.5"/>
-      <g fill="${done ? '#fff' : t.c}" transform="scale(${rr > 17 ? 1.15 : .95})">${MB_ICON[n.t]}</g></g>`; }).join('');
-  const T = M.boss.team, mini = M.boss.mini, bossCan = reach.includes('boss');
-  const boss = `<g class="mb-nd boss${bossCan ? ' can' : ''}${won ? ' won' : ''}" transform="translate(${bx} ${by})"${bossCan ? ` data-gb="goboss" role="button" tabindex="0" aria-label="${esc(M.boss.n)}"` : ''}><rect x="${mini ? -100 : -150}" y="-70" width="${mini ? 200 : 300}" height="122" rx="18" fill="${won ? '#fff4c2' : 'rgba(255,255,255,.92)'}" stroke="${bossCan ? '#ffd34d' : '#2a2230'}" stroke-width="${bossCan ? 6 : 3}"/>
+// the map of a region. about(k): a line on what's at a stop, shown when you point at it.
+// Stops you can still reach from where you are stay bright; the rest of the map, and the trails to it, fade out.
+const MB_START = ['Pebbleford', 'Harbor dock', 'Cave mouth', 'Ash camp', 'Forest gate', 'City gate'];
+function mbMapSvg(M, lead, about){
+  const W = MBM.W, H = MBM.TOP + M.floors * MBM.GAP + 96, bx = W / 2, by = 92, dark = MB_DARK[M.ri], sy = H - 58;
+  const P = k => mbMapXY(M.nodes[k], M), reach = mbMapReach(M), path = M.path || [], won = !!M.won;
+  const walked = new Set(path.slice(1).map((k, i) => path[i] + '>' + k)), first = path[0];
+  // every stop still ahead of you
+  const fut = new Set();
+  if (!won && M.pos !== 'boss'){ const q = M.pos === null ? Object.keys(M.nodes).filter(k => M.nodes[k].f === 0) : mbMapKids(M, M.pos).filter(k => k !== 'boss');
+    while (q.length){ const k = q.pop(); if (fut.has(k)) continue; fut.add(k); mbMapKids(M, k).forEach(x => q.push(x)); } }
+  const bossAhead = !won;
+  const cls = (a, b, on) => on ? ' on' : a === M.pos && (b === 'boss' ? reach.includes('boss') : fut.has(b)) ? ' nx' : (fut.has(a) && (b === 'boss' ? bossAhead : fut.has(b))) ? '' : ' shut';
+  const curve = (x1, y1, x2, y2, c) => `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${((x1 + x2) / 2 + (x2 - x1) * .1).toFixed(1)} ${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" class="mb-ed${c}"/>`;
+  const edges = M.E.map(([a, b]) => { const [x1, y1] = P(a), [x2, y2] = P(b); return curve(x1, y1, x2, y2, cls(a, b, walked.has(a + '>' + b))); }).join('')
+    + Object.keys(M.nodes).filter(k => M.nodes[k].f === M.floors - 1).map(k => { const [x, y] = P(k); return curve(x, y, bx, by + 50, cls(k, 'boss', walked.has(k + '>boss'))); }).join('')
+    // from the start up to the first row
+    + Object.keys(M.nodes).filter(k => M.nodes[k].f === 0).map(k => { const [x, y] = P(k); return curve(bx, sy - 20, x, y, first === k ? ' on' : M.pos === null && !won ? ' nx' : ' shut'); }).join('');
+  const nodes = Object.entries(M.nodes).map(([k, n]) => { const [x, y] = P(k), t = MB_NT[n.t], rr = n.t === 'elite' || n.t === 'legend' ? 21 : 17, can = reach.includes(k), done = path.includes(k), shut = !done && !fut.has(k);
+    const tip = esc(about ? about(k) : t.n);
+    return `<g class="mb-nd${can ? ' can' : ''}${done ? ' done' : ''}${shut ? ' shut' : ''}${M.pos === k ? ' here' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${can ? ` data-gb="go${k}" role="button" tabindex="0" aria-label="${tip}"` : ''}><title>${tip}</title>
+      ${can ? `<circle r="${rr + 8}" class="mb-ring" stroke="${dark ? '#fff' : t.c}"/>` : ''}<g class="mb-ndi"><circle r="${rr}" fill="${done ? t.c : '#fff'}" stroke="${t.c}" stroke-width="3.5"/>
+      <g fill="${done ? '#fff' : t.c}" transform="scale(${rr > 17 ? 1.15 : .95})">${MB_ICON[n.t]}</g></g>${can ? `<g class="mb-ndl" transform="translate(0 ${rr + 20})"><rect x="${-t.n.length * 3.6 - 9}" y="-11" width="${t.n.length * 7.2 + 18}" height="20" rx="10"/><text y="4" text-anchor="middle">${t.n}</text></g>` : ''}</g>`; }).join('');
+  const T = M.boss.team, mini = M.boss.mini, bossCan = reach.includes('boss'), btip = esc(about ? about('boss') : M.boss.n);
+  const boss = `<g class="mb-nd boss${bossCan ? ' can' : ''}${won ? ' won' : ''}" transform="translate(${bx} ${by})"${bossCan ? ` data-gb="goboss" role="button" tabindex="0" aria-label="${btip}"` : ''}><title>${btip}</title><rect x="${mini ? -100 : -150}" y="-70" width="${mini ? 200 : 300}" height="122" rx="18" fill="${won ? '#fff4c2' : 'rgba(255,255,255,.92)'}" stroke="${bossCan ? '#ffd34d' : '#2a2230'}" stroke-width="${bossCan ? 6 : 4}"/>
     ${T.map(([sp, lv], i) => `<g transform="translate(${mini ? 0 : -92 + i * 92} -8) scale(${mini ? .42 : .36})">${mbArt(sp, mbStageAt(sp, lv), {idle: false})}</g>`).join('')}
     <text y="40" text-anchor="middle" class="mb-bossn">${won ? '★ ' : ''}${esc(M.boss.n)}</text></g>`;
   let me = '';
-  if (lead){ const [x, y] = M.pos && M.pos !== 'boss' ? P(M.pos) : M.pos === 'boss' ? [bx + (mini ? 120 : 170), by + 10] : [W / 2, H - 46];
+  if (lead){ const [x, y] = M.pos && M.pos !== 'boss' ? P(M.pos) : M.pos === 'boss' ? [bx + (mini ? 120 : 170), by + 10] : [bx + 70, sy];
     me = `<g class="mb-me" transform="translate(${x.toFixed(1)} ${(y - 30).toFixed(1)}) scale(.3)"><g transform="scale(-1 1)">${mbArt(lead.sp, lead.evo)}</g></g>`; }
-  return `<svg viewBox="0 0 ${W} ${H}" class="mb-rmap${dark ? ' dark' : ''}" role="group" aria-label="Map">${mbMapScenery(M, H)}${edges}${boss}${nodes}${me}
-    <text x="${W / 2}" y="${H - 12}" text-anchor="middle" class="mb-start">START</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="mb-rmap${dark ? ' dark' : ''}" role="group" aria-label="Map">${mbMapScenery(M, H)}${mbMapStart(M, H)}${edges}${boss}${nodes}${me}</svg>`;
+}
+// where the trail begins, at the foot of the map: the town of Pebbleford in the meadow, the city gate in Summit City
+function mbMapStart(M, H){
+  const W = MBM.W, x = W / 2, y = H - 58, ri = M.ri, deep = !!M.deep, name = deep ? 'Deep trail' : MB_START[ri] || 'Trailhead';
+  const house = (hx, hy, k, wall, roof) => `<g transform="translate(${hx} ${hy}) scale(${k})"><rect x="-16" y="-14" width="32" height="24" fill="${wall}" stroke="#2a2230" stroke-width="2"/><path d="M-21 -13 L0 -32 L21 -13Z" fill="${roof}" stroke="#2a2230" stroke-width="2"/><rect x="-4" y="-1" width="8" height="11" fill="#6b4a2e"/><rect x="-13" y="-8" width="6" height="6" fill="#ffe9a8"/><rect x="7" y="-8" width="6" height="6" fill="#ffe9a8"/></g>`;
+  const tower = (tx, ty, w, h, c) => `<rect x="${tx - w / 2}" y="${ty - h}" width="${w}" height="${h}" fill="${c}" stroke="#141826" stroke-width="2"/>${Array.from({length: Math.floor(h / 14)}, (_, r) => [0, 1].map(j => `<rect x="${tx - w / 2 + 5 + j * (w / 2 - 2)}" y="${ty - h + 6 + r * 14}" width="${w / 2 - 10}" height="6" fill="#ffe27a" opacity="${(r + j) % 3 ? .85 : .3}"/>`).join('')).join('')}`;
+  let art = '';
+  if (ri === 0 && !deep) art = `<ellipse cx="${x}" cy="${y + 10}" rx="230" ry="44" fill="#d9c79a" opacity=".85"/>${house(x - 150, y + 6, 1.1, '#f4ead2', '#c0563a')}${house(x - 80, y - 8, 1, '#efe2c4', '#3f7ac0')}${house(x + 88, y - 6, 1.05, '#f6eedc', '#8a4ab0')}${house(x + 160, y + 8, 1.1, '#efe2c4', '#c0563a')}
+      <g transform="translate(${x + 20} ${y + 16})"><circle r="9" fill="#9aa3ad" stroke="#2a2230" stroke-width="2"/><circle r="5" fill="#4a8fd0"/></g>`;
+  else if (ri === 5 && !deep) art = `<g>${tower(x - 170, y + 26, 40, 70, '#3c4664')}${tower(x - 120, y + 26, 36, 96, '#4a5678')}${tower(x + 120, y + 26, 38, 88, '#4a5678')}${tower(x + 172, y + 26, 42, 64, '#3c4664')}</g>
+      <path d="M${x - 70} ${y + 26} V${y - 18} Q${x} ${y - 62} ${x + 70} ${y - 18} V${y + 26} H${x + 42} V${y - 4} Q${x} ${y - 36} ${x - 42} ${y - 4} V${y + 26}Z" fill="#c9cfdc" stroke="#141826" stroke-width="3"/>`;
+  return `${art}<g class="mb-startl" transform="translate(${x} ${H - 16})"><rect x="${-name.length * 5 - 14}" y="-15" width="${name.length * 10 + 28}" height="26" rx="13"/><text y="4" text-anchor="middle">${esc(name)}</text></g>`;
 }
 
 // ---- the world map: six islands on the sea, joined by a dotted route to the Summit League ----
 const MB_ISL = [[150, 440], [360, 380], [250, 220], [520, 250], [720, 400], [800, 190]], MB_SUM = [610, 80];
+const MB_TOWN = [62, 292];   // Pebbleford, where the journey starts
 function mbBlob(cx, cy, rx, ry, s){ const R = mbRng(s); let d = ''; for (let i = 0; i <= 12; i++){ const a = i / 12 * Math.PI * 2, k = .82 + R() * .3; d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * rx * k).toFixed(0)} ${(cy + Math.sin(a) * ry * k).toFixed(0)}`; } return d + 'Z'; }
 // open: how many regions are unlocked; badges: region ids beaten; here: the region you're in
+// the little island of Pebbleford: the start of the journey, and its catching lesson (now: it's the stop to visit)
+function mbTownIsl(now){
+  const [x, y] = MB_TOWN, h = (dx, dy, c) => `<g transform="translate(${x + dx} ${y + dy})"><rect x="-9" y="-8" width="18" height="14" fill="#f4ead2" stroke="#2a2230" stroke-width="2"/><path d="M-12 -7 L0 -19 L12 -7Z" fill="${c}" stroke="#2a2230" stroke-width="2"/></g>`;
+  return `<g class="mb-isl town ${now ? 'current here' : 'cleared'}" data-gb="town" role="button" tabindex="0" aria-label="Pebbleford"><title>Pebbleford · ${now ? 'start here' : 'your home town'}</title>
+    <path d="${mbBlob(x, y + 5, 54, 34, 77)}" fill="rgba(0,0,0,.18)"/><path d="${mbBlob(x, y, 52, 32, 77)}" fill="#8fd26a" stroke="${now ? '#ffd34d' : '#2a2230'}" stroke-width="${now ? 6 : 3}"/>
+    ${h(-22, 2, '#c0563a')}${h(0, -8, '#3f7ac0')}${h(22, 4, '#8a4ab0')}
+    <g transform="translate(${x} ${y + 44})"><rect x="-58" y="-14" width="116" height="34" rx="9" fill="#fff" stroke="#2a2230" stroke-width="2.5"/><text y="2" text-anchor="middle" class="mb-isn">Pebbleford</text><text y="15" text-anchor="middle" class="mb-isl2">${now ? 'Start here' : 'Home'}</text></g></g>`;
+}
+// open -1: only Pebbleford is open, before Warden Hazel's lesson
 function mbWorldSvg(open, badges, here){
-  const route = [...MB_ISL, MB_SUM].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
+  const route = [MB_TOWN, ...MB_ISL, MB_SUM].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
   const isl = MB_ISL.map(([x, y], i) => { const r = MB_REG[i], st = i > open ? 'locked' : badges.includes(r.id) ? 'cleared' : 'current', can = i <= open;
-    return `<g class="mb-isl ${st}${i === here ? ' here' : ''}"${can ? ` data-gb="reg${i}" role="button" tabindex="0" aria-label="${r.v[0].n}"` : ''}><path d="${mbBlob(x, y + 6, 92, 58, i * 9 + 3)}" fill="rgba(0,0,0,.18)"/><path d="${mbBlob(x, y, 90, 56, i * 9 + 3)}" fill="${r.land}" stroke="${i === here ? '#ffd34d' : '#2a2230'}" stroke-width="${i === here ? 6 : 3}"/>
+    return `<g class="mb-isl ${st}${i === here ? ' here' : ''}"${can ? ` data-gb="reg${i}" role="button" tabindex="0" aria-label="${r.v[0].n}"` : ''}><title>${r.v[0].n} · level ${r.lv[0]}–${r.lv[1]}${st === 'cleared' ? ' · badge earned' : st === 'locked' ? ' · locked' : ''}</title><path d="${mbBlob(x, y + 6, 92, 58, i * 9 + 3)}" fill="rgba(0,0,0,.18)"/><path d="${mbBlob(x, y, 90, 56, i * 9 + 3)}" fill="${r.land}" stroke="${i === here ? '#ffd34d' : '#2a2230'}" stroke-width="${i === here ? 6 : 3}"/>
       <g transform="translate(${x} ${y - 4}) scale(.42)"${can ? '' : ' opacity=".35"'}>${mbArt(r.mascot, 0, {idle: false})}</g>
       <g transform="translate(${x} ${y + 64})"><rect x="-86" y="-15" width="172" height="42" rx="10" fill="#fff" stroke="#2a2230" stroke-width="2.5"/>
       <text y="2" text-anchor="middle" class="mb-isn">${r.v[0].n}</text><text y="19" text-anchor="middle" class="mb-isl2">Lv ${r.lv[0]}–${r.lv[1]}${st === 'cleared' ? ' · ★ badge' : st === 'locked' ? ' · locked' : ''}</text></g></g>`; }).join('');
   return `<svg viewBox="0 0 1000 600" class="mb-world" role="group" aria-label="World map"><defs><pattern id="mbWv" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 10 Q10 4 20 10 T40 10" stroke="rgba(255,255,255,.25)" fill="none" stroke-width="2"/></pattern></defs>
     <rect width="1000" height="600" fill="#5fb3e6"/><rect width="1000" height="600" fill="url(#mbWv)"/>
-    <path d="${route}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>${isl}
+    <path d="${route}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>${mbTownIsl(open < 0)}${isl}
     <g class="mb-isl locked"><path d="M${MB_SUM[0] - 60} ${MB_SUM[1] + 34} L${MB_SUM[0]} ${MB_SUM[1] - 50} L${MB_SUM[0] + 60} ${MB_SUM[1] + 34}Z" fill="#dfe6f2" stroke="#2a2230" stroke-width="3"/><path d="M${MB_SUM[0] - 20} ${MB_SUM[1] - 22} L${MB_SUM[0]} ${MB_SUM[1] - 50} L${MB_SUM[0] + 20} ${MB_SUM[1] - 22} L${MB_SUM[0] + 8} ${MB_SUM[1] - 14} L${MB_SUM[0]} ${MB_SUM[1] - 24} L${MB_SUM[0] - 8} ${MB_SUM[1] - 14}Z" fill="#fff"/>
       <text x="${MB_SUM[0] + 74}" y="${MB_SUM[1] + 4}" class="mb-isn">Summit League</text></g></svg>`;
 }

@@ -8,8 +8,8 @@
      special a build-it question, and it needs a full Focus meter
      mind    its own way of answering (see MB_EL)
    Each move has its own animation (MB_ANIM) and sound (MB_SND) so no two look or sound the same.
-   The learn levels in the plan run to 44 for the longer journey; until the journey is that long they are scaled down
-   so the evolution at 16 lands on this game's evolution level (mbLearnLv). */
+   Like the classic monster games, a monster starts out with two plain moves (Ram and Grumble) and learns the rest
+   as it levels up, about one every few levels, across the whole journey to level 50 (mbLearnset). */
 
 // fx: what a move does. Chances are 0..1. See act() in js/gmmon2.js for how each one works.
 // an: its animation [style, options], sd: its sounds [on cast, on impact]
@@ -110,7 +110,7 @@ const MB_LIB = {
   'Quill storm':     {t: 'spark', k: 'main', pw: 8, sig: 1, fx: {hits: 3, stunEach: .15}, tip: 'Hits 3 times, and each hit may stun', an: ['volley', {n: 3, quills: 1}], sd: ['zap', 'zap']},
   'Storm dive':      {t: 'wind', k: 'main', pw: 28, sig: 1, fx: {tailFirst: 1}, tip: 'Goes first if you have Slipstream', an: ['dive', {}], sd: ['howl', 'boom']},
   'Tidal coil':      {t: 'water', k: 'main', pw: 26, sig: 1, fx: {trap: 3, coil: .1}, tip: 'Traps them, and heals you 10% each turn they stay trapped', an: ['serpent', {}], sd: ['gush', 'crunch']},
-  'Moonlit ambush':  {t: 'shadow', k: 'quick', pw: 18, sig: 1, fx: {prio: 1, dark: 1}, tip: 'Goes before other quick moves; a critical hit under the dark skies of Ember Volcano and Storm Peak', an: ['ambush', {}], sd: ['whisper', 'crunch']},
+  'Moonlit ambush':  {t: 'shadow', k: 'quick', pw: 18, sig: 1, fx: {prio: 1, dark: 1}, tip: 'Goes before other quick moves; a critical hit under the dark skies of Ember Volcano and Summit City', an: ['ambush', {}], sd: ['whisper', 'crunch']},
 };
 // mind moves: three per type, each using your answers its own way (the battle runs them: elMove in js/gmmon2.js)
 const MB_EL = {
@@ -160,7 +160,7 @@ const MB_COMMON = {
 };
 Object.assign(MB_LIB, MB_COMMON);
 // when each line learns them, on the plan's level scale
-const MB_COMMON_LV = [[1, 'Ram'], [2, 'Grumble'], [3, 'Shoulder bump'], [5, 'Stare down'], [7, 'Battle cry'], [9, 'Limber up'], [11, 'Grit strike'], [15, 'Shake off'], [21, 'Stampede'], [28, 'Double take'], [36, 'Haymaker']];
+const MB_COMMON_LV = [[1, 'Ram'], [1, 'Grumble'], [6, 'Shoulder bump'], [10, 'Stare down'], [14, 'Battle cry'], [18, 'Limber up'], [22, 'Grit strike'], [26, 'Shake off'], [30, 'Stampede'], [36, 'Double take'], [42, 'Haymaker']];
 const MB_KINDN = {quick: 'Quick', main: 'Strike', util: 'Technique', sp: 'Special', el: 'Mind'};
 // the plan's learn levels (to 44, for the longer journey) for each line in the game. The mind moves come at 19, 24 and 34.
 const MB_LEARN = {
@@ -174,9 +174,10 @@ const MB_LEARN = {
   shade:  [[1, 'Shade swipe'], [1, 'Night bite'], [5, 'Mirror trick'], [9, 'Sneak attack'], [13, 'Jinx'], [17, 'Night claws'], [19, 'Soul siphon'], [20, 'Moonlit ambush'], [23, 'Dread wave'], [24, 'Dark wager'], [27, 'Dread gaze'], [31, 'Eclipse'], [34, 'Creeping dread'], [38, 'Night terror']],
 };
 const MB_SLOTS = 5;
-// a plan level in this game: 16 (the first evolution) lands on MB_EVO
-const mbLearnLv = L => Math.max(1, Math.round(L * MB_EVO / 16));
-const mbLearnset = sp => MB_LEARN[sp] ? MB_LEARN[sp].concat(MB_COMMON_LV).map(([L, n], k) => [mbLearnLv(L), n, k]).sort((x, y) => x[0] - y[0] || x[2] - y[2]).map(([l, n]) => [l, n]) : [];
+// its own element's moves: the plan's first two come at levels 4 and 8 (so it starts with only Ram and Grumble), the rest 3 levels after the plan's
+const mbOwnLv = (L, k) => L <= 1 ? [4, 8][k] || 8 : L + 3;
+const MB_LS = {};
+const mbLearnset = sp => MB_LS[sp] || (MB_LS[sp] = MB_LEARN[sp] ? MB_LEARN[sp].map(([L, n], k) => [mbOwnLv(L, k), n, k]).concat(MB_COMMON_LV.map(([L, n], k) => [L, n, 100 + k])).sort((x, y) => x[0] - y[0] || x[2] - y[2]).map(([l, n]) => [l, n]) : []);
 // what a monster knows at its level when nobody has chosen (wild monsters, rivals, saves from before moves could be
 // learned): a mix, newest first: a quick move, two strikes, a technique, and its special or mind move, then any others
 function mbDefaultMoves(sp, lv){
