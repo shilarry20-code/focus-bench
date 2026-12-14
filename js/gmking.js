@@ -93,6 +93,13 @@ GB['kingdom'] = (() => {
     });
   }
   const plain = t => t.split(' · ').map(x => x.replace(/ \(\d+\)$/, '')).filter((x, i, a) => a.indexOf(x) === i).join(' · ');
+  // a topic as shown: each part cleaned ("the “X” section of the guide" -> X), the first kept (cut to n characters),
+  // and the rest counted, so a place that holds many topics still has a short label
+  const secOf = t => t.trim().replace(/^the\s+[“"](.+?)[”"]\s+section of the guide$/i, '$1').replace(/ \(\d+\)$/, '');
+  const tparts = t => String(t || '').split(' · ').map(secOf).filter((x, i, a) => x && a.indexOf(x) === i);
+  function tlabel(t, n = 34){ const ps = tparts(t); if (!ps.length) return ''; const f = ps[0].length > n ? ps[0].slice(0, n - 1).trimEnd() + '…' : ps[0];
+    return ps.length > 1 ? `${f} +${ps.length - 1} more` : f; }
+  const tfull = t => tparts(t).join(' · ');
   function shuffled(arr, seed){ const r = rng(seed * 13 + 5), a = arr.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // the questions of a land (and of each place in it), from the pool as it is now; questions added since founding join
   // the land whose topic they share, or the smallest land
@@ -262,7 +269,7 @@ GB['kingdom'] = (() => {
       if (st === 'fog'){ lab.push(`<g class="kg-q"><circle cx="${x}" cy="${y}" r="15" fill="#fbf3dc" stroke="#8a6512" stroke-width="2.5" class="kg-sc"/><text x="${x}" y="${y + 6}" text-anchor="middle" class="kg-qt">?</text></g>`); return; }
       const tag = {dev: 'Developed', claim: 'Claimed', seen: 'Discovered · ' + landM(L) + '%'}[st] + (L.seat ? ' · your seat' : '');
       lab.push(`<g class="kg-ll"><text x="${x}" y="${y - 58}" text-anchor="middle" class="kg-lt">${esc(L.name)}</text><text x="${x}" y="${y - 40}" text-anchor="middle" class="kg-ls">${tag}</text></g>`);
-      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 40}" text-anchor="middle" class="kg-ps">${esc(a.topic)} · ${mOf(a.qs)}%</text></g>`); });
+      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 40}" text-anchor="middle" class="kg-ps">${esc(tlabel(a.topic, 26))} · ${mOf(a.qs)}%</text></g>`); });
     });
     return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm" data-n="${K.lands.length > 10 ? 'many' : 'few'}">${out.join('')}${lab.join('')}</svg>`;
   }
@@ -383,10 +390,10 @@ GB['kingdom'] = (() => {
     if (st === 'fog'){ side.innerHTML = `${greet}<small class="kg-kick">Under fog</small><h2>Uncharted land</h2>
       <div class="kg-advice">${face('Vex', 44)}<p>“Nothing my riders send into that fog comes back with a map, Your Majesty. Not yet.” <i>Spymaster Vex</i></p></div>`; return; }
     side.innerHTML = `${greet}<small class="kg-kick">${{dev: 'Developed province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
-      ${L.topic ? `<p class="kg-lore">Its scholars keep the lore of <b>${esc(L.topic)}</b>.</p>` : ''}
+      ${L.topic ? `<p class="kg-lore">Its scholars keep the lore of <b>${esc(tlabel(L.topic, 60))}</b>.</p>` : ''}
       <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:90%"></em></div>
       <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 90%.' : 'It flourishes.'}</small></div>
-      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small>${esc(a.topic)} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 90 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
+      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 90 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
       <span class="g-bar-sp"></span><button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}>Hold council on ${esc(L.name)}</button>`;
   }
   function flyTo(i){
@@ -486,7 +493,7 @@ GB['kingdom'] = (() => {
       <small class="kg-kick">The council closes · ${SEASONS[(K.season + 3) % 4]} ends</small><h2>${esc(L.name)}</h2>
       <p class="kg-big">${V.right} of ${V.qs.length} petitions judged well</p>
       <div class="kg-mrow"><div><small>Mastery of ${esc(L.name)}</small><b>${B.land}% → ${landM(L)}%</b></div><div><small>The treasury</small><b>${V.got.gold >= 0 ? '+' : ''}${V.got.gold} Gold</b></div><div><small>Dues from your provinces</small><b>+${dues} Gold</b></div><div><small>Favor</small><b>${V.got.favor >= 0 ? '+' : ''}${V.got.favor}%</b></div></div>
-      <div class="kg-areas">${L.areas.map((a, i) => `<div><span>${esc(a.name)}</span><small>${esc(a.topic)}</small><b>${B.areas[i]}% → ${mOf(a.qs)}%</b></div>`).join('')}</div>
+      <div class="kg-areas">${L.areas.map((a, i) => `<div><span>${esc(a.name)}</span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 48))}</small><b>${B.areas[i]}% → ${mOf(a.qs)}%</b></div>`).join('')}</div>
       ${news.length ? `<ul class="kg-news">${news.join('')}</ul>` : ''}
       ${gmMissedHtml(GMR.log.slice(-V.qs.length), 'kg-missed')}
       <div class="kg-btns"><button class="kg-go" data-kg="map">Return to the map</button></div></div></div></div>`;

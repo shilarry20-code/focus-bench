@@ -319,9 +319,22 @@ function gmSrcSync(g){
   const box = $('#gsSrc'); if (!box) return;
   const sel = gmSel(g), qs = gmSources(g).filter(s => s.kind === 'quiz');
   box.querySelectorAll('[data-gssrc]').forEach(i => { i.checked = sel.includes(i.dataset.gssrc); const l = i.closest('.gs-src'); if (l) l.classList.toggle('on', i.checked); });
-  const a = box.querySelector('[data-gsall]'); if (a) a.textContent = qs.length && qs.every(s => sel.includes(s.key)) ? 'Unselect all' : 'Select all';
+  const a = box.querySelector('[data-gsall]'), on = qs.length && qs.every(s => sel.includes(s.key)); if (a) a.textContent = on ? (a.dataset.on || 'Unselect all') : (a.dataset.off || 'Select all');
+}
+// Games with a start scene of their own, set in the game's world (every reworked game gets one, in js/gmmenus.js). A
+// scene uses the same controls as the start card (data-gslen, data-gsx, data-gssrc, data-gsall, data-gsgo, #gsSrc,
+// #gsN), so picks, lengths and the question count work the same as everywhere else.
+const GM_MENU = {};
+// the quizzes and terms as things in a scene: o.ic is a small picture for each, o.all the words for taking all / none
+function gmMenuSrc(g, o = {}){
+  const src = gmSources(g), sel = gmSel(g), qs = src.filter(s => s.kind === 'quiz'), all = qs.length && qs.every(s => sel.includes(s.key));
+  if (!src.length) return '<p class="gm-mnone">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>';
+  const [take, none] = o.all || ['Take them all', 'Put them all back'];
+  return `${qs.length > 1 ? `<button class="gm-mall" data-gsall data-on="${esc(none)}" data-off="${esc(take)}">${esc(all ? none : take)}</button>` : ''}
+    <div class="gm-msrcs">${src.map(s => `<label class="gs-src gm-msrc${sel.includes(s.key) ? ' on' : ''}"><input type="checkbox" data-gssrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span class="gm-mic" aria-hidden="true">${o.ic || ''}</span><span class="gm-mtx"><b>${esc(s.title)}</b><small>${s.n}${s.kind === 'terms' ? ' terms' : ' questions'} · ${esc(s.note)}</small></span></label>`).join('')}</div>`;
 }
 function gmSetup(g, id, st){
+  if (GM_MENU[id]){ st.innerHTML = GM_MENU[id](g); gmSetupCount(); return; }
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
     <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${gmArt(x.art).replace('<svg', '<svg preserveAspectRatio="none"')}</div>${gmArt(x.art)}</div>
@@ -337,7 +350,7 @@ function gmSetup(g, id, st){
 function gmSetupCount(){
   const r = GMR, st = $('#gmStage'); if (!r || !st || !st.querySelector('[data-gsgo]')) return;
   const g = guideById(r.gid), n = gmPool(g, gmSel(g)).length, need = gmNeed(r.id);
-  st.querySelector('#gsN').textContent = n < need ? `Pick at least ${need} questions` : `${n} questions ready`;
+  const el = st.querySelector('#gsN'); el.textContent = n < need ? (el.dataset.few || 'Pick at least # questions').replace('#', need) : `${n} ${el.dataset.unit || 'questions ready'}`;
   st.querySelector('[data-gsgo]').disabled = n < need;
 }
 document.addEventListener('change', e => {
