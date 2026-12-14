@@ -25,11 +25,14 @@
 /* formula sheet pictures */
 .fs-add{flex:0 0 auto;align-self:center;cursor:pointer}
 .fs-pics{display:flex;flex-direction:column;gap:10px;margin:12px 0}
-.fs-pic{position:relative;margin:0;border:1px solid var(--line);border-radius:10px;overflow:auto;background:#fff;max-height:none}
-.fs-pic img{display:block;width:100%;height:auto;cursor:zoom-in}
-.fs-pic.big{overflow:auto;max-height:70vh}.fs-pic.big img{width:auto;max-width:none;cursor:zoom-out}
+.fs-pics{width:calc(var(--fsz,1) * 100%)}
+.fs-pic{position:relative;margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.fs-pic img{display:block;width:100%;height:auto;user-select:none}
+.fs-pics{touch-action:pan-x pan-y}
+.fs-zoom{display:flex;gap:4px;justify-content:flex-end;padding:6px 12px;border-bottom:1px solid var(--line)}.fs-zoom[hidden]{display:none}
+.fs-zoom .small-btn{min-width:34px;padding:4px 8px}.fs-zv{min-width:58px!important;font-variant-numeric:tabular-nums}
 .fs-del{position:absolute;top:6px;right:6px;min-width:28px;height:28px;border-radius:14px;border:0;background:rgba(20,20,30,.7);color:#fff;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}
-.fs-del.sure{background:#d64545}.fs-pic.big .fs-del{position:sticky;float:right}
+.fs-del.sure{background:#d64545}
 .fs-empty{color:var(--muted,#777);font-size:13.5px;line-height:1.5;padding:10px 0}.fs-empty b{color:var(--ink)}
 .fsheet.drop{outline:3px dashed var(--accent);outline-offset:-6px}
 

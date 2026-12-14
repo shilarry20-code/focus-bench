@@ -5,9 +5,9 @@
    class gives you, a screenshot): they're shrunk, kept with the guide (g.fsImgs) and sync with it. ---- */
 const FS_HEAD = /^formula\s+sheet\b/i;
 const FS_CACHE = {};
-let FS = (() => { try { return Object.assign({x: null, y: null, w: 380, h: 460}, store.get('fb.fs', {})); } catch(e){ return {x: null, y: null, w: 380, h: 460}; } })();
+let FS = (() => { try { return Object.assign({x: null, y: null, w: 380, h: 460, zoom: 1}, store.get('fb.fs', {})); } catch(e){ return {x: null, y: null, w: 380, h: 460, zoom: 1}; } })();
 FS.gid = null;
-const fsSave = () => { try { store.set('fb.fs', {x: FS.x, y: FS.y, w: FS.w, h: FS.h}); } catch(e){} };
+const fsSave = () => { try { store.set('fb.fs', {x: FS.x, y: FS.y, w: FS.w, h: FS.h, zoom: FS.zoom}); } catch(e){} };
 const fsLv = el => /^H[2-5]$/.test(el.tagName) ? +el.tagName[1] : 0;
 // a heading's own words, without buttons the guide adds to it (like "Study 3 cards")
 const fsText = h => { const c = h.cloneNode(true); c.querySelectorAll('button').forEach(b => b.remove()); return c.textContent.trim(); };
@@ -60,6 +60,7 @@ const fsBtn = (gid, cls, label) => `<button class="${cls}" data-fs="${esc(gid)}"
 const fsEl = (() => {
   const d = document.createElement('div'); d.id = 'fsheet'; d.className = 'fsheet'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Formula sheet');
   d.innerHTML = `<div class="fs-head" id="fsHead"><b>Formula sheet</b><small class="fs-gt" id="fsGt"></small><span class="g-bar-sp"></span><label class="small-btn fs-add" title="Add your formula sheet: a picture or a PDF (or paste or drop one here)">+ Picture/PDF<input type="file" id="fsFile" accept="image/*,application/pdf,.pdf" multiple hidden></label><button class="calc-x" data-fsx aria-label="Close the formula sheet">×</button></div>
+    <div class="fs-zoom" id="fsZoom" role="group" aria-label="Zoom" hidden><button class="small-btn" data-fsz="-1" aria-label="Zoom out" title="Zoom out (Ctrl + scroll works too)">−</button><button class="small-btn fs-zv" data-fsz="0" title="Fit to the window">100%</button><button class="small-btn" data-fsz="1" aria-label="Zoom in" title="Zoom in (Ctrl + scroll works too)">+</button></div>
     <div class="fs-body"><div class="g-md fs-md" id="fsMd"></div></div><span class="calc-size fs-size" id="fsSize" aria-hidden="true"></span>`;
   document.body.appendChild(d); return d;
 })();
@@ -75,7 +76,8 @@ function fsRender(){
   const g = guideById(FS.gid); if (!g) return;
   const pics = fsImgs(g), html = fsSheetOf(g);
   $('#fsGt').textContent = g.title;
-  $('#fsMd').innerHTML = (pics.length ? `<div class="fs-pics">${pics.map((p, k) => `<figure class="fs-pic"><img src="${p.src}" alt="Formula sheet picture ${k + 1}" data-fszoom title="Click to zoom in or out"><button class="fs-del" data-fsdel="${esc(p.id)}" aria-label="Remove picture ${k + 1}" title="Remove this picture">×</button></figure>`).join('')}</div>` : '')
+  $('#fsZoom').hidden = !pics.length; fsEl.querySelector('.fs-zv').textContent = Math.round(FS.zoom * 100) + '%';
+  $('#fsMd').innerHTML = (pics.length ? `<div class="fs-pics" style="--fsz:${FS.zoom}">${pics.map((p, k) => `<figure class="fs-pic"><img src="${p.src}" alt="Formula sheet picture ${k + 1}" draggable="false"><button class="fs-del" data-fsdel="${esc(p.id)}" aria-label="Remove picture ${k + 1}" title="Remove this picture">×</button></figure>`).join('')}</div>` : '')
     + html + (!pics.length && !html ? `<div class="fs-empty"><p><b>No formula sheet yet.</b></p><p>Add yours with <b>+ Picture/PDF</b> (a photo, a screenshot or a PDF; you can also paste or drop one here), or write a section headed “Formula sheet” in the guide.</p></div>` : '');
 }
 function fsOpen(gid){
@@ -216,7 +218,7 @@ function fsRefreshButtons(){
 $('#fsFile').addEventListener('change', e => { const f = e.target.files; if (f && f.length) fsAddPics(f); e.target.value = ''; });
 fsEl.addEventListener('click', e => {
   const d = e.target.closest('[data-fsdel]'); if (d){ fsDelPic(d.dataset.fsdel, d); return; }
-  const z = e.target.closest('[data-fszoom]'); if (z) z.closest('.fs-pic').classList.toggle('big');
+  const z = e.target.closest('[data-fsz]'); if (z){ const d = +z.dataset.fsz; fsZoom(d ? FS.zoom * (d > 0 ? 1.25 : .8) : 1); }
 });
 fsEl.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')){ e.preventDefault(); fsEl.classList.add('drop'); } });
 fsEl.addEventListener('dragleave', e => { if (!fsEl.contains(e.relatedTarget)) fsEl.classList.remove('drop'); });
@@ -228,3 +230,27 @@ document.addEventListener('paste', e => {
   const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type) || f.type === 'application/pdf');
   if (files.length){ e.preventDefault(); fsAddPics(files); }
 });
+// zoom: 100% fits the window's width; from 50% up to 500%. Ctrl + scroll (or a trackpad pinch) zooms around the pointer.
+function fsZoom(z, cx, cy){
+  const body = fsEl.querySelector('.fs-body'), pics = fsEl.querySelector('.fs-pics'); if (!pics) return;
+  z = Math.max(.5, Math.min(5, Math.round(z * 100) / 100)); if (z === FS.zoom) return;
+  const r = body.getBoundingClientRect(), px = cx != null ? cx - r.left : r.width / 2, py = cy != null ? cy - r.top : r.height / 2;
+  const k = z / FS.zoom, top0 = pics.offsetTop, sx = body.scrollLeft + px, sy = body.scrollTop + py - top0;
+  FS.zoom = z; pics.style.setProperty('--fsz', z); const v = fsEl.querySelector('.fs-zv'); if (v) v.textContent = Math.round(z * 100) + '%';
+  body.scrollLeft = sx * k - px; body.scrollTop = Math.max(0, sy * k + top0 - py); fsSave();
+}
+fsEl.querySelector('.fs-body').addEventListener('wheel', e => {
+  if (!e.ctrlKey || !e.target.closest('.fs-pics')) return; e.preventDefault();
+  fsZoom(FS.zoom * Math.exp(-e.deltaY * .0025), e.clientX, e.clientY);
+}, {passive: false});
+// two fingers on a touch screen: pinch to zoom
+(() => {
+  const pts = new Map(); let d0 = 0, z0 = 1;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const body = fsEl.querySelector('.fs-body');
+  body.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || !e.target.closest('.fs-pics')) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (pts.size === 2){ d0 = dist(); z0 = FS.zoom; } });
+  body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pts.size === 2 && d0){ const [a, b] = [...pts.values()]; fsZoom(z0 * dist() / d0, (a.x + b.x) / 2, (a.y + b.y) / 2); } });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; };
+  body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up);
+})();
