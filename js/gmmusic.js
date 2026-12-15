@@ -13,6 +13,7 @@
      Balloon race: kalimba, choir pad, whistle, ukulele, breeze
      Monster battle: brass, marimba, pluck, bell, organ, square, flute, strings pad, kick/snare/hat/tom/shaker (k s h t m)
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
+     Dungeon run: cello, pizz (plucked cello), bowed bass (bow), timpani (T), gong (G), hand drum (H), water drip (D)
      Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */
 const GM_MUSIC = {};
 const GMUS = (() => {
@@ -95,6 +96,9 @@ const GMUS = (() => {
     theremin: (f, t, d, v, o) => { osc('sine', f * .985, t, d, v * .85, o, {a: .09, sus: 1, f2: f, glide: .15, vib: 1, vibD: .014, vibR: 6.2}); },
     bleep: (f, t, d, v, o) => { const L = Math.min(d, .25) + .06; osc('square', f * 1.5, t, L, v * .4, o, {f2: f, glide: .025, lp: 3200}); },
     sawlead: (f, t, d, v, o) => { [-6, 6].forEach(det => osc('sawtooth', f, t, d, v * .3, o, {a: .01, sus: 1, lp: 1900, q: 4, det})); },
+    // Dungeon run: a bowed cello (it swells in, then vibrato) and plucked cello
+    cello: (f, t, d, v, o) => { osc('sawtooth', f, t, d, v * .42, o, {a: .09, sus: 1, lp: 1300, q: 1.2, vib: 1, vibD: .005, vibR: 5}); osc('triangle', f / 2, t, d, v * .25, o, {a: .1, sus: 1}); },
+    pizz: (f, t, d, v, o) => { osc('triangle', f, t, .32, v * .9, o, {lp: 1500, lp2: 300, f2: f * .995, glide: .3}); osc('sine', f / 2, t, .25, v * .35, o); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
   // the wind: a soft rush of filtered noise that swells and fades
@@ -106,6 +110,7 @@ const GMUS = (() => {
   }
   function bassV(kind, f, t, d, v, o){
     if (kind === 'sub') osc('sine', f, t, d, v * 1.1, o, {sus: 1, a: .02});
+    else if (kind === 'bow') osc('sawtooth', f, t, d, v * .45, o, {sus: 1, a: .25, lp: 480, q: 1});
     else if (kind === 'saw') osc('sawtooth', f, t, d, v * .6, o, {sus: 1, lp: 900, lp2: 260, q: 3});
     else osc('triangle', f, t, d, v, o, {sus: 1, a: .01});
   }
@@ -118,6 +123,10 @@ const GMUS = (() => {
     else if (k === 't') osc('sine', 110, t, .3, .55 * v, o, {f2: 70});         // tom
     else if (k === 'b') osc('sine', 72, t, .6, v, o, {f2: 40, glide: .45});                                  // a deep boom
     else if (k === 'c'){ [0, .012, .026].forEach(dt => hit(t + dt, .05, .22 * v, o, 'bandpass', 1300, 1.2)); }      // claps
+    else if (k === 'T'){ osc('sine', 92, t, .8, .75 * v, o, {f2: 72, glide: .5}); hit(t, .25, .18 * v, o, 'lowpass', 320); }        // timpani
+    else if (k === 'G'){ [1, 1.48, 2.11, 2.87].forEach((m, i) => osc('sine', 110 * m, t, 2.6 - i * .4, .16 * v / (i + 1), o, {a: .01})); hit(t, .6, .06 * v, o, 'bandpass', 900, .6); }   // gong
+    else if (k === 'H'){ osc('sine', 190, t, .2, .5 * v, o, {f2: 120, glide: .12}); hit(t, .06, .14 * v, o, 'bandpass', 900, 1.2); }   // hand drum
+    else if (k === 'D') osc('sine', 1800, t, .09, .12 * v, o, {f2: 820, glide: .07});                                        // a water drip
     else if (k === 'f'){ osc('sine', 96, t, .32, .7 * v, o, {f2: 62, glide: .2}); hit(t, .12, .2 * v, o, 'lowpass', 600); }   // frame drum
     else if (k === 'j'){ hit(t, .22, .1 * v, o, 'bandpass', 8800, 3); hit(t + .025, .16, .07 * v, o, 'bandpass', 10500, 3); } // tambourine jingle
   }
