@@ -357,8 +357,29 @@ GB['kingdom'] = (() => {
     // your seat: the land you know best
     index(); const best = K.lands.map((L, i) => [i, landM(L)]).sort((a, b) => b[1] - a[1])[0][0]; K.lands[best].seat = true; V = {sel: best};
     save();
-    const fog = S.querySelector('#kgFog'), wh = S.querySelector('#kgWhite');
-    if (fog && gbMot()){ fog.classList.add('go'); wh.classList.add('go'); gmLater(() => mapScreen(best), 1700); } else mapScreen(best);
+    const fog = S.querySelector('#kgFog');
+    if (fog && gbMot()){ fog.classList.add('go'); flyFog(S.querySelector('#kgSea'), () => { mapScreen(best); arrive(); }); } else mapScreen(best);
+  }
+  // Founding: the whole screen flies into the fog. Clouds billow out from the chart until they fill it, then they
+  // thin and part, drifting away to the edges, while the continent comes up from far below.
+  function flyFog(from, then){
+    const b = from ? from.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0};
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2, W = innerWidth, H = innerHeight, r = rng(Date.now() & 0xffff), puffs = [];
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++){
+      const x = (col + .5 + (r() - .5) * .6) * W / 5, y = (row + .5 + (r() - .5) * .6) * H / 4, sz = Math.max(W, H) * (.42 + r() * .2);
+      puffs.push(`<i style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${sz.toFixed(0)}px;--dx:${(cx - x).toFixed(0)}px;--dy:${(cy - y).toFixed(0)}px;--ox:${((x - W / 2) * .9).toFixed(0)}px;--oy:${((y - H / 2) * .9).toFixed(0)}px;transition-delay:${(r() * .25).toFixed(2)}s"></i>`); }
+    const el = document.createElement('div'); el.className = 'kg-flyfog'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = puffs.join('') + '<b></b>';
+    document.body.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+    setTimeout(() => { if (GMR === R) then(); el.classList.remove('in'); el.classList.add('out'); }, 1650);
+    setTimeout(() => el.remove(), 3700);
+  }
+  // coming out of the fog: the view starts far above the continent and settles on the whole realm
+  function arrive(){
+    const f = V.fit, c = {x: f.x + f.w / 2, y: f.y + f.h / 2}, t0 = performance.now(), D = 2000;
+    const step = now => { if (GMR !== R || !S.querySelector('#kgSvg')) return; const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3), k = 3 - 2 * e;
+      V.vb = {w: f.w * k, h: f.h * k, x: c.x - f.w * k / 2, y: c.y - f.h * k / 2}; applyView(); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
   }
 
   /* ---- the map screen ---- */
@@ -569,7 +590,16 @@ GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a la
 //   like a hurdy-gurdy, frame drum and tambourine. No piano-like bells or synth pads, which the other games use.
 // The council, in words: courtly, solemn, candlelit, deliberate; a lone lute in D minor, slow 4/4, a low reed drone,
 //   one soft frame-drum beat a bar, like a herald waiting on the king's word.
+// The cartographer's table, in words: candlelit, quiet, thoughtful, a quill scratching and maps unrolling, the hush
+//   before something begins; slow harp runs and a low flute over a soft drone, D minor, unhurried, no drums.
 GM_MUSIC['kingdom'] = {
+  menu: {
+    bpm: 66, lead: 'flute', leadVol: .7, vol: .8,
+    drone: {notes: ['D2', 'A2'], v: .02, lp: 380},
+    arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .04, voice: 'harp', up: 1},
+    chords: ['Dm', 'F', 'C', 'Dm', 'Bb', 'F', 'Gm', 'A'],
+    mel: ['A4:8 D5:8', 'C5:6 A4:2 F4:8', 'E5:8 G5:4 E5:4', 'D5:16', 'F5:6 D5:2 Bb4:8', 'A4:4 C5:4 F5:8', 'G5:6 F5:2 D5:8', 'E5:8 C#5:8'],
+  },
   main: {
     bpm: 104, n: 12, lead: 'recorder', leadVol: .9, vol: .9,
     drone: {notes: ['D3', 'A3'], v: .022},

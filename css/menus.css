@@ -53,7 +53,7 @@
 .gm-mpost{background:none;padding:0}
 .gm-mpost .gm-mh{color:#7a5a2a}
 .gm-mb-post{padding:0 0 30px}
-.gm-mpole{position:absolute;left:calc(50% - 8px);top:6px;bottom:-14px;width:16px;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#7a4f26,#9a6a3a 45%,#6a4522);border:2px solid #4a2e14;z-index:0}
+.gm-mpole{position:absolute;left:calc(50% - 8px);top:6px;bottom:0;width:16px;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#7a4f26,#9a6a3a 45%,#6a4522);border:2px solid #4a2e14;z-index:0}
 .gm-mb-post .gm-msign{position:relative;z-index:1;display:table;margin:0 auto 10px;border:2px solid #4a2e14}
 .gm-mplanks{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
 .gm-mplank{position:relative;text-align:left;color:#3a2410;background:none;border:0;padding:9px 46px 10px 22px;transition:transform .15s;filter:drop-shadow(0 4px 0 rgba(74,46,20,.55))}
@@ -82,7 +82,6 @@
 .gm-mcard .gm-mh{color:#cfe2ff}
 .gm-mteam{display:flex;gap:8px;margin-bottom:10px}.gm-mteam span{background:rgba(255,255,255,.92);border-radius:12px;padding:2px;display:block}.gm-mteam svg{display:block}
 .gm-mstats{display:grid;grid-template-columns:repeat(4,auto);gap:6px 12px}.gm-mstats span{min-width:0}.gm-mstats b{display:block;font-size:16px;overflow-wrap:anywhere}.gm-mstats small{font-size:11.5px;opacity:.8}
-.gm-mpack{background:#c0563a;border:3px solid #6e2a1a;box-shadow:inset 0 0 0 3px #d9765a,0 4px 0 #6e2a1a;border-radius:22px 22px 14px 14px}
 .gm-mpack .gm-mh,.gm-mpack .gm-mall{color:#fff3e6}
 .gm-mpack .gm-msrc{background:#fff8ee;border:2px solid #6e2a1a}
 .gm-mpack .gm-msrc input{accent-color:#e5383b}
@@ -128,26 +127,27 @@
 .gm-mrocket .gm-mr-go>small{white-space:nowrap;position:absolute;left:100%;top:50%;margin-left:10px;transform:translateY(-50%)}.gm-mrocket .gm-mr-go>small:empty{display:none}
 .gm-mrocket .gm-mroad i{color:#ff7a45}
 @media (max-width:900px),(max-height:620px){.gm-mrocket .gm-mr-go>small{white-space:normal;position:static;margin:0;transform:none}.gm-mhandle{display:none}.gm-mrocket .gm-mr-case{padding-top:12px}}
-/* Balloon race, where things sit: Juno's word bubble up in the sky above her, the course signpost planted on the left,
-   the crate of flight charts on the grass in front, and the tether stake (Cast off) beside Juno */
-.gm-mballoon .gm-mb-say{right:4%;top:16px;width:min(380px,34vw)}
-.gm-mballoon .gm-mb-say .gm-mbub::after{left:62%;bottom:-13px}
-.gm-mballoon .gm-mb-post{left:3%;top:70px;width:min(330px,28vw)}
+/* Balloon race, where things sit: Juno's word bubble up in the sky above her, the course signpost planted in the field on
+   the left, the crate of flight charts on the grass to the right, and the tether stake (Cast off) by the basket */
+.gm-mballoon .gm-mb-say{left:24%;top:16px;width:min(380px,32vw)}
+.gm-mballoon .gm-mb-say .gm-mbub::after{left:18%;bottom:-13px}
+/* the signpost is planted in the field: its post runs down into the grass (the ground line sits 210 of the scene's
+   900 units above the bottom, and the scene scales with the wider of the two sides) */
+.gm-mballoon .gm-mb-post{left:3%;top:auto;bottom:calc(max(21vw, 23.3vh) - 58px);width:min(330px,26vw);padding-bottom:120px}
 .gm-msign{display:inline-block;background:#6a4522;color:#fbe9c8!important;padding:4px 12px;border-radius:6px}
-.gm-mballoon .gm-mb-crate{left:3%;bottom:3%;width:min(380px,32vw);transform:rotate(-1.2deg)}
+.gm-mballoon .gm-mb-crate{right:4%;bottom:104px;width:min(340px,27vw);transform:rotate(-1.2deg)}
 .gm-mballoon .gm-mb-go{left:58%;bottom:4%}
 .gm-mballoon .gm-mb-go .gm-mstart{font-size:21px;padding:14px 30px}
 
 /* Monster battle, where things sit: Hazel's bubble beside her, your trainer card pinned up on the right, the backpack
-   by the road, and the road out of town (Set out) at the bottom */
+   by the road, and the road out of town (Set out) at the bottom left, clear of your team */
 .gm-mmon .gm-mm-say{left:36%;top:84px;width:min(400px,31vw)}
 .gm-mmon .gm-mm-say .gm-mbub::after{left:-13px;top:40px;transform:rotate(135deg)}
 .gm-mmon .gm-mm-card{right:3%;top:20px;width:min(340px,30vw);transform:rotate(1.6deg)}
 .gm-mmon .gm-mm-card .gm-mcard::before{content:'';position:absolute;left:50%;top:-8px;width:16px;height:16px;border-radius:50%;background:#e5383b;border:3px solid #7a1d22;box-shadow:0 2px 3px rgba(0,0,0,.3)}
 .gm-mmon .gm-mm-card .gm-mcard{position:relative}
-.gm-mmon .gm-mm-pack{right:3%;bottom:104px;width:min(360px,30vw);transform:rotate(-1deg);padding-top:20px}
-.gm-mflap{position:absolute;left:12%;right:12%;top:-14px;height:26px;background:#a8432a;border:3px solid #6e2a1a;border-radius:16px 16px 6px 6px}
-.gm-mmon .gm-mm-go{left:50%;transform:translateX(-50%);bottom:4%}
+.gm-mmon .gm-mm-pack{right:3%;bottom:104px;width:min(360px,30vw);transform:rotate(-1deg)}
+.gm-mmon .gm-mm-go{left:3%;bottom:4%}
 .gm-mroad{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 12px 10px 22px!important;border-radius:16px!important}
 .gm-mroad span{display:flex;flex-direction:column;line-height:1.15}.gm-mroad b{font-size:19px;font-weight:800}
 .gm-mroad span small{font-size:13px;font-weight:700;opacity:.9;background:none!important;padding:0!important;color:#fff}
@@ -156,3 +156,24 @@
 @media (max-width:900px),(max-height:620px){.gm-msign{margin-left:0}}
 
 .gm-mrocket .gm-mscene .rk-fl{display:none}
+
+/* the backpack: a carry handle, a rounded body with side pockets, a closing flap with two buckled straps, and your
+   journals in the stitched front pocket */
+.gm-mpack{background:#c0563a;border:3px solid #6e2a1a;border-radius:90px 90px 26px 26px/70px 70px 26px 26px;padding:92px 16px 16px;box-shadow:inset -16px 0 0 rgba(0,0,0,.08),0 6px 0 #6e2a1a}
+.gm-mpack .gm-mhandle{display:block;position:absolute;left:50%;right:auto;top:-28px;width:66px;height:36px;margin-left:-33px;border:8px solid #6e2a1a;border-bottom:0;border-radius:38px 38px 0 0;box-sizing:border-box}
+.gm-mpside{position:absolute;bottom:26px;width:20px;height:96px;background:#a8432a;border:3px solid #6e2a1a;z-index:-1}
+.gm-mpside.l{left:-17px;border-radius:14px 0 0 14px}.gm-mpside.r{right:-17px;border-radius:0 14px 14px 0}
+.gm-mflap{position:absolute;left:-3px;right:-3px;top:-3px;height:96px;background:#a8432a;border:3px solid #6e2a1a;border-radius:90px 90px 42px 42px/70px 70px 30px 30px;display:flex;justify-content:center;padding-top:26px;box-sizing:border-box}
+.gm-mflap .gm-mh{color:#fff3e6;margin:0}
+.gm-mstrap{position:absolute;top:58px;width:18px;height:52px;background:#7a2e1c;border:2px solid #4e1a10;border-radius:3px 3px 5px 5px;z-index:2}
+.gm-mstrap.l{left:25%}.gm-mstrap.r{right:25%}
+.gm-mstrap i{position:absolute;left:-5px;bottom:7px;width:24px;height:15px;border:3px solid #e8c35a;border-radius:3px;box-sizing:border-box}
+.gm-mpocket{position:relative;margin-top:20px;background:#a8432a;border-radius:18px;padding:12px 10px 10px;outline:2px dashed #f0b39a;outline-offset:-6px}
+.gm-mpocket .gm-mall{float:none;display:block;margin:0 4px 6px auto;color:#fff3e6;text-align:right}
+.gm-mpack .gm-msrc{background:#fff8ee;border:2px solid #6e2a1a}
+.gm-mpack .gm-msrc input{accent-color:#e5383b}
+@media (max-width:900px),(max-height:620px){.gm-mpack{margin-top:30px!important;margin-left:24px!important;margin-right:24px!important}}
+.gm-mpole::after{content:'';position:absolute;left:-30px;bottom:-12px;width:72px;height:20px;border-radius:50%;background:#7a5a32;box-shadow:inset 0 4px 0 #8f6c3e,0 6px 10px rgba(0,0,0,.15)}
+.gm-mpole::before{content:'';position:absolute;left:-24px;bottom:-2px;width:60px;height:8px;background:repeating-linear-gradient(90deg,transparent 0 6px,#4f8f38 6px 9px);opacity:.8}
+@media (max-width:900px),(max-height:620px){.gm-mballoon .gm-mb-post{padding-bottom:40px}}
+.gm-mcharts .gm-mall{float:none;display:block;margin:-2px 0 6px;text-align:right}
