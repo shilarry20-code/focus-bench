@@ -439,8 +439,8 @@ GB['kingdom'] = (() => {
       <path d="M-5.5 -88 V-74 H5.5 V-88Z" fill="${sk}" stroke="${ol}" stroke-width="1.6"/><path d="M-15 -76 Q0 -84 15 -76" fill="none" stroke="${o.trim || ol}" stroke-width="${o.trim ? 3 : 0}"/>
       <path d="M-20 0 L-15 -76 Q0 -84 15 -76 L20 0Z" fill="${o.robe}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>
       ${o.trim ? `<path d="M0 -80 V0" stroke="${o.trim}" stroke-width="5"/><path d="M-20 -3 H20" stroke="${o.trim}" stroke-width="4"/>` : ''}
-      ${o.item === 'spear' ? `<g transform="translate(-4 0)">${hold}</g>` : ''}
       <path d="M-15 -72 Q-24 -52 -12 -42" stroke="${o.robe}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M15 -72 Q24 -56 18 -44" stroke="${o.robe}" stroke-width="9" fill="none" stroke-linecap="round"/>
+      ${o.item === 'spear' ? `<g transform="translate(-2 0)">${hold}</g>` : ''}
       <circle cx="-12" cy="-42" r="4.5" fill="${sk}" stroke="${ol}" stroke-width="1.4"/><circle cx="18" cy="-44" r="4.5" fill="${sk}" stroke="${ol}" stroke-width="1.4"/>
       ${o.item && o.item !== 'spear' ? hold : ''}
       <circle cy="-98" r="14" fill="${sk}" stroke="${ol}" stroke-width="2"/>${head}${crown}
