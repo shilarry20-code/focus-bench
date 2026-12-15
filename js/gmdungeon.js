@@ -1,12 +1,12 @@
 /* ---------- Dungeon run: a roguelike delve ----------
    Pick a hero at the delvers' camp and go down floor by floor, room by room. Each floor is a grid of rooms in the dark:
-   fights, elites, traps, chests, campfires and the stairs down, with a boss every fifth floor. Combat is answering:
-   each turn you have energy and your class's abilities, and every ability asks a question in its own format (quick
-   true-or-false, a normal question, or a harder match / order / build); right lands it, fast is a critical hit, wrong
-   misses. Foes show what they'll do next. Each class builds its own resource from how you answer. Normal fights give
-   gold, experience and sometimes a stat or an item; elites and bosses give a boon. Gear goes in nine slots. The run is
-   saved per guide, so you can stop and pick it up again. (Part 1 of 3: relics, curses and more rooms come next, then
-   haunted rooms and the Delvers' Guild.) */
+   fights, elites, traps, chests, campfires, cells with other delvers to free, and the stairs down, with a boss every
+   fifth floor. You start alone and build a party of up to three. Each turn of a fight begins with one question you
+   pick the difficulty of: quick, normal or hard. A right answer earns energy (more for harder, one more for fast), a
+   fast one also makes the next hit critical, and a wrong one leaves a single point. Then the party spends it on their
+   abilities while the foes show what they'll do next. Each class builds its own resource from how you answer. Normal
+   fights give gold, experience and sometimes a stat or an item; elites and bosses give a boon. Each hero wears gear in
+   nine slots. The run is saved per guide, so you can stop and pick it up again. */
 
 const DN_RAR = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 const DN_RAR_C = {common: '#c8ccd4', uncommon: '#5ab04a', rare: '#3f8ae0', epic: '#a855f7', legendary: '#f59e0b'};
@@ -111,15 +111,15 @@ GB['dungeon-run'] = (() => {
     knight: {n: 'Shadow knight', kind: 'knight', col: '#2a2a3a', helm: '#3a3a4a', skin: '#2a2a3a', col2: '#1a1a2a', wep: 'blade', eye: '#ff5a4a', hp: 34, mv: [['atk', 10], ['block', 9], ['buff', 2]]},
     mino: {n: 'Minotaur', kind: 'mino', col: '#6a4a3a', skin: '#7a5a4a', col2: '#3a2a1a', horns: 1, size: 1.2, wep: 'axe', hp: 40, mv: [['atk', 11], ['multi', 5, 2], ['buff', 2]]},
     // elites
-    chief: {n: 'Goblin warchief', kind: 'goblin', col: '#7a3a2a', skin: '#8ab04a', col2: '#4a3a2a', crown: 1, crownY: -120, size: 1.15, wep: 'axe', hp: 34, mv: [['atk', 7], ['multi', 3, 3], ['buff', 2]]},
+    chief: {n: 'Goblin warchief', kind: 'goblin', col: '#7a3a2a', skin: '#8ab04a', col2: '#4a3a2a', crown: 1, size: 1.15, wep: 'axe', hp: 34, mv: [['atk', 7], ['multi', 3, 3], ['buff', 2]]},
     champ: {n: 'Skeleton champion', kind: 'skel', helm: '#8a8a92', size: 1.2, wep: 'blade', hp: 40, mv: [['atk', 9], ['block', 10], ['multi', 4, 2]]},
-    queen: {n: 'Spider queen', body: 'spider', col: '#5a2a4a', col2: '#3a1a30', eye: '#ffd34d', size: 1.3, crown: 1, crownY: -44, hp: 38, mv: [['poison', 4], ['multi', 3, 3], ['atk', 8]]},
+    queen: {n: 'Spider queen', body: 'spider', col: '#5a2a4a', col2: '#3a1a30', eye: '#ffd34d', size: 1.3, crown: 1, crownX: 14, crownY: -60, hp: 38, mv: [['poison', 4], ['multi', 3, 3], ['atk', 8]]},
     warlord: {n: 'Orc warlord', kind: 'orc', col: '#3a4a2a', skin: '#6a8a4a', col2: '#2a2a1a', crown: 1, size: 1.25, wep: 'axe', hp: 50, mv: [['atk', 12], ['buff', 3], ['block', 8]]},
     banshee: {n: 'Banshee', body: 'wraith', col: '#c8d4ec', eye: '#ff8aff', size: 1.15, hp: 36, mv: [['weak', 2], ['multi', 4, 3], ['atk', 8]]},
     // bosses
-    ratking: {n: 'The Rat King', body: 'rat', col: '#6a5a4a', crown: 1, crownY: -44, size: 1.9, hp: 72, boss: 1, mv: [['multi', 3, 4], ['atk', 10], ['buff', 2], ['block', 10]]},
+    ratking: {n: 'The Rat King', body: 'rat', col: '#6a5a4a', crown: 1, crownX: 46, crownY: -52, size: 1.9, hp: 72, boss: 1, mv: [['multi', 3, 4], ['atk', 10], ['buff', 2], ['block', 10]]},
     warden: {n: 'The Bone Warden', kind: 'skel', crown: 1, size: 1.55, wep: 'axe', hp: 110, boss: 1, mv: [['atk', 14], ['block', 14], ['multi', 6, 3], ['buff', 3]]},
-    matriarch: {n: 'The Spider Matriarch', body: 'spider', col: '#2a2a3a', col2: '#14141e', eye: '#ff3a3a', crown: 1, crownY: -44, size: 1.8, hp: 140, boss: 1, mv: [['poison', 6], ['multi', 5, 3], ['atk', 14]]},
+    matriarch: {n: 'The Spider Matriarch', body: 'spider', col: '#2a2a3a', col2: '#14141e', eye: '#ff3a3a', crown: 1, crownX: 14, crownY: -60, size: 1.8, hp: 140, boss: 1, mv: [['poison', 6], ['multi', 5, 3], ['atk', 14]]},
     lich: {n: 'The Lich', kind: 'lich', robe: '#2a1e40', crown: 1, wep: 'staff', orb: '#6affd0', size: 1.45, hp: 170, boss: 1, mv: [['atk', 16], ['weak', 3], ['heal', 15], ['multi', 6, 3]]},
     dragon: {n: 'The Ashen Dragon', body: 'dragon', col: '#a8322d', col2: '#6a1a18', eye: '#ffe08a', size: 1.35, hp: 220, boss: 1, mv: [['atk', 20], ['multi', 7, 3], ['burn', 6], ['block', 15]]},
   };
@@ -134,21 +134,21 @@ GB['dungeon-run'] = (() => {
   const BOON = {
     ember: {n: 'Ember edge', d: 'Your critical hits burn for 3.', r: 0}, second: {n: 'Second wind', d: 'Guarding also heals 2.', r: 0},
     iron: {n: 'Iron will', d: 'Start each fight with 8 block.', r: 0}, quick: {n: 'Quickened', d: '+1 energy on your first turn of each fight.', r: 0},
-    vamp: {n: 'Vampiric', d: 'Heal 1 for every right answer.', r: 1}, thorns: {n: 'Thorned', d: 'When a foe hits you, it takes 2 back.', r: 0},
+    vamp: {n: 'Vampiric', d: 'Everyone heals 1 for every right answer.', r: 1}, thorns: {n: 'Thorned', d: 'When a foe hits you, it takes 2 back.', r: 0},
     momentum: {n: 'Momentum', d: 'Three right answers in a row: +1 energy (once a turn).', r: 1}, keen: {n: 'Keen eye', d: '+10% critical chance.', r: 0},
     patience: {n: 'Patience', d: 'You have 3 seconds longer to answer fast.', r: 0}, gilded: {n: 'Gilded', d: '+50% gold.', r: 0},
-    scholar: {n: 'Scholar’s luck', d: '+2 Insight.', r: 0}, steady: {n: 'Steady hands', d: 'Your first wrong answer each fight still lands at half strength.', r: 1},
+    scholar: {n: 'Scholar’s luck', d: '+2 Insight.', r: 0}, steady: {n: 'Steady hands', d: 'Your first wrong answer each fight still earns nearly full energy.', r: 1},
     execute: {n: 'Executioner', d: 'Your hits deal 50% more to foes under a third of their health.', r: 1}, opening: {n: 'Opening move', d: 'The first ability you use each fight costs no energy.', r: 1},
     fortify: {n: 'Fortify', d: 'Block you don’t use carries over to your next turn (up to 10).', r: 1}, venom: {n: 'Venom', d: 'Every hit you land also poisons 1.', r: 1},
     blood: {n: 'Bloodlust', d: 'Each foe you defeat heals you 4.', r: 0}, overflow: {n: 'Overflow', d: 'Energy you don’t use at the end of a turn becomes 3 block each.', r: 2},
-    giant: {n: 'Giant’s blood', d: '+15 max health.', r: 1}, echo: {n: 'Echo', d: 'Your fast answers deal 2 extra damage per hit.', r: 2},
+    giant: {n: 'Giant’s blood', d: '+15 max health.', r: 1}, echo: {n: 'Echo', d: 'Critical hits deal 2 extra damage.', r: 2},
     // one or two for each class
-    w_unbreak: {n: 'Unbreakable', d: 'Each point of Rage also gives 1 block at the start of your turn.', r: 2, cls: 'warrior'},
+    w_unbreak: {n: 'Unbreakable', d: 'Each point of Rage also gives the warrior 1 block at the start of a turn.', r: 2, cls: 'warrior'},
     p_zeal: {n: 'Zealot', d: 'Holy power cap +3, and Smite deals 1 more per Holy power.', r: 1, cls: 'paladin'},
-    r_twin: {n: 'Twin blades', d: 'Stab hits twice.', r: 1, cls: 'rogue'}, g_falcon: {n: 'Falconer', d: 'Your hawk dives on every right answer, not only fast ones.', r: 2, cls: 'ranger'},
+    r_twin: {n: 'Twin blades', d: 'Stab hits twice.', r: 1, cls: 'rogue'}, g_falcon: {n: 'Falconer', d: 'The hawk dives on every right answer, not only fast ones.', r: 2, cls: 'ranger'},
     z_pyro: {n: 'Pyromancer', d: 'Burn deals double damage.', r: 1, cls: 'wizard'}, c_martyr: {n: 'Martyr', d: 'Your heals also hurt a random foe for the same amount.', r: 2, cls: 'cleric'},
     d_primal: {n: 'Primal', d: 'Shifting form gives you 5 block.', r: 0, cls: 'druid'}, n_legion: {n: 'Bone legion', d: 'Your skeletons hit 3 harder.', r: 1, cls: 'necro'},
-    b_encore: {n: 'Encore', d: 'A wrong answer only halves your Tempo instead of ending it.', r: 1, cls: 'bard'}, m_flow: {n: 'Flowing', d: 'Your chain hits deal 3 more.', r: 1, cls: 'monk'},
+    b_encore: {n: 'Encore', d: 'A wrong answer only halves Tempo instead of ending it.', r: 1, cls: 'bard'}, m_flow: {n: 'Flowing', d: 'The monk’s free blows on fast answers deal 3 more.', r: 1, cls: 'monk'},
   };
   const FX = {
     burncrit: 'Critical hits burn for 3', firstcrit: 'Your first hit each fight is critical', fastheal: 'Heal 2 on every fast answer',
@@ -170,7 +170,7 @@ GB['dungeon-run'] = (() => {
     let i = r < 3 ? 4 : r < 10 ? 3 : r < 28 ? 2 : r < 58 ? 1 : 0; return Math.max(floor0 || 0, fl < 4 ? Math.min(i, 2) : fl < 7 ? Math.min(i, 3) : i); }
   function makeItem(fl, minRar){
     const slot = pick(['weapon', 'weapon', 'off', 'helm', 'armor', 'boots', 'ring1', 'amulet', 'trinket']), ri = rarity(fl, minRar), rar = DN_RAR[ri];
-    const cls = slot === 'weapon' || slot === 'off' ? (Math.random() < .7 ? D.cls : pick(DN_CLS_ORDER)) : null;
+    const cls = slot === 'weapon' || slot === 'off' ? (Math.random() < .75 ? pick(D.party).cls : pick(DN_CLS_ORDER)) : null;
     const base = slot === 'weapon' ? pick(WEP[cls]) : slot === 'off' ? OFF[cls] : pick(BASE[slot]);
     const stats = {}; stats[MAIN[slot]] = roll(MAIN[slot], fl);
     const extra = Object.keys(DN_STAT).filter(k => k !== MAIN[slot]);
@@ -179,17 +179,45 @@ GB['dungeon-run'] = (() => {
     const fx = ri >= 2 && Math.random() < (ri === 2 ? .45 : 1) ? pick(Object.keys(FX)) : null;
     return {id: 'i' + Date.now().toString(36) + rnd(100, 999), slot, base, name: `${pick(PREF[rar])} ${base.toLowerCase().replace(/^\w/, c => c.toUpperCase())}`, rar, ri, cls, stats, fx, lv: fl};
   }
-  const slotOf = it => it.slot === 'ring1' ? (D.gear.ring1 && !D.gear.ring2 ? 'ring2' : 'ring1') : it.slot;
-  const canWear = it => !it.cls || it.cls === D.cls;
-
-  /* ---- your numbers: base + stat bumps + gear + boons ---- */
-  const gearAll = () => SLOTS.map(s => D.gear[s]).filter(Boolean);
-  function stat(k){ let v = (D.stats[k] || 0); gearAll().forEach(it => v += it.stats[k] || 0);
+  /* ---- the party: you start with one hero and meet the others on the way down ----
+     A hero carries their own health, level, stats, gear, abilities and (for the druid) form. Gold, the bag and boons
+     belong to the whole party. The hero at the front of the line takes most of the blows. */
+  const PARTY_MAX = 3;
+  const NAMES = ['Aldo', 'Bryn', 'Corin', 'Dagny', 'Edda', 'Fenn', 'Garr', 'Hale', 'Isolde', 'Jory', 'Kestrel', 'Lio', 'Maren', 'Nyx', 'Orrin', 'Pell', 'Quill', 'Rook', 'Sable', 'Thane', 'Ulla', 'Vesk', 'Wren', 'Yara'];
+  const gearAll = h => SLOTS.map(s => h.gear[s]).filter(Boolean);
+  const partyGear = () => D.party.flatMap(gearAll);
+  // a boon the party holds, or an effect on a hero's gear (any hero's if none is named)
+  const has = (k, h) => (D.boons || []).includes(k) || (h ? gearAll(h) : partyGear()).some(it => it.fx === k);
+  const hasCls = (k, h) => (D.boons || []).includes(k) && BOON[k].cls === h.cls;
+  function stat(h, k){ let v = (h.stats[k] || 0); gearAll(h).forEach(it => v += it.stats[k] || 0);
     if (k === 'crit' && has('keen')) v += 10; if (k === 'insight' && has('scholar')) v += 2; return v; }
-  const luck = () => D ? stat('luck') : 0;
-  const has = k => (D.boons || []).includes(k) || gearAll().some(it => it.fx === k);
-  const maxHp = () => DN_CLS[D.cls].hp + D.lvHp + stat('vit') + (has('giant') ? 15 : 0);
-  const resMax = () => D.cls === 'wizard' ? 6 + stat('focus') : D.cls === 'druid' ? 0 : DN_CLS[D.cls].max + stat('focus') + (D.cls === 'paladin' && has('p_zeal') ? 3 : 0);
+  const luck = () => D ? Math.max(0, ...D.party.map(h => stat(h, 'luck'))) : 0;
+  const maxHp = h => DN_CLS[h.cls].hp + h.lvHp + stat(h, 'vit') + (has('giant') ? 15 : 0);
+  const resMax = h => h.cls === 'wizard' ? 6 + stat(h, 'focus') : h.cls === 'druid' ? 0 : DN_CLS[h.cls].max + stat(h, 'focus') + (hasCls('p_zeal', h) ? 3 : 0);
+  const up = () => D.party.filter(h => h.hp > 0);
+  const heroById = id => D.party.find(h => h.id === id);
+  const nameOf = h => `${h.name} the ${DN_CLS[h.cls].n.toLowerCase()}`;
+  const xpNeed = h => 20 * h.lv;
+  function newHero(cls, lv){
+    const used = D && D.party ? D.party.map(h => h.name) : [];
+    const h = {id: 'h' + Date.now().toString(36) + rnd(10, 99), cls, name: pick(NAMES.filter(n => !used.includes(n))), lv: 1, xp: 0, lvHp: 0, stats: {}, gear: {}, abilities: DN_CLS[cls].start.slice(), form: 'bear', hp: 0};
+    // someone met deeper down has already learned a thing or two
+    for (let i = 1; i < (lv || 1); i++){ h.lv++; h.lvHp += 4; const n = DN_CLS[cls].learn.filter(a => !h.abilities.includes(a)); if (n.length && i % 2) h.abilities.push(pick(n)); }
+    h.hp = maxHp(h); return h;
+  }
+  // a run saved before parties existed becomes a party of one
+  function migrate(d){
+    if (!d || d.party) return d;
+    d.party = [{id: 'h1', cls: d.cls, name: pick(NAMES), lv: d.lv, xp: d.xp, lvHp: d.lvHp, stats: d.stats || {}, gear: d.gear || {}, abilities: d.abilities, form: d.form || 'bear', hp: d.hp}];
+    ['cls', 'lv', 'xp', 'lvHp', 'stats', 'gear', 'abilities', 'form', 'hp'].forEach(k => delete d[k]); d.v = 2; return d;
+  }
+
+  /* ---- gear needs a hero ---- */
+  const slotOf = (it, h) => it.slot === 'ring1' ? (h.gear.ring1 && !h.gear.ring2 ? 'ring2' : 'ring1') : it.slot;
+  const canWear = (it, h) => !it.cls || it.cls === h.cls;
+  const score = it => Object.entries(it.stats).reduce((s, [k, v]) => s + v * ({vit: .3, crit: .4}[k] || 1), 0) + (it.fx ? 3 : 0);
+  const better = (it, h) => { if (!canWear(it, h)) return false; const cur = h.gear[slotOf(it, h)]; return !cur || score(it) > score(cur); };
+  const anyBetter = it => D.party.some(h => better(it, h));
 
   /* ---- the floor: a grid of rooms in the dark ---- */
   const GW = 5, GH = 4;
@@ -201,10 +229,8 @@ GB['dungeon-run'] = (() => {
       const from = pick(Object.values(cells)), dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => { const x = from.x + dx, y = from.y + dy; return x >= 0 && y >= 0 && x < GW && y < GH && !cells[key(x, y)]; });
       if (!dirs.length) continue; const [dx, dy] = pick(dirs), c = {x: from.x + dx, y: from.y + dy}; cells[key(c.x, c.y)] = c; links.add(lk(key(from.x, from.y), key(c.x, c.y)));
     }
-    // a loop or two, so there's more than one way round
     Object.values(cells).forEach(c => [[1, 0], [0, 1]].forEach(([dx, dy]) => { const n = key(c.x + dx, c.y + dy); if (cells[n] && Math.random() < .18) links.add(lk(key(c.x, c.y), n)); }));
     const nb = k => [...links].filter(l => l.split('|').includes(k)).map(l => l.split('|').find(x => x !== k));
-    // the stairs (or the boss) go in the room furthest from the start
     const dist = {[key(...start)]: 0}, q = [key(...start)];
     while (q.length){ const k = q.shift(); nb(k).forEach(n => { if (dist[n] == null){ dist[n] = dist[k] + 1; q.push(n); } }); }
     const order = Object.keys(cells).sort((a, b) => dist[b] - dist[a]), far = order[0];
@@ -212,7 +238,10 @@ GB['dungeon-run'] = (() => {
     rooms[key(...start)].t = 'start'; rooms[key(...start)].done = 1; rooms[key(...start)].seen = 1;
     rooms[far].t = isBossFloor(fl) ? 'boss' : 'stairs';
     const rest = gmShuffle(Object.keys(rooms).filter(k => rooms[k].t === 'empty'));
-    const plan = ['fight', 'fight', 'fight', ...(fl > 1 ? ['fight'] : []), ...(fl > 1 || Math.random() < .3 ? ['elite'] : []), 'trap', ...(Math.random() < .6 ? ['trap'] : []), 'chest', ...(Math.random() < .5 ? ['chest'] : []), 'camp'];
+    // someone to recruit: often early on, always on floors 2 and 4 while there's room in the party
+    const room4 = D && D.party && D.party.length < PARTY_MAX;
+    const ally = room4 && (fl === 2 || fl === 4 || Math.random() < (fl === 1 ? .5 : .35));
+    const plan = [...(ally ? ['ally'] : []), 'fight', 'fight', 'fight', ...(fl > 1 ? ['fight'] : []), ...(fl > 1 || Math.random() < .3 ? ['elite'] : []), 'trap', ...(Math.random() < .6 ? ['trap'] : []), 'chest', ...(Math.random() < .5 ? ['chest'] : []), 'camp'];
     rest.forEach((k, i) => { if (plan[i]) rooms[k].t = plan[i]; });
     return {fl, rooms, links: [...links], at: key(...start)};
   }
@@ -223,50 +252,66 @@ GB['dungeon-run'] = (() => {
   /* ---- starting a run ---- */
   function newRun(){
     const cls = DN_CLS[gmXopt(ID, 'cls')] ? gmXopt(ID, 'cls') : 'warrior', dv = gmXopt(ID, 'depth'), depth = dv === 'endless' ? 0 : +dv || 5;
-    D = {v: 1, cls, depth, floor: 1, hp: 0, lvHp: 0, gold: 0, xp: 0, lv: 1, stats: {}, gear: {}, bag: [], boons: [], abilities: DN_CLS[cls].start.slice(), kills: 0, rooms: 0, right: 0, seen: 0, form: 'bear'};
-    D.hp = maxHp(); D.map = genFloor(1); save();
+    D = {v: 2, depth, floor: 1, gold: 0, bag: [], boons: [], party: [], kills: 0, rooms: 0, right: 0, seen: 0};
+    D.party.push(newHero(cls)); D.map = genFloor(1); save();
   }
 
-  /* ---- screens ---- */
-  const resName = () => D.cls === 'druid' ? {bear: 'Bear form', wolf: 'Wolf form', owl: 'Owl form'}[D.form] : DN_CLS[D.cls].res;
-  const gearLook = () => ({armor: D.gear.armor && D.gear.armor.rar, helm: D.gear.helm && D.gear.helm.rar, wep: D.gear.weapon && D.gear.weapon.rar, off: D.gear.off && D.gear.off.rar});
+  /* ---- the bar along the top ---- */
+  const gearLook = h => ({armor: h.gear.armor && h.gear.armor.rar, helm: h.gear.helm && h.gear.helm.rar, wep: h.gear.weapon && h.gear.weapon.rar, off: h.gear.off && h.gear.off.rar});
+  const resName = h => h.cls === 'druid' ? {bear: 'Bear form', wolf: 'Wolf form', owl: 'Owl form'}[h.form] : DN_CLS[h.cls].res;
+  const face = (h, extra) => `<svg class="dn-face" viewBox="-30 -178 64 64" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg>`;
   function hud(){
-    const hp = Math.max(0, D.hp), mx = maxHp(), xpNeed = 20 * D.lv;
-    return `<div class="dn-hud"><button class="dn-btn dn-leave" data-gx="leave">← Leave the dungeon</button>
-      <div class="dn-hh"><b>${D.depth ? `Floor ${D.floor} of ${D.depth}` : `Floor ${D.floor}`}</b><small>${DN_CLS[D.cls].n} · level ${D.lv}</small></div>
-      <div class="dn-bars"><span class="dn-hp"><i style="width:${hp / mx * 100}%"></i><b>${hp} / ${mx}</b></span><span class="dn-xp" title="Experience"><i style="width:${Math.min(100, D.xp / xpNeed * 100)}%"></i></span></div>
-      <span class="dn-gold"><i></i>${D.gold}</span><span class="g-bar-sp"></span>
-      <button class="dn-btn" data-dg="gear">Equipment${D.bag.some(it => canWear(it) && better(it)) ? ' <em>new</em>' : ''}</button></div>`;
+    return `<div class="dn-hud"><button class="dn-btn dn-leave" data-gx="leave">← Leave</button>
+      <div class="dn-plaque"><small>${DN_THEME[Math.min(4, Math.floor((D.floor - 1) / 3))].name}</small><b>${D.depth ? `Floor ${D.floor} <i>of ${D.depth}</i>` : `Floor ${D.floor}`}</b></div>
+      <div class="dn-hparty">${D.party.map(h => `<span class="dn-hp1${h.hp <= 0 ? ' down' : ''}" title="${esc(nameOf(h))}">${face(h)}<span class="dn-hpb"><i style="width:${Math.max(0, h.hp) / maxHp(h) * 100}%"></i></span></span>`).join('')}</div>
+      <span class="g-bar-sp"></span><span class="dn-gold"><i class="dn-coin"></i>${D.gold}</span>
+      <button class="dn-btn" data-dg="gear">Equipment${D.bag.some(anyBetter) ? ' <em>new</em>' : ''}</button></div>`;
   }
-  const better = it => { const cur = D.gear[slotOf(it)]; return !cur || score(it) > score(cur); };
-  const score = it => Object.entries(it.stats).reduce((s, [k, v]) => s + v * ({vit: .3, crit: .4}[k] || 1), 0) + (it.fx ? 3 : 0);
 
+  /* ---- the floor map: a top-down plan of the floor, lit where you've been ---- */
   function mapScreen(msg){
     D.state = 'map'; F = null; save();
-    const M = D.map, cs = 96, pad = 40, W = GW * cs + pad * 2, H = GH * cs + pad * 2, px = r => pad + r.x * cs + cs / 2, py = r => pad + r.y * cs + cs / 2;
-    const links = M.links.map(l => { const [a, b] = l.split('|').map(k => M.rooms[k]); if (!known(a.k) || !known(b.k)) return ''; const done = a.done && b.done;
-      return `<path d="M${px(a)} ${py(a)} L${px(b)} ${py(b)}" stroke="${done ? '#8a7a5a' : '#4a4456'}" stroke-width="${done ? 14 : 10}" stroke-linecap="round"/>`; }).join('');
+    const M = D.map, cs = 120, pad = 30, W = GW * cs + pad * 2, H = GH * cs + pad * 2, px = r => pad + r.x * cs + cs / 2, py = r => pad + r.y * cs + cs / 2;
+    const T = DN_THEME[Math.min(4, Math.floor((D.floor - 1) / 3))];
+    // corridors first, then the chambers on top
+    const cor = M.links.map(l => { const [a, b] = l.split('|').map(k => M.rooms[k]); if (!known(a.k) || !known(b.k)) return ''; const lit = a.done && b.done, hz = a.y === b.y;
+      const x = Math.min(px(a), px(b)) - (hz ? 0 : 13), y = Math.min(py(a), py(b)) - (hz ? 13 : 0), w = hz ? Math.abs(px(a) - px(b)) : 26, h = hz ? 26 : Math.abs(py(a) - py(b));
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lit ? T.fl : '#16131c'}" stroke="${DN_OL}" stroke-width="3"/>${lit ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#dnMapTile)" opacity=".5"/>` : ''}`; }).join('');
     const rooms = Object.values(M.rooms).map(r => { const kn = known(r.k), can = reachable(r.k), here = r.k === M.at;
       if (!kn) return '';
-      const ic = r.done && !['stairs', 'boss'].includes(r.t) ? (r.t === 'start' ? 'start' : 'empty') : r.t;
+      const s = 84, x = px(r) - s / 2, y = py(r) - s / 2, ic = r.done ? (['stairs', 'boss'].includes(r.t) ? r.t : r.t === 'start' ? 'start' : 'empty') : can ? r.t : '';
       return `<g class="dn-rm${can ? ' can' : ''}${here ? ' here' : ''}${r.done ? ' done' : ''}"${can ? ` data-dg="go" data-k="${r.k}" role="button" tabindex="0" aria-label="${ROOMN[r.t] || 'Room'}"` : ''}>
-        <rect x="${px(r) - 36}" y="${py(r) - 36}" width="72" height="72" rx="12" fill="${r.done ? '#3a3446' : '#2a2634'}" stroke="${can ? '#e8b93a' : here ? '#e8e0d0' : '#56506a'}" stroke-width="${can || here ? 4 : 2.5}"/>
-        <g transform="translate(${px(r)} ${py(r)}) scale(1.6)">${r.done && r.t !== 'stairs' ? (DN_ICON[ic] || '') : can || r.t === 'stairs' || r.t === 'boss' ? (DN_ICON[r.t] || '') : ''}</g>
-        ${here ? `<g transform="translate(${px(r)} ${py(r) + 30}) scale(.32)">${dnHero(D.cls, gearLook())}</g>` : ''}</g>`; }).join('');
+        ${r.done ? `<circle cx="${px(r)}" cy="${py(r)}" r="70" fill="url(#dnTorchL)"/>` : ''}
+        <rect x="${x - 6}" y="${y - 6}" width="${s + 12}" height="${s + 12}" rx="8" fill="${T.wallD}" stroke="${DN_OL}" stroke-width="3"/>
+        <rect x="${x}" y="${y}" width="${s}" height="${s}" rx="4" fill="${r.done ? T.fl : '#1c1824'}"/>${r.done ? `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="url(#dnMapTile)" opacity=".6"/>` : ''}
+        ${can ? `<rect class="dn-rmglow" x="${x - 6}" y="${y - 6}" width="${s + 12}" height="${s + 12}" rx="8" fill="none" stroke="#e8b93a" stroke-width="4"/>` : ''}
+        ${ic && !here ? `<g transform="translate(${px(r)} ${py(r)}) scale(2)">${DN_ICON[ic] || ''}</g>` : ''}
+        ${here ? up().slice(0, 3).map((h, i, a) => `<g transform="translate(${px(r) + (i - (a.length - 1) / 2) * 24} ${py(r) + 32}) scale(.34)">${dnHero(h.cls, gearLook(h))}</g>`).join('') : ''}</g>`; }).join('');
+    // fog: soft clouds over everything you haven't found
+    // fog: drifting mist over the parts you haven't found (the found rooms cut holes in it)
+    const holes = Object.values(M.rooms).filter(r => known(r.k)).map(r => `<circle cx="${px(r)}" cy="${py(r)}" r="${r.done ? 86 : 64}" fill="#000"/>`).join('');
     S.innerHTML = `<div class="dn dn-map">${hud()}<div class="dn-mapw">
-      <div class="dn-mapbox"><svg class="dn-mapsvg" viewBox="0 0 ${W} ${H}" aria-label="The floor: rooms you can reach glow at the edges">${links}${rooms}</svg>
+      <div class="dn-mapbox"><svg class="dn-mapsvg" viewBox="0 0 ${W} ${H}" aria-label="The floor. Rooms you can walk into have a gold edge.">
+        <defs><pattern id="dnMapTile" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/></pattern>
+          <filter id="dnFogF" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="4" seed="${D.floor}"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .18  0 0 0 0 .26  0 0 0 1.6 -.35"/></filter>
+          <radialGradient id="dnHole"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+          <mask id="dnFogM"><rect width="${W}" height="${H}" fill="#fff"/>${holes.replace(/fill="#000"/g, 'fill="url(#dnHole)"')}</mask></defs>
+        <rect width="${W}" height="${H}" fill="#0c0a12"/>${cor}${rooms}<g mask="url(#dnFogM)" pointer-events="none"><rect class="dn-fog" x="-60" y="-40" width="${W + 120}" height="${H + 80}" filter="url(#dnFogF)"/><rect width="${W}" height="${H}" fill="#120e1a" opacity=".55"/></g></svg>
         <p class="dn-say">${msg || floorLine()}</p></div>
-      <aside class="dn-side">${heroCard()}</aside></div></div>`;
+      <aside class="dn-side">${D.party.map(partyCard).join('')}${D.party.length < PARTY_MAX ? `<p class="dn-hint">${D.party.length === 1 ? 'You’re on your own for now. Other delvers got stuck down here. Find them and they’ll join you.' : 'Room for one more. Keep an eye out.'}</p>` : ''}
+        ${D.boons.length ? `<div class="dn-abl"><small>Boons</small>${D.boons.map(b => `<span class="dn-boon r${BOON[b].r}" title="${esc(BOON[b].d)}">${esc(BOON[b].n)}</span>`).join('')}</div>` : ''}</aside></div></div>`;
   }
-  const ROOMN = {fight: 'Something stirs', elite: 'A strong foe', boss: 'The lair', trap: 'A narrow passage', chest: 'A chest', camp: 'A campfire', stairs: 'Stairs down', empty: 'An empty room', start: 'Where you came in'};
+  const ROOMN = {fight: 'Something stirs', elite: 'A strong foe', boss: 'The lair', trap: 'A narrow passage', chest: 'A chest', camp: 'A campfire', stairs: 'Stairs down', empty: 'An empty room', start: 'Where you came in', ally: 'Someone calling for help'};
   const floorLine = () => D.floor === 1 ? 'Cold air comes up from below. The torches only reach so far.' : isBossFloor(D.floor) ? 'Something big is breathing at the end of this floor.' : pick(['Water drips somewhere in the dark.', 'Old bones crunch under your boots.', 'You hear claws on stone, then nothing.', 'The air is thicker down here.']);
-  function heroCard(){
-    const sts = Object.keys(DN_STAT).map(k => [k, stat(k)]).filter(([, v]) => v);
-    return `<div class="dn-card"><svg class="dn-cardart" viewBox="-70 -190 140 200" aria-hidden="true">${dnHero(D.cls, gearLook())}</svg>
-      <div><b>${DN_CLS[D.cls].n}</b><small>Level ${D.lv} · ${D.kills} foe${D.kills === 1 ? '' : 's'} beaten</small></div></div>
-      ${sts.length ? `<div class="dn-stats">${sts.map(([k, v]) => `<span title="${esc(DN_STAT_D[k])}"><b>${k === 'crit' ? v + '%' : '+' + v}</b>${DN_STAT[k]}</span>`).join('')}</div>` : ''}
-      <div class="dn-abl"><small>Abilities</small>${D.abilities.map(a => `<span>${esc(AB[a].n)}<em>${FMTN[AB[a].fmt]}</em></span>`).join('')}</div>
-      ${D.boons.length ? `<div class="dn-abl"><small>Boons</small>${D.boons.map(b => `<span class="dn-boon r${BOON[b].r}" title="${esc(BOON[b].d)}">${esc(BOON[b].n)}</span>`).join('')}</div>` : ''}`;
+  function partyCard(h, i){
+    const sts = Object.keys(DN_STAT).map(k => [k, stat(h, k)]).filter(([, v]) => v), down = h.hp <= 0;
+    return `<div class="dn-pc${down ? ' down' : ''}"><svg class="dn-pcart" viewBox="-70 -200 140 210" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg>
+      <div class="dn-pcb"><b>${esc(h.name)}</b><small>${DN_CLS[h.cls].n} · level ${h.lv}${i === 0 && !down ? ' · in front' : ''}</small>
+        <span class="dn-bar hp"><i style="width:${Math.max(0, h.hp) / maxHp(h) * 100}%"></i><em>${down ? 'Down' : `${h.hp} / ${maxHp(h)}`}</em></span>
+        <span class="dn-bar xp" title="Experience"><i style="width:${Math.min(100, h.xp / xpNeed(h) * 100)}%"></i></span>
+        ${sts.length ? `<div class="dn-stats">${sts.map(([k, v]) => `<span title="${esc(DN_STAT_D[k])}"><b>${k === 'crit' ? v + '%' : '+' + v}</b>${DN_STAT[k]}</span>`).join('')}</div>` : ''}
+        <div class="dn-abl">${h.abilities.map(a => `<span title="${esc(abDesc(h, AB[a]))}">${esc(AB[a].n)}</span>`).join('')}</div>
+        ${i > 0 && !down ? `<button class="dn-mini" data-dg="lead" data-h="${h.id}">Put in front</button>` : ''}</div></div>`;
   }
 
   /* ---- entering a room ---- */
@@ -279,40 +324,49 @@ GB['dungeon-run'] = (() => {
     if (r.t === 'chest') return chestRoom();
     if (r.t === 'camp') return campRoom();
     if (r.t === 'stairs') return stairsRoom();
+    if (r.t === 'ally') return allyRoom(r);
     mapScreen(pick(['Nothing here but dust and an old torch bracket.', 'An empty room. Somebody carved their initials in the wall.', 'Quiet. Too quiet, maybe.']));
   }
-  // a room scene with a panel under it for its question or choices
+  const narrow = () => innerWidth < 760;
+  // the party standing in line, the front of the line nearest the foes. Returns svg, and where each one stands.
+  function partyAt(frontX, opts = {}){
+    const n = narrow(), list = opts.all ? D.party : up(), gap = n ? 92 : 150, k = n ? .95 : 1.12, pos = {};
+    const svg = list.map((h, i) => { const x = frontX - i * gap, y = 372 - (i % 2) * (n ? 10 : 14); pos[h.id] = x;
+      return `<g class="dn-ph${opts.act === h.id ? ' dn-lunge' : ''}${h.hp <= 0 ? ' down' : ''}" transform="translate(${x} ${y}) scale(${k})">${dnHero(h.cls, {...gearLook(h), form: F && h.cls === 'druid' ? h.form : null})}</g>`; }).reverse().join('');
+    return {svg, pos};
+  }
   function roomFrame(kind, scene, panel){
-    S.innerHTML = `<div class="dn dn-room">${hud()}<div class="dn-roomw"><svg class="dn-scene" viewBox="${innerWidth < 760 ? '300 0 680' : '0 0 1280'} 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${dnRoom(kind, D.floor)}${scene}</svg>
+    S.innerHTML = `<div class="dn dn-room">${hud()}<div class="dn-roomw"><div class="dn-stagew"><svg class="dn-scene" viewBox="${narrow() ? '300 0 680' : '0 0 1280'} 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${dnRoom(kind, D.floor)}${scene}</svg></div>
       <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
   }
-  const heroAt = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k || 1.15})">${dnHero(D.cls, gearLook())}</g>`;
   // ask a question in the panel's host; done(res)
   function ask(host, fmt, done, tag){
-    const it = gfMake(fmt), opts = {tag, fastAdd: stat('speed') + (has('patience') ? 3 : 0)};
+    const ins = Math.max(0, ...up().map(h => stat(h, 'insight'))), spd = Math.max(0, ...up().map(h => stat(h, 'speed')));
+    const it = gfMake(fmt), opts = {tag, fastAdd: spd + (has('patience') ? 3 : 0)};
     D.seen++;
     gfShow(host, it, res => { if (res.ok) D.right++; done(res); }, opts);
     // insight: now and then one wrong choice is ruled out
-    if ((it.fmt === 'pick' || (it.fmt === 'tf' && it.real)) && Math.random() < stat('insight') * .08){
+    if ((it.fmt === 'pick' || (it.fmt === 'tf' && it.real)) && Math.random() < ins * .08){
       const q = it.q, wrong = [...host.querySelectorAll('[data-gfa]')].filter(b => +b.dataset.gfa !== q.ok);
       if (wrong.length > 1){ const b = pick(wrong); b.disabled = true; b.classList.add('dn-cut'); }
     }
   }
+  const hasCl = c => up().some(h => h.cls === c);
 
   function trapRoom(){
-    const fmt = pick(['order', 'spot']), dmg = 4 + D.floor;
-    let tries = D.cls === 'rogue' ? 2 : 1;
-    const kind = pick(['A pressure plate clicks under your foot. Spikes start to rise.', 'Darts hiss in the walls. You freeze.', 'The floor ahead is cracked through. One wrong step and it goes.']);
-    roomFrame('trap', heroAt(380, 372), `<p class="dn-say">${kind}</p><div id="dnQ"></div>`);
+    const fmt = pick(['order', 'spot']), dmg = 3 + D.floor;
+    let tries = hasCl('rogue') ? 2 : 1;
+    const kind = pick(['A pressure plate clicks underfoot. Spikes start to rise.', 'Darts hiss in the walls. Everyone freezes.', 'The floor ahead is cracked through. One wrong step and it goes.']);
+    roomFrame('trap', partyAt(narrow() ? 620 : 560).svg, `<p class="dn-say">${kind}${tries > 1 ? ` ${esc(up().find(h => h.cls === 'rogue').name)} has done this before: you get two tries.` : ''}</p><div id="dnQ"></div>`);
     const run = () => ask(S.querySelector('#dnQ'), fmt, res => {
-      if (res.ok){ const g = rnd(6, 10) + D.floor; addGold(g); mapScreen(`You get through without a scratch, and find ${g} gold someone else dropped.`); return; }
-      if (--tries > 0){ S.querySelector('.dn-say').textContent = 'You slip, catch yourself, and try again.'; setTimeout(() => { if (GMR === R) run(); }, 900); return; }
-      hurt(dmg); if (D.hp <= 0) return death(); mapScreen(`The trap gets you: ${dmg} damage.`);
+      if (res.ok){ const g = rnd(6, 10) + D.floor; addGold(g); mapScreen(`You all get through without a scratch, and find ${g} gold someone else dropped.`); return; }
+      if (--tries > 0){ S.querySelector('.dn-say').textContent = 'A foot slips. Steady. Try again.'; setTimeout(() => { if (GMR === R) run(); }, 900); return; }
+      up().forEach(h => hurt(h, dmg)); if (!up().length) return death(); mapScreen(`The trap catches everyone: ${dmg} damage each.`);
     }, 'Get past it');
     run();
   }
   function chestRoom(){
-    roomFrame('chest', heroAt(380, 372) + `<g transform="translate(760 372)">${dnChest(false)}</g>`, `<p class="dn-say">An old chest, its lock rusted shut.</p><div id="dnQ"></div>`);
+    roomFrame('chest', partyAt(narrow() ? 560 : 480).svg + `<g transform="translate(${narrow() ? 800 : 820} 372)">${dnChest(false)}</g>`, `<p class="dn-say">An old chest, its lock rusted shut.</p><div id="dnQ"></div>`);
     ask(S.querySelector('#dnQ'), 'pick', res => {
       const g = rnd(8, 14) + D.floor * 2;
       if (!res.ok){ addGold(Math.round(g / 2)); mapScreen(`The lock won’t give. You pry a few coins out of the gap: ${Math.round(g / 2)} gold.`); return; }
@@ -321,216 +375,286 @@ GB['dungeon-run'] = (() => {
     }, 'Pick the lock');
   }
   function campRoom(){
-    roomFrame('camp', heroAt(470, 372), `<p class="dn-say">Someone left a fire burning. It’s warm, and it’s quiet.</p>
-      <div class="dn-acts"><button class="dn-go" data-dg="rest">Rest <small>heal ${Math.round(maxHp() * .3)}</small></button><button class="dn-go alt" data-dg="train">Train <small>answer to raise a stat</small></button></div><div id="dnQ"></div>`);
+    const down = D.party.filter(h => h.hp <= 0);
+    roomFrame('camp', partyAt(narrow() ? 560 : 520, {all: true}).svg, `<p class="dn-say">Someone left a fire burning. It’s warm, and it’s quiet.${down.length ? ` ${down.map(h => esc(h.name)).join(' and ')} could get back on their feet here.` : ''}</p>
+      <div class="dn-acts"><button class="dn-go" data-dg="rest">Rest <small>everyone heals a third${down.length ? ', the fallen get up' : ''}</small></button><button class="dn-go alt" data-dg="train">Train <small>answer to raise a stat</small></button></div><div id="dnQ"></div>`);
   }
   function stairsRoom(){
     if (D.depth && D.floor >= D.depth) return victory();
-    roomFrame('stairs', heroAt(380, 372), `<p class="dn-say">Steps go down into the dark. It gets colder the further they go.</p>
+    roomFrame('stairs', partyAt(narrow() ? 560 : 440).svg, `<p class="dn-say">Steps go down into the dark. It gets colder the further they go.</p>
       <div class="dn-acts"><button class="dn-go" data-dg="down">Go down to floor ${D.floor + 1}</button><button class="dn-go alt" data-dg="map">Look around first</button></div>`);
   }
   function descend(){ D.floor++; D.map = genFloor(D.floor); save(); mapScreen(); gmEvent(S, {icon: 'flag', kicker: D.depth ? `Floor ${D.floor} of ${D.depth}` : `Floor ${D.floor}`, title: isBossFloor(D.floor) ? 'A lair floor' : 'Deeper', tone: isBossFloor(D.floor) ? 'gold' : 'info', ms: 1300}); }
 
+  // someone stuck down here: free them and they join
+  const PLEA = {
+    warrior: 'Get me out and I’ll stand in front of you. That’s what I’m for.',
+    paladin: 'The light sent you. Or luck did. Either way, the lock’s on your side.',
+    rogue: 'I’d pick it myself, but they took my picks. Funny, that.',
+    ranger: 'Three days in here. I can still hit a rat at forty paces. Let me prove it.',
+    wizard: 'Careful with that lock. I warded it before they caught me, and I don’t remember how.',
+    cleric: 'You’re bleeding. Let me out and I’ll see to it.',
+    druid: 'Nothing but stone down here. I can’t hear a single root. Please.',
+    necro: 'Don’t look at me like that. The dead down here are on our side, if you let me ask them.',
+    bard: 'Free me and I’ll write you a song. A short one. With your names spelled right.',
+    monk: 'I sat down to wait for help. It has been a while.',
+  };
+  function allyRoom(r){
+    const have = D.party.map(h => h.cls), cls = r.cls || pick(DN_CLS_ORDER.filter(c => !have.includes(c)));
+    r.cls = cls; save();
+    if (D.party.length >= PARTY_MAX) return mapScreen('Someone was kept in a cell here. The door hangs open now.');
+    const lv = Math.max(1, Math.round(D.party.reduce((s, h) => s + h.lv, 0) / D.party.length) - 1), nh = newHero(cls, lv);
+    const cell = `<g transform="translate(${narrow() ? 800 : 880} 372)"><g transform="scale(-1.12 1.12)">${dnHero(cls)}</g>${Array.from({length: 7}, (_, i) => `<rect x="${-96 + i * 32}" y="-230" width="9" height="232" rx="3" fill="url(#dnMetal)" stroke="${DN_OL}" stroke-width="2.5"/>`).join('')}${dnN('M-104 -236 H104 V-222 H-104Z', '#5a5662', 3)}${dnN('M-104 -96 H104 V-84 H-104Z', '#5a5662', 3)}<g transform="translate(72 -110)">${dnN('M-10 -4 Q-10 -18 0 -18 Q10 -18 10 -4', 'none', 4)}${dnN('M-13 -4 H13 V14 H-13Z', '#8a6a3a', 2.5)}</g></g>`;
+    roomFrame('fight', partyAt(narrow() ? 520 : 460).svg + cell, `<p class="dn-say"><b>${esc(nh.name)}, a ${DN_CLS[cls].n.toLowerCase()}:</b> “${esc(PLEA[cls])}”</p><div class="dn-acts"><button class="dn-go" data-dg="free">Pick the lock</button><button class="dn-go alt" data-dg="map">Leave them</button></div><div id="dnQ"></div>`);
+    R.ally = nh;
+  }
+
   /* ---- gold, harm and healing ---- */
   function addGold(n){ D.gold += Math.round(n * (1 + (has('gilded') ? .5 : 0) + (has('gold') ? .3 : 0) + luck() * .05)); }
-  function hurt(n){ D.hp = Math.max(0, D.hp - n); }
-  function healMe(n){ D.hp = Math.min(maxHp(), D.hp + n); }
+  function hurt(h, n){ h.hp = Math.max(0, h.hp - n); }
+  function heal(h, n){ if (h.hp > 0) h.hp = Math.min(maxHp(h), h.hp + n); }
 
-  /* ---- combat ---- */
+  /* ---- combat ----
+     Each turn starts with one question. You choose how hard: quick (true or false) is worth 2 energy, a normal
+     question 3, a hard one (match, order or build) 4, and a fast answer 1 more. A wrong answer still leaves you 1.
+     Then the whole party spends that energy on its abilities, with no more questions, and the foes act. */
+  const READY = {tf: {n: 'Quick', e: 2, d: 'true or false'}, pick: {n: 'Question', e: 3, d: 'pick the answer'}, hard: {n: 'Hard', e: 4, d: 'match, order or build'}};
   function foe(id, fl){ const b = FOE[id]; return {id, n: b.n, hp: scaleHp(b.hp, fl), max: scaleHp(b.hp, fl), st: {}, mv: 0, intent: null, base: b}; }
+  const U = h => F.u[h.id] || (F.u[h.id] = {block: 0, st: {}, res: h.cls === 'necro' ? 2 : h.cls === 'wizard' ? 3 : 0});
   function startFight(kind){
-    const fl = D.floor, t = tierOf(fl), list = [];
+    const fl = D.floor, t = tierOf(fl), list = [], ps = up().length;
     if (kind === 'boss') list.push(foe(BOSSES[Math.min(BOSSES.length - 1, Math.floor((fl - 5) / 5)) % BOSSES.length], fl + Math.max(0, Math.floor((fl - 25) / 5)) * 3));
     else if (kind === 'elite') list.push(foe(pick(ELITES[t]), fl));
-    else { const n = fl < 2 ? rnd(1, 2) : rnd(1, 3); for (let i = 0; i < n; i++) list.push(foe(pick(TIER[t]), fl)); }
-    F = {kind, foes: list, me: {block: 0, st: {}}, nrg: 0, turn: 0, tgt: 0, streak: 0, wrongs: 0, firstUsed: false, firstHit: false, momentum: false, res: D.cls === 'necro' ? 2 : D.cls === 'wizard' ? 3 : 0, skel: [], log: []};
-    if (has('iron')) F.me.block += 8; if (has('startblock')) F.me.block += 6;
+    else { const n = Math.min(4, (fl < 2 ? rnd(1, 2) : rnd(1, 3)) + (ps >= 3 ? 1 : 0)); for (let i = 0; i < n; i++) list.push(foe(pick(TIER[t]), fl)); }
+    // a bigger party meets tougher foes
+    if (ps > 1) list.forEach(f => { f.hp = f.max = Math.round(f.max * (1 + (ps - 1) * (kind === 'fight' ? .25 : .45))); });
+    F = {kind, foes: list, u: {}, nrg: 0, turn: 0, tgt: 0, phase: 'ready', streak: 0, wrongs: 0, firstUsed: false, firstHit: false, sharp: false, nrgNext: 0, skel: []};
+    up().forEach(h => { const u = U(h); if (has('iron')) u.block += 8; if (has('startblock', h)) u.block += 6; });
     list.forEach(intent);
     D.state = 'fight'; save();
     myTurn(true);
   }
-  // what a foe will do next: it cycles through its moves, with a little randomness
+  // what a foe will do next, and to whom: the one in front, or now and then someone further back
   function intent(f){
     const mv = f.base.mv, i = Math.random() < .7 ? f.mv % mv.length : rnd(0, mv.length - 1); f.mv++;
-    const [k, n, x] = mv[i], fl = D.floor; f.intent = {k, n: ['atk', 'multi'].includes(k) ? scaleDmg(n, fl) : k === 'block' ? n + Math.floor(fl / 2) : k === 'heal' ? n + fl : n, x};
+    const [k, n, x] = mv[i], fl = D.floor, u = up();
+    f.intent = {k, n: ['atk', 'multi'].includes(k) ? scaleDmg(n, fl) : k === 'block' ? n + Math.floor(fl / 2) : k === 'heal' ? n + fl : n, x,
+      who: ['atk', 'multi', 'poison', 'burn', 'weak'].includes(k) && u.length > 1 && Math.random() < .35 ? pick(u.slice(1)).id : 'front'};
   }
   const alive = () => F.foes.filter(f => f.hp > 0);
+  const targetOf = f => { const w = f.intent && f.intent.who; const h = w && w !== 'front' ? heroById(w) : null; return h && h.hp > 0 ? h : up()[0]; };
   function myTurn(first){
-    F.turn++; F.momentum = false; F.shifted = false;
-    if (!has('fortify')) F.me.block = 0; else F.me.block = Math.min(10, F.me.block);
-    if (has('w_unbreak') && D.cls === 'warrior') F.me.block += F.res;
-    if (F.me.st.thorns) delete F.me.st.thorns;
-    F.nrg = 3 + (first && (has('quick') || has('nrg1')) ? 1 : 0) + (F.me.st.nrg || 0); delete F.me.st.nrg;
-    if (D.cls === 'wizard' && !first) F.res = Math.min(resMax(), F.res + 2);
-    // poison on you
-    if (F.me.st.poison){ hurt(F.me.st.poison); F.me.st.poison--; if (!F.me.st.poison) delete F.me.st.poison; if (D.hp <= 0) return death(); }
-    tick(F.me, 'weak');
+    F.turn++; F.momentum = false; F.first = !!first; F.phase = 'ready'; F.nrg = 0; F.sharp = false; F.acted = null;
+    for (const h of up()){ const u = U(h);
+      if (!has('fortify')) u.block = 0; else u.block = Math.min(10, u.block);
+      if (hasCls('w_unbreak', h)) u.block += u.res;
+      delete u.st.thorns; u.shifted = false;
+      if (h.cls === 'wizard' && !first) u.res = Math.min(resMax(h), u.res + 2);
+      if (u.st.poison){ hurt(h, u.st.poison); u.st.poison--; if (!u.st.poison) delete u.st.poison; }
+      tick(u, 'weak');
+    }
+    if (!up().length) return death();
     fightScreen();
   }
   const tick = (u, k) => { if (u.st[k]){ u.st[k]--; if (!u.st[k]) delete u.st[k]; } };
-  const usable = id => { const a = AB[id]; if (D.cls === 'druid' && a.form && a.form !== D.form) return false;
-    const cost = (has('opening') && !F.firstUsed) ? 0 : a.cost; if (F.nrg < cost) return false;
-    if (a.mana && F.res < a.mana) return false; if (a.souls && F.res < a.souls) return false;
-    if (a.spend && !a.opt && F.res < 1) return false; if (a.summon && F.skel.length >= 3) return false; return true; };
-
-  function fightScreen(note){
-    // on a narrow screen the fight is framed closer: a 620-wide slice of the room, hero and foes moved in
-    const narrow = innerWidth < 760, VX = narrow ? 330 : 0, VW = narrow ? 620 : 1280, HX = narrow ? 420 : 400;
-    const fs = F.foes, n = fs.length, xs = fs.map((_, i) => narrow ? (n === 1 ? 800 : 700 + i * (200 / Math.max(1, n - 1))) : n === 1 ? 900 : 760 + i * (420 / Math.max(1, n - 1)) * (n > 2 ? 1 : .8));
-    const foesSvg = fs.map((f, i) => f.hp <= 0 ? '' : `<g class="dn-f${i === F.tgt ? ' tgt' : ''}" data-dg="tgt" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}" transform="translate(${xs[i]} 372)"><g class="dn-fb">${dnFoe({...f.base, size: (f.base.size || 1) * (n > 2 ? .82 : 1) * (narrow ? .8 : 1)})}</g></g>`).join('');
-    const skel = F.skel.map((s, i) => `<g transform="translate(${(narrow ? 360 : 140) + i * (narrow ? 40 : 70)} 372) scale(.55)">${dnFoe({kind: 'skel', wep: 'blade'})}</g>`).join('').replace(/scale\(-/g, 'scale(');
-    const scene = `${heroAt(HX, 372, narrow ? .95 : 1.15)}${skel}${foesSvg}`;
-    const tags = fs.map((f, i) => f.hp <= 0 ? '' : `<div class="dn-ftag${i === F.tgt ? ' tgt' : ''}" style="left:${((xs[i] - VX) / VW * 100).toFixed(1)}%" data-dg="tgt" data-i="${i}">
-      <div class="dn-int">${intentHtml(f)}</div><b>${esc(f.n)}</b><span class="dn-fhp"><i style="width:${f.hp / f.max * 100}%"></i><em>${f.hp}</em></span>${stHtml(f.st)}</div>`).join('');
-    const me = `<div class="dn-mytag" style="left:${((HX - VX) / VW * 100).toFixed(1)}%"><span class="dn-fhp me"><i style="width:${D.hp / maxHp() * 100}%"></i><em>${D.hp} / ${maxHp()}</em></span>${F.me.block ? `<span class="dn-blk">${F.me.block}</span>` : ''}${stHtml(F.me.st)}</div>`;
-    const resBar = D.cls === 'druid' ? `<div class="dn-forms">${['bear', 'wolf', 'owl'].map(fm => `<button class="dn-form${D.form === fm ? ' on' : ''}" data-dg="form" data-v="${fm}" ${F.shifted || D.form === fm ? 'disabled' : ''}>${{bear: 'Bear', wolf: 'Wolf', owl: 'Owl'}[fm]}</button>`).join('')}</div>`
-      : `<div class="dn-res"><small>${resName()}</small><span>${Array.from({length: resMax()}, (_, i) => `<i class="${i < F.res ? 'on' : ''}"></i>`).join('')}</span></div>`;
-    const cards = D.abilities.filter(id => D.cls !== 'druid' || !AB[id].form || AB[id].form === D.form).map(id => { const a = AB[id], ok = usable(id), c = (has('opening') && !F.firstUsed) ? 0 : a.cost;
-      return `<button class="dn-ab f-${a.fmt}" data-dg="ab" data-id="${id}" ${ok && !F.busy ? '' : 'disabled'}><span class="dn-cost">${c}</span><b>${esc(a.n)}</b><small>${abDesc(a)}</small><em>${FMTN[a.fmt]}</em></button>`; }).join('');
-    S.innerHTML = `<div class="dn dn-fight${F.kind === 'boss' ? ' boss' : ''}">${hud()}<div class="dn-roomw">
-      <div class="dn-stagew"><svg class="dn-scene" viewBox="${VX} 0 ${VW} 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${dnRoom(F.kind === 'boss' ? 'boss' : 'fight', D.floor)}${scene}</svg>${tags}${me}</div>
-      <div class="dn-panel" id="dnPanel">
-        <div class="dn-turn"><div class="dn-nrg"><small>Energy</small><span>${Array.from({length: Math.max(3, F.nrg)}, (_, i) => `<i class="${i < F.nrg ? 'on' : ''}"></i>`).join('')}</span></div>${resBar}<span class="g-bar-sp"></span><button class="dn-go alt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>
-        <p class="dn-say" id="dnNote">${note || (F.turn === 1 ? fightLine() : 'Your move.')}</p>
-        <div id="dnQ"></div>
-        <div class="dn-abs" id="dnAbs">${cards}</div>
-      </div></div></div>`;
+  // the turn's question
+  function ready(v){
+    if (!F || F.phase !== 'ready' || F.busy) return;
+    F.phase = 'asking'; F.busy = true;
+    const fmt = v === 'hard' ? pick(['match', 'order', 'build']) : v;
+    fightScreen(v === 'tf' ? 'Quick, now.' : v === 'pick' ? 'Steady. Think it through.' : 'The hard way. Take your time.');
+    ask(S.querySelector('#dnQ'), fmt, res => setTimeout(() => { if (GMR !== R || !F) return; F.busy = false; answered(v, res); }, res.ok ? 700 : 1500), READY[v].n);
   }
-  const fightLine = () => F.kind === 'boss' ? `${F.foes[0].n} rises to meet you.` : F.kind === 'elite' ? `${F.foes[0].n} blocks the way.` : F.foes.length > 1 ? `${F.foes.length} of them, and they’ve seen you.` : `A ${F.foes[0].n.toLowerCase()} turns toward the light.`;
-  function intentHtml(f){
-    const i = f.intent; if (!i) return '';
-    if (f.st.stun) return `<span class="dn-i stun">Dazed</span>`;
-    const dm = n => Math.max(0, Math.round((n + (f.st.str || 0)) * (f.st.weak ? .75 : 1)));
-    return {atk: `<span class="dn-i atk">⚔ ${dm(i.n)}</span>`, multi: `<span class="dn-i atk">⚔ ${dm(i.n)}×${i.x}</span>`, block: `<span class="dn-i blk">⛨ ${i.n}</span>`,
-      buff: `<span class="dn-i buf">▲ Strength ${i.n}</span>`, poison: `<span class="dn-i psn">☠ Poison ${i.n}</span>`, burn: `<span class="dn-i psn">🔥 Burn ${i.n}</span>`, weak: `<span class="dn-i deb">▼ Weaken</span>`, heal: `<span class="dn-i heal">✚ ${i.n}</span>`}[i.k] || '';
-  }
-  const stHtml = st => { const ks = Object.keys(st).filter(k => st[k]); return ks.length ? `<span class="dn-sts">${ks.map(k => `<i style="--c:${STC[k]}" title="${STN[k]}">${STN[k]} ${st[k]}</i>`).join('')}</span>` : ''; };
-  function abDesc(a){
-    const p = [];
-    if (a.dmg) p.push(`${a.dmg + stat('might')}${a.hits ? '×' + a.hits : ''}${a.per ? ` +${a.per}/${resName()}` : ''}${a.perKeep ? ` +${a.perKeep}/${resName()}` : ''}${a.hitsPer ? ` ×${resName()}` : ''}${a.perSkel ? ` +${a.perSkel}/skeleton` : ''} dmg${a.tgt === 'all' ? ' to all' : a.tgt === 'rand' ? ' at random' : ''}`);
-    if (a.block) p.push(`${a.block + stat('guard')} block`); if (a.heal) p.push(`heal ${a.heal}${a.healPer ? ` +${a.healPer}/${resName()}` : ''}`);
-    if (a.st) Object.entries(a.st).forEach(([k, v]) => p.push(`${STN[k]} ${v}`)); if (a.me) Object.entries(a.me).forEach(([k, v]) => p.push(k === 'nrg' ? `+${v} energy next turn` : `you: ${STN[k]} ${v}`));
-    if (a.summon) p.push(`raise ${a.summon} skeleton${a.summon > 1 ? 's' : ''}`); if (a.mana) p.push(`${a.mana} mana`); if (a.souls) p.push(`${a.souls} souls`); if (a.gain) p.push(`+${a.gain} ${resName()}`); if (a.cleanse) p.push('clears poison and weakness');
-    return p.join(' · ');
-  }
-
-  function useAbility(id){
-    if (!F || F.busy || !usable(id)) return; const a = AB[id];
-    const cost = (has('opening') && !F.firstUsed) ? 0 : a.cost; F.firstUsed = true; F.nrg -= cost;
-    if (a.mana) F.res -= a.mana; if (a.souls) F.res -= a.souls;
-    F.busy = true; fightScreen(`${a.n}: ${FMTN[a.fmt] === 'Quick' ? 'answer quickly' : 'answer to land it'}.`);
-    S.querySelector('#dnAbs').classList.add('dn-dim');
-    ask(S.querySelector('#dnQ'), a.fmt, res => { setTimeout(() => { if (GMR !== R || !F) return; F.busy = false; resolve(id, res); }, res.ok ? 650 : 1500); }, a.n);
-  }
-  function resolve(id, res){
-    const a = AB[id], crit = res.ok && (res.fast || F.me.st.sure || (!F.firstHit && has('firstcrit')) || Math.random() * 100 < stat('crit'));
-    let note = '';
-    if (res.ok){
-      F.streak++; onRight(res.fast);
-      if (F.me.st.sure && crit) delete F.me.st.sure;
-      note = act(a, crit, 1);
-      if (has('vamp')) healMe(1);
-      if (res.fast && has('fastheal')) healMe(2);
-      if (has('momentum') && F.streak >= 3 && !F.momentum){ F.momentum = true; F.nrg++; note += ' Momentum: +1 energy.'; }
+  function answered(v, res){
+    let e = 1, note = '';
+    if (res.ok){ e = READY[v].e + (res.fast ? 1 : 0); F.streak++; F.sharp = !!res.fast;
+      note = res.fast ? `Fast and right: ${e} energy, and your first hit this turn is critical.` : `Right: ${e} energy.`;
+      if (has('momentum') && F.streak >= 3){ e++; note += ' Momentum: +1.'; }
+      if (has('vamp')) up().forEach(h => heal(h, 1));
+      up().forEach(h => { if (res.fast && has('fastheal', h)) heal(h, 2); });
     } else {
-      F.streak = 0; onWrong();
-      if (has('steady') && !F.wrongs){ F.wrongs++; note = 'Steady hands: it still lands, at half strength. ' + act(a, false, .5); }
-      else { F.wrongs++; note = `${a.n} misses.`; }
+      F.streak = 0;
+      if (has('steady') && !F.wrongs){ e = READY[v].e - 1; note = `Wrong, but steady hands: ${e} energy anyway.`; }
+      else note = 'Wrong. You scramble: 1 energy.';
+      F.wrongs++;
     }
+    if (F.first && (has('quick') || has('nrg1'))){ e++; note += ' A quick start: +1.'; }
+    e += F.nrgNext; F.nrgNext = 0;
+    F.nrg = e; F.phase = 'act';
+    // class resources build from how you answer, for everyone in the party
+    const extra = [];
+    up().forEach(h => { const m = onAnswer(h, res); if (m) extra.push(m); });
+    if (extra.length) note += ' ' + extra.join(' ');
     save();
     if (!alive().length) return win();
     fightScreen(note);
   }
-  // class resources from answering
-  function onRight(fast){
-    const c = D.cls, mx = resMax();
-    if (c === 'warrior') F.res = Math.min(mx, F.res + 2);
-    if (['paladin', 'rogue', 'ranger', 'cleric', 'bard'].includes(c)) F.res = Math.min(mx, F.res + 1);
-    if (c === 'monk' && fast) F.res = Math.min(mx, F.res + 1);
-    if (c === 'ranger' && (fast || has('g_falcon'))){ const t = pick(alive()); if (t) dealTo(t, 4, false, true); }
-    if (c === 'monk' && fast){ const t = alive()[F.tgt] || alive()[0]; if (t) dealTo(t, 3 + (has('m_flow') ? 3 : 0), false, true); }
+  function onAnswer(h, res){
+    const u = U(h), c = h.cls, mx = resMax(h);
+    if (!res.ok){ if (c === 'rogue') u.res = 0; if (c === 'bard') u.res = hasCls('b_encore', h) ? Math.floor(u.res / 2) : 0; return ''; }
+    if (c === 'warrior') u.res = Math.min(mx, u.res + 2);
+    if (['paladin', 'rogue', 'ranger', 'cleric', 'bard'].includes(c)) u.res = Math.min(mx, u.res + 1);
+    if (c === 'monk' && res.fast) u.res = Math.min(mx, u.res + 1);
+    if (c === 'ranger' && (res.fast || hasCls('g_falcon', h))){ const t = pick(alive()); if (t){ dealTo(h, t, 4, false, true); return `${h.name}’s hawk dives on ${t.n}.`; } }
+    if (c === 'monk' && res.fast){ const t = F.foes[F.tgt] && F.foes[F.tgt].hp > 0 ? F.foes[F.tgt] : alive()[0]; if (t){ dealTo(h, t, 3 + (hasCls('m_flow', h) ? 3 : 0), false, true); return `${h.name} lands a free blow.`; } }
+    return '';
   }
-  function onWrong(){ const c = D.cls; if (c === 'rogue') F.res = 0; if (c === 'bard') F.res = has('b_encore') ? Math.floor(F.res / 2) : 0; }
-  // an ability lands (k scales it: half strength for Steady hands)
-  function act(a, crit, k){
+  const costOf = a => (has('opening') && !F.firstUsed) ? 0 : a.cost;
+  const usable = (h, id) => { const a = AB[id], u = U(h); if (h.hp <= 0 || F.phase !== 'act') return false;
+    if (h.cls === 'druid' && a.form && a.form !== h.form) return false;
+    if (F.nrg < costOf(a)) return false;
+    if (a.mana && u.res < a.mana) return false; if (a.souls && u.res < a.souls) return false;
+    if (a.spend && !a.opt && u.res < 1) return false; if (a.summon && F.skel.length >= 3) return false; return true; };
+
+  function fightScreen(note){
+    const n = narrow(), VX = n ? 300 : 0, VW = n ? 680 : 1280, front = n ? 560 : 520;
+    const fs = F.foes, cnt = fs.length;
+    const xs = fs.map((_, i) => n ? (cnt === 1 ? 830 : 730 + i * (170 / Math.max(1, cnt - 1))) : cnt === 1 ? 940 : 760 + i * (440 / Math.max(1, cnt - 1)));
+    const foesSvg = fs.map((f, i) => f.hp <= 0 ? '' : `<g class="dn-f${i === F.tgt ? ' tgt' : ''}" data-dg="tgt" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}" transform="translate(${xs[i]} 372)"><g class="dn-fb">${dnFoe({...f.base, size: (f.base.size || 1) * (cnt > 2 ? .8 : 1) * (n ? .78 : 1)})}</g></g>`).join('');
+    const P = partyAt(front, {act: F.acted});
+    const skel = F.skel.map((s, i) => `<g transform="translate(${front + 70 + i * 34} 392) scale(.5)">${dnFoe({kind: 'skel', wep: 'blade'})}</g>`).join('').replace(/scale\(-/g, 'scale(');
+    const pct = x => ((x - VX) / VW * 100).toFixed(1);
+    const tags = fs.map((f, i) => f.hp <= 0 ? '' : `<div class="dn-ftag${i === F.tgt ? ' tgt' : ''}" style="left:${pct(xs[i])}%" data-dg="tgt" data-i="${i}">
+      <div class="dn-int">${intentHtml(f)}</div><b>${esc(f.n)}</b><span class="dn-bar hp foe"><i style="width:${f.hp / f.max * 100}%"></i><em>${f.hp}</em></span>${stHtml(f.st)}</div>`).join('');
+    const mine = up().map(h => { const u = U(h); return `<div class="dn-mytag" style="left:${pct(P.pos[h.id])}%"><b>${esc(h.name)}</b><span class="dn-bar hp"><i style="width:${h.hp / maxHp(h) * 100}%"></i><em>${h.hp}</em></span>${u.block ? `<span class="dn-blk">${u.block}</span>` : ''}${stHtml(u.st)}</div>`; }).join('');
+    let panel;
+    if (F.phase === 'ready') panel = `<div class="dn-ready"><p class="dn-say">${note || (F.turn === 1 ? fightLine() : 'Your move.')}</p>
+      <div class="dn-rdy">${Object.entries(READY).map(([k, r]) => `<button class="dn-rdyb r-${k}" data-dg="ready" data-v="${k}"><b>${r.n}</b><span>${r.e} energy</span><small>${r.d} · +1 if fast</small></button>`).join('')}</div></div>`;
+    else if (F.phase === 'asking') panel = `<p class="dn-say" id="dnNote">${note || ''}</p><div id="dnQ"></div>`;
+    else {
+      const rows = up().map(h => { const u = U(h);
+        const resBar = h.cls === 'druid' ? `<div class="dn-forms">${['bear', 'wolf', 'owl'].map(fm => `<button class="dn-form${h.form === fm ? ' on' : ''}" data-dg="form" data-h="${h.id}" data-v="${fm}" ${u.shifted || h.form === fm ? 'disabled' : ''}>${{bear: 'Bear', wolf: 'Wolf', owl: 'Owl'}[fm]}</button>`).join('')}</div>`
+          : `<div class="dn-res" title="${esc(resName(h))}"><small>${resName(h)}</small><span>${Array.from({length: resMax(h)}, (_, i) => `<i class="${i < u.res ? 'on' : ''}"></i>`).join('')}</span></div>`;
+        const cards = h.abilities.filter(id => h.cls !== 'druid' || !AB[id].form || AB[id].form === h.form).map(id => { const a = AB[id], ok = usable(h, id);
+          return `<button class="dn-ab" data-dg="ab" data-h="${h.id}" data-id="${id}" ${ok ? '' : 'disabled'}><span class="dn-cost">${costOf(a)}</span><b>${esc(a.n)}</b><small>${abDesc(h, a)}</small></button>`; }).join('');
+        return `<div class="dn-hrow c-${h.cls}"><div class="dn-hrh">${face(h)}<b>${esc(h.name)}</b>${resBar}${h !== up()[0] ? `<button class="dn-mini" data-dg="front" data-h="${h.id}" ${F.nrg < 1 ? 'disabled' : ''} title="Costs 1 energy">Step to the front</button>` : ''}</div><div class="dn-abs">${cards}</div></div>`; }).join('');
+      panel = `<div class="dn-turn"><div class="dn-nrg"><small>Energy</small><span>${Array.from({length: Math.max(3, F.nrg)}, (_, i) => `<i class="${i < F.nrg ? 'on' : ''}"></i>`).join('')}</span></div><p class="dn-say" id="dnNote">${note || 'Spend it.'}</p><button class="dn-go alt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>${rows}`;
+    }
+    S.innerHTML = `<div class="dn dn-fight${F.kind === 'boss' ? ' boss' : ''}">${hud()}<div class="dn-roomw">
+      <div class="dn-stagew"><svg class="dn-scene" viewBox="${VX} 0 ${VW} 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${dnRoom(F.kind === 'boss' ? 'boss' : F.kind === 'elite' ? 'elite' : 'fight', D.floor)}${P.svg}${skel}${foesSvg}</svg>${tags}${mine}</div>
+      <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
+  }
+  const fightLine = () => F.kind === 'boss' ? `${F.foes[0].n} rises to meet you. How do you open?` : F.kind === 'elite' ? `${F.foes[0].n} blocks the way.` : F.foes.length > 1 ? `${F.foes.length} of them, and they’ve seen you.` : `A ${F.foes[0].n.toLowerCase()} turns toward the light.`;
+  function intentHtml(f){
+    const i = f.intent; if (!i) return '';
+    if (f.st.stun) return `<span class="dn-i stun">Dazed</span>`;
+    const dm = n => Math.max(0, Math.round((n + (f.st.str || 0)) * (f.st.weak ? .75 : 1)));
+    const t = ['atk', 'multi', 'poison', 'burn', 'weak'].includes(i.k) && D.party.length > 1 ? `<u>→ ${esc(targetOf(f) ? targetOf(f).name : '')}</u>` : '';
+    return ({atk: `<span class="dn-i atk">⚔ ${dm(i.n)}</span>`, multi: `<span class="dn-i atk">⚔ ${dm(i.n)}×${i.x}</span>`, block: `<span class="dn-i blk">⛨ ${i.n}</span>`,
+      buff: `<span class="dn-i buf">▲ Strength ${i.n}</span>`, poison: `<span class="dn-i psn">☠ Poison ${i.n}</span>`, burn: `<span class="dn-i psn">🔥 Burn ${i.n}</span>`, weak: `<span class="dn-i deb">▼ Weaken</span>`, heal: `<span class="dn-i heal">✚ ${i.n}</span>`}[i.k] || '') + t;
+  }
+  const stHtml = st => { const ks = Object.keys(st).filter(k => st[k]); return ks.length ? `<span class="dn-sts">${ks.map(k => `<i style="--c:${STC[k]}" title="${STN[k]}">${STN[k]} ${st[k]}</i>`).join('')}</span>` : ''; };
+  // who a support ability reaches: 'all' the party, 'hurt' the most hurt, 'front' whoever's in front, otherwise the user
+  const ON = {heal: 'hurt', light: 'hurt', lay: 'hurt', purify: 'hurt', regrow: 'hurt', ward: 'front', hshield: 'front', aegis: 'front', nova: 'all', hymn: 'all', sanct: 'all', valor: 'all', bless: 'all'};
+  const onN = {hurt: ' to whoever’s most hurt', front: ' to the one in front', all: ' to everyone'};
+  function abDesc(h, a){
+    const p = [], on = ON[Object.keys(AB).find(k => AB[k] === a)] || '';
+    const rn = resName(h);
+    if (a.dmg) p.push(`${a.dmg + stat(h, 'might')}${a.hits ? '×' + a.hits : ''}${a.per ? ` +${a.per}/${rn}` : ''}${a.perKeep ? ` +${a.perKeep}/${rn}` : ''}${a.hitsPer ? ` ×${rn}` : ''}${a.perSkel ? ` +${a.perSkel}/skeleton` : ''} dmg${a.tgt === 'all' ? ' to all' : a.tgt === 'rand' ? ' at random' : ''}`);
+    if (a.block) p.push(`${a.block + stat(h, 'guard')} block${on && !a.heal ? onN[on] : ''}`); if (a.heal) p.push(`heal ${a.heal}${a.healPer ? ` +${a.healPer}/${rn}` : ''}${on ? onN[on] : ''}`);
+    if (a.st) Object.entries(a.st).forEach(([k, v]) => p.push(`${STN[k]} ${v}`)); if (a.me) Object.entries(a.me).forEach(([k, v]) => p.push(k === 'nrg' ? `+${v} energy next turn` : `${on === 'all' ? 'everyone' : 'self'}: ${STN[k]} ${v}`));
+    if (a.summon) p.push(`raise ${a.summon} skeleton${a.summon > 1 ? 's' : ''}`); if (a.mana) p.push(`${a.mana} mana`); if (a.souls) p.push(`${a.souls} souls`); if (a.gain) p.push(`+${a.gain} ${rn}`); if (a.cleanse) p.push('clears poison and weakness');
+    return p.join(' · ');
+  }
+
+  function useAbility(hid, id){
+    const h = heroById(hid); if (!F || F.busy || !h || !usable(h, id)) return; const a = AB[id], u = U(h);
+    F.nrg -= costOf(a); F.firstUsed = true;
+    if (a.mana) u.res -= a.mana; if (a.souls) u.res -= a.souls;
+    const crit = !!a.dmg && (F.sharp || u.st.sure || (!F.firstHit && has('firstcrit', h)) || Math.random() * 100 < stat(h, 'crit'));
+    if (crit && a.dmg){ F.sharp = false; delete u.st.sure; }
+    const note = `${h.name}: ${a.n}. ${act(h, id, crit)}`;
+    F.acted = h.id; save();
+    if (!alive().length) return win();
+    fightScreen(note);
+  }
+  // an ability lands
+  function act(h, id, crit){
+    const a = AB[id], u = U(h), on = ON[id];
     const tgts = () => a.tgt === 'all' ? alive() : a.tgt === 'rand' ? [pick(alive())] : [F.foes[F.tgt] && F.foes[F.tgt].hp > 0 ? F.foes[F.tgt] : alive()[0]];
-    let spent = 0; if (a.spend){ spent = a.spend === 'all' ? F.res : Math.min(F.res, a.spend); F.res -= spent; }
+    const who = () => on === 'all' ? up() : on === 'hurt' ? [up().slice().sort((x, y) => x.hp / maxHp(x) - y.hp / maxHp(y))[0]] : on === 'front' ? [up()[0]] : [h];
+    let spent = 0; if (a.spend){ spent = a.spend === 'all' ? u.res : Math.min(u.res, a.spend); u.res -= spent; }
     const parts = [];
     if (a.dmg){
-      let base = a.dmg + (a.per || 0) * spent + Math.floor((a.perKeep || 0) * F.res) + (a.perSkel || 0) * F.skel.length + (D.cls === 'paladin' && has('p_zeal') && a === AB.smite ? F.res : 0);
+      const base = a.dmg + (a.per || 0) * spent + Math.floor((a.perKeep || 0) * u.res) + (a.perSkel || 0) * F.skel.length + (hasCls('p_zeal', h) && id === 'smite' ? u.res : 0);
       const hits = a.hitsPer ? Math.max(1, spent) : a.hits || 1; let total = 0;
-      for (let h = 0; h < hits; h++) tgts().forEach(t => { if (t && t.hp > 0) total += dealTo(t, base * k, crit); });
-      if (D.cls === 'rogue' && a === AB.stab && has('r_twin')) tgts().forEach(t => { if (t && t.hp > 0) total += dealTo(t, base * k, crit); });
-      parts.push(`${crit ? 'A critical hit! ' : ''}${total} damage.`);
+      for (let i = 0; i < hits; i++) tgts().forEach(t => { if (t && t.hp > 0) total += dealTo(h, t, base, crit); });
+      if (id === 'stab' && hasCls('r_twin', h)) tgts().forEach(t => { if (t && t.hp > 0) total += dealTo(h, t, base, crit); });
+      parts.push(`${crit ? 'Critical! ' : ''}${total} damage.`);
     }
-    if (a.st) tgts().forEach(t => { if (t) Object.entries(a.st).forEach(([s, v]) => t.st[s] = (t.st[s] || 0) + Math.round(v * k)); });
-    if (a.block){ const b = Math.round((a.block + stat('guard')) * k); F.me.block += b; parts.push(`+${b} block.`); if (has('second')) healMe(2); }
-    if (a.heal){ const h = Math.round((a.heal + (a.healPer || 0) * spent) * k); healMe(h); parts.push(`+${h} health.`); if (D.cls === 'cleric') F.res = Math.min(resMax(), F.res + 1);
-      if (has('c_martyr')){ const t = pick(alive()); if (t) dealTo(t, h, false, true); } }
-    if (a.me) Object.entries(a.me).forEach(([s, v]) => { F.me.st[s] = (F.me.st[s] || 0) + v; });
-    if (a.gain) F.res = Math.min(resMax() || 99, F.res + a.gain);
+    if (a.st) tgts().forEach(t => { if (t) Object.entries(a.st).forEach(([s, v]) => t.st[s] = (t.st[s] || 0) + v); });
+    if (a.block){ const b = a.block + stat(h, 'guard'); who().forEach(x => { U(x).block += b; }); parts.push(`+${b} block${on === 'all' ? ' each' : on && on !== 'self' ? ` for ${who()[0].name}` : ''}.`); if (has('second', h)) heal(h, 2); }
+    if (a.heal){ const n = a.heal + (a.healPer || 0) * spent; who().forEach(x => heal(x, n)); parts.push(`+${n} health${on === 'all' ? ' each' : on ? ` for ${who()[0].name}` : ''}.`);
+      if (h.cls === 'cleric') u.res = Math.min(resMax(h), u.res + 1);
+      if (hasCls('c_martyr', h)){ const t = pick(alive()); if (t) dealTo(h, t, n, false, true); } }
+    if (a.me) Object.entries(a.me).forEach(([s, v]) => { if (s === 'nrg'){ F.nrgNext += v; return; } (on === 'all' ? up() : [h]).forEach(x => { const st = U(x).st; st[s] = (st[s] || 0) + v; }); });
+    if (a.gain) u.res = Math.min(resMax(h) || 99, u.res + a.gain);
     if (a.summon){ for (let i = 0; i < a.summon && F.skel.length < 3; i++) F.skel.push({hp: 8}); parts.push(`${a.summon > 1 ? 'Skeletons claw' : 'A skeleton claws'} up out of the floor.`); }
-    if (a.cleanse){ delete F.me.st.poison; delete F.me.st.weak; }
-    return parts.join(' ') || `${a.n}.`;
+    if (a.cleanse) who().forEach(x => { delete U(x).st.poison; delete U(x).st.weak; });
+    return parts.join(' ');
   }
-  // damage to a foe: might, strength, crit, exposed, mark, executioner, and the bard's tempo
-  function dealTo(t, n, crit, extra){
-    let d = n + (extra ? 0 : stat('might') + (F.me.st.str || 0) + (D.cls === 'bard' ? Math.floor(F.res / 2) : 0) + (crit && has('echo') ? 2 : 0));
-    if (crit) d *= 1.5; if (t.st.exposed) d *= 1.5; if (t.st.mark && !extra) d += 3; if (F.me.st.weak) d *= .75;
-    if ((has('execute')) && t.hp < t.max / 3) d *= 1.5;
+  // the bard's tempo lifts everyone's hits
+  const tempo = () => up().filter(h => h.cls === 'bard').reduce((s, h) => s + Math.floor(U(h).res / 2), 0);
+  function dealTo(h, t, n, crit, extra){
+    const u = U(h);
+    let d = n + (extra ? 0 : stat(h, 'might') + (u.st.str || 0) + tempo() + (crit && has('echo') ? 2 : 0));
+    if (crit) d *= 1.5; if (t.st.exposed) d *= 1.5; if (t.st.mark && !extra) d += 3; if (u.st.weak) d *= .75;
+    if (has('execute', h) && t.hp < t.max / 3) d *= 1.5;
     d = Math.max(0, Math.round(d)); F.firstHit = true;
     const b = Math.min(t.st.block || 0, d); if (b){ t.st.block -= b; if (!t.st.block) delete t.st.block; } d -= b;
     t.hp = Math.max(0, t.hp - d);
-    if (!extra){ if (has('venom')) t.st.poison = (t.st.poison || 0) + 1; if (crit && (has('ember') || has('burncrit'))) t.st.burn = (t.st.burn || 0) + 3; if (has('leech')) healMe(1); }
+    if (!extra){ if (has('venom', h)) t.st.poison = (t.st.poison || 0) + 1; if (crit && (has('ember') || has('burncrit', h))) t.st.burn = (t.st.burn || 0) + 3; if (has('leech', h)) heal(h, 1); }
     if (t.hp <= 0) killed(t);
     return d + b;
   }
-  function killed(t){ D.kills++; if (D.cls === 'necro') F.res = Math.min(resMax(), F.res + 1); if (has('blood')) healMe(4); F.tgt = Math.max(0, F.foes.findIndex(f => f.hp > 0)); }
+  function killed(t){ D.kills++; up().forEach(h => { if (h.cls === 'necro') U(h).res = Math.min(resMax(h), U(h).res + 1); if (has('blood', h)) heal(h, 4); }); F.tgt = Math.max(0, F.foes.findIndex(f => f.hp > 0)); }
 
   // the foes' turn, one at a time
   function endTurn(){
-    if (!F || F.busy) return; F.busy = true;
-    if (has('overflow') && F.nrg > 0) F.me.block += F.nrg * 3;
-    // your skeletons strike first
-    F.skel.forEach(() => { const t = pick(alive()); if (t) dealTo(t, 4 + (has('n_legion') ? 3 : 0), false, true); });
+    if (!F || F.busy || F.phase !== 'act') return; F.busy = true; F.phase = 'foes';
+    if (has('overflow') && F.nrg > 0) up().forEach(h => U(h).block += F.nrg * 3);
+    const necro = up().find(h => h.cls === 'necro');
+    F.skel.forEach(() => { const t = pick(alive()); if (t) dealTo(necro || up()[0], t, 4 + (necro && hasCls('n_legion', necro) ? 3 : 0), false, true); });
     const order = F.foes.map((f, i) => i).filter(i => F.foes[i].hp > 0);
     let step = 0;
     const one = () => {
       if (GMR !== R || !F) return;
-      if (D.hp <= 0) return death();
+      if (!up().length) return death();
       if (!alive().length) return win();
-      if (step >= order.length){ F.busy = false; F.foes.forEach(f => f.hp > 0 && f.st && tick(f, 'weak')); F.foes.forEach(f => f.hp > 0 && tick(f, 'exposed')); F.foes.forEach(f => f.hp > 0 && tick(f, 'mark')); save(); return myTurn(); }
+      if (step >= order.length){ F.busy = false; F.foes.forEach(f => { if (f.hp > 0){ tick(f, 'weak'); tick(f, 'exposed'); tick(f, 'mark'); } }); save(); return myTurn(); }
       const f = F.foes[order[step++]]; if (f.hp <= 0) return one();
-      // burns, bleeds and poison first
-      let dot = 0; ['poison', 'burn', 'bleed'].forEach(s => { if (f.st[s]){ const n = s === 'burn' && has('z_pyro') ? f.st[s] * 2 : f.st[s]; dot += n; f.st[s]--; if (!f.st[s]) delete f.st[s]; } });
+      let dot = 0; ['poison', 'burn', 'bleed'].forEach(s => { if (f.st[s]){ const n = s === 'burn' && up().some(h => hasCls('z_pyro', h)) ? f.st[s] * 2 : f.st[s]; dot += n; f.st[s]--; if (!f.st[s]) delete f.st[s]; } });
       if (dot){ f.hp = Math.max(0, f.hp - dot); if (f.hp <= 0){ killed(f); fightScreen(`${f.n} falls to its wounds.`); return setTimeout(one, 700); } }
       let msg = '';
       if (f.st.stun){ delete f.st.stun; msg = `${f.n} is dazed and does nothing.`; }
       else { delete f.st.block; msg = foeAct(f); }
       intent(f); fightScreen(msg);
-      const el = S.querySelector('.dn-stagew'); if (el && /hits|bites|claws|damage/.test(msg)){ el.classList.remove('dn-shake'); void el.offsetWidth; el.classList.add('dn-shake'); }
+      const el = S.querySelector('.dn-stagew'); if (el && / hits | for \d/.test(msg)){ el.classList.remove('dn-shake'); void el.offsetWidth; el.classList.add('dn-shake'); }
       setTimeout(one, 900);
     };
     one();
   }
   function foeAct(f){
-    const i = f.intent, dm = n => Math.max(0, Math.round((n + (f.st.str || 0)) * (f.st.weak ? .75 : 1)));
+    const i = f.intent, dm = n => Math.max(0, Math.round((n + (f.st.str || 0)) * (f.st.weak ? .75 : 1))), h = targetOf(f); if (!h) return '';
+    const u = U(h);
     if (i.k === 'atk' || i.k === 'multi'){
       let total = 0, dodged = false;
-      for (let h = 0; h < (i.x || 1); h++){
-        if (F.me.st.evade){ F.me.st.evade--; if (!F.me.st.evade) delete F.me.st.evade; dodged = true; continue; }
-        let d = dm(i.n); const b = Math.min(F.me.block, d); F.me.block -= b; d -= b; hurt(d); total += d;
-        if (D.cls === 'warrior') F.res = Math.min(resMax(), F.res + 1);
-        const th = (has('thorns') ? 2 : 0) + (F.me.st.thorns || 0); if (th){ f.hp = Math.max(0, f.hp - th); if (f.hp <= 0){ killed(f); break; } }
-        // a skeleton takes a hit for you now and then
-        if (F.skel.length && Math.random() < .25){ F.skel.pop(); }
+      for (let x = 0; x < (i.x || 1); x++){
+        if (h.hp <= 0) break;
+        if (u.st.evade){ u.st.evade--; if (!u.st.evade) delete u.st.evade; dodged = true; continue; }
+        // a skeleton takes a hit now and then
+        if (F.skel.length && Math.random() < .25){ F.skel.pop(); continue; }
+        let d = dm(i.n); const b = Math.min(u.block, d); u.block -= b; d -= b; hurt(h, d); total += d;
+        if (h.cls === 'warrior') u.res = Math.min(resMax(h), u.res + 1);
+        const th = (has('thorns', h) ? 2 : 0) + (u.st.thorns || 0); if (th){ f.hp = Math.max(0, f.hp - th); if (f.hp <= 0){ killed(f); break; } }
       }
-      return dodged && !total ? `You slip out of the way of ${f.n}.` : `${f.n} hits you for ${total}.`;
+      const fell = h.hp <= 0 ? ` ${h.name} goes down!` : '';
+      return dodged && !total ? `${h.name} slips out of the way of ${f.n}.` : `${f.n} hits ${h.name} for ${total}.${fell}`;
     }
     if (i.k === 'block'){ f.st.block = (f.st.block || 0) + i.n; return `${f.n} braces itself.`; }
     if (i.k === 'buff'){ f.st.str = (f.st.str || 0) + i.n; return `${f.n} grows stronger.`; }
-    if (i.k === 'poison' || i.k === 'burn'){ F.me.st.poison = (F.me.st.poison || 0) + i.n; return i.k === 'burn' ? `Fire washes over you. You’re burning.` : `${f.n} bites. Poison seeps in.`; }
-    if (i.k === 'weak'){ F.me.st.weak = (F.me.st.weak || 0) + i.n + 1; return `${f.n} saps your strength.`; }
+    if (i.k === 'poison' || i.k === 'burn'){ u.st.poison = (u.st.poison || 0) + i.n; return i.k === 'burn' ? `Fire washes over ${h.name}.` : `${f.n} bites ${h.name}. Poison seeps in.`; }
+    if (i.k === 'weak'){ u.st.weak = (u.st.weak || 0) + i.n + 1; return `${f.n} saps ${h.name}’s strength.`; }
     if (i.k === 'heal'){ const t = alive().sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; t.hp = Math.min(t.max, t.hp + i.n); return `${f.n} mends ${t === f ? 'itself' : t.n}.`; }
     return '';
   }
@@ -540,69 +664,78 @@ GB['dungeon-run'] = (() => {
     const kind = F.kind; F = null;
     D.map.rooms[D.map.at].done = 1;
     const fl = D.floor, gold = (kind === 'boss' ? 40 : kind === 'elite' ? 20 : 6) + fl * (kind === 'fight' ? 2 : 4) + rnd(0, 5);
-    addGold(gold); const xp = Math.round(((kind === 'boss' ? 40 : kind === 'elite' ? 22 : 9) + fl * 2) * (has('xp') ? 1.25 : 1)); D.xp += xp;
+    addGold(gold);
+    // experience is shared: a bigger party learns a little slower each
+    const share = [1, 1, .7, .55][up().length] || .55, xp = Math.round(((kind === 'boss' ? 40 : kind === 'elite' ? 22 : 9) + fl * 2) * (has('xp') ? 1.25 : 1) * share);
+    up().forEach(h => h.xp += xp);
     const out = {gold, xp};
-    if (kind === 'fight'){ if (Math.random() < .22 + luck() * .02) out.item = makeItem(fl); if (Math.random() < .2){ const k = pick(Object.keys(DN_STAT)); D.stats[k] = (D.stats[k] || 0) + (k === 'vit' ? 3 : k === 'crit' ? 3 : 1); out.stat = k; } }
+    if (kind === 'fight'){ if (Math.random() < .22 + luck() * .02) out.item = makeItem(fl); if (Math.random() < .2){ const k = pick(Object.keys(DN_STAT)), h = pick(up()); h.stats[k] = (h.stats[k] || 0) + (k === 'vit' ? 3 : k === 'crit' ? 3 : 1); out.stat = k; out.who = h; } }
     else out.item = makeItem(fl, kind === 'boss' ? 2 : 1);
-    if (kind === 'boss') healMe(Math.round(maxHp() * .4));
+    // after a boss everyone gets back up
+    if (kind === 'boss') D.party.forEach(h => { if (h.hp <= 0) h.hp = 1; heal(h, Math.round(maxHp(h) * .4)); });
     if (out.item) D.bag.push(out.item);
     D.state = 'reward'; save();
     const after = () => kind === 'fight' ? levelCheck(() => mapScreen()) : boonPick(kind, () => levelCheck(() => kind === 'boss' ? stairsRoom() : mapScreen()));
     loot(kind === 'boss' ? 'The lair goes quiet.' : kind === 'elite' ? 'It goes down hard.' : 'The last of them falls.', out, after);
   }
   function loot(head, o, then){
-    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><h2>${head}</h2>
-      <div class="dn-lrow">${o.gold ? `<span class="dn-lg"><i class="dn-coin"></i>+${o.gold} gold</span>` : ''}${o.xp ? `<span class="dn-lg">+${o.xp} experience</span>` : ''}${o.stat ? `<span class="dn-lg up">+${o.stat === 'vit' || o.stat === 'crit' ? 3 : 1} ${DN_STAT[o.stat]}</span>` : ''}</div>
-      ${o.item ? itemCard(o.item, true) : ''}
-      <div class="dn-acts">${o.item && canWear(o.item) ? `<button class="dn-go" data-dg="equipnow" data-id="${o.item.id}">Put it on</button><button class="dn-go alt" data-dg="cont">Keep it in the bag</button>` : `<button class="dn-go" data-dg="cont">Onward</button>`}</div></div></div></div>`;
+    const wearers = o.item ? D.party.filter(h => canWear(o.item, h)) : [];
+    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><svg class="dn-lchest" viewBox="-80 -130 160 140" aria-hidden="true">${o.item ? dnChest(true, DN_RAR_C[o.item.rar]) : dnCoins()}</svg><h2>${head}</h2>
+      <div class="dn-lrow">${o.gold ? `<span class="dn-lg"><i class="dn-coin"></i>+${o.gold} gold</span>` : ''}${o.xp ? `<span class="dn-lg">+${o.xp} experience${up().length > 1 ? ' each' : ''}</span>` : ''}${o.stat ? `<span class="dn-lg up">${esc(o.who.name)}: +${o.stat === 'vit' || o.stat === 'crit' ? 3 : 1} ${DN_STAT[o.stat]}</span>` : ''}</div>
+      ${o.item ? itemCard(o.item, wearers[0]) : ''}
+      <div class="dn-acts">${wearers.map(h => `<button class="dn-go" data-dg="equipnow" data-h="${h.id}" data-id="${o.item.id}">${D.party.length > 1 ? `Give it to ${esc(h.name)}` : 'Put it on'}${better(o.item, h) ? ' ▲' : ''}</button>`).join('')}<button class="dn-go alt" data-dg="cont">${o.item ? 'Keep it in the bag' : 'Onward'}</button></div></div></div></div>`;
     R.cont = then;
   }
-  function itemCard(it, cmp){
-    const cur = D.gear[slotOf(it)], rows = Object.keys(DN_STAT).filter(k => it.stats[k] || (cmp && cur && cur.stats[k])).map(k => { const v = it.stats[k] || 0, c = cmp && cur ? cur.stats[k] || 0 : null;
+  function itemCard(it, h){
+    const cur = h ? h.gear[slotOf(it, h)] : null, rows = Object.keys(DN_STAT).filter(k => it.stats[k] || (cur && cur.stats[k])).map(k => { const v = it.stats[k] || 0, c = cur ? cur.stats[k] || 0 : null;
       return `<li><span>${DN_STAT[k]}</span><b>${k === 'crit' ? v + '%' : '+' + v}</b>${c != null && v !== c ? `<em class="${v > c ? 'up' : 'dn'}">${v > c ? '▲' : '▼'} ${Math.abs(v - c)}</em>` : ''}</li>`; }).join('');
-    return `<div class="dn-item" style="--rc:${DN_RAR_C[it.rar]}"><div class="dn-ih"><b>${esc(it.name)}</b><small>${it.rar} ${SLOTN[it.slot].toLowerCase()}${it.cls ? ` · ${DN_CLS[it.cls].n} only` : ''}</small></div><ul>${rows}</ul>${it.fx ? `<p class="dn-fx">${FX[it.fx]}</p>` : ''}${cmp && cur ? `<p class="dn-cmp">Wearing: ${esc(cur.name)}</p>` : ''}</div>`;
+    return `<div class="dn-item" style="--rc:${DN_RAR_C[it.rar]}"><div class="dn-ih"><b>${esc(it.name)}</b><small>${it.rar} ${SLOTN[it.slot].toLowerCase()}${it.cls ? ` · ${DN_CLS[it.cls].n} only` : ''}</small></div><ul>${rows}</ul>${it.fx ? `<p class="dn-fx">${FX[it.fx]}</p>` : ''}${cur && cur !== it ? `<p class="dn-cmp">Compared with ${esc(h.name)}’s ${esc(cur.name)}</p>` : ''}</div>`;
   }
   function boonPick(kind, then){
-    const minR = kind === 'boss' ? 1 : 0, deep = D.floor > 5;
-    const pool = Object.keys(BOON).filter(k => !D.boons.includes(k) && (!BOON[k].cls || BOON[k].cls === D.cls) && BOON[k].r >= minR && (BOON[k].r < 2 || deep || kind === 'boss'));
+    const minR = kind === 'boss' ? 1 : 0, deep = D.floor > 5, cls = D.party.map(h => h.cls);
+    const pool = Object.keys(BOON).filter(k => !D.boons.includes(k) && (!BOON[k].cls || cls.includes(BOON[k].cls)) && BOON[k].r >= minR && (BOON[k].r < 2 || deep || kind === 'boss'));
     const opts = gmShuffle(pool).slice(0, 3);
     if (!opts.length) return then();
     S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><h2>Something lingers where it fell</h2><p class="dn-say">Three lights hang in the air. You can only carry one.</p>
-      <div class="dn-boons">${opts.map(k => `<button class="dn-boonc r${BOON[k].r}" data-dg="boon" data-k="${k}"><small>${['Common', 'Rare', 'Legendary'][BOON[k].r]}</small><b>${esc(BOON[k].n)}</b><span>${esc(BOON[k].d)}</span></button>`).join('')}</div></div></div></div>`;
+      <div class="dn-boons">${opts.map(k => `<button class="dn-boonc r${BOON[k].r}" data-dg="boon" data-k="${k}"><small>${['Common', 'Rare', 'Legendary'][BOON[k].r]}${BOON[k].cls ? ` · ${DN_CLS[BOON[k].cls].n}` : ''}</small><b>${esc(BOON[k].n)}</b><span>${esc(BOON[k].d)}</span></button>`).join('')}</div></div></div></div>`;
     R.cont = then;
   }
+  // each hero who has the experience levels up in turn
   function levelCheck(then){
-    if (D.xp < 20 * D.lv) return then();
-    D.xp -= 20 * D.lv; D.lv++; D.lvHp += 4; healMe(6); save();
-    const opts = gmShuffle(DN_CLS[D.cls].learn.filter(a => !D.abilities.includes(a))).slice(0, 3);
-    gmEvent(S, {icon: 'star', kicker: 'Level up', title: `Level ${D.lv}`, tone: 'gold', text: '+4 max health.', ms: 1400});
-    if (!opts.length || D.abilities.length >= 8){ const k = pick(['might', 'guard', 'crit', 'speed', 'focus']); D.stats[k] = (D.stats[k] || 0) + (k === 'crit' ? 4 : 1); save(); return then(); }
-    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><h2>Level ${D.lv}</h2><p class="dn-say">You’re getting the hang of this. Pick something new to bring into the next fight.</p>
-      <div class="dn-boons">${opts.map(id => `<button class="dn-boonc" data-dg="learn" data-k="${id}"><small>${FMTN[AB[id].fmt]} · ${AB[id].cost} energy</small><b>${esc(AB[id].n)}</b><span>${abDesc(AB[id])}</span></button>`).join('')}</div></div></div></div>`;
-    R.cont = then;
+    const h = D.party.find(x => x.hp > 0 && x.xp >= xpNeed(x)); if (!h) return then();
+    h.xp -= xpNeed(h); h.lv++; h.lvHp += 4; heal(h, 6); save();
+    const opts = gmShuffle(DN_CLS[h.cls].learn.filter(a => !h.abilities.includes(a))).slice(0, 3);
+    gmEvent(S, {icon: 'star', kicker: 'Level up', title: `${h.name}: level ${h.lv}`, tone: 'gold', text: '+4 max health.', ms: 1400});
+    if (!opts.length || h.abilities.length >= 8){ const k = pick(['might', 'guard', 'crit', 'speed', 'focus']); h.stats[k] = (h.stats[k] || 0) + (k === 'crit' ? 4 : 1); save(); return levelCheck(then); }
+    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><svg class="dn-lchest" viewBox="-80 -205 160 215" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg><h2>${esc(h.name)} reaches level ${h.lv}</h2><p class="dn-say">Pick something new to bring into the next fight.</p>
+      <div class="dn-boons">${opts.map(id => `<button class="dn-boonc" data-dg="learn" data-h="${h.id}" data-k="${id}"><small>${AB[id].cost} energy</small><b>${esc(AB[id].n)}</b><span>${abDesc(h, AB[id])}</span></button>`).join('')}</div></div></div></div>`;
+    R.cont = () => levelCheck(then);
   }
 
-  /* ---- equipment ---- */
-  function gearScreen(sel){
-    const back = D.state === 'fight' ? 'fight' : 'map';
-    const slot = s => { const it = D.gear[s]; return `<button class="dn-slot s-${s}${it ? ' on' : ''}" data-dg="slot" data-s="${s}" style="${it ? `--rc:${DN_RAR_C[it.rar]}` : ''}" title="${it ? esc(it.name) : SLOTN[s]}"><small>${SLOTN[s]}</small>${it ? `<b>${esc(it.name)}</b>` : '<em>Empty</em>'}</button>`; };
-    const bag = D.bag.map(it => `<button class="dn-bagi${canWear(it) ? '' : ' no'}${sel === it.id ? ' sel' : ''}" data-dg="bagi" data-id="${it.id}" style="--rc:${DN_RAR_C[it.rar]}"><b>${esc(it.name)}</b><small>${SLOTN[it.slot]}${it.cls && it.cls !== D.cls ? ` · ${DN_CLS[it.cls].n}` : ''}</small>${canWear(it) && better(it) ? '<em>▲</em>' : ''}</button>`).join('');
-    const pickIt = sel && (D.bag.find(x => x.id === sel) || gearAll().find(x => x.id === sel));
+  /* ---- equipment: one tab per hero, one bag for everyone ---- */
+  function gearScreen(sel, hid){
+    const back = D.state === 'fight' ? 'fight' : 'map', h = heroById(hid || R.gearH) || D.party[0]; R.gearH = h.id;
+    const slot = s => { const it = h.gear[s]; return `<button class="dn-slot s-${s}${it ? ' on' : ''}${sel && it && it.id === sel ? ' sel' : ''}" data-dg="slot" data-s="${s}" style="${it ? `--rc:${DN_RAR_C[it.rar]}` : ''}" title="${it ? esc(it.name) : SLOTN[s]}"><i class="dn-sic">${SLOT_IC[s]}</i><small>${SLOTN[s]}</small>${it ? `<b>${esc(it.name)}</b>` : '<em>Empty</em>'}</button>`; };
+    const bag = D.bag.map(it => `<button class="dn-bagi${canWear(it, h) ? '' : ' no'}${sel === it.id ? ' sel' : ''}" data-dg="bagi" data-id="${it.id}" style="--rc:${DN_RAR_C[it.rar]}"><i class="dn-sic">${SLOT_IC[it.slot]}</i><b>${esc(it.name)}</b><small>${SLOTN[it.slot]}${it.cls && it.cls !== h.cls ? ` · ${DN_CLS[it.cls].n}` : ''}</small>${better(it, h) ? '<em>▲</em>' : ''}</button>`).join('');
+    const pickIt = sel && (D.bag.find(x => x.id === sel) || gearAll(h).find(x => x.id === sel)), inBag = pickIt && D.bag.includes(pickIt);
     S.innerHTML = `<div class="dn dn-gear">${hud()}<div class="dn-gearw">
-      <div class="dn-doll">${['helm', 'amulet', 'weapon', 'armor', 'off', 'ring1', 'ring2', 'boots', 'trinket'].map(slot).join('')}
-        <svg class="dn-dollart" viewBox="-80 -190 160 200" aria-label="Your ${DN_CLS[D.cls].n}">${dnHero(D.cls, gearLook())}</svg></div>
-      <div class="dn-bagw"><div class="dn-bagh"><b>Your bag</b><small>${D.bag.length} item${D.bag.length === 1 ? '' : 's'}</small><span class="g-bar-sp"></span><button class="dn-go alt" data-dg="${back}">Done</button></div>
-        <div class="dn-bag">${bag || '<p class="dn-say">Nothing in the bag yet.</p>'}</div>
-        <div class="dn-pick">${pickIt ? itemCard(pickIt, D.bag.includes(pickIt)) + `<div class="dn-acts">${D.bag.includes(pickIt) ? (canWear(pickIt) ? `<button class="dn-go" data-dg="equip" data-id="${pickIt.id}">Equip</button>` : `<p class="dn-say">Only a ${DN_CLS[pickIt.cls].n.toLowerCase()} can use this.</p>`) + `<button class="dn-go alt" data-dg="drop" data-id="${pickIt.id}">Leave it here</button>` : `<button class="dn-go alt" data-dg="unequip" data-id="${pickIt.id}">Take it off</button>`}</div>` : D.bag.length || gearAll().length ? `<p class="dn-say">Pick something to look at it.</p>` : ''}</div>
-        ${heroStats()}</div></div></div>`;
+      <div class="dn-gtabs">${D.party.map(x => `<button class="dn-gtab${x === h ? ' on' : ''}" data-dg="gtab" data-h="${x.id}">${face(x)}<b>${esc(x.name)}</b><small>${DN_CLS[x.cls].n}</small></button>`).join('')}<span class="g-bar-sp"></span><button class="dn-go alt" data-dg="${back}">Done</button></div>
+      <div class="dn-gbody">
+        <div class="dn-doll"><div class="dn-dollc">${['helm', 'amulet', 'armor', 'boots'].map(slot).join('')}</div>
+          <div class="dn-dollm"><svg class="dn-dollart" viewBox="-80 -215 160 225" aria-label="${esc(nameOf(h))}">${dnHero(h.cls, gearLook(h))}</svg>${heroStats(h)}</div>
+          <div class="dn-dollc">${['weapon', 'off', 'ring1', 'ring2', 'trinket'].map(slot).join('')}</div></div>
+        <div class="dn-bagw"><div class="dn-bagh"><b>The bag</b><small>${D.bag.length} item${D.bag.length === 1 ? '' : 's'} · shared</small></div>
+          <div class="dn-bag">${bag || '<p class="dn-say">Nothing in the bag yet.</p>'}</div>
+          <div class="dn-pick">${pickIt ? itemCard(pickIt, inBag ? h : null) + `<div class="dn-acts">${inBag ? (canWear(pickIt, h) ? `<button class="dn-go" data-dg="equip" data-id="${pickIt.id}">Give to ${esc(h.name)}</button>` : `<p class="dn-say">Only a ${DN_CLS[pickIt.cls].n.toLowerCase()} can use this.</p>`) + `<button class="dn-go alt" data-dg="drop" data-id="${pickIt.id}">Leave it here</button>` : `<button class="dn-go alt" data-dg="unequip" data-id="${pickIt.id}">Take it off</button>`}</div>` : D.bag.length || gearAll(h).length ? `<p class="dn-say">Pick something to look at it.</p>` : ''}</div></div></div></div></div>`;
   }
-  const heroStats = () => `<div class="dn-stats big">${Object.keys(DN_STAT).map(k => `<span title="${esc(DN_STAT_D[k])}"><b>${k === 'vit' ? maxHp() : k === 'crit' ? stat(k) + '%' : '+' + stat(k)}</b>${k === 'vit' ? 'Max health' : DN_STAT[k]}</span>`).join('')}</div>`;
-  function equip(id){
-    const i = D.bag.findIndex(x => x.id === id); if (i < 0) return; const it = D.bag[i]; if (!canWear(it)) return;
-    const s = slotOf(it), old = D.gear[s]; D.bag.splice(i, 1); D.gear[s] = it; if (old) D.bag.push(old);
-    D.hp = Math.min(D.hp, maxHp()); save();
+  const SLOT_IC = {weapon: '⚔', off: '⛨', helm: '⛑', armor: '▣', boots: '◣', ring1: '◯', ring2: '◯', amulet: '◈', trinket: '✦'};
+  const heroStats = h => `<div class="dn-stats big">${Object.keys(DN_STAT).map(k => `<span title="${esc(DN_STAT_D[k])}"><b>${k === 'vit' ? maxHp(h) : k === 'crit' ? stat(h, k) + '%' : '+' + stat(h, k)}</b>${k === 'vit' ? 'Max health' : DN_STAT[k]}</span>`).join('')}</div>`;
+  function equip(id, h){
+    const i = D.bag.findIndex(x => x.id === id); if (i < 0) return; const it = D.bag[i]; if (!canWear(it, h)) return;
+    const s = slotOf(it, h), old = h.gear[s]; D.bag.splice(i, 1); h.gear[s] = it; if (old) D.bag.push(old);
+    h.hp = Math.min(h.hp, maxHp(h)); save();
   }
-  function unequip(id){ const s = SLOTS.find(x => D.gear[x] && D.gear[x].id === id); if (!s) return; D.bag.push(D.gear[s]); delete D.gear[s]; D.hp = Math.min(D.hp, maxHp()); save(); }
+  function unequip(id, h){ const s = SLOTS.find(x => h.gear[x] && h.gear[x].id === id); if (!s) return; D.bag.push(h.gear[s]); delete h.gear[s]; h.hp = Math.min(h.hp, maxHp(h)); save(); }
 
   /* ---- the end of a run ---- */
   function death(){ endRun(false); }
@@ -610,61 +743,67 @@ GB['dungeon-run'] = (() => {
   function endRun(won){
     const fl = D.floor, rec = GM.rec[ID] || {}, prev = rec.best || 0, endless = !D.depth;
     gmRec(ID, x => { x.best = Math.max(x.best || 0, fl); if (endless) x.endless = Math.max(x.endless || 0, fl); x.runs = (x.runs || 0) + 1; if (won) x.wins = (x.wins || 0) + 1; });
-    const summary = `${DN_CLS[D.cls].n} · level ${D.lv} · ${D.kills} foe${D.kills === 1 ? '' : 's'} beaten · ${D.gold} gold`;
-    wipe(); const dd = D; D = null; F = null;
+    const summary = `${D.party.map(h => `${h.name} (${DN_CLS[h.cls].n}, level ${h.lv})`).join(', ')} · ${D.kills} foe${D.kills === 1 ? '' : 's'} beaten · ${D.gold} gold`;
+    wipe(); D = null; F = null;
     S.innerHTML = `<div class="dn dn-end"><div class="rc-main" id="gbMain"></div></div>`;
-    gbResult(S, R, {medal: fl, cls: won || fl > prev ? 'p1' : '', title: won ? `You reached the bottom: floor ${fl}.` : fl > prev ? `Your deepest delve yet: floor ${fl}.` : `You fell on floor ${fl}.`, sub: summary, again: 'Back to camp'});
-    void dd;
+    gbResult(S, R, {medal: fl, cls: won || fl > prev ? 'p1' : '', title: won ? `You reached the bottom: floor ${fl}.` : fl > prev ? `Your deepest delve yet: floor ${fl}.` : `The party fell on floor ${fl}.`, sub: summary, again: 'Back to camp'});
   }
 
   /* ---- clicks ---- */
   function onClick(e){
-    const b = e.target.closest('[data-dg]'); if (!b || !S || !S.contains(b)) return; const a = b.dataset.dg;
+    const b = e.target.closest('[data-dg]'); if (!b || !S || !S.contains(b)) return; const a = b.dataset.dg, bh = b.dataset.h && heroById(b.dataset.h);
+    const cont = () => { const c = R.cont; R.cont = null; return c ? c() : mapScreen(); };
     if (a === 'go') return go(b.dataset.k);
     if (a === 'map') return mapScreen();
     if (a === 'down') return descend();
-    if (a === 'rest'){ const h = Math.round(maxHp() * .3); healMe(h); save(); return mapScreen(`You sleep by the fire. +${h} health.`); }
+    if (a === 'lead' && bh){ D.party.splice(D.party.indexOf(bh), 1); D.party.unshift(bh); save(); return mapScreen(`${bh.name} takes the front.`); }
+    if (a === 'rest'){ D.party.forEach(h => { const n = Math.round(maxHp(h) / 3); if (h.hp <= 0) h.hp = n; else heal(h, n); }); save(); return mapScreen('You sleep by the fire, everyone at once for once.'); }
     if (a === 'train'){ const ks = gmShuffle(['might', 'guard', 'vit', 'crit', 'speed', 'focus', 'insight', 'luck']).slice(0, 3), p = S.querySelector('#dnPanel');
       p.innerHTML = `<p class="dn-say">You go through your moves by the fire. What do you work on?</p><div class="dn-acts">${ks.map(k => `<button class="dn-go alt" data-dg="trainst" data-k="${k}">${DN_STAT[k]}<small>${DN_STAT_D[k]}</small></button>`).join('')}</div>`; return; }
-    if (a === 'trainst'){ const k = b.dataset.k, p = S.querySelector('#dnPanel'); p.innerHTML = `<p class="dn-say">Get it right and it sticks.</p><div id="dnQ"></div>`;
-      ask(S.querySelector('#dnQ'), 'build', res => { if (res.ok){ D.stats[k] = (D.stats[k] || 0) + (k === 'vit' ? 4 : k === 'crit' ? 4 : 1); save(); mapScreen(`Your ${DN_STAT[k].toLowerCase()} improves.`); } else mapScreen('Not tonight. You sleep badly.'); }, 'Train'); return; }
-    if (a === 'cont'){ const c = R.cont; R.cont = null; return c ? c() : mapScreen(); }
-    if (a === 'equipnow'){ equip(b.dataset.id); const c = R.cont; R.cont = null; return c ? c() : mapScreen(); }
-    if (a === 'boon'){ D.boons.push(b.dataset.k); if (b.dataset.k === 'giant') healMe(15); save(); const c = R.cont; R.cont = null; return c ? c() : mapScreen(); }
-    if (a === 'learn'){ D.abilities.push(b.dataset.k); save(); const c = R.cont; R.cont = null; return c ? c() : mapScreen(); }
+    if (a === 'trainst'){ const k = b.dataset.k, p = S.querySelector('#dnPanel'); p.innerHTML = `<p class="dn-say">Get it right and it sticks, for everyone who trains.</p><div id="dnQ"></div>`;
+      ask(S.querySelector('#dnQ'), 'build', res => { if (res.ok){ up().forEach(h => h.stats[k] = (h.stats[k] || 0) + (k === 'vit' ? 4 : k === 'crit' ? 4 : 1)); save(); mapScreen(`${DN_STAT[k]} improves.`); } else mapScreen('Not tonight. Nobody sleeps well.'); }, 'Train'); return; }
+    if (a === 'free'){ const p = S.querySelector('.dn-acts'); if (p) p.remove();
+      ask(S.querySelector('#dnQ'), 'pick', res => { const nh = R.ally; R.ally = null;
+        if (res.ok && nh && D.party.length < PARTY_MAX){ D.party.push(nh); save(); gmEvent(S, {icon: 'star', kicker: 'Joins the party', title: nameOf(nh), tone: 'gold', ms: 1500}); mapScreen(`${nh.name} rubs their wrists, picks up their gear, and falls in behind you.`); }
+        else mapScreen('The lock holds. “Go on,” they say. “I’ll still be here. Probably.”'); }, 'Pick the lock'); return; }
+    if (a === 'cont') return cont();
+    if (a === 'equipnow' && bh){ equip(b.dataset.id, bh); return cont(); }
+    if (a === 'boon'){ D.boons.push(b.dataset.k); if (b.dataset.k === 'giant') D.party.forEach(h => heal(h, 15)); save(); return cont(); }
+    if (a === 'learn' && bh){ bh.abilities.push(b.dataset.k); save(); return cont(); }
     if (a === 'gear') return gearScreen();
+    if (a === 'gtab') return gearScreen(null, b.dataset.h);
     if (a === 'fight') return fightScreen();
-    if (a === 'bagi' || a === 'slot'){ const id = a === 'bagi' ? b.dataset.id : D.gear[b.dataset.s] && D.gear[b.dataset.s].id; return gearScreen(id); }
-    if (a === 'equip'){ equip(b.dataset.id); return gearScreen(); }
-    if (a === 'unequip'){ unequip(b.dataset.id); return gearScreen(); }
+    if (a === 'bagi' || a === 'slot'){ const h = heroById(R.gearH) || D.party[0], id = a === 'bagi' ? b.dataset.id : h.gear[b.dataset.s] && h.gear[b.dataset.s].id; return gearScreen(id); }
+    if (a === 'equip'){ equip(b.dataset.id, heroById(R.gearH) || D.party[0]); return gearScreen(); }
+    if (a === 'unequip'){ unequip(b.dataset.id, heroById(R.gearH) || D.party[0]); return gearScreen(); }
     if (a === 'drop'){ D.bag = D.bag.filter(x => x.id !== b.dataset.id); save(); return gearScreen(); }
     if (!F) return;
     if (a === 'tgt'){ if (F.busy) return; F.tgt = +b.dataset.i; return fightScreen(S.querySelector('#dnNote') ? S.querySelector('#dnNote').innerHTML : ''); }
-    if (a === 'ab') return useAbility(b.dataset.id);
+    if (a === 'ready') return ready(b.dataset.v);
+    if (a === 'ab') return useAbility(b.dataset.h, b.dataset.id);
     if (a === 'end') return endTurn();
-    if (a === 'form'){ if (F.shifted || F.busy) return; D.form = b.dataset.v; F.shifted = true; if (has('d_primal')) F.me.block += 5; save(); return fightScreen(`You shift into ${D.form} form.`); }
+    if (a === 'front' && bh && F.phase === 'act' && F.nrg >= 1){ F.nrg--; D.party.splice(D.party.indexOf(bh), 1); D.party.unshift(bh); save(); return fightScreen(`${bh.name} steps to the front.`); }
+    if (a === 'form' && bh){ const u = U(bh); if (u.shifted || F.busy || F.phase !== 'act') return; bh.form = b.dataset.v; u.shifted = true; if (hasCls('d_primal', bh)) u.block += 5; save(); return fightScreen(`${bh.name} shifts into ${bh.form} form.`); }
   }
   document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) onClick(e); });
 
   /* ---- start ---- */
   function start(r, st){
-    R = r; S = st; G = guideById(r.gid); D = loadAll()[G.id] || null; F = null;
-    st.classList.add('dn-stage');
+    R = r; S = st; G = guideById(r.gid); D = migrate(loadAll()[G.id] || null); F = null;
+    dnDefs(); st.classList.add('dn-stage');
     r.mood = () => { if (S.querySelector('.dn-fight')) return S.querySelector('.dn-fight.boss') ? 'boss' : 'battle'; if (S.querySelector('.dn-room') && D && D.map && D.map.rooms[D.map.at] && D.map.rooms[D.map.at].t === 'camp') return 'rest'; return 'main'; };
-    // after a run ends, Back to camp opens the camp again
     if (!D && r.replay){ gmSetup(G, ID, st); return; }
     if (!D) newRun();
-    // a fight in progress starts over (the room is still there)
     mapScreen(D.rooms ? 'You pick up where you left off.' : 'You step off the last stair. Behind you, the camp’s light is already gone.');
   }
   GB_DN_AB = id => AB[id] && AB[id].n;
-  return {start, act(){}, answer(){}, next(){}};
+  return {start, act(){}, answer(){}, next(){}, _FOE: FOE};
 })();
 
 GM_PLAYS['dungeon-run'] = () => GB['dungeon-run'];
 GM_LEN['dungeon-run'] = [];
 GM_XOPT['dungeon-run'] = [['depth', 'How deep', [['3 floors', 3], ['5 floors', 5], ['10 floors', 10], ['Endless', 'endless']], 5], ['cls', 'Hero', DN_CLS_ORDER.map(k => [DN_CLS[k].n, k]), 'warrior']];
-GM_HOW['dungeon-run'] = 'Pick a hero at the camp and go down floor by floor. Each floor is a grid of rooms in the dark: fights, traps, chests, campfires and the stairs down, with a boss every fifth floor. In a fight you have energy and your class’s abilities, and every ability asks a question its own way. Right lands it, fast is a critical hit, wrong misses. Elites and bosses leave a boon behind. Gear you find goes on in nine slots. Your run is saved, so you can stop and come back.';
+GM_HOW['dungeon-run'] = 'Pick a hero at the camp and go down floor by floor. Other delvers are stuck in cells on the way: free them and they join, up to three. Each floor is a grid of rooms in the dark: fights, traps, chests, campfires and the stairs down, with a boss every fifth floor. Each turn of a fight starts with one question: quick, normal or hard. The harder it is, the more energy a right answer earns, and a fast answer earns more and makes your next hit critical. Then your party spends the energy on its abilities. Elites and bosses leave a boon behind. Gear you find goes on in nine slots. Your run is saved, so you can stop and come back.';
 
 /* ---- the start scene: the delvers' camp at the dungeon mouth, at night ----
    What it is: a roguelike delve into a dungeon with a hero you pick. Its start, in words: a camp at the mouth of the
@@ -674,42 +813,25 @@ GM_HOW['dungeon-run'] = 'Pick a hero at the camp and go down floor by floor. Eac
 GM_MENU['dungeon-run'] = g => {
   const id = 'dungeon-run', cls = DN_CLS[gmXopt(id, 'cls')] ? gmXopt(id, 'cls') : 'warrior', dv = gmXopt(id, 'depth'), C = DN_CLS[cls];
   const rec = GM.rec[id] || {};
-  // where each hero stands round the fire: [x, y, scale]
-  const SPOT = [[610, 690, .7], [705, 676, .68], [800, 670, .66], [895, 676, .68], [990, 690, .7], [520, 762, .85], [1080, 762, .85], [600, 862, 1], [1000, 862, 1], [1170, 836, .95]];
-  const order = DN_CLS_ORDER.map((k, i) => [k, SPOT[[2, 1, 3, 0, 4, 5, 6, 7, 8, 9][i]]]).sort((a, b) => a[1][1] - b[1][1]);
-  const squeeze = innerWidth < 760 ? .8 : 1;
-  const heroes = order.map(([k, [x0, y, s]]) => { const x = 800 + (x0 - 800) * squeeze; return `<g class="dn-camph${k === cls ? ' sel' : ''}" data-gsx="cls" data-v="${k}" role="button" tabindex="0" aria-label="${DN_CLS[k].n}" aria-pressed="${k === cls}" transform="translate(${x} ${y}) scale(${s}) scale(${x > 800 ? -1 : 1} 1)">
-      ${k === cls ? '<ellipse cy="4" rx="50" ry="12" fill="#ffd34d" opacity=".35"/>' : ''}${dnHero(k)}<rect x="-46" y="-180" width="92" height="186" fill="transparent"/></g>`; }).join('');
-  const bram = `<g transform="translate(200 846)"><path d="M-70 0 L70 -10 L72 6 L-68 14Z" fill="#5a3a1e" stroke="${DN_OL}" stroke-width="3"/>
-    <g transform="translate(0 -6)"><path d="M-20 -6 Q-22 -60 0 -64 Q22 -60 20 -6Z" fill="#5a4a3a" stroke="${DN_OL}" stroke-width="3"/><path d="M-12 -4 L-30 6 M12 -4 L34 8" stroke="#3a2e24" stroke-width="10" stroke-linecap="round"/>
-    <path d="M-6 -72 V-62 H6 V-72Z" fill="#d9a878" stroke="${DN_OL}" stroke-width="2"/><circle cy="-86" r="16" fill="#d9a878" stroke="${DN_OL}" stroke-width="3"/><path d="M-12 -80 Q0 -56 12 -80 Q0 -72 -12 -80Z" fill="#b8b8b8" stroke="${DN_OL}" stroke-width="2"/>
-    <path d="M-2 -96 L-12 -82" stroke="${DN_OL}" stroke-width="2.5"/><circle cx="-7" cy="-88" r="4" fill="${DN_OL}"/><circle cx="6" cy="-88" r="2" fill="${DN_OL}"/><path d="M-15 -94 Q0 -110 15 -94" fill="#8a8a8a" stroke="${DN_OL}" stroke-width="2"/>
-    <path d="M18 -52 Q34 -40 40 -30" stroke="#5a4a3a" stroke-width="9" fill="none" stroke-linecap="round"/><g transform="translate(44 -26)"><path d="M-8 -10 H8 V10 H-8Z" fill="#ffd34d" opacity=".9" stroke="${DN_OL}" stroke-width="2.5"/><path d="M-6 -14 H6" stroke="${DN_OL}" stroke-width="3"/><circle r="30" fill="#ffd34d" opacity=".12"/></g></g></g>`;
-  const fire = `<g transform="translate(800 790)"><circle cy="-30" r="260" fill="#ff9a3d" opacity=".1"/><circle cy="-30" r="140" fill="#ffb347" opacity=".12"/>
-    <path d="M-52 6 L52 -8 M-52 -8 L52 6" stroke="#5a3a1e" stroke-width="13" stroke-linecap="round"/>${[-40, -20, 0, 20, 40].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 10 : 12}" r="9" fill="#6a6a72" stroke="${DN_OL}" stroke-width="2"/>`).join('')}
-    <path class="dn-fl" d="M0 -90 C34 -46 28 -12 0 -4 C-28 -12 -34 -46 0 -90Z" fill="#ff7a2a"/><path class="dn-fl" d="M0 -60 C16 -36 14 -16 0 -10 C-14 -16 -16 -36 0 -60Z" fill="#ffd34d"/>
-    ${[0, 1, 2, 3, 4].map(i => `<circle class="dn-spark" cx="${-20 + i * 10}" cy="-60" r="2.5" fill="#ffd34d" style="animation-delay:${-i * .5}s"/>`).join('')}</g>`;
-  const scene = `<svg class="gm-mscene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-label="The delvers’ camp at the dungeon mouth: a fire, ten heroes around it, and stairs going down into the dark">
-    <defs><linearGradient id="dnSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0c1e"/><stop offset=".7" stop-color="#1c2240"/><stop offset="1" stop-color="#2a2a44"/></linearGradient></defs>
-    <rect width="1600" height="900" fill="url(#dnSky)"/>${Array.from({length: 60}, (_, i) => `<circle cx="${(i * 263) % 1600}" cy="${(i * 97) % 420}" r="${i % 5 ? 1.3 : 2.2}" fill="#e8ecff" opacity="${.4 + (i % 3) * .2}"/>`).join('')}
-    <circle cx="300" cy="140" r="44" fill="#f4f0dc"/><circle cx="318" cy="128" r="40" fill="#141a34"/>
-    ${Array.from({length: 22}, (_, i) => { const x = i * 80 - 20, h = 140 + (i * 37) % 90; return `<path d="M${x} 640 L${x + 40} ${640 - h} L${x + 80} 640Z" fill="#0e1424"/>`; }).join('')}
-    <path d="M1180 900 L1240 420 Q1320 300 1460 330 Q1580 360 1600 420 V900Z" fill="#2a2a36" stroke="#14141e" stroke-width="5"/>
-    <path d="M1330 640 V520 Q1400 440 1470 520 V640Z" fill="#06060c" stroke="#4a4a5a" stroke-width="8"/>
-    ${[0, 1, 2, 3, 4].map(i => `<rect x="${1300 - i * 22}" y="${640 + i * 26}" width="${200 + i * 44}" height="26" fill="${i % 2 ? '#3a3a48' : '#46465a'}" stroke="#14141e" stroke-width="3"/>`).join('')}
-    <path d="M0 900 V700 Q400 650 800 680 Q1100 700 1240 690 L1200 900Z" fill="#1e2a1e"/><path d="M0 900 V760 Q500 720 1300 760 V900Z" fill="#243220"/>
-    ${fire}${bram}${heroes}</svg>`;
-  const lantern = '<svg viewBox="0 0 32 40"><path d="M16 1 V5" stroke="#3a2a1a" stroke-width="2"/><path d="M10 6 H22 L24 10 H8Z" fill="#4a3a2a" stroke="#1a1420" stroke-width="1.5"/><rect class="gl" x="9" y="10" width="14" height="20" rx="3" fill="#ffd34d" stroke="#1a1420" stroke-width="1.5"/><path d="M8 30 H24 L22 34 H10Z" fill="#4a3a2a" stroke="#1a1420" stroke-width="1.5"/></svg>';
+  // where each hero stands round the fire: [x, y, scale]; the back row stands behind the flames
+  const SPOT = [[620, 690, .58], [710, 682, .56], [800, 678, .55], [890, 682, .56], [980, 690, .58], [520, 770, .72], [1080, 770, .72], [610, 885, .92], [990, 885, .92], [1180, 870, .88]];
+  const squeeze = innerWidth < 760 ? .82 : 1;
+  const one = (k, [x0, y, s]) => { const x = 800 + (x0 - 800) * squeeze; return `<g class="dn-camph${k === cls ? ' sel' : ''}" data-gsx="cls" data-v="${k}" role="button" tabindex="0" aria-label="${DN_CLS[k].n}" aria-pressed="${k === cls}" transform="translate(${x.toFixed(0)} ${y}) scale(${s}) scale(${x > 800 ? -1 : 1} 1)">
+      ${k === cls ? '<ellipse cy="4" rx="56" ry="13" fill="#ffd34d" opacity=".45"/>' : ''}${dnHero(k)}<rect x="-50" y="-215" width="100" height="222" fill="transparent"/></g>`; };
+  const placed = DN_CLS_ORDER.map((k, i) => [k, SPOT[[2, 1, 3, 0, 4, 5, 6, 7, 8, 9][i]]]).sort((a, b) => a[1][1] - b[1][1]);
+  const back = placed.filter(p => p[1][1] < 700).map(p => one(...p)).join(''), front = placed.filter(p => p[1][1] >= 700).map(p => one(...p)).join('');
+  const scene = `<svg class="gm-mscene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-label="The delvers’ camp at the dungeon mouth: a fire, ten heroes around it, and stairs going down into the dark">${dnCampScene(back, front)}</svg>`;
+  const lantern = '<svg viewBox="0 0 40 60"><path d="M20 0 V8" stroke="#2a2018" stroke-width="2.5"/><circle cx="20" cy="10" r="3" fill="none" stroke="#2a2018" stroke-width="2"/><path d="M11 14 H29 L32 19 H8Z" fill="#4a3a2a" stroke="#1a1420" stroke-width="1.8"/><circle class="gh" cx="20" cy="32" r="18" fill="#ffd34d" opacity="0"/><rect class="gl" x="10" y="19" width="20" height="26" rx="4" fill="#3a3446" stroke="#1a1420" stroke-width="1.8"/><path d="M10 32 H30 M20 19 V45" stroke="#1a1420" stroke-width="1.4"/><path d="M8 45 H32 L29 51 H11Z" fill="#4a3a2a" stroke="#1a1420" stroke-width="1.8"/></svg>';
   const abl = C.start.map(a => GB_DN_AB(a)).filter(Boolean);
   return `<div class="gm-menu gm-mdun">${scene}
     <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to games</button></div>
     <div class="gm-mat dn-c-bram"><div class="gm-msay gm-mbub"><div><b>Old Bram</b>
-      <p>Pull up a log. Lost this eye on floor six, so listen. Down there you fight with what you know. Get it right and your blow lands. Get it right fast and it lands hard. Get it wrong and you leave yourself open.</p>
-      <p>Pick who’s going down. Grab the lanterns you want lit. And watch for the big ones every fifth floor.</p></div></div></div>
-    <div class="gm-mat dn-c-pick"><b>${C.n}</b><span>${esc(C.line)}</span><small>${C.hp} health · ${cls === 'druid' ? 'bear, wolf and owl forms' : C.res} · ${abl.join(', ')}</small></div>
-    <div class="gm-mat dn-c-rack" id="gsSrc"><b class="gm-mh">Lanterns</b>${gmMenuSrc(g, {ic: lantern, all: ['Light them all', 'Put them all out']})}</div>
-    <div class="gm-mat dn-c-depth"><b class="gm-mh">How deep</b><div>${[['3 floors', 3], ['5 floors', 5], ['10 floors', 10], ['Endless', 'endless']].map(([l, v]) => `<button class="dn-tab${String(dv) === String(v) || (dv == null && v === 5) ? ' on' : ''}" data-gsx="depth" data-v="${v}" aria-pressed="${String(dv) === String(v)}">${l}</button>`).join('')}</div>${rec.best ? `<small>Your deepest: floor ${rec.best}${rec.endless ? ` · Endless record: floor ${rec.endless}` : ''}</small>` : ''}</div>
-    <div class="gm-mat dn-c-go gm-mgo"><button class="gm-mstart" data-gsgo>Walk down the stairs</button><small id="gsN" data-unit="questions lit" data-few="Light lanterns with at least # questions"></small></div>
+      <p>Pull up a log. Lost this eye on floor six, so listen. Pick one of them to go down first. The rest of their kind got stuck down there over the years. Find them and they’ll walk with you, three at most.</p>
+      <p>Every fight, you answer first. Something quick gets you a little fight in you, something hard gets you a lot. Then you spend it on what your lot can do. And watch for the big ones every fifth floor.</p></div></div></div>
+    <div class="gm-mat dn-c-pick"><small class="dn-c-k">Going down first</small><b>${C.n}</b><span>${esc(C.line)}</span><small>${C.hp} health · ${cls === 'druid' ? 'bear, wolf and owl forms' : C.res} · ${abl.join(', ')}</small></div>
+    <div class="gm-mat dn-c-rack" id="gsSrc"><b class="gm-mh">Lanterns to take</b>${gmMenuSrc(g, {ic: lantern, all: ['Light them all', 'Put them all out']})}</div>
+    <div class="gm-mat dn-c-depth"><b class="gm-mh">How deep</b><div>${[['3', 'floors', 3], ['5', 'floors', 5], ['10', 'floors', 10], ['∞', 'endless', 'endless']].map(([n, l, v]) => `<button class="dn-tab${String(dv) === String(v) || (dv == null && v === 5) ? ' on' : ''}" data-gsx="depth" data-v="${v}" aria-pressed="${String(dv) === String(v)}"><b>${n}</b><small>${l}</small></button>`).join('')}</div>${rec.best ? `<small class="dn-rec">Deepest so far: floor ${rec.best}${rec.endless ? ` · endless: floor ${rec.endless}` : ''}</small>` : ''}</div>
+    <div class="gm-mat dn-c-go gm-mgo"><button class="gm-mstart" data-gsgo>Walk down the stairs</button><small id="gsN" data-unit="questions in the lanterns" data-few="Light lanterns with at least # questions"></small></div>
   </div>`;
 };
 GM_MENU['dungeon-run'].skip = g => { const all = store.get('fb.dun', {}) || {}; return !!all[g.id]; };
