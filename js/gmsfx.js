@@ -131,6 +131,24 @@ const GS_FLAVOR = {'boat-race': 'splash', 'kart-race': 'engine', 'group-race': '
   'whack-a-mole': 'bonk', 'bubble-pop': 'pop', 'space-shooter': 'laser', 'fruit-slice': 'slice', 'snake': 'chomp', 'falling': 'whoosh', 'tower': 'thud', 'fishing-frenzy': 'reel', 'caf-rush': 'ding', 'brick-breaker': 'pop', 'stacker': 'thud', 'basketball': 'swish', 'speed-round': 'ding'};
 // games where the crowd joins in on a right answer
 const GS_CROWD = new Set(['turtle-vs-hare', 'swim-relay', 'ski-slalom', 'group-race', 'kart-race', 'horse-derby', 'classic', 'quiz-show', 'penalty-shootout', 'showdown', 'basketball', 'tug-of-war']);
+// Balloon race, while the balloons drift after each question (about 1.4 s): the wind rushing past, louder and brighter
+// the farther you're carried, the burner roaring if you climbed or the vent hissing if you dropped, the basket's ropes
+// creaking, and what you meet on the way (thunder in a storm, a thump on a hill, a rising shimmer in warm air).
+function gsBalloon(o){ try {
+  if (!gsCtx()) return;
+  const v = Math.max(.3, Math.min(1, (o.dist || 0) / 300));
+  if (o.climb){ gsNoise(0, .95, .34, 420, .4, 'lowpass', 1500); gsNoise(0, .8, .12, 90, .7, 'lowpass', 160); gsTone(62, 'sawtooth', 0, .8, .05, 75); }
+  if (o.drop) gsNoise(0, .7, .16, 5200, 1, 'highpass', 2600);
+  if (o.ev === 'stall') { gsNoise(0, 1.2, .08, 500, .5); return; }
+  gsNoise(.05, 1.45, .14 + .16 * v, 260 + 320 * v, .45, 'bandpass', 600 + 900 * v);
+  gsNoise(.35, 1.0, .05 + .07 * v, 1800, .6, 'bandpass', 2600 + 1200 * v);
+  [.25, .7, 1.1].forEach((a, k) => { if (Math.random() < .75) gsNoise(a + Math.random() * .1, .09, .05, 1500 + k * 250, 9); });
+  if (o.ev === 'storm' && !o.shield){ gsNoise(.85, .12, .3, 2600, .8); gsNoise(.9, 1.4, .4, 160, .6, 'lowpass', 55); gsTone(55, 'sine', .9, 1.0, .25, 38); }
+  else if (o.shield) gsNoise(.85, .9, .18, 220, .6, 'lowpass', 90);
+  if (o.ev === 'hill'){ gsTone(110, 'sine', 1.05, .22, .4, 55); gsNoise(1.05, .18, .25, 400, 1.2); }
+  if (o.ev === 'warm') [523, 659, 784, 1046].forEach((f, k) => gsTone(f, 'sine', .9 + k * .08, .35, .12));
+  if (o.fin) gsTone(1046, 'triangle', 1.1, .3, .2);
+} catch(e){} }
 function gsPlay(k){ try { if (GS[k]) GS[k](); } catch(e){} }
 function gsAnswer(ok){
   const id = GMR && GMR.id; if (!id) return;

@@ -403,8 +403,12 @@ const GM_BALLOON = (() => {
   function resolve(note){
     const r = R0, m = me(), was = placeOf(m);
     r.ps.forEach(p => { if (!p.me) botMove(p); });
+    const x0 = m.x, h0 = r.h0 ? r.h0.get(m) : m.h;
     const res = moveAll();
     draw();
+    // the sounds of the drift: wind, burner or vent, creaking ropes and whatever you fly into
+    const sm = res.get(m);
+    if (sm && typeof gsBalloon === 'function') gsBalloon({dist: sm.x - x0, climb: m.h > h0, drop: m.h < h0, ev: sm.ev, shield: sm.shield, fin: sm.fin});
     gmLater(() => {
       if (r.done) return;
       settle(res);
