@@ -293,7 +293,7 @@
 .mb-evoov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#2b2552,#0e101e 70%);animation:gmPop .3s}
 .mb-evobox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 26px 22px;text-align:center;color:#fff}
 .mb-evostage{position:relative;width:240px;height:220px;display:grid;place-items:center}
-.mb-evostage>div{grid-area:1/1}
+.mb-evostage{grid-template:220px/240px}.mb-evostage>div{grid-area:1/1;justify-self:unsafe center;align-self:unsafe center}
 .mb-evorays{width:320px;height:320px;border-radius:50%;background:repeating-conic-gradient(rgba(255,240,180,.28) 0 10deg,transparent 10deg 30deg);animation:mbEvoSpin 8s linear infinite;-webkit-mask:radial-gradient(circle,#000 35%,transparent 70%);mask:radial-gradient(circle,#000 35%,transparent 70%)}
 .mb-evoa,.mb-evob{animation:mbEvoWhite 4.2s linear forwards}
 .mb-evoa>*{animation:mbEvoA 4.2s step-end forwards}.mb-evob>*{opacity:0;animation:mbEvoB 4.2s step-end forwards,mbEvoPop .6s 3.6s both}
