@@ -203,7 +203,6 @@
 .kg-court .kg-pet{margin-top:6px;background:#f6ecd0;border:3px solid #8a6512;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 30px rgba(138,101,18,.25);position:relative}
 .kg-court .kg-pet::before,.kg-court .kg-pet::after{content:'';position:absolute;left:-10px;right:-10px;height:16px;border-radius:8px;background:linear-gradient(#d9b98a,#a88a5a);border:3px solid #6a4a22}
 .kg-court .kg-pet::before{top:-12px}.kg-court .kg-pet::after{bottom:-12px}
-.kg-pp{transform-box:fill-box}
 .kg-torch{animation:kgFl .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}
 .kg-cheer .kg-crowd>*,.kg-cheer .kg-guard>*{animation:kgHop .45s ease-out 2 alternate}
 @keyframes kgHop{to{transform:translateY(-10px)}}
