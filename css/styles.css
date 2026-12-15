@@ -3781,6 +3781,16 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .calc-out{align-self:flex-end;border:0;background:none;font:inherit;font-size:15px;color:var(--muted);min-height:22px;padding:0 4px;cursor:copy;font-variant-numeric:tabular-nums}
 .calc-out:disabled{cursor:default}
 .calc-out.err{color:#d9534f;font-size:13px}
+.calc-outw{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.calc-fr{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:7px;font:inherit;font-size:12px;font-weight:700;padding:1px 7px;cursor:pointer}
+.calc-fr:hover{color:var(--accent);border-color:var(--accent)}
+.calc-out .frac,.calc-he .frac{font-size:.9em}
+.calc-vars{display:flex;flex-wrap:wrap;gap:5px;padding:6px 10px 0}
+.calc-var{display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-radius:8px;font-size:12.5px;overflow:hidden}
+.calc-var button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;padding:2px 7px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-var .calc-vx{color:var(--muted);padding:2px 6px;border-left:1px solid var(--line)}.calc-var .calc-vx:hover{color:#d9534f}
+.calc-hdef{font-size:12px;font-weight:600;color:var(--muted);padding:1px 4px}
+.calc-h.def .calc-he{color:var(--accent)}
 .calc-tabs{display:flex;align-items:center;gap:4px;padding:8px 10px 4px}
 .calc-tabs [role=tab]{border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px;cursor:pointer}
 .calc-tabs [role=tab][aria-selected=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
@@ -3834,6 +3844,9 @@ body.g-printing .g-units,body.g-printing .g-unit-nav{display:none!important}
 .calc-disp .c{display:inline-block;position:relative;min-height:1em}
 .calc-disp .c.op{padding:0 .12em}
 .calc-disp .c.hide,.calc-disp .c.end{width:0}
+.calc-disp .c.spc{width:.32em}.calc-disp .c.cm{padding-right:.2em}
+.calc-disp .c.var,.calc-he .c.var,.calc-var .c.var{font-style:italic;font-family:'Times New Roman',Georgia,serif;font-size:1.08em}
+.calc-disp sub,.calc-he sub,.calc-var sub{font-size:.65em;vertical-align:-.25em}
 /* the invisible cursor spot at the start of a fraction sits on top of it instead of taking a line of space above the
    numerator (that extra space made the fraction bar sit below the middle of the line) */
 .calc-disp .frac{position:relative}.calc-disp .frac>.c.hide{position:absolute;left:0;top:15%;height:70%;min-height:0}
