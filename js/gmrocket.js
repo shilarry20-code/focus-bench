@@ -91,7 +91,7 @@ const GM_ROCKET = (() => {
     r.kit = {eng: 1, bst: 1, tank: 1, fin: 1};
     r.col = saved && saved.col >= 0 && saved.col < COLS.length ? saved.col : 0;
     r.bots = gmBots(3).map((b, k) => ({...b, kit: {eng: 1, bst: 1, tank: 1, fin: 1}, cr: 0, streak: 0, plan: PLANS[k % PLANS.length]}));
-    r.mood = () => r.stage !== 'shop' && r.ps && (me().land || me().fin) ? 'land' : 'main';
+    r.mood = () => r.stage === 'shop' ? 'shop' : r.ps && (me().land || me().fin) ? 'land' : 'main';
     shop(); shopQ();
   }
   const gainOf = s => 100 + 50 * Math.min(3, s - 1);
@@ -689,24 +689,45 @@ Object.assign(GS, {
 GM_PLAYS['rocket-race'] = () => GM_ROCKET;
 GM_LEN['rocket-race'] = [['Short', 3], ['Normal', 4], ['Long', 6]];
 GM_HOW['rocket-race'] = 'Start in the rocket workshop. Answer 8 questions at your own pace: each right answer earns credits, and more while your streak lasts. Spend them on an engine (flight speed), boosters (how much a perfect launch adds, and your landing brakes), a fuel tank (how many boosts you store, and your landing fuel) and fins and hull (how much asteroid belts slow you, and landing steering). Better parts are heavier, and weight slows you a little. Then the race runs live for everyone at once, and no question has a clock. You start circling Homeport. A right answer arms your launch: pick a world in the next column and launch as you pass the green mark on your orbit for a perfect boost (yellow is a fair launch). Planets and giants fling you faster, but a giant needs two right answers in a row to leave. In flight, a right answer stores a boost you fire when you like. At the far planet, hold the brake, steer to the pad and touch down at 6 m/s or slower. A wrong answer keeps you circling, or makes your engine sputter for a few seconds. First rocket down on the pad wins.';
-// music, in words: the trip across the star chart should feel like floating through a calm, wide night, curious and
-// a little lonely, with a bell-like tune that climbs as you swing from world to world and a soft, steady pulse underneath.
-// The landing changes mood: quicker and tense, a plucked tune over a driving bass and busy hi-hats, like a countdown
-// you can't stop, until you touch down.
+// What Rocket race is: building a rocket from parts you earn, then racing other rockets across a star chart of
+//   circling worlds to land first on a far planet. Four songs, one for each part of it:
+// The launch base before the race, in words: night, hushed, the steady hum before a countdown, floodlights on the
+//   tower; a held choir, a slow flute line, and a soft kick like a heartbeat, A minor, slow.
+// The workshop, in words: busy, tinkering, clever, a hangar of clanks and spanners; a bouncy plucked bass line under a
+//   muted synth tune, a clicky shaker and a light kick, C mixolydian (the flat seventh), a medium bounce.
+// The star chart, in words: vast, gliding, full of wonder, slow orbits around big worlds; a glassy electric-piano run
+//   circling like an orbit, a wide choir, a deep held bass and one soft kick a bar, E dorian, slow and spacious.
+// The landing, in words: careful, focused, a countdown you steer through, not a panic; a low pulse on every beat, a
+//   short square-wave call that climbs, toms on the off-beats, F-sharp minor, steady and a little quicker.
 GM_MUSIC['rocket-race'] = {
+  menu: {
+    bpm: 64, lead: 'flute', leadVol: .65, pad: .9, padV: 'choir', padOct: -12, bassType: 'tri', bass: [[0, 0, 16]], vol: .8,
+    chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E'],
+    mel: ['E5:8 A5:8', 'A5:6 G5:2 F5:8', 'E5:8 G5:4 C6:4', 'B5:16', 'C6:6 B5:2 A5:8', 'A5:4 F5:4 C5:8', 'D5:8 F5:4 A5:4', 'G#5:16'],
+    drums: {k: 'x..x............'}, drumVol: .45,
+  },
+  shop: {
+    bpm: 104, lead: 'square', leadVol: .6, bassType: 'saw', vol: .85, comp: [4, 12], compV: 'pluck',
+    chords: ['C', 'Bb', 'F', 'C', 'C', 'Bb', 'F', 'G'],
+    mel: ['G5:2 r:2 E5:2 G5:2 C6:4 Bb5:4', 'D6:2 r:2 Bb5:2 D6:2 F6:4 D6:4', 'C6:2 A5:2 F5:4 A5:2 C6:2 F6:4', 'E6:4 C6:4 G5:8',
+      'G5:2 A5:2 Bb5:2 C6:2 E6:4 C6:4', 'D6:4 Bb5:4 F5:4 Bb5:4', 'A5:2 C6:2 F6:4 E6:2 C6:2 A5:4', 'B5:4 D6:4 G6:8'],
+    bass: [[0, 0, 1], [3, 0, 1], [6, 7, 1], [8, 0, 1], [10, 10, 1], [12, 7, 1], [14, 12, 1]],
+    drums: {k: 'x.......x.......', m: '..x...x...x...xx'}, drumVol: .5,
+  },
   main: {
-    bpm: 92, lead: 'bell', pad: 1, padOct: -12, bassType: 'tri', comp: [0, 3, 6, 10, 13], compV: 'pluck', vol: .9,
-    chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E', 'F', 'G', 'Em', 'Am', 'Dm', 'F', 'G', 'E'],
-    mel: ['E5:6 A5:4 B5:2 C6:4', 'A5:8 F5:4 C5:4', 'G5:6 E5:2 C5:4 E5:4', 'D5:12 r:4', 'E5:4 A5:4 C6:4 E6:4', 'D6:6 C6:2 A5:8', 'F5:4 A5:4 D6:4 C6:4', 'B5:8 G#5:4 E5:4',
-      'A5:6 C6:2 F6:4 E6:4', 'D6:6 B5:2 G5:8', 'G5:4 B5:4 E6:4 D6:4', 'C6:8 A5:8', 'F5:4 A5:4 D6:6 C6:2', 'A5:4 C6:4 F6:8', 'G6:4 F6:2 E6:2 D6:4 B5:4', 'G#5:8 B5:4 E6:4'],
-    bass: [[0, 0, 6], [8, 7, 6]], drums: {k: 'x.......x.......', h: '..x...x...x...x.'}, drumVol: .5,
+    bpm: 72, lead: 'glass', leadVol: .9, pad: .9, padV: 'choir', padOct: -12, bassType: 'tri', bass: [[0, 0, 16]], vol: .85,
+    arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 52, v: .04, voice: 'glass', up: 1},
+    chords: ['Em', 'A', 'G', 'D', 'Em', 'A', 'C', 'B'],
+    mel: ['B5:8 E6:8', 'C#6:6 B5:2 A5:8', 'B5:4 D6:4 G6:8', 'F#6:12 r:4', 'G6:6 F#6:2 E6:8', 'E6:4 C#6:4 A5:8', 'G5:4 C6:4 E6:8', 'D#6:16'],
+    drums: {k: 'x...............'}, drumVol: .4,
   },
   land: {
-    bpm: 128, lead: 'pluck', pad: .8, bassType: 'saw', comp: [2, 6, 10, 14], vol: .9, leadVol: .85,
-    chords: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'],
-    mel: ['E5:2 G5:2 B5:2 E6:2 D6:4 B5:4', 'C6:4 G5:4 E5:4 G5:4', 'F#5:2 A5:2 D6:2 F#6:2 E6:4 D6:4', 'D#6:8 B5:8',
-      'E6:2 D6:2 B5:2 G5:2 E5:4 G5:4', 'C6:6 B5:2 G5:8', 'A5:4 C6:4 E6:4 C6:4', 'B5:4 D#6:4 F#6:8'],
-    bass: [[0, 0, 1], [2, 0, 1], [4, 12, 1], [6, 0, 1], [8, 0, 1], [10, 0, 1], [12, 7, 1], [14, 0, 1]],
-    drums: {k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.'}, drumVol: .75,
+    bpm: 112, lead: 'square', leadVol: .65, bassType: 'saw', vol: .9,
+    chords: ['F#m', 'D', 'E', 'C#', 'F#m', 'D', 'Bm', 'C#'],
+    mel: ['C#5:4 F#5:4 A5:4 C#6:4', 'D6:6 C#6:2 A5:8', 'B5:4 E6:4 G#5:8', 'F6:8 C#6:8',
+      'F#6:4 E6:2 C#6:2 A5:4 F#5:4', 'A5:4 D6:4 F#6:8', 'D6:4 B5:4 F#5:4 B5:4', 'C#6:4 F6:4 G#6:8'],
+    bass: [[0, 0, 3], [4, 0, 3], [8, 0, 3], [12, 0, 3]],
+    drums: {k: 'x...x...x...x...', t: '..x.......x.....', h: '..x...x...x...x.'}, drumVol: .55,
   },
 };
+

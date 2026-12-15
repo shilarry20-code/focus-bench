@@ -31,16 +31,16 @@ GM_MENU['balloon-race'] = g => {
     <rect width="1000" height="900" fill="url(#bmSky)"/>
     <g transform="translate(800 560)"><circle r="230" fill="url(#bmSun)"/><circle r="44" fill="#fff6dc"/></g>
     ${rcClouds([[150, 120, 1.1], [620, 90, .8], [880, 220, .7]])}
-    ${bal(RC_COLS[0], 300, 400, 1.05, 'gm-mbob', -1)}${bal(RC_COLS[2], 640, 380, .8, 'gm-mbob', -3)}${bal(RC_COLS[3], 140, 470, .6, 'gm-mbob', -2)}
+    ${bal(RC_COLS[0], 730, 410, 1, 'gm-mbob', -1)}${bal(RC_COLS[2], 890, 330, .75, 'gm-mbob', -3)}${bal(RC_COLS[3], 610, 300, .55, 'gm-mbob', -2)}
     <path d="M0 600 Q140 545 300 585 T620 570 T1000 590 V700 H0Z" fill="#9fc98a"/>
     <path d="M0 640 Q200 600 420 640 T820 628 T1000 640 V720 H0Z" fill="#86bf6a"/>
     <g transform="translate(140 640)"><rect x="-30" y="-34" width="60" height="34" fill="#f4ead2" stroke="#4a3a2a" stroke-width="3"/><path d="M-38 -32 L0 -60 L38 -32Z" fill="#c0563a" stroke="#4a3a2a" stroke-width="3"/><rect x="-7" y="-18" width="14" height="18" fill="#7a5232"/></g>
     <path d="M0 690 Q300 660 640 690 T1000 684 V900 H0Z" fill="url(#bmGrass)"/>
     ${Array.from({length: 9}, (_, k) => `<g transform="translate(${30 + k * 120} 712)"><rect x="-3" y="-26" width="6" height="30" fill="#a07a50"/><rect x="-60" y="-20" width="120" height="5" fill="#c09a6a"/><rect x="-60" y="-9" width="120" height="5" fill="#c09a6a"/></g>`).join('')}
-    <g transform="translate(900 840)"><path d="M0 0 V-120" stroke="#6a5a44" stroke-width="5"/><g class="gm-msock"><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="#ff7a45"/><path d="M16 -115.7 L24 -114.6 L24 -91.4 L16 -90.3Z M34 -113.1 L42 -112 L42 -93.5 L34 -92.6Z" fill="#fff"/><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="none" stroke="#8a3a1a" stroke-width="2" stroke-linejoin="round"/></g></g>
+    <g transform="translate(566 846)"><path d="M0 0 V-120" stroke="#6a5a44" stroke-width="5"/><g class="gm-msock"><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="#ff7a45"/><path d="M16 -115.7 L24 -114.6 L24 -91.4 L16 -90.3Z M34 -113.1 L42 -112 L42 -93.5 L34 -92.6Z" fill="#fff"/><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="none" stroke="#8a3a1a" stroke-width="2" stroke-linejoin="round"/></g></g>
     <g transform="translate(470 650)"><g transform="scale(3.1)">${RC_SPR.balloon(RC_COLS[1])}</g></g>
     <path d="M470 842 Q560 870 640 858" stroke="#8a6a3a" stroke-width="4" fill="none"/><path d="M640 846 L644 872" stroke="#5a3a1a" stroke-width="7" stroke-linecap="round"/>
-    <g transform="translate(760 864)">${juno}</g>
+    <g transform="translate(300 866)">${juno}</g>
     ${Array.from({length: 26}, (_, k) => { const x = (k * 157) % 1000, y = 760 + (k * 53) % 130; return `<path d="M${x} ${y} q3 -10 6 0 q3 -12 6 0" stroke="#3f7f2e" stroke-width="2.5" fill="none"/>`; }).join('')}
   </svg>`;
   return `<div class="gm-menu gm-mballoon">${scene}
@@ -65,8 +65,8 @@ GM_MENU['monster-battle'] = g => {
   const reg = J ? MB_REG[Math.min(J.reg || 0, MB_REG.length - 1)] : null, regN = reg ? reg.v[(J.map && J.map.variant) || 0].n : '';
   const book = '<svg viewBox="0 0 32 32"><path d="M6 6 H24 A2 2 0 0 1 26 8 V26 H8 A2 2 0 0 1 6 24Z" fill="#e5383b" stroke="#7a1d22" stroke-width="2"/><path d="M6 22 A2 2 0 0 1 8 20 H26" stroke="#7a1d22" stroke-width="2" fill="none"/><path d="M11 11 H21 M11 15 H18" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="26" r="3" fill="#ffd34d" stroke="#7a5a1a" stroke-width="1.5"/></svg>';
   const orb = x => `<g transform="translate(${x} 300)"><ellipse cy="22" rx="26" ry="6" fill="#000" opacity=".15"/><circle r="20" fill="#e9f6fc" stroke="#2f9bd0" stroke-width="5"/><path d="M-20 0 H20" stroke="#2f9bd0" stroke-width="4"/><circle r="7" fill="#fff" stroke="#2f9bd0" stroke-width="4"/></g>`;
-  const mons = team.length ? team.map((m, k) => `<g transform="translate(${700 + k * 100} ${352 - (k % 2) * 14}) scale(${k ? .62 : .78})"><g class="gm-mbob" style="animation-delay:${-k * .7}s"><g transform="scale(-1 1)">${mbArt(m.sp, m.evo)}</g></g></g>`).join('')
-    : `<g transform="translate(640 0)"><rect x="-10" y="300" width="250" height="16" rx="4" fill="#a07a50" stroke="#5a4028" stroke-width="4"/><path d="M10 316 V350 M220 316 V350" stroke="#5a4028" stroke-width="8"/></g>${[690, 765, 840].map(orb).join('')}`;
+  const mons = team.length ? team.map((m, k) => `<g transform="translate(${650 + k * 74} ${352 - (k % 2) * 14}) scale(${k ? .62 : .78})"><g class="gm-mbob" style="animation-delay:${-k * .7}s"><g transform="scale(-1 1)">${mbArt(m.sp, m.evo)}</g></g></g>`).join('')
+    : `<g transform="translate(590 0)"><rect x="-10" y="300" width="250" height="16" rx="4" fill="#a07a50" stroke="#5a4028" stroke-width="4"/><path d="M10 316 V350 M220 316 V350" stroke="#5a4028" stroke-width="8"/></g>${[640, 715, 790].map(orb).join('')}`;
   const scene = `<svg class="gm-mscene" viewBox="380 0 680 420" preserveAspectRatio="xMidYMax slice" aria-label="Pebbleford: Warden Hazel by the road out of town${team.length ? ', with your team' : ', with three capture orbs on a table'}">${mbBgTown()}<g transform="translate(560 372)">${mbGuide(1.05)}</g>${mons}</svg>`;
   const say = J ? `<p>Welcome back to Pebbleford! ${esc(mbName(team[0] || J.mons[0]))} is rested and ready to go. ${(J.badges || []).length ? `You’ve earned ${J.badges.length} badge${J.badges.length === 1 ? '' : 's'}` : 'You haven’t earned a badge yet'}, and you’ve caught ${(n => `${n} kind${n === 1 ? '' : 's'}`)(Object.keys(J.caught || {}).length)} of monster.</p>
       <p>Pack the journals you want to study from. Every move your team makes runs on what’s inside them: answer right and the move lands, answer fast for a critical hit. Each right answer shakes a capture orb, and a wrong one lets a wild monster break free.</p>`
@@ -79,7 +79,9 @@ GM_MENU['monster-battle'] = g => {
     <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to games</button></div>
     <div class="gm-mat gm-mm-say"><div class="gm-msay gm-mbub"><span class="gm-mface"><svg viewBox="-34 -192 68 68" aria-hidden="true">${mbGuide()}</svg></span><div><b>Warden Hazel</b>${say}</div></div></div>
     ${card ? `<div class="gm-mat gm-mm-card">${card}</div>` : ''}
-    <div class="gm-mat gm-mm-pack gm-mpack" id="gsSrc"><span class="gm-mflap" aria-hidden="true"></span><b class="gm-mh">Your backpack</b>${gmMenuSrc(g, {ic: book, all: ['Pack every journal', 'Unpack them all']})}</div>
+    <div class="gm-mat gm-mm-pack gm-mpack" id="gsSrc"><span class="gm-mhandle" aria-hidden="true"></span><span class="gm-mpside l" aria-hidden="true"></span><span class="gm-mpside r" aria-hidden="true"></span>
+      <div class="gm-mflap"><b class="gm-mh">Your backpack</b><span class="gm-mstrap l" aria-hidden="true"><i></i></span><span class="gm-mstrap r" aria-hidden="true"><i></i></span></div>
+      <div class="gm-mpocket">${gmMenuSrc(g, {ic: book, all: ['Pack every journal', 'Unpack them all']})}</div></div>
     <div class="gm-mat gm-mm-go gm-mgo"><button class="gm-mstart gm-mroad" data-gsgo><span><b>${J ? 'Set out' : 'Begin your journey'}</b><small>to ${esc(road)}</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button><small id="gsN" data-unit="questions packed" data-few="Pack journals with at least # questions"></small></div>
   </div>`;
 };

@@ -80,6 +80,8 @@ const GMUS = (() => {
     marimba: (f, t, d, v, o) => { const L = Math.min(d, .45) + .15; osc('sine', f, t, L, v, o, {a: .003}); osc('sine', f * 4, t, .07, v * .3, o, {a: .002}); },
     // a pipe organ: steady stacked pipes, no fade
     organ: (f, t, d, v, o) => { [[1, .6], [2, .3], [3, .15], [4, .1]].forEach(([k, a]) => osc('sine', f * k, t, d, v * a, o, {a: .03, sus: 1})); osc('square', f / 2, t, d, v * .06, o, {a: .04, sus: 1, lp: 600}); },
+    // glass: a soft electric-piano chime that rings and shimmers
+    glass: (f, t, d, v, o) => { const L = d * 1.2 + .6; osc('sine', f, t, L, v * .8, o, {a: .006}); osc('sine', f * 2.005, t, L * .7, v * .22, o, {a: .006}); osc('triangle', f * 3, t, .1, v * .1, o); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
   // the wind: a soft rush of filtered noise that swells and fades
@@ -185,7 +187,17 @@ const GMUS = (() => {
 // Its music, in words: airy, weightless, sunlit, unhurried but hopeful; floating in F Lydian (the raised fourth, B,
 //   is what floats); a kalimba melody over rising harp runs and a soft choir, a breeze that swells and fades, and no
 //   drums at all, so nothing pins it to the ground.
-GM_MUSIC['balloon-race'] = {main: {
+GM_MUSIC['balloon-race'] = {
+// The launch field, in words: fresh morning, hopeful, a country fair waking up while the burners warm; a picked
+//   guitar and a whistled tune, a soft shaker, the morning breeze, D major, easy walking pace.
+menu: {
+  bpm: 92, lead: 'flute', leadVol: .75, vol: .85, bassType: 'tri', bass: [[0, 0, 4], [8, 7, 4]], wind: {v: .035},
+  arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .055, voice: 'pluck'},
+  chords: ['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D'],
+  mel: ['F#5:4 A5:4 D6:6 r:2', 'B5:4 G5:4 D5:8', 'F#5:2 G5:2 A5:4 F#5:4 D5:4', 'E5:12 r:4', 'F#5:4 B5:4 D6:4 C#6:4', 'B5:4 G5:4 E5:8', 'C#5:4 E5:4 A5:4 G5:4', 'F#5:16'],
+  drums: {m: '..x...x...x...x.'}, drumVol: .4,
+},
+main: {
   bpm: 84, lead: 'kalimba', leadVol: 1.15, vol: .9, pad: .9, padV: 'choir', bass: [[0, 0, 16]], bassType: 'tri',
   arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 53, v: .04, voice: 'harp', up: 1}, wind: {v: .05},
   chords: ['F', 'G', 'Am', 'F', 'Dm', 'G', 'C', 'C', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'F', 'F'],
@@ -238,6 +250,15 @@ const MBM_FIERCE = {
   drums: {k: 'x.......x.x.....', s: '....x.......x...', h: 'x...x...x...x...'}, drumVol: .6,
 };
 GM_MUSIC['monster-battle'] = {
+  // Pebbleford, before you set out, in words: cozy, warm, a sleepy little town in the morning sun, safe at home before
+  //   an adventure; a gentle marimba waltz in F major over plucked chords on the second and third beats, a soft shaker.
+  menu: {
+    bpm: 88, n: 12, lead: 'marimba', leadVol: 1.05, comp: [4, 8], compV: 'pluck', bassType: 'tri', bass: [[0, 0, 4]], vol: .85,
+    chords: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'F', 'Am', 'Bb', 'F', 'Gm', 'C', 'F', 'F'],
+    mel: ['A5:4 C6:4 F6:4', 'E6:6 D6:2 C6:4', 'D6:4 A5:4 F5:4', 'D6:8 r:4', 'C6:4 A5:4 F5:4', 'G5:4 C6:4 E6:4', 'D6:4 Bb5:4 G5:4', 'C6:12',
+      'A5:4 C6:4 F6:4', 'E6:4 C6:4 A5:4', 'Bb5:4 D6:4 F6:4', 'F6:6 E6:2 C6:4', 'D6:4 Bb5:4 G5:4', 'E6:4 C6:4 G5:4', 'F6:4 C6:4 A5:4', 'F5:12'],
+    drums: {m: '....x...x...'}, drumVol: .35,
+  },
   // Sunny Meadow (the first region, and the song for anywhere without its own)
   map: {
     bpm: 112, lead: 'brass', leadVol: .95, comp: [2, 6, 10, 14], compV: 'marimba', vol: .9, bassType: 'tri',

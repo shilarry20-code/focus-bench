@@ -320,6 +320,7 @@ function gmPlay(g, id, st, replay){
   if (pool.length < 4 && id !== 'chess' && id !== 'fill-the-timeline'){ gmSetup(g, id, st); return; }
   Object.assign(GMR, {pool, next: 0, log: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)});
   GMR.replay = !!replay;
+  delete GMR.mood;   // the start scene's song ends; the game says which of its songs fits from here
   if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); gsPlay('start'); }
   GM_PLAYS[id]().start(GMR, st);
   if (typeof GMUS === 'object') GMUS.start(id);
@@ -367,7 +368,10 @@ function gmSetup(g, id, st){
   // a game with a saved game in progress can go straight back to it (m.skip), if there are enough questions
   if (GM_MENU[id]){ const m = GM_MENU[id];
     if (m.skip && m.skip(g) && gmPool(g, gmSel(g)).length >= gmNeed(id)){ gmPlay(g, id, st); return; }
-    st.innerHTML = m(g); gmSetupCount(); return; }
+    st.innerHTML = m(g); gmSetupCount();
+    // the scene has its own song (the game's 'menu' track), playing until the game starts
+    if (GMR && GM_MUSIC[id] && GM_MUSIC[id].menu && typeof GMUS === 'object'){ GMR.mood = () => 'menu'; if (GMUS.playing() !== 'menu') GMUS.start(id); }
+    return; }
   const x = gmGame(id), lens = GM_LEN[id] && GM_LEN[id].length ? GM_LEN[id] : null, len = lens && (GM.opt[id] || lens[1][1]), foes = gmFoes(id), rec = GM.rec[id];
   st.innerHTML = `<div class="gs-wrap"><div class="gs-head"><button class="rc-back gs-back" data-gx="leave">← Back to games</button></div>
     <div class="gs-card"><div class="gs-art"><div class="gs-art-bg" aria-hidden="true">${gmArt(x.art).replace('<svg', '<svg preserveAspectRatio="none"')}</div>${gmArt(x.art)}</div>
