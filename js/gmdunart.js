@@ -43,14 +43,14 @@ function dnHero(cls, o = {}){
   const trim = o.armor ? R[o.armor] : T.trim, gem = o.helm ? R[o.helm] : null, wg = o.wep ? R[o.wep] : null, og = o.off ? R[o.off] : null;
   const P = DN_DRESS[cls] ? DN_DRESS[cls]({sk, trim, gem, wg, og, T}) : {};
   // pose: where the hands go [elbow x, y, hand x, y]
-  const bk = P.bk || [-31, -88, -31, -62], fr = P.fr || [32, -90, 36, -64];
+  const bk = P.bk || [-26, -86, -28, -62], fr = P.fr || [22, -84, 40, -76];
   const legC = P.leg || T.leg || '#4a3a2a', bootC = P.boot || '#3a2a1e';
   const legs = P.robe ? '' : `${dnL('M-17 -64 L-19 -16 L-7 -16 L-3 -64Z', legC)}<path d="M-17 -64 L-19 -16 L-7 -16 L-3 -64Z" fill="#000" opacity=".08"/>${dnL('M1 -64 L5 -16 L17 -16 L16 -64Z', legC)}
     ${dnL('M-20 -20 L-6 -20 L-5 -7 Q3 -7 6 0 L-21 0Z', bootC, 2.5)}${dnL('M4 -20 L18 -20 L19 -7 Q28 -7 31 0 L3 0Z', bootC, 2.5)}`;
   const hand = (x, y, c) => `${dnCirc(x, y, 6.6, c || P.glove || sk)}${dnSt(`M${x - 4} ${y - 1.5} q4 2.5 8 0 M${x - 3.5} ${y + 2} q3.5 2 7 0`, DN_OL, 1.2, .55)}<path d="M${x - 3} ${y - 4.5} q3 -2 6 0" stroke="#fff" stroke-width="1.5" opacity=".3" fill="none"/>`;
   const sleeve = P.sleeve || T.col;
-  const backArm = `${dnLimb(`M-17 -110 Q${bk[0] - 2} ${bk[1] - 8} ${bk[0]} ${bk[1]} Q${(bk[0] + bk[2]) / 2 - 2} ${(bk[1] + bk[3]) / 2} ${bk[2]} ${bk[3]}`, sleeve, P.armW || 11)}<path d="M-17 -110 Q${bk[0] - 2} ${bk[1] - 8} ${bk[0]} ${bk[1]} Q${(bk[0] + bk[2]) / 2 - 2} ${(bk[1] + bk[3]) / 2} ${bk[2]} ${bk[3]}" stroke="#000" stroke-width="${(P.armW || 11) - 1}" opacity=".08" fill="none" stroke-linecap="round"/>${hand(bk[2], bk[3])}`;
-  const frontArm = `${dnLimb(`M18 -110 Q${fr[0] + 2} ${fr[1] - 8} ${fr[0]} ${fr[1]} Q${(fr[0] + fr[2]) / 2 + 2} ${(fr[1] + fr[3]) / 2} ${fr[2]} ${fr[3]}`, sleeve, P.armW || 11)}${P.cuff ? dnSt(`M${fr[2] - (fr[2] - fr[0]) * .25 - 6} ${fr[3] - (fr[3] - fr[1]) * .25} l10 3`, P.cuff, 6) : ''}${hand(fr[2], fr[3])}`;
+  const backArm = `${dnLimb(`M-16 -110 L${bk[0]} ${bk[1]} L${bk[2]} ${bk[3]}`, sleeve, P.armW || 11)}<path d="M-16 -110 L${bk[0]} ${bk[1]} L${bk[2]} ${bk[3]}" stroke-linejoin="round" stroke="#000" stroke-width="${(P.armW || 11) - 1}" opacity=".08" fill="none" stroke-linecap="round"/>${hand(bk[2], bk[3])}`;
+  const frontArm = `${dnLimb(`M17 -110 L${fr[0]} ${fr[1]} L${fr[2]} ${fr[3]}`, sleeve, P.armW || 11)}${P.cuff ? dnSt(`M${fr[2] - (fr[2] - fr[0]) * .25 - 6} ${fr[3] - (fr[3] - fr[1]) * .25} l10 3`, P.cuff, 6) : ''}${hand(fr[2], fr[3])}`;
   const torso = P.robe ? dnL('M-22 -116 Q0 -124 22 -116 L24 -84 L33 -2 Q2 5 -31 -2 L-24 -84Z', P.body || T.col)
     : dnL('M-22 -116 Q0 -124 22 -116 Q24 -100 20 -86 L19 -62 L-19 -62 L-20 -86 Q-24 -100 -22 -116Z', P.body || T.col);
   const neck = dnL('M-6 -128 L-6 -114 L8 -114 L8 -128Z', sk, 2.5);
@@ -80,9 +80,9 @@ const DN_DRESS = {
     over: dnL('M12 -118 Q24 -122 30 -112 Q30 -100 22 -98 Q14 -104 12 -118Z', 'url(#dnMetal)', 2.5),
     hair: `${dnN('M-18 -146 Q-20 -170 2 -170 Q22 -170 22 -150 Q16 -160 4 -158 Q-6 -156 -10 -146 Q-12 -140 -18 -146Z', '#5a3418')}${dnFl('M6 -127 Q13 -122 19 -128 Q20 -132 20 -136 Q12 -128 6 -131Z', '#5a3418', .35)}${gem ? dnN('M-19 -150 Q0 -174 22 -150 Q21 -156 2 -162 Q-14 -160 -19 -150Z', 'url(#dnMetal)', 2.5) + dnGem(2, -164, gem) : ''}`,
     brow: '#3a2010', mouth: 'M8 -130 L16 -130.5',
-    fr: [34, -90, 40, -66],
-    frItem: `<g transform="translate(40 -66) rotate(-12)">${dnWG('M0 -12 V-90', wg, 6)}${dnN('M-4 -14 L-4 -80 L0 -90 L4 -80 L4 -14Z', 'url(#dnMetal)', 2.5)}${dnSt('M0 -18 V-76', '#7a808c', 1.6)}${dnN('M-14 -15 H14 V-9 H-14Z', '#8a6512', 2.5)}${dnN('M-3 -9 H3 V9 H-3Z', '#4a2e16', 2)}${dnCirc(0, 12, 4, 'url(#dnGold)', 2)}</g>`,
-    bk: [-30, -92, -22, -78],
+    fr: [22, -84, 42, -76],
+    frItem: `<g transform="translate(42 -76) rotate(-8)">${dnWG('M0 -12 V-90', wg, 6)}${dnN('M-4 -14 L-4 -80 L0 -90 L4 -80 L4 -14Z', 'url(#dnMetal)', 2.5)}${dnSt('M0 -18 V-76', '#7a808c', 1.6)}${dnN('M-14 -15 H14 V-9 H-14Z', '#8a6512', 2.5)}${dnN('M-3 -9 H3 V9 H-3Z', '#4a2e16', 2)}${dnCirc(0, 12, 4, 'url(#dnGold)', 2)}</g>`,
+    bk: [-26, -88, -16, -80],
     shield: og,
   }),
   // a knight of the light: polished plate, a white tabard with a gold sun, a blue cape, a flanged mace and a kite shield
@@ -94,9 +94,9 @@ const DN_DRESS = {
     over: dnL('M12 -120 Q26 -124 32 -112 Q31 -98 22 -96 Q13 -104 12 -120Z', 'url(#dnMetal)', 2.5),
     hair: `${dnN('M-18 -146 Q-21 -171 2 -171 Q24 -171 22 -148 Q18 -160 4 -159 Q-8 -158 -11 -148 Q-12 -138 -16 -136 Q-20 -138 -18 -146Z', '#e8c060')}${gem ? `${dnN('M-20 -152 Q-20 -176 2 -176 Q24 -176 23 -152 L22 -148 Q2 -156 -20 -148Z', 'url(#dnMetal)', 2.5)}${dnGem(2, -168, gem)}` : `${dnSt('M-16 -158 Q2 -168 20 -158', 'url(#dnGold)', 3)}`}`,
     brow: '#a8802a',
-    fr: [34, -90, 40, -66],
-    frItem: `<g transform="translate(40 -66) rotate(6)">${dnWG('M0 0 V-80', wg, 8)}${dnN('M-3 12 V-52 H3 V12Z', '#6a4a2a', 2)}${dnN('M-4 -52 H4 V-58 H-4Z', '#7a808c', 2)}${[-1, 1].map(s => dnN(`M${s * 3} -58 L${s * 13} -64 L${s * 13} -76 L${s * 3} -82Z`, 'url(#dnMetal)', 2.2)).join('')}${dnN('M-5 -58 L-5 -82 Q0 -88 5 -82 L5 -58Z', 'url(#dnMetal)', 2.2)}${dnCirc(0, -88, 3.5, 'url(#dnGold)', 1.8)}${dnCirc(0, 15, 3.6, 'url(#dnGold)', 2)}</g>`,
-    bk: [-30, -92, -22, -78], shield: og, kite: true,
+    fr: [22, -84, 42, -76],
+    frItem: `<g transform="translate(42 -76) rotate(4)">${dnWG('M0 0 V-80', wg, 8)}${dnN('M-3 12 V-52 H3 V12Z', '#6a4a2a', 2)}${dnN('M-4 -52 H4 V-58 H-4Z', '#7a808c', 2)}${[-1, 1].map(s => dnN(`M${s * 3} -58 L${s * 13} -64 L${s * 13} -76 L${s * 3} -82Z`, 'url(#dnMetal)', 2.2)).join('')}${dnN('M-5 -58 L-5 -82 Q0 -88 5 -82 L5 -58Z', 'url(#dnMetal)', 2.2)}${dnCirc(0, -88, 3.5, 'url(#dnGold)', 1.8)}${dnCirc(0, 15, 3.6, 'url(#dnGold)', 2)}</g>`,
+    bk: [-26, -88, -16, -80], shield: og, kite: true,
   }),
   // a cutpurse in dark leathers: a hood and mask over the lower face, a red scarf, two daggers held low, pouches
   rogue: ({sk, trim, gem, wg}) => ({
@@ -106,9 +106,9 @@ const DN_DRESS = {
     hair: '', noEar: true,
     face: `<ellipse cx="6" cy="-147" rx="2.3" ry="2.8" fill="${DN_OL}"/><ellipse cx="15" cy="-147" rx="1.8" ry="2.6" fill="${DN_OL}"/><circle cx="6.7" cy="-148" r=".9" fill="#fff"/>${dnSt('M1 -153 L9 -151 M12 -151 L19 -153', '#1a1420', 2.4)}`,
     hat: `${dnL('M-22 -138 Q-24 -176 2 -176 Q26 -176 24 -146 Q22 -160 6 -160 Q-8 -158 -12 -144 Q-14 -130 -10 -118 Q-22 -122 -22 -138Z', gem ? '#2a2634' : '#2a2634')}${dnL('M-4 -140 Q8 -142 22 -140 Q24 -128 14 -121 Q2 -119 -6 -126Z', '#2a2634', 2.5)}${dnSt('M0 -136 Q10 -137 21 -136', '#000', 1.5, .4)}${dnGem(-10, -158, gem)}`,
-    fr: [34, -88, 40, -64], bk: [-32, -86, -34, -62],
-    frItem: `<g transform="translate(40 -64) rotate(205)">${dnWG('M0 8 V44', wg, 5)}${dnN('M-3 8 L-3 38 L0 48 L3 38 L3 8Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 4 H8 V9 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -8 H2.5 V4 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
-    bkItem: `<g transform="translate(-34 -62) rotate(160)">${dnN('M-3 8 L-3 36 L0 45 L3 36 L3 8Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 4 H8 V9 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -8 H2.5 V4 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
+    fr: [24, -84, 42, -74], bk: [-28, -86, -34, -64],
+    frItem: `<g transform="translate(42 -74) rotate(205)">${dnWG('M0 8 V44', wg, 5)}${dnN('M-3 8 L-3 38 L0 48 L3 38 L3 8Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 4 H8 V9 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -8 H2.5 V4 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
+    bkItem: `<g transform="translate(-34 -64) rotate(160)">${dnN('M-3 8 L-3 36 L0 45 L3 36 L3 8Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 4 H8 V9 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -8 H2.5 V4 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
   }),
   // a woodland scout: a long green hooded cloak, leather jerkin and bracers, a quiver on the back, a tall longbow
   ranger: ({sk, trim, gem, wg, og}) => ({
@@ -118,9 +118,9 @@ const DN_DRESS = {
     hat: `${dnL('M-24 -134 Q-26 -178 2 -178 Q28 -178 25 -146 Q22 -162 6 -162 Q-8 -160 -12 -146 Q-14 -132 -8 -116 Q-24 -118 -24 -134Z', '#3e6a36')}${dnSt('M-20 -140 Q-16 -126 -8 -118', '#000', 2, .25)}${dnGem(-12, -160, gem)}`,
     hair: dnFl('M-4 -160 Q10 -164 22 -154 Q14 -156 6 -152 Q0 -150 -4 -160Z', '#6a3a1a'), noEar: true,
     brow: '#4a2a12',
-    fr: [38, -104, 56, -97], bkOver: true,
+    fr: [37, -104, 56, -97], bkOver: true,
     frItem: `<g transform="translate(56 -97)">${dnWG('M-17 -70 Q17 0 -17 70', wg, 5)}${dnSt('M-17 -72 Q19 0 -17 72', DN_OL, 8)}${dnSt('M-17 -72 Q19 0 -17 72', '#7a4a26', 4.5)}${dnSt('M-17 -72 L-46 0 L-17 72', '#e8e0d0', 1.4)}${dnSt('M-46 0 L40 0', DN_OL, 4.5)}${dnSt('M-46 0 L40 0', '#a8743f', 2.4)}${dnN('M40 -5 L52 0 L40 5Z', 'url(#dnMetal)', 1.8)}${dnN('M-40 -5 L-50 -9 L-48 0 L-50 9 L-40 5Z', '#e8e0c8', 1.6)}</g>`,
-    bk: [-12, -102, 10, -97],
+    bk: [-24, -100, 10, -97],
   }),
   // a scholar of the arcane: a deep blue robe with gold stars at the hem, a tall hat, a long white beard, a crystal staff
   wizard: ({sk, trim, gem, wg, og}) => ({
@@ -130,9 +130,9 @@ const DN_DRESS = {
     hair: `${dnL('M-14 -138 Q-16 -116 -4 -96 Q4 -84 10 -78 Q12 -94 20 -104 Q22 -120 20 -134 Q14 -126 6 -126 Q-6 -126 -14 -138Z', '#eeeae4', 2.5)}${dnSt('M2 -118 Q6 -104 8 -90 M12 -120 Q14 -110 14 -100', '#b8b4ae', 1.6)}${dnN('M2 -132 Q10 -136 20 -132 Q14 -128 8 -129Z', '#e4e0da', 1.8)}${dnN('M-18 -150 Q-24 -138 -18 -124 Q-12 -134 -12 -146Z', '#eeeae4', 2)}`,
     mouth: '', brow: '#c8c4be',
     hat: `${dnL('M-30 -150 Q2 -160 34 -150 Q34 -144 2 -146 Q-30 -144 -30 -150Z', '#2a3890')}${dnL('M-18 -152 Q-10 -186 8 -206 Q16 -214 26 -210 Q14 -200 14 -184 Q16 -166 22 -152 Q2 -158 -18 -152Z', '#2e3e9a')}${dnSt('M-17 -156 Q2 -162 22 -156', trim, 3.5)}${dnGem(4, -158, gem)}<path d="M2 -180 l2 4 l4 1 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 l4 -1Z" fill="${trim}"/>`,
-    fr: [32, -94, 38, -80],
-    frItem: `<g transform="translate(38 -80)">${dnN('M-3 -60 V80 H3 V-60Z', '#5a3a1e', 2)}${dnSt('M-3 -40 H3 M-3 -20 H3', '#3a2412', 1.5)}${dnN('M-6 -60 Q-12 -72 -6 -80 M6 -60 Q12 -72 6 -80', 'none', 2.5)}<circle cy="-78" r="22" fill="${wg || '#6ad0ff'}" opacity=".14"/><circle cy="-78" r="14" fill="url(#dnGlow)"/>${dnN('M0 -94 L9 -80 L0 -64 L-9 -80Z', wg || '#7ad8ff', 2.5)}${dnFl('M0 -94 L4 -80 L0 -66Z', '#fff', .45)}</g>`,
-    bk: [-32, -96, -38, -108], top: `<circle cx="-38" cy="-118" r="12" fill="${wg || '#6ad0ff'}" opacity=".22"/><circle cx="-38" cy="-118" r="5" fill="url(#dnGlow)"/>`,
+    fr: [24, -88, 40, -96],
+    frItem: `<g transform="translate(40 -96)">${dnN('M-3 -60 V96 H3 V-60Z', '#5a3a1e', 2)}${dnSt('M-3 -40 H3 M-3 -20 H3', '#3a2412', 1.5)}${dnN('M-6 -60 Q-12 -72 -6 -80 M6 -60 Q12 -72 6 -80', 'none', 2.5)}<circle cy="-78" r="22" fill="${wg || '#6ad0ff'}" opacity=".14"/><circle cy="-78" r="14" fill="url(#dnGlow)"/>${dnN('M0 -94 L9 -80 L0 -64 L-9 -80Z', wg || '#7ad8ff', 2.5)}${dnFl('M0 -94 L4 -80 L0 -66Z', '#fff', .45)}</g>`,
+    bk: [-30, -92, -36, -110], top: `<circle cx="-36" cy="-121" r="12" fill="${wg || '#6ad0ff'}" opacity=".22"/><circle cx="-36" cy="-121" r="5" fill="url(#dnGlow)"/>`,
   }),
   // a priestess of a warm sun faith: white and gold vestments, a hooded coif, a holy book on a chain, a gold mace
   cleric: ({sk, trim, gem, wg, og}) => ({
@@ -142,9 +142,9 @@ const DN_DRESS = {
     hat: `${dnL('M-22 -132 Q-24 -176 2 -176 Q28 -176 25 -144 Q22 -160 6 -161 Q-8 -160 -12 -146 Q-13 -134 -10 -122 Q-22 -122 -22 -132Z', '#f4eee0')}${dnSt('M-12 -146 Q-6 -164 8 -164 Q20 -164 24 -150', '#c9a24a', 3)}${dnGem(2, -170, gem)}`,
     collar: dnL('M-16 -122 Q2 -110 22 -122 L20 -114 Q2 -104 -14 -114Z', '#c9a24a', 2.5),
     noEar: true, brow: '#2a1a10',
-    fr: [34, -90, 40, -68],
-    frItem: `<g transform="translate(40 -68) rotate(10)">${dnWG('M0 0 V-58', wg, 8)}${dnN('M-3 12 V-44 H3 V12Z', '#5a3a1e', 2)}${dnN('M-9 -44 H9 L8 -58 Q0 -66 -8 -58Z', 'url(#dnGold)', 2.5)}${dnSt('M-4 -46 V-58 M4 -46 V-58', '#a8741a', 1.5)}${dnCirc(0, 15, 3.5, 'url(#dnGold)', 2)}</g>`,
-    bk: [-26, -92, -20, -70],
+    fr: [22, -86, 40, -78],
+    frItem: `<g transform="translate(40 -78) rotate(8)">${dnWG('M0 0 V-58', wg, 8)}${dnN('M-3 12 V-44 H3 V12Z', '#5a3a1e', 2)}${dnN('M-9 -44 H9 L8 -58 Q0 -66 -8 -58Z', 'url(#dnGold)', 2.5)}${dnSt('M-4 -46 V-58 M4 -46 V-58', '#a8741a', 1.5)}${dnCirc(0, 15, 3.5, 'url(#dnGold)', 2)}</g>`,
+    bk: [-26, -86, -27, -62],
   }),
   // a keeper of the deep wood: layered robes of moss and bark, a leaf mantle, an antler crown, a twisted living staff
   druid: ({sk, trim, gem, wg, og}) => ({
@@ -155,9 +155,9 @@ const DN_DRESS = {
     hair: `${dnL('M-18 -146 Q-22 -172 2 -172 Q24 -172 22 -148 Q16 -160 2 -158 Q-8 -156 -12 -144 Q-14 -120 -16 -108 Q-22 -116 -20 -130Z', '#8a4a22')}${dnSt('M-16 -132 Q-18 -118 -16 -108', '#5a2e12', 1.6)}`,
     hat: `${dnSt('M-8 -164 Q-16 -180 -26 -188 M-17 -177 L-28 -176 M-22 -183 L-24 -196 M12 -164 Q22 -180 30 -190 M22 -177 L34 -176 M26 -184 L26 -198', DN_OL, 7.5)}${dnSt('M-8 -164 Q-16 -180 -26 -188 M-17 -177 L-28 -176 M-22 -183 L-24 -196 M12 -164 Q22 -180 30 -190 M22 -177 L34 -176 M26 -184 L26 -198', '#c8b48a', 4)}${dnSt('M-16 -160 Q2 -170 22 -160', '#4a6a2a', 4)}${dnGem(2, -166, gem)}${dnN('M-6 -166 q-6 -6 -2 -12 q6 4 2 12Z M10 -166 q6 -6 2 -12 q-6 4 -2 12Z', '#7ab04a', 1.6)}`,
     brow: '#5a2e12',
-    fr: [32, -98, 38, -86],
-    frItem: `<g transform="translate(38 -86)">${dnWG('M0 -70 Q8 -20 -2 86', wg, 6)}${dnSt('M0 -64 Q6 -20 -2 86', DN_OL, 10)}${dnSt('M0 -64 Q6 -20 -2 86', '#6a4522', 6)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', DN_OL, 7)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', '#6a4522', 3.5)}<circle cx="2" cy="-78" r="6" fill="${wg || '#9aff7a'}" opacity=".9"/><circle cx="2" cy="-78" r="16" fill="${wg || '#9aff7a'}" opacity=".2"/>${dnN('M-2 -40 q-14 -4 -16 -14 q12 0 16 14Z M3 -20 q14 -4 16 -14 q-12 0 -16 14Z', '#6aa03a', 1.8)}</g>`,
-    bk: [-26, -92, -22, -70],
+    fr: [24, -90, 40, -98],
+    frItem: `<g transform="translate(40 -98)">${dnWG('M0 -70 Q8 -20 -2 98', wg, 6)}${dnSt('M0 -64 Q6 -20 -2 98', DN_OL, 10)}${dnSt('M0 -64 Q6 -20 -2 98', '#6a4522', 6)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', DN_OL, 7)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', '#6a4522', 3.5)}<circle cx="2" cy="-78" r="6" fill="${wg || '#9aff7a'}" opacity=".9"/><circle cx="2" cy="-78" r="16" fill="${wg || '#9aff7a'}" opacity=".2"/>${dnN('M-2 -40 q-14 -4 -16 -14 q12 0 16 14Z M3 -20 q14 -4 16 -14 q-12 0 -16 14Z', '#6aa03a', 1.8)}</g>`,
+    bk: [-26, -86, -27, -62],
   }),
   // a pale scholar of the grave: a black robe with violet lining, a high collar, a deep hood, a skull staff, soul wisps
   necro: ({sk, trim, gem, wg, og}) => ({
@@ -168,11 +168,11 @@ const DN_DRESS = {
     hat: `${dnL('M-24 -134 Q-26 -180 2 -180 Q30 -180 27 -146 Q24 -162 6 -163 Q-8 -162 -13 -146 Q-15 -132 -11 -120 Q-24 -122 -24 -134Z', '#1a1622')}${dnSt('M-12 -146 Q-6 -162 8 -163 Q22 -162 26 -148', '#4a2a5a', 2.5)}${dnGem(2, -172, gem)}`,
     face: `<ellipse cx="5" cy="-145" rx="2.4" ry="3" fill="#2a8a6a"/><ellipse cx="14.5" cy="-145" rx="1.9" ry="2.8" fill="#2a8a6a"/><circle cx="5" cy="-145" r="5" fill="#6affc0" opacity=".25"/><circle cx="14.5" cy="-145" r="4" fill="#6affc0" opacity=".25"/>${dnSt('M1 -150 Q5 -152 9 -150 M12 -150 Q15 -152 18 -150', '#3a2a4a', 2.2)}${dnSt('M2 -140 Q5 -138 8 -140 M11 -140 Q14 -138 17 -140', '#8a7aa0', 1.4)}${dnSt('M20 -143 Q23 -138 19 -136', DN_OL, 2)}${dnSt('M9 -130 L16 -130.5', DN_OL, 2)}`,
     noEar: true,
-    fr: [32, -98, 38, -88],
-    frItem: `<g transform="translate(38 -88)">${dnN('M-2.5 -60 V88 H2.5 V-60Z', '#2a2230', 2)}${dnWG('M0 -66 Q-30 -88 -48 -66', wg, 6)}${dnN('M2 -62 Q-24 -92 -54 -66 Q-28 -80 0 -56Z', 'url(#dnMetal)', 2.2)}${dnN('M-9 -60 Q-9 -76 0 -76 Q9 -76 9 -60 L6 -52 H-6Z', '#e8e4dc', 2.5)}<circle cx="-3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="-3.5" cy="-63" r="1.2" fill="#6affc0"/><circle cx="3.5" cy="-63" r="1.2" fill="#6affc0"/>${dnSt('M-3 -55 V-52 M0 -55 V-52 M3 -55 V-52', DN_OL, 1.3)}</g>
+    fr: [24, -90, 40, -98],
+    frItem: `<g transform="translate(40 -98)">${dnN('M-2.5 -60 V98 H2.5 V-60Z', '#2a2230', 2)}${dnWG('M0 -66 Q-30 -88 -48 -66', wg, 6)}${dnN('M2 -62 Q-24 -92 -54 -66 Q-28 -80 0 -56Z', 'url(#dnMetal)', 2.2)}${dnN('M-9 -60 Q-9 -76 0 -76 Q9 -76 9 -60 L6 -52 H-6Z', '#e8e4dc', 2.5)}<circle cx="-3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="-3.5" cy="-63" r="1.2" fill="#6affc0"/><circle cx="3.5" cy="-63" r="1.2" fill="#6affc0"/>${dnSt('M-3 -55 V-52 M0 -55 V-52 M3 -55 V-52', DN_OL, 1.3)}</g>
       <g class="dn-wisp"><circle cx="54" cy="-40" r="3.5" fill="#6affc0" opacity=".6"/><circle cx="54" cy="-40" r="9" fill="#6affc0" opacity=".15"/></g>`,
     top: `<g class="dn-wisp"><circle cx="-40" cy="-122" r="6" fill="#6affc0" opacity=".8"/><circle cx="-40" cy="-122" r="14" fill="#6affc0" opacity=".2"/><path d="M-44 -116 Q-40 -108 -36 -116" stroke="#6affc0" stroke-width="2" fill="none" opacity=".6"/></g>`,
-    bk: [-34, -94, -40, -106],
+    bk: [-30, -92, -38, -108],
   }),
   // a travelling minstrel: a feathered cap, a slashed red-and-gold doublet, a short cape over one shoulder, a lute
   bard: ({sk, trim, gem, wg, og}) => ({
@@ -183,7 +183,7 @@ const DN_DRESS = {
     hair: `${dnN('M-18 -144 Q-22 -168 2 -168 Q22 -168 22 -150 Q14 -158 2 -156 Q-6 -154 -10 -142 Q-14 -128 -10 -118 Q-22 -126 -18 -144Z', '#c87a2a')}`,
     hat: `${dnL('M-22 -152 Q-20 -172 4 -174 Q26 -174 26 -154 Q2 -162 -22 -152Z', '#a8322d')}${dnSt('M-22 -153 Q2 -162 26 -154', '#e8b93a', 3)}${dnN('M14 -168 Q40 -196 52 -192 Q40 -182 30 -170 Q22 -164 14 -164Z', '#f4f0e6', 2.2)}${dnSt('M18 -166 Q34 -180 46 -188', '#c8c0b0', 1.4)}${dnGem(-4, -162, gem)}`,
     brow: '#7a3a12', mouth: 'M7 -131 Q12 -126 17 -131',
-    fr: [36, -92, 45, -106], bk: [-16, -92, 4, -74], bkOver: true,
+    fr: [30, -88, 45, -106], bk: [-18, -88, 4, -74], bkOver: true,
     frItem: `<g transform="translate(2 -76) rotate(55)">${dnWG('M0 -50 V20', wg, 10)}${dnN('M-3 -24 V-70 H3 V-24Z', '#6a4522', 2)}${dnN('M-5 -70 H5 L4 -82 H-4Z', '#4a2e16', 2)}${dnL('M0 -26 Q-20 -24 -20 2 Q-18 26 0 26 Q18 26 20 2 Q20 -24 0 -26Z', og || '#c98f55')}${dnCirc(0, -4, 5.5, '#3a2412', 2)}${dnSt('M-1.5 -70 V18 M1.5 -70 V18', '#e8e0d0', .9)}${dnN('M-6 16 H6 V20 H-6Z', '#4a2e16', 1.5)}</g>`,
   }),
   // a wandering fist of the mountain temple: saffron robes and a red sash, shaved head, wrapped hands, prayer beads
@@ -194,8 +194,8 @@ const DN_DRESS = {
     collar: `${Array.from({length: 9}, (_, i) => { const a = Math.PI * (.15 + i * .085); return dnCirc((Math.cos(a) * 18).toFixed(1), (-114 + Math.sin(a) * 14).toFixed(1), 2.6, '#6a3a1e', 1.2); }).join('')}`,
     hair: `${dnFl('M-16 -150 Q-12 -164 2 -165 Q16 -165 20 -152 Q8 -160 -4 -158 Q-12 -156 -16 -150Z', '#000', .12)}${gem ? `${dnSt('M-17 -152 Q2 -160 21 -152', '#a8322d', 4)}${dnGem(2, -157, gem)}` : `<circle cx="2" cy="-158" r="1.5" fill="#6a3a1e" opacity=".6"/><circle cx="8" cy="-160" r="1.5" fill="#6a3a1e" opacity=".6"/><circle cx="-4" cy="-157" r="1.5" fill="#6a3a1e" opacity=".6"/>`}`,
     brow: '#2a1408',
-    fr: [38, -94, 48, -104], bk: [-6, -94, 14, -102], bkOver: true,
-    frItem: wg ? `<circle cx="48" cy="-104" r="16" fill="${wg}" opacity=".3"/>` : '',
+    fr: [26, -84, 44, -102], bk: [-10, -84, 14, -102], bkOver: true,
+    frItem: wg ? `<circle cx="44" cy="-102" r="16" fill="${wg}" opacity=".3"/>` : '',
   }),
 };
 
