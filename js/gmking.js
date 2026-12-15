@@ -436,6 +436,7 @@ GB['kingdom'] = (() => {
     const crown = o.circlet ? '<path d="M-10 -114 L-6 -121 L0 -115 L6 -121 L10 -114Z" fill="#e8b93a" stroke="#8a6512" stroke-width="1.4"/>' : '';
     return `<g class="kg-pp${o.cls ? ' ' + o.cls : ''}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${k.toFixed(3)})"${o.d != null ? ` style="animation-delay:${o.d}s"` : ''}>
       <ellipse cy="2" rx="24" ry="6" fill="#000" opacity=".22"/>
+      <path d="M-5.5 -88 V-74 H5.5 V-88Z" fill="${sk}" stroke="${ol}" stroke-width="1.6"/><path d="M-15 -76 Q0 -84 15 -76" fill="none" stroke="${o.trim || ol}" stroke-width="${o.trim ? 3 : 0}"/>
       <path d="M-20 0 L-15 -76 Q0 -84 15 -76 L20 0Z" fill="${o.robe}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>
       ${o.trim ? `<path d="M0 -80 V0" stroke="${o.trim}" stroke-width="5"/><path d="M-20 -3 H20" stroke="${o.trim}" stroke-width="4"/>` : ''}
       ${o.item === 'spear' ? `<g transform="translate(-4 0)">${hold}</g>` : ''}
@@ -478,11 +479,12 @@ GB['kingdom'] = (() => {
     // light from the windows across the floor
     out.push(`<path d="M276 180 L324 180 L520 ${H} L360 ${H}Z" fill="url(#kgCtB)"/><path d="M956 180 L1004 180 L920 ${H} L760 ${H}Z" fill="url(#kgCtB)"/>`);
     // pillars with torches, three a side, nearer ones bigger
-    const pillar = (x, t, side) => { const d = depth(t), w = 34 * d.k + 10, top = 0, bot = d.y;
-      return `<g><rect x="${x - w / 2}" y="${top}" width="${w}" height="${bot}" fill="#8a7a66" stroke="#4a3c30" stroke-width="3"/><rect x="${x - w / 2 - 6}" y="${bot - 16 * d.k - 6}" width="${w + 12}" height="${16 * d.k + 6}" fill="#7a6a58" stroke="#4a3c30" stroke-width="3"/>
-        <path d="M${x - w / 2 + w * .3} 0 V${bot}" stroke="#a89880" stroke-width="${3 * d.k + 1}" opacity=".6"/>
-        <g transform="translate(${x + side * (w / 2 + 6)} ${bot * .45}) scale(${d.k + .3})"><path d="M0 0 L${side * 10} 0 L${side * 10} 18" stroke="#3a2e24" stroke-width="3" fill="none"/><path d="M${side * 10 - 5} 18 H${side * 10 + 5} L${side * 10 + 3} 30 H${side * 10 - 3}Z" fill="#4a3c30"/><path class="kg-torch" d="M${side * 10} -6 C${side * 10 + 8} 6 ${side * 10 + 6} 16 ${side * 10} 18 C${side * 10 - 6} 16 ${side * 10 - 8} 6 ${side * 10} -6Z" fill="#ffb347"/><circle cx="${side * 10}" cy="10" r="26" fill="#ffcf7a" opacity=".16"/></g></g>`; };
-    [[.18, 470], [.48, 330], [.86, 120]].forEach(([t, dx]) => { out.push(pillar(VP - dx - 30 * t * 6, t, -1), pillar(VP + dx + 30 * t * 6, t, 1)); });
+    const pillar = (x, t) => { const d = depth(t), w = 34 * d.k + 10, bot = d.y, ty = bot * .42, tk = d.k + .25;
+      return `<g><rect x="${x - w / 2}" y="0" width="${w}" height="${bot}" fill="#8a7a66" stroke="#4a3c30" stroke-width="3"/><rect x="${x - w / 2 - 6}" y="${bot - 16 * d.k - 6}" width="${w + 12}" height="${16 * d.k + 6}" fill="#7a6a58" stroke="#4a3c30" stroke-width="3"/>
+        <path d="M${x - w / 2 + w * .3} 0 V${bot - 16 * d.k - 6}" stroke="#a89880" stroke-width="${3 * d.k + 1}" opacity=".6"/>
+        <g transform="translate(${x} ${ty}) scale(${tk})"><circle cy="-10" r="30" fill="#ffcf7a" opacity=".14"/><rect x="-7" y="-2" width="14" height="22" rx="2" fill="#3a2e24"/><path d="M-9 -4 H9 L6 8 H-6Z" fill="#4a3c30" stroke="#2a2018" stroke-width="1.5"/><path class="kg-torch" d="M0 -26 C8 -14 7 -6 0 -4 C-7 -6 -8 -14 0 -26Z" fill="#ffb347"/><path d="M0 -17 C3 -11 3 -7 0 -6 C-3 -7 -3 -11 0 -17Z" fill="#fff0b0"/></g></g>`; };
+    const pillars = [];
+    [[.18, 470], [.48, 330], [.86, 120]].forEach(([t, dx]) => { const y = depth(t).y + .5; pillars.push([y, pillar(VP - dx - 30 * t * 6, t)], [y, pillar(VP + dx + 30 * t * 6, t)]); });
     // the court: nobles and guards along both sides of the carpet, petitioners from the land waiting by the door
     const NOB = ['#7a2a5a', '#2a5a7a', '#5a3a7a', '#7a5a2a', '#2a6a4a', '#8a4a2a'], SK = ['#f0cfa8', '#d9a878', '#a8704a', '#e8bf98', '#8a5a3a'], HR = ['#3a2a1a', '#6a4a2a', '#a8a8a8', '#1a1410', '#8a3a2a', '#c9a24a'];
     const crowd = [];
@@ -490,16 +492,16 @@ GB['kingdom'] = (() => {
       const d = depth(t), base = VP + side * (90 + 260 * t);
       [0, 1].forEach(j => { const x = base + side * (j * 54 * d.k + r() * 10), d2 = {...d, y: d.y + j * 6};
         crowd.push([d2.y, pp(x, d2.y, d2.k * .9, {robe: NOB[(i * 2 + j) % NOB.length], trim: r() < .5 ? '#c9a24a' : null, skin: SK[Math.floor(r() * SK.length)], hair: HR[Math.floor(r() * HR.length)], circlet: r() < .25, cls: 'kg-crowd', d: -r() * 2})]); }); });
-    [[.7, -1], [.7, 1]].forEach(([t, side]) => { const d = depth(t); crowd.push([d.y, pp(VP + side * 250, d.y, d.k, {robe: '#4a4e58', trim: '#a8322d', helm: 1, item: 'spear', cls: 'kg-guard'})]); });
+    [[.7, -1], [.7, 1]].forEach(([t, side]) => { const d = depth(t); crowd.push([d.y, pp(VP + side * 215, d.y, d.k, {robe: '#4a4e58', trim: '#a8322d', helm: 1, item: 'spear', cls: 'kg-guard'})]); });
     // the scribe at a writing desk, front left
     const sd = depth(.8);
     crowd.push([sd.y, `<g transform="translate(250 ${sd.y})">${pp(0, 0, sd.k * .95, {robe: '#6a5a4a', hair: '#3a2a1a', item: 'quill', cls: 'kg-scribe'})}<g transform="translate(46 -20) scale(${sd.k})"><rect x="-38" y="-40" width="76" height="12" fill="#7a5232" stroke="#3a2614" stroke-width="2.5"/><path d="M-32 -28 V0 M32 -28 V0" stroke="#3a2614" stroke-width="5"/><rect x="-26" y="-50" width="40" height="12" fill="#f6ecd0" stroke="#8a6512" stroke-width="1.5" transform="rotate(-6)"/></g></g>`]);
     const pc = PAL[L.col][0];
-    [0, 1, 2].forEach(i => { const d = depth(.06 + i * .05); crowd.push([d.y, pp(VP - 40 + i * 40, d.y, d.k * .8, {robe: i === 1 ? pc : ['#8a6a4a', '#6a7a5a', '#7a5a4a'][i], skin: SK[(i * 2) % SK.length], hair: HR[(i + 1) % HR.length], cls: 'kg-crowd kg-peti', d: -i * .7})]); });
+    [0, 1, 2].forEach(i => { const d = depth(.02 + i * .03); crowd.push([d.y, pp(VP - 30 + i * 30, d.y, d.k * .9, {robe: i === 1 ? pc : ['#8a6a4a', '#6a7a5a', '#7a5a4a'][i], skin: SK[(i * 2) % SK.length], hair: HR[(i + 1) % HR.length], cls: 'kg-crowd kg-peti', d: -i * .7})]); });
     // the advisor bringing this petition, on the carpet before you
     const ad = depth(.56);
     crowd.push([ad.y, pp(VP, ad.y, ad.k * 1.12, {...BODY[who], cls: 'kg-adv'})]);
-    out.push(crowd.sort((a, b) => a[0] - b[0]).map(c => c[1]).join(''));
+    out.push(crowd.concat(pillars).sort((a, b) => a[0] - b[0]).map(c => c[1]).join(''));
     // your throne: its arms at the edges of your sight
     out.push(`<path d="M0 ${H} V372 Q0 352 22 350 H96 Q118 352 120 374 L134 ${H}Z" fill="#8a2a24" stroke="#2b2418" stroke-width="4"/><path d="M0 362 Q50 342 118 362" stroke="#e8b93a" stroke-width="8" fill="none"/><circle cx="118" cy="364" r="12" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>
       <path d="M${W} ${H} V372 Q${W} 352 ${W - 22} 350 H${W - 96} Q${W - 118} 352 ${W - 120} 374 L${W - 134} ${H}Z" fill="#8a2a24" stroke="#2b2418" stroke-width="4"/><path d="M${W} 362 Q${W - 50} 342 ${W - 118} 362" stroke="#e8b93a" stroke-width="8" fill="none"/><circle cx="${W - 118}" cy="364" r="12" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>`);
