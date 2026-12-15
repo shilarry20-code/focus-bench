@@ -1,5 +1,5 @@
 /* ---------- Kingdom: a realm built from your questions ----------
-   Part 1: founding, the world map and the Council.
+   Part 1: founding, the world map and the Council. Part 2 (js/gmking2.js): the provinces.
    - Founding: the questions you bring become lands. About 5 lands at 100 questions, 9 at 200, 12 at 400, 16 at 700 and
      20 at 1,000. Questions are grouped by what they ask you to review (or by quiz), and each group of topics becomes a
      land; inside a land, each topic is a place (an area) with its own name.
@@ -39,6 +39,9 @@ GB['kingdom'] = (() => {
     'Northwold', 'Glenhaven', 'Cinderfell', 'Larkspur', 'Dawnmoor', 'Wolfden', 'Seabright', 'Harrowgate'];
   const WV = 2;   // the world's version: realms drawn by an older version get the new map when they open
   let R, S, K, V, G;
+  // the later parts of the game (provinces, battles, rivals: js/gmking2-4.js) plug in here
+  const KG = window.KG = window.KG || {};
+  KG.on = KG.on || {act: [], panel: [], season: [], start: [], bar: [], summary: [], map: [], petition: []};
 
   /* ---- saving ---- */
   const loadAll = () => store.get(KEY, {}) || {};
@@ -346,7 +349,7 @@ GB['kingdom'] = (() => {
     const n = K.lands.filter(claimed).length;
     return `<div class="kg-bar"><button class="kg-leave" data-gx="leave">← Save and leave</button>${V && V.screen === 'map' ? '<button class="kg-leave kg-anew" data-kg="anew">Begin anew</button>' : ''}
       <div class="kg-title"><b>${esc(K.realm)}</b><small>${SEASONS[K.season]} · Year ${K.year} of your reign</small></div><span class="g-bar-sp"></span>
-      <div class="kg-res"><span class="kg-chip"><i class="kg-gold"></i><b>${K.gold}</b> Gold</span><span class="kg-chip"><i class="kg-fav"></i><b>${K.favor}%</b> Favor</span><span class="kg-chip"><i class="kg-flag"></i><b>${n} of ${K.lands.length}</b> lands</span></div></div>`;
+      <div class="kg-res"><span class="kg-chip"><i class="kg-gold"></i><b>${K.gold}</b> Gold</span><span class="kg-chip"><i class="kg-fav"></i><b>${K.favor}%</b> Favor</span>${KG.on.bar.map(f => f() || '').join('')}<span class="kg-chip"><i class="kg-flag"></i><b>${n} of ${K.lands.length}</b> lands</span></div></div>`;
   }
 
   /* ---- founding: the cartographer's table is the game's start scene (GM_MENU['kingdom'] below) ---- */
@@ -356,6 +359,7 @@ GB['kingdom'] = (() => {
     K.world = genWorld(K.lands, seed); K.wv = WV;
     // your seat: the land you know best
     index(); const best = K.lands.map((L, i) => [i, landM(L)]).sort((a, b) => b[1] - a[1])[0][0]; K.lands[best].seat = true; V = {sel: best};
+    KG.on.start.forEach(f => f());
     save();
     const fog = S.querySelector('#kgFog');
     if (fog && gbMot()){ fog.classList.add('go'); flyFog(S.querySelector('#kgSea'), () => { mapScreen(best); arrive(); }); } else mapScreen(best);
@@ -392,6 +396,7 @@ GB['kingdom'] = (() => {
     V.fit = fitView(); V.vb = {x: V.fit.x, y: V.fit.y, w: V.fit.w, h: V.fit.h};
     applyView(); bindMap(); drawSel(); panel();
     requestAnimationFrame(applyView);
+    KG.on.map.forEach(f => f());
   }
   function panel(){
     const L = K.lands[V.sel], st = status(L), m = landM(L), side = S.querySelector('#kgSide'); if (!side) return;
@@ -403,6 +408,7 @@ GB['kingdom'] = (() => {
       <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:85%"></em></div>
       <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 85%.' : 'It flourishes.'}</small></div>
       <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 85 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
+      ${KG.on.panel.map(f => f(L, st) || '').join('')}
       <span class="g-bar-sp"></span><button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}>Hold council on ${esc(L.name)}</button>`;
   }
   function flyTo(i){
@@ -544,6 +550,7 @@ GB['kingdom'] = (() => {
           <span class="g-bar-sp"></span><small class="kg-stake">${V.decree ? 'Right: +' + gain(q, true).gold + ' Gold, +' + gain(q, true).favor + '% Favor · Wrong: −20 Gold, −12% Favor' : 'Right: +' + gain(q).gold + ' Gold, +' + gain(q).favor + '% Favor · Wrong: −3% Favor'}</small></div>
         <div id="kgRes"></div>
       </div></div></div>`;
+    KG.on.petition.forEach(f => f(q, L));
   }
   const gain = (q, d) => { const base = 8 + Math.min(4, V.right) * 2; return d ? {gold: base * 3, favor: 6} : {gold: base, favor: 2}; };
   function answer(k){
@@ -571,16 +578,7 @@ GB['kingdom'] = (() => {
   function next(){ V.ans = null; if (++V.i < V.qs.length) petition(); else endCouncil(); }
   function endCouncil(){
     const L = V.L, B = V.before;
-    // the season turns: claimed lands pay their dues
-    const dues = K.lands.reduce((s, x) => s + (developed(x) ? 30 : claimed(x) ? 15 : 0), 0); K.gold += dues;
-    K.season = (K.season + 1) % 4; if (!K.season) K.year++;
-    const news = [];
-    K.lands.forEach((x, j) => { const was = B.stAll[j], now = status(x);
-      if (was === now) return;
-      if (now === 'dev') news.push(`<li class="kg-n-dev"><b>${esc(x.name)} flourishes!</b> Its people raise your banner over every hall.</li>`);
-      else if (now === 'claim' && was !== 'dev') news.push(`<li class="kg-n-claim"><b>${esc(x.name)} kneels to the crown!</b> The province is yours.</li>`);
-      else if (now === 'seen' && was === 'fog'){ K.seen[x.id] = 1; news.push(`<li class="kg-n-seen"><b>The fog lifts over ${esc(x.name)}.</b> Your riders have charted a new land.</li>`); }
-      else if (was === 'claim' && now === 'seen') news.push(`<li class="kg-n-lost"><b>${esc(x.name)} wavers.</b> Its people no longer answer to the crown.</li>`); });
+    const {dues, news, extra} = endSeason(B.stAll);
     gmRec('kingdom', x => { x.best = Math.max(x.best || 0, K.lands.filter(claimed).length); });
     save();
     V.screen = 'summary';
@@ -589,9 +587,25 @@ GB['kingdom'] = (() => {
       <p class="kg-big">${V.right} of ${V.qs.length} petitions judged well</p>
       <div class="kg-mrow"><div><small>Mastery of ${esc(L.name)}</small><b>${B.land}% → ${landM(L)}%</b></div><div><small>The treasury</small><b>${V.got.gold >= 0 ? '+' : ''}${V.got.gold} Gold</b></div><div><small>Dues from your provinces</small><b>+${dues} Gold</b></div><div><small>Favor</small><b>${V.got.favor >= 0 ? '+' : ''}${V.got.favor}%</b></div></div>
       <div class="kg-areas">${L.areas.map((a, i) => `<div><span>${esc(a.name)}</span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 48))}</small><b>${B.areas[i]}% → ${mOf(a.qs)}%</b></div>`).join('')}</div>
-      ${news.length ? `<ul class="kg-news">${news.join('')}</ul>` : ''}
+      ${news.length ? `<ul class="kg-news">${news.join('')}</ul>` : ''}${extra}
       ${gmMissedHtml(GMR.log.slice(-V.qs.length), 'kg-missed')}
       <div class="kg-btns"><button class="kg-go" data-kg="map">Return to the map</button></div></div></div></div>`;
+  }
+  // the season turns: claimed lands pay their dues, the lands that changed are announced, and the later parts of the
+  // game (the provinces' harvests, raids, rivals) have their say. Used by the council and by "End the season".
+  function endSeason(stBefore){
+    const dues = K.lands.reduce((s, x) => s + (developed(x) ? 30 : claimed(x) ? 15 : 0), 0); K.gold += dues;
+    const was = K.season; K.season = (K.season + 1) % 4; if (!K.season) K.year++;
+    const news = [];
+    K.lands.forEach((x, j) => { const was = stBefore[j], now = status(x);
+      if (was === now) return;
+      if (now === 'dev') news.push(`<li class="kg-n-dev"><b>${esc(x.name)} flourishes!</b> Its people raise your banner over every hall.</li>`);
+      else if (now === 'claim' && was !== 'dev') news.push(`<li class="kg-n-claim"><b>${esc(x.name)} kneels to the crown!</b> The province is yours.</li>`);
+      else if (now === 'seen' && was === 'fog'){ K.seen[x.id] = 1; news.push(`<li class="kg-n-seen"><b>The fog lifts over ${esc(x.name)}.</b> Your riders have charted a new land.</li>`); }
+      else if (was === 'claim' && now === 'seen') news.push(`<li class="kg-n-lost"><b>${esc(x.name)} wavers.</b> Its people no longer answer to the crown.</li>`); });
+    const extra = KG.on.season.map(f => f(news, was) || '').join('');
+    save();
+    return {dues, news, extra};
   }
 
   // a realm founded before lands had names of their own, or drawn on the old map: same lands and mastery, new names and map
@@ -623,8 +637,8 @@ GB['kingdom'] = (() => {
   function start(r, st){
     R = r; S = st; G = guideById(r.gid); K = loadAll()[G.id] || null; V = null;
     st.classList.add('kg-stage');
-    r.mood = () => V && V.screen === 'council' ? 'council' : 'main';
-    if (!K || !K.lands || !K.world) found(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew(); mapScreen(); }
+    r.mood = () => V && V.screen === 'council' ? 'council' : (V && KG.mood && KG.mood(V.screen)) || 'main';
+    if (!K || !K.lands || !K.world) found(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew(); index(); KG.on.start.forEach(f => f()); mapScreen(); }
   }
   // buttons
   function act(e){
@@ -638,8 +652,13 @@ GB['kingdom'] = (() => {
     else if (a === 'decree'){ if (!V.decreeUsed){ V.decree = !V.decree; petition(); } }
     else if (a === 'ans') answer(+b.dataset.k);
     else if (a === 'map') mapScreen(V.sel != null ? V.sel : null);
+    else KG.on.act.forEach(f => f(a, b, e));
   }
   document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) act(e); });
+  Object.assign(KG, {SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
+  // live views of the game's state (Object.assign would copy them once, so they are defined as getters)
+  Object.defineProperties(KG, {K: {get: () => K, configurable: true}, R: {get: () => R, configurable: true}, S: {get: () => S, configurable: true},
+    G: {get: () => G, configurable: true}, V: {get: () => V, set: v => { V = v; }, configurable: true}});
   return {start, act(){}, answer(){}, next(){ if (V && V.screen === 'council' && V.ans != null) next(); }};
 })();
 
@@ -670,7 +689,7 @@ GM_MENU['kingdom'].upd = (st, n) => { const L = n < 4 ? 0 : Math.min(kgLandsFor(
 
 GM_PLAYS['kingdom'] = () => GB['kingdom'];
 GM_LEN['kingdom'] = [];
-GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 85%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time.';
+GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 85%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time. Every land you claim is a province you can visit: a valley of hex tiles, where each place owns the tiles you have mastered to 60%. Your workers farm the best of them. Spend gold and stone with Master Builder Hesta on farms, mines, markets and more, and her crew builds one step for every question you get right. Pick a governor for each province, and end the season from the valley or at council: harvests come in, your people eat, and winter is hard.';
 // What Kingdom is: ruling a medieval realm, riding out to win lands from the fog, and sitting in court to judge petitions.
 // The map, in words: pastoral, rustic, folk, a village fair, a lilting 6/8 jig, D Dorian; recorder over a lute, a drone
 //   like a hurdy-gurdy, frame drum and tambourine. No piano-like bells or synth pads, which the other games use.
@@ -696,6 +715,29 @@ GM_MUSIC['kingdom'] = {
       'C5:2 F5:2 A5:2 C6:4 A5:2', 'G5:2 E5:2 C5:2 G5:4 E5:2', 'D5:2 G5:2 B5:2 D6:4 B5:2', 'A5:6 F5:4 E5:2',
       'F5:2 A5:2 C6:2 A5:2 F5:2 A5:2', 'G5:2 B5:2 D6:2 B5:2 G5:2 E5:2', 'E5:2 A5:2 C6:2 B5:2 A5:2 E5:2', 'D5:8 r:4'],
     drums: {f: 'x.....x.....', j: '...x.....x.x'}, drumVol: .5,
+  },
+  // A province, in words: a green valley at work, morning, unhurried and content; a hammered dulcimer over a harp, in
+  // G Mixolydian (bright, with a folk flat seventh), a lilting 6/8, frame drum on one and four.
+  prov: {
+    bpm: 84, n: 12, lead: 'dulcimer', leadVol: .85, vol: .85,
+    drone: {notes: ['G2', 'D3'], v: .02, lp: 420},
+    arp: {at: [0, 3, 6, 9], lo: 55, v: .045, voice: 'harp'},
+    chords: ['G', 'F', 'G', 'C', 'G', 'F', 'Am', 'D', 'C', 'G', 'F', 'G'],
+    mel: ['D5:3 B4:3 G4:3 B4:3', 'C5:3 A4:3 F4:6', 'G4:3 B4:3 D5:3 G5:3', 'E5:6 C5:6',
+      'D5:3 G5:3 F5:3 D5:3', 'C5:3 F5:3 A5:6', 'E5:3 C5:3 A4:6', 'F#5:6 D5:6',
+      'E5:3 G5:3 C6:3 G5:3', 'D5:3 B4:3 G4:6', 'A4:3 C5:3 F5:3 E5:3', 'D5:6 G4:6'],
+    drums: {f: 'x.....x.....', j: '...x.....x..'}, drumVol: .38,
+  },
+  // Hesta's site, in words: honest work, steady and stubborn, a little proud; a hurdy-gurdy tune in D Dorian over its own
+  // drone, the mason's hammer keeping time in 4/4, no hurry, every beat a stone set.
+  build: {
+    bpm: 92, lead: 'hurdy', leadVol: .8, vol: .8,
+    drone: {notes: ['D2', 'A2'], v: .028, lp: 500},
+    chords: ['Dm', 'C', 'Dm', 'Am', 'Dm', 'G', 'C', 'Dm'],
+    mel: ['D4:4 F4:2 G4:2 A4:4 G4:4', 'E4:4 G4:4 C5:6 B4:2', 'A4:4 D5:4 C5:2 A4:2 G4:4', 'E4:8 r:8',
+      'F4:4 A4:2 C5:2 D5:4 C5:4', 'B4:4 G4:4 D4:6 E4:2', 'G4:4 C5:4 E5:4 D5:2 C5:2', 'D5:8 A4:4 D4:4'],
+    bass: [[0, 0, 8], [8, 7, 8]], bassType: 'tri',
+    drums: {a: 'x...x...x...x...', f: 'x.......x.......'}, drumVol: .45,
   },
   council: {
     bpm: 62, lead: 'lute', leadVol: 1.1, vol: .8,
