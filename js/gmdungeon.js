@@ -1,10 +1,9 @@
 /* ---------- Dungeon run: a roguelike delve ----------
    Pick a hero at the delvers' camp and go down floor by floor, room by room. Each floor is a grid of rooms in the dark:
    fights, elites, traps, chests, campfires, cells with other delvers to free, and the stairs down, with a boss every
-   fifth floor. You start alone and build a party of up to three. Each turn of a fight begins with one question you
-   pick the difficulty of: quick, normal or hard. A right answer earns energy (more for harder, one more for fast), a
-   fast one also makes the next hit critical, and a wrong one leaves a single point. Then the party spends it on their
-   abilities while the foes show what they'll do next. Each class builds its own resource from how you answer. Normal
+   fifth floor. You start alone and build a party of up to three. Fights are a deck of cards made from the party's
+   abilities: you draw by answering questions (as many as you like each turn) and play cards with energy while the
+   foes show what they'll do next. Each class builds its own resource from how you answer. Normal
    fights give gold, experience and sometimes a stat or an item; elites and bosses give a boon. Each hero wears gear in
    nine slots. The run is saved per guide, so you can stop and pick it up again. */
 
@@ -137,7 +136,7 @@ GB['dungeon-run'] = (() => {
     vamp: {n: 'Vampiric', d: 'Everyone heals 1 for every right answer.', r: 1}, thorns: {n: 'Thorned', d: 'When a foe hits you, it takes 2 back.', r: 0},
     momentum: {n: 'Momentum', d: 'Three right answers in a row: +1 energy (once a turn).', r: 1}, keen: {n: 'Keen eye', d: '+10% critical chance.', r: 0},
     patience: {n: 'Patience', d: 'You have 3 seconds longer to answer fast.', r: 0}, gilded: {n: 'Gilded', d: '+50% gold.', r: 0},
-    scholar: {n: 'Scholar’s luck', d: '+2 Insight.', r: 0}, steady: {n: 'Steady hands', d: 'Your first wrong answer each fight still earns nearly full energy.', r: 1},
+    scholar: {n: 'Scholar’s luck', d: '+2 Insight.', r: 0}, steady: {n: 'Steady hands', d: 'Your first wrong answer each fight still draws a card.', r: 1},
     execute: {n: 'Executioner', d: 'Your hits deal 50% more to foes under a third of their health.', r: 1}, opening: {n: 'Opening move', d: 'The first ability you use each fight costs no energy.', r: 1},
     fortify: {n: 'Fortify', d: 'Block you don’t use carries over to your next turn (up to 10).', r: 1}, venom: {n: 'Venom', d: 'Every hit you land also poisons 1.', r: 1},
     blood: {n: 'Bloodlust', d: 'Each foe you defeat heals you 4.', r: 0}, overflow: {n: 'Overflow', d: 'Energy you don’t use at the end of a turn becomes 3 block each.', r: 2},
@@ -428,11 +427,30 @@ GB['dungeon-run'] = (() => {
   function hurt(h, n){ h.hp = Math.max(0, h.hp - n); }
   function heal(h, n){ if (h.hp > 0) h.hp = Math.min(maxHp(h), h.hp + n); }
 
-  /* ---- combat ----
-     Each turn starts with one question. You choose how hard: quick (true or false) is worth 2 energy, a normal
-     question 3, a hard one (match, order or build) 4, and a fast answer 1 more. A wrong answer still leaves you 1.
-     Then the whole party spends that energy on its abilities, with no more questions, and the foes act. */
-  const READY = {tf: {n: 'Quick', e: 2, d: 'true or false'}, pick: {n: 'Question', e: 3, d: 'pick the answer'}, hard: {n: 'Hard', e: 4, d: 'match, order or build'}};
+  /* ---- combat: a deck of cards ----
+     Every hero's abilities are cards in one shared deck (their first two twice). Each turn you get 3 energy and draw
+     3 cards. Answering questions draws more: a quick one (true or false) draws 1, a normal question 2, a hard one
+     (match, order or build) 2 and gives 1 energy, and a fast answer draws 1 more and makes your next hit critical.
+     You can answer as many as you like before you end the turn: the more you answer, the more you can choose from.
+     Playing a card costs its energy; at the end of the turn your hand goes to the discard pile, and when the draw
+     pile runs out the discards are shuffled back in. */
+  const READY = {tf: {n: 'Quick', c: 1, e: 0, d: 'true or false'}, pick: {n: 'Question', c: 2, e: 0, d: 'pick the answer'}, hard: {n: 'Hard', c: 2, e: 1, d: 'match, order or build'}};
+  const HAND_MAX = 10;
+  function buildDeck(){
+    let n = 0; const cards = [];
+    const solo = up().length === 1;
+    // a lone hero carries more copies, so a deck is never too thin to draw from
+    up().forEach(h => h.abilities.forEach((id, i) => { const k0 = h.cls === 'druid' ? (solo ? 2 : 1) : i < 2 ? (solo ? 3 : 2) : solo ? 2 : 1; for (let k = 0; k < k0; k++) cards.push({c: 'c' + (n++), h: h.id, id}); }));
+    return gmShuffle(cards);
+  }
+  function drawN(n){
+    let got = 0;
+    for (let i = 0; i < n; i++){
+      if (!F.draw.length){ if (!F.disc.length) break; F.draw = gmShuffle(F.disc); F.disc = []; }
+      const c = F.draw.pop(); if (F.hand.length >= HAND_MAX){ F.disc.push(c); continue; } F.hand.push(c); got++;
+    }
+    return got;
+  }
   function foe(id, fl){ const b = FOE[id]; return {id, n: b.n, hp: scaleHp(b.hp, fl), max: scaleHp(b.hp, fl), st: {}, mv: 0, intent: null, base: b}; }
   const U = h => F.u[h.id] || (F.u[h.id] = {block: 0, st: {}, res: h.cls === 'necro' ? 2 : h.cls === 'wizard' ? 3 : 0});
   function startFight(kind){
@@ -442,7 +460,8 @@ GB['dungeon-run'] = (() => {
     else { const n = Math.min(4, (fl < 2 ? rnd(1, 2) : rnd(1, 3)) + (ps >= 3 ? 1 : 0)); for (let i = 0; i < n; i++) list.push(foe(pick(TIER[t]), fl)); }
     // a bigger party meets tougher foes
     if (ps > 1) list.forEach(f => { f.hp = f.max = Math.round(f.max * (1 + (ps - 1) * (kind === 'fight' ? .25 : .45))); });
-    F = {kind, foes: list, u: {}, nrg: 0, turn: 0, tgt: 0, phase: 'ready', streak: 0, wrongs: 0, firstUsed: false, firstHit: false, sharp: false, nrgNext: 0, skel: []};
+    F = {kind, foes: list, u: {}, nrg: 0, turn: 0, tgt: 0, phase: 'act', streak: 0, wrongs: 0, firstUsed: false, firstHit: false, sharp: false, nrgNext: 0, skel: [], draw: [], hand: [], disc: []};
+    F.draw = buildDeck();
     up().forEach(h => { const u = U(h); if (has('iron')) u.block += 8; if (has('startblock', h)) u.block += 6; });
     list.forEach(intent);
     D.state = 'fight'; save();
@@ -458,7 +477,7 @@ GB['dungeon-run'] = (() => {
   const alive = () => F.foes.filter(f => f.hp > 0);
   const targetOf = f => { const w = f.intent && f.intent.who; const h = w && w !== 'front' ? heroById(w) : null; return h && h.hp > 0 ? h : up()[0]; };
   function myTurn(first){
-    F.turn++; F.momentum = false; F.first = !!first; F.phase = 'ready'; F.nrg = 0; F.sharp = false; F.acted = null;
+    F.turn++; F.momentum = false; F.first = !!first; F.phase = 'act'; F.sharp = false; F.acted = null; F.asked = 0;
     for (const h of up()){ const u = U(h);
       if (!has('fortify')) u.block = 0; else u.block = Math.min(10, u.block);
       if (hasCls('w_unbreak', h)) u.block += u.res;
@@ -468,33 +487,34 @@ GB['dungeon-run'] = (() => {
       tick(u, 'weak');
     }
     if (!up().length) return death();
-    fightScreen();
+    F.nrg = 3 + (first && (has('quick') || has('nrg1')) ? 1 : 0) + F.nrgNext; F.nrgNext = 0;
+    drawN(3);
+    fightScreen(first ? fightLine() : '');
   }
   const tick = (u, k) => { if (u.st[k]){ u.st[k]--; if (!u.st[k]) delete u.st[k]; } };
-  // the turn's question
+  // answering to draw: as many questions as you like in a turn
   function ready(v){
-    if (!F || F.phase !== 'ready' || F.busy) return;
+    if (!F || F.phase !== 'act' || F.busy) return;
     F.phase = 'asking'; F.busy = true;
     const fmt = v === 'hard' ? pick(['match', 'order', 'build']) : v;
     fightScreen(v === 'tf' ? 'Quick, now.' : v === 'pick' ? 'Steady. Think it through.' : 'The hard way. Take your time.');
     ask(S.querySelector('#dnQ'), fmt, res => setTimeout(() => { if (GMR !== R || !F) return; F.busy = false; answered(v, res); }, res.ok ? 700 : 1500), READY[v].n);
   }
   function answered(v, res){
-    let e = 1, note = '';
-    if (res.ok){ e = READY[v].e + (res.fast ? 1 : 0); F.streak++; F.sharp = !!res.fast;
-      note = res.fast ? `Fast and right: ${e} energy, and your first hit this turn is critical.` : `Right: ${e} energy.`;
-      if (has('momentum') && F.streak >= 3){ e++; note += ' Momentum: +1.'; }
+    let note = ''; F.asked++;
+    if (res.ok){
+      const n = drawN(READY[v].c + (res.fast ? 1 : 0)); F.streak++; if (res.fast) F.sharp = true; F.nrg += READY[v].e;
+      note = `${res.fast ? 'Fast and right' : 'Right'}: you draw ${n} card${n === 1 ? '' : 's'}${READY[v].e ? ' and gain 1 energy' : ''}${res.fast ? '. Your next hit is critical' : ''}.`;
+      if (has('momentum') && F.streak >= 3 && !F.momentum){ F.momentum = true; F.nrg++; note += ' Momentum: +1 energy.'; }
       if (has('vamp')) up().forEach(h => heal(h, 1));
       up().forEach(h => { if (res.fast && has('fastheal', h)) heal(h, 2); });
     } else {
       F.streak = 0;
-      if (has('steady') && !F.wrongs){ e = READY[v].e - 1; note = `Wrong, but steady hands: ${e} energy anyway.`; }
-      else note = 'Wrong. You scramble: 1 energy.';
+      if (has('steady') && !F.wrongs){ drawN(1); note = 'Wrong, but steady hands: you draw a card anyway.'; }
+      else note = 'Wrong. Nothing to draw.';
       F.wrongs++;
     }
-    if (F.first && (has('quick') || has('nrg1'))){ e++; note += ' A quick start: +1.'; }
-    e += F.nrgNext; F.nrgNext = 0;
-    F.nrg = e; F.phase = 'act';
+    F.phase = 'act';
     // class resources build from how you answer, for everyone in the party
     const extra = [];
     up().forEach(h => { const m = onAnswer(h, res); if (m) extra.push(m); });
@@ -533,19 +553,20 @@ GB['dungeon-run'] = (() => {
       <div class="dn-int" style="left:${pctX(u.x)}%;top:${pctY(u.y - ht(u.f) * u.k - 6)}%">${intentHtml(u.f)}</div>`).join('');
     const mine = ps.map(p => heroTag(U(p.h), p.h, p.x, p.y)).join('');
     const scene = stage(F.kind === 'boss' ? 'boss' : F.kind === 'elite' ? 'elite' : 'fight', ps.concat(foes, skel), tags + mine, pads);
-    let panel;
-    if (F.phase === 'ready') panel = `<div class="dn-ready"><p class="dn-say">${note || (F.turn === 1 ? fightLine() : 'Your move.')}</p>
-      <div class="dn-rdy">${Object.entries(READY).map(([k, r]) => `<button class="dn-rdyb r-${k}" data-dg="ready" data-v="${k}"><b>${r.n}</b><span>${r.e} energy</span><small>${r.d} · +1 if fast</small></button>`).join('')}</div></div>`;
-    else if (F.phase === 'asking') panel = `<p class="dn-say" id="dnNote">${note || ''}</p><div id="dnQ"></div>`;
-    else {
-      const rows = up().map(h => { const u = U(h);
-        const resBar = h.cls === 'druid' ? `<div class="dn-forms">${['bear', 'wolf', 'owl'].map(fm => `<button class="dn-form${h.form === fm ? ' on' : ''}" data-dg="form" data-h="${h.id}" data-v="${fm}" ${u.shifted || h.form === fm ? 'disabled' : ''}>${{bear: 'Bear', wolf: 'Wolf', owl: 'Owl'}[fm]}</button>`).join('')}</div>`
-          : `<div class="dn-res" title="${esc(resName(h))}"><small>${resName(h)}</small><span>${Array.from({length: resMax(h)}, (_, i) => `<i class="${i < u.res ? 'on' : ''}"></i>`).join('')}</span></div>`;
-        const cards = h.abilities.filter(id => h.cls !== 'druid' || !AB[id].form || AB[id].form === h.form).map(id => { const a = AB[id], ok = usable(h, id);
-          return `<button class="dn-ab" data-dg="ab" data-h="${h.id}" data-id="${id}" ${ok ? '' : 'disabled'}><span class="dn-cost">${costOf(a)}</span><b>${esc(a.n)}</b><small>${abDesc(h, a)}</small></button>`; }).join('');
-        return `<div class="dn-hrow c-${h.cls}"><div class="dn-hrh">${face(h)}<b>${esc(h.name)}</b>${resBar}${h !== up()[0] ? `<button class="dn-mini" data-dg="front" data-h="${h.id}" ${F.nrg < 1 ? 'disabled' : ''} title="Costs 1 energy">Step to the front</button>` : ''}</div><div class="dn-abs">${cards}</div></div>`; }).join('');
-      panel = `<div class="dn-turn"><div class="dn-nrg"><small>Energy</small><span>${Array.from({length: Math.max(3, F.nrg)}, (_, i) => `<i class="${i < F.nrg ? 'on' : ''}"></i>`).join('')}</span></div><p class="dn-say" id="dnNote">${note || 'Spend it.'}</p><button class="dn-go alt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>${rows}`;
-    }
+    const asking = F.phase === 'asking';
+    const strip = up().map(h => { const u = U(h);
+      const resBar = h.cls === 'druid' ? `<div class="dn-forms">${['bear', 'wolf', 'owl'].map(fm => `<button class="dn-form${h.form === fm ? ' on' : ''}" data-dg="form" data-h="${h.id}" data-v="${fm}" ${u.shifted || h.form === fm || asking ? 'disabled' : ''}>${{bear: 'Bear', wolf: 'Wolf', owl: 'Owl'}[fm]}</button>`).join('')}</div>`
+        : resMax(h) ? `<div class="dn-res" title="${esc(resName(h))}"><small>${resName(h)}</small><span>${Array.from({length: resMax(h)}, (_, i) => `<i class="${i < u.res ? 'on' : ''}"></i>`).join('')}</span></div>` : '';
+      return `<div class="dn-chip c-${h.cls}" style="--cc:${DN_CLS[h.cls].col}">${face(h)}<b>${esc(h.name)}</b>${resBar}${h !== up()[0] && D.party.length > 1 ? `<button class="dn-mini" data-dg="front" data-h="${h.id}" ${F.nrg < 1 || asking ? 'disabled' : ''} title="Costs 1 energy">To the front</button>` : ''}</div>`; }).join('');
+    const hand = F.hand.map(c => { const h = heroById(c.h), a = AB[c.id], ok = h && !asking && usable(h, c.id), ty = a.dmg ? 'atk' : a.summon ? 'sum' : a.heal ? 'heal' : a.block ? 'def' : 'buf';
+      return `<button class="dn-card t-${ty}${h && h.hp <= 0 ? ' gone' : ''}" style="--cc:${h ? DN_CLS[h.cls].col : '#555'}" data-dg="card" data-c="${c.c}" ${ok ? '' : 'disabled'}>
+        <span class="dn-cost">${costOf(a)}</span><b>${esc(a.n)}</b><span class="dn-cart">${h ? `<svg viewBox="-34 -182 72 72" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg>` : ''}<i>${{atk: '⚔', def: '⛨', heal: '✚', buf: '▲', sum: '☠'}[ty]}</i></span>
+        <small>${h ? abDesc(h, a) : ''}</small><em>${h ? esc(h.name) : ''}${a.form ? ` · ${a.form}` : ''}</em></button>`; }).join('');
+    const study = `<div class="dn-study"><span class="dn-stl">Answer to draw<small>fast = 1 more${F.asked ? ` · ${F.asked} this turn` : ''}</small></span>${Object.entries(READY).map(([k, r]) => `<button class="dn-rdyb r-${k}" data-dg="ready" data-v="${k}" ${F.busy || asking ? 'disabled' : ''} title="${r.d}"><b>${r.n}</b><span>+${r.c} card${r.c === 1 ? '' : 's'}${r.e ? ' +1 energy' : ''}</span></button>`).join('')}</div>`;
+    const panel = `<div class="dn-turn"><div class="dn-orb" title="Energy"><b>${F.nrg}</b><small>energy</small></div>${study}
+        <span class="dn-piles"><span class="dn-pile" title="Draw pile">▤ ${F.draw.length}</span><span class="dn-pile" title="Discard pile">▥ ${F.disc.length}</span></span><button class="dn-go alt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>
+      <p class="dn-say dn-note" id="dnNote">${note || 'Answer to draw, then play your cards.'}</p>${asking ? '<div id="dnQ"></div>' : ''}
+      <div class="dn-strip">${strip}</div><div class="dn-hand">${hand || '<p class="dn-say">No cards in hand. Answer a question to draw some.</p>'}</div>`;
     S.innerHTML = `<div class="dn dn-fight${F.kind === 'boss' ? ' boss' : ''}">${hud()}<div class="dn-roomw">
       ${scene}
       <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
@@ -573,12 +594,14 @@ GB['dungeon-run'] = (() => {
     return p.join(' · ');
   }
 
-  function useAbility(hid, id){
-    const h = heroById(hid); if (!F || F.busy || !h || !usable(h, id)) return; const a = AB[id], u = U(h);
+  function useCard(cid){ const c = F.hand.find(x => x.c === cid); if (c) useAbility(c.h, c.id, cid); }
+  function useAbility(hid, id, cid){
+    const h = heroById(hid); if (!F || F.busy || !h || !usable(h, id)) return false; const a = AB[id], u = U(h);
     F.nrg -= costOf(a); F.firstUsed = true;
     if (a.mana) u.res -= a.mana; if (a.souls) u.res -= a.souls;
     const crit = !!a.dmg && (F.sharp || u.st.sure || (!F.firstHit && has('firstcrit', h)) || Math.random() * 100 < stat(h, 'crit'));
     if (crit && a.dmg){ F.sharp = false; delete u.st.sure; }
+    const hi = F.hand.findIndex(c => c.h === hid && c.id === id && (!cid || c.c === cid)); if (hi >= 0) F.disc.push(...F.hand.splice(hi, 1));
     const note = `${h.name}: ${a.n}. ${act(h, id, crit)}`;
     F.acted = h.id; save();
     if (!alive().length) return win();
@@ -628,6 +651,7 @@ GB['dungeon-run'] = (() => {
   // the foes' turn, one at a time
   function endTurn(){
     if (!F || F.busy || F.phase !== 'act') return; F.busy = true; F.phase = 'foes';
+    F.disc.push(...F.hand); F.hand = [];
     if (has('overflow') && F.nrg > 0) up().forEach(h => U(h).block += F.nrg * 3);
     const necro = up().find(h => h.cls === 'necro');
     F.skel.forEach(() => { const t = pick(alive()); if (t) dealTo(necro || up()[0], t, 4 + (necro && hasCls('n_legion', necro) ? 3 : 0), false, true); });
@@ -704,7 +728,7 @@ GB['dungeon-run'] = (() => {
   }
   function itemCard(it, h){
     const cur = h ? h.gear[slotOf(it, h)] : null, rows = Object.keys(DN_STAT).filter(k => it.stats[k] || (cur && cur.stats[k])).map(k => { const v = it.stats[k] || 0, c = cur ? cur.stats[k] || 0 : null;
-      return `<li><span>${DN_STAT[k]}</span><b>${k === 'crit' ? v + '%' : '+' + v}</b>${c != null && v !== c ? `<em class="${v > c ? 'up' : 'dn'}">${v > c ? '▲' : '▼'} ${Math.abs(v - c)}</em>` : ''}</li>`; }).join('');
+      return `<li><span>${DN_STAT[k]}</span><b>${k === 'crit' ? v + '%' : '+' + v}</b>${c != null && v !== c ? `<em class="${v > c ? 'up' : 'down'}">${v > c ? '▲' : '▼'} ${Math.abs(v - c)}</em>` : ''}</li>`; }).join('');
     return `<div class="dn-item" style="--rc:${DN_RAR_C[it.rar]}"><div class="dn-ih"><b>${esc(it.name)}</b><small>${it.rar} ${SLOTN[it.slot].toLowerCase()}${it.cls ? ` · ${DN_CLS[it.cls].n} only` : ''}</small></div><ul>${rows}</ul>${it.fx ? `<p class="dn-fx">${FX[it.fx]}</p>` : ''}${cur && cur !== it ? `<p class="dn-cmp">Compared with ${esc(h.name)}’s ${esc(cur.name)}</p>` : ''}</div>`;
   }
   function boonPick(kind, then){
@@ -796,7 +820,7 @@ GB['dungeon-run'] = (() => {
     if (!F) return;
     if (a === 'tgt'){ if (F.busy) return; F.tgt = +b.dataset.i; return fightScreen(S.querySelector('#dnNote') ? S.querySelector('#dnNote').innerHTML : ''); }
     if (a === 'ready') return ready(b.dataset.v);
-    if (a === 'ab') return useAbility(b.dataset.h, b.dataset.id);
+    if (a === 'card') return useCard(b.dataset.c);
     if (a === 'end') return endTurn();
     if (a === 'front' && bh && F.phase === 'act' && F.nrg >= 1){ F.nrg--; D.party.splice(D.party.indexOf(bh), 1); D.party.unshift(bh); save(); return fightScreen(`${bh.name} steps to the front.`); }
     if (a === 'form' && bh){ const u = U(bh); if (u.shifted || F.busy || F.phase !== 'act') return; bh.form = b.dataset.v; u.shifted = true; if (hasCls('d_primal', bh)) u.block += 5; save(); return fightScreen(`${bh.name} shifts into ${bh.form} form.`); }
@@ -819,7 +843,7 @@ GB['dungeon-run'] = (() => {
 GM_PLAYS['dungeon-run'] = () => GB['dungeon-run'];
 GM_LEN['dungeon-run'] = [];
 GM_XOPT['dungeon-run'] = [['depth', 'How deep', [['3 floors', 3], ['5 floors', 5], ['10 floors', 10], ['Endless', 'endless']], 5], ['cls', 'Hero', DN_CLS_ORDER.map(k => [DN_CLS[k].n, k]), 'warrior']];
-GM_HOW['dungeon-run'] = 'Pick a hero at the camp and go down floor by floor. Other delvers are stuck in cells on the way: free them and they join, up to three. Each floor is a grid of rooms in the dark: fights, traps, chests, campfires and the stairs down, with a boss every fifth floor. Each turn of a fight starts with one question: quick, normal or hard. The harder it is, the more energy a right answer earns, and a fast answer earns more and makes your next hit critical. Then your party spends the energy on its abilities. Elites and bosses leave a boon behind. Gear you find goes on in nine slots. Your run is saved, so you can stop and come back.';
+GM_HOW['dungeon-run'] = 'Pick a hero at the camp and go down floor by floor. Other delvers are stuck in cells on the way: free them and they join, up to three. Each floor is a grid of rooms in the dark: fights, traps, chests, campfires and the stairs down, with a boss every fifth floor. In a fight, your party’s abilities are a deck of cards. Each turn you get 3 energy and draw 3 cards, and every question you answer right draws more: 1 for a quick one, 2 for a normal one, 2 and an energy for a hard one, and 1 more if you’re fast. Then play cards with your energy. Elites and bosses leave a boon behind. Gear you find goes on in nine slots. Your run is saved, so you can stop and come back.';
 
 /* ---- the start scene: the delvers' camp at the dungeon mouth, at night ----
    What it is: a roguelike delve into a dungeon with a hero you pick. Its start, in words: a camp at the mouth of the
@@ -843,7 +867,7 @@ GM_MENU['dungeon-run'] = g => {
     <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to games</button></div>
     <div class="gm-mat dn-c-bram"><div class="gm-msay gm-mbub"><div><b>Old Bram</b>
       <p>Pull up a log. Lost this eye on floor six, so listen. Pick one of them to go down first. The rest of their kind got stuck down there over the years. Find them and they’ll walk with you, three at most.</p>
-      <p>Every fight, you answer first. Something quick gets you a little fight in you, something hard gets you a lot. Then you spend it on what your lot can do. And watch for the big ones every fifth floor.</p></div></div></div>
+      <p>Down there, what your lot can do is a deck of cards. Every turn you draw a few. Answer questions and you draw more, so the more you know, the more you’ve got to pick from. And watch for the big ones every fifth floor.</p></div></div></div>
     <div class="gm-mat dn-c-pick"><small class="dn-c-k">Going down first</small><b>${C.n}</b><span>${esc(C.line)}</span><small>${C.hp} health · ${cls === 'druid' ? 'bear, wolf and owl forms' : C.res} · ${abl.join(', ')}</small></div>
     <div class="gm-mat dn-c-rack" id="gsSrc"><b class="gm-mh">Lanterns to take</b>${gmMenuSrc(g, {ic: lantern, all: ['Light them all', 'Put them all out']})}</div>
     <div class="gm-mat dn-c-depth"><b class="gm-mh">How deep</b><div>${[['3', 'floors', 3], ['5', 'floors', 5], ['10', 'floors', 10], ['∞', 'endless', 'endless']].map(([n, l, v]) => `<button class="dn-tab${String(dv) === String(v) || (dv == null && v === 5) ? ' on' : ''}" data-gsx="depth" data-v="${v}" aria-pressed="${String(dv) === String(v)}"><b>${n}</b><small>${l}</small></button>`).join('')}</div>${rec.best ? `<small class="dn-rec">Deepest so far: floor ${rec.best}${rec.endless ? ` · endless: floor ${rec.endless}` : ''}</small>` : ''}</div>
