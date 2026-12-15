@@ -692,42 +692,42 @@ GM_HOW['rocket-race'] = 'Start in the rocket workshop. Answer 8 questions at you
 // What Rocket race is: building a rocket from parts you earn, then racing other rockets across a star chart of
 //   circling worlds to land first on a far planet. Four songs, one for each part of it:
 // The launch base before the race, in words: night, hushed, the steady hum before a countdown, floodlights on the
-//   tower; a held choir, a slow flute line, and a soft kick like a heartbeat, A minor, slow.
-// The workshop, in words: busy, tinkering, clever, a hangar of clanks and spanners; a bouncy plucked bass line under a
-//   muted synth tune, a clicky shaker and a light kick, C mixolydian (the flat seventh), a medium bounce.
+//   tower; a slow-opening analog pad, a wavering theremin line, and a deep boom like a heartbeat, A minor, slow.
+// The workshop, in words: busy, tinkering, clever, a hangar of clanks and spanners; bleeping computer tones over a
+//   round sub bass, claps and a deep boom, C mixolydian (the flat seventh), a medium bounce.
 // The star chart, in words: vast, gliding, full of wonder, slow orbits around big worlds; a glassy electric-piano run
-//   circling like an orbit, a wide choir, a deep held bass and one soft kick a bar, E dorian, slow and spacious.
+//   circling like an orbit, a wide analog pad, a deep held sub bass and one soft boom a bar, E dorian, slow and spacious.
 // The landing, in words: careful, focused, a countdown you steer through, not a panic; a low pulse on every beat, a
-//   short square-wave call that climbs, toms on the off-beats, F-sharp minor, steady and a little quicker.
+//   short resonant saw call that climbs, claps on the off-beats, F-sharp minor, steady and a little quicker.
 GM_MUSIC['rocket-race'] = {
   menu: {
-    bpm: 64, lead: 'flute', leadVol: .65, pad: .9, padV: 'choir', padOct: -12, bassType: 'tri', bass: [[0, 0, 16]], vol: .8,
+    bpm: 64, lead: 'theremin', leadVol: .7, pad: .9, padV: 'analog', padOct: -12, bassType: 'sub', bass: [[0, 0, 16]], vol: .8,
     chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E'],
     mel: ['E5:8 A5:8', 'A5:6 G5:2 F5:8', 'E5:8 G5:4 C6:4', 'B5:16', 'C6:6 B5:2 A5:8', 'A5:4 F5:4 C5:8', 'D5:8 F5:4 A5:4', 'G#5:16'],
-    drums: {k: 'x..x............'}, drumVol: .45,
+    drums: {b: 'x..x............'}, drumVol: .5,
   },
   shop: {
-    bpm: 104, lead: 'square', leadVol: .6, bassType: 'saw', vol: .85, comp: [4, 12], compV: 'pluck',
+    bpm: 104, lead: 'bleep', leadVol: .8, bassType: 'sub', vol: .85, comp: [4, 12], compV: 'bleep',
     chords: ['C', 'Bb', 'F', 'C', 'C', 'Bb', 'F', 'G'],
     mel: ['G5:2 r:2 E5:2 G5:2 C6:4 Bb5:4', 'D6:2 r:2 Bb5:2 D6:2 F6:4 D6:4', 'C6:2 A5:2 F5:4 A5:2 C6:2 F6:4', 'E6:4 C6:4 G5:8',
       'G5:2 A5:2 Bb5:2 C6:2 E6:4 C6:4', 'D6:4 Bb5:4 F5:4 Bb5:4', 'A5:2 C6:2 F6:4 E6:2 C6:2 A5:4', 'B5:4 D6:4 G6:8'],
     bass: [[0, 0, 1], [3, 0, 1], [6, 7, 1], [8, 0, 1], [10, 10, 1], [12, 7, 1], [14, 12, 1]],
-    drums: {k: 'x.......x.......', m: '..x...x...x...xx'}, drumVol: .5,
+    drums: {b: 'x.......x.......', c: '....x.......x...'}, drumVol: .5,
   },
   main: {
-    bpm: 72, lead: 'glass', leadVol: .9, pad: .9, padV: 'choir', padOct: -12, bassType: 'tri', bass: [[0, 0, 16]], vol: .85,
+    bpm: 72, lead: 'glass', leadVol: .9, pad: .9, padV: 'analog', padOct: -12, bassType: 'sub', bass: [[0, 0, 16]], vol: .85,
     arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 52, v: .04, voice: 'glass', up: 1},
     chords: ['Em', 'A', 'G', 'D', 'Em', 'A', 'C', 'B'],
     mel: ['B5:8 E6:8', 'C#6:6 B5:2 A5:8', 'B5:4 D6:4 G6:8', 'F#6:12 r:4', 'G6:6 F#6:2 E6:8', 'E6:4 C#6:4 A5:8', 'G5:4 C6:4 E6:8', 'D#6:16'],
-    drums: {k: 'x...............'}, drumVol: .4,
+    drums: {b: 'x...............'}, drumVol: .45,
   },
   land: {
-    bpm: 112, lead: 'square', leadVol: .65, bassType: 'saw', vol: .9,
+    bpm: 112, lead: 'sawlead', leadVol: .75, bassType: 'sub', vol: .9,
     chords: ['F#m', 'D', 'E', 'C#', 'F#m', 'D', 'Bm', 'C#'],
     mel: ['C#5:4 F#5:4 A5:4 C#6:4', 'D6:6 C#6:2 A5:8', 'B5:4 E6:4 G#5:8', 'F6:8 C#6:8',
       'F#6:4 E6:2 C#6:2 A5:4 F#5:4', 'A5:4 D6:4 F#6:8', 'D6:4 B5:4 F#5:4 B5:4', 'C#6:4 F6:4 G#6:8'],
     bass: [[0, 0, 3], [4, 0, 3], [8, 0, 3], [12, 0, 3]],
-    drums: {k: 'x...x...x...x...', t: '..x.......x.....', h: '..x...x...x...x.'}, drumVol: .55,
+    drums: {b: 'x...x...x...x...', c: '....x.......x...'}, drumVol: .55,
   },
 };
 

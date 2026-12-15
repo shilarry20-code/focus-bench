@@ -395,7 +395,7 @@ GB['kingdom'] = (() => {
   }
   function panel(){
     const L = K.lands[V.sel], st = status(L), m = landM(L), side = S.querySelector('#kgSide'); if (!side) return;
-    const greet = !K.greeted ? `<div class="kg-advice">${face('Aldric', 44)}<p>“Your seat is ${esc(K.lands.find(x => x.seat).name)}, Your Majesty. The lands beyond are lost in fog. Govern them wisely, and our banners will reach them.” <i>Chancellor Aldric</i></p></div>` : '';
+    const greet = !K.greeted ? `<div class="kg-advice">${face('Aldric', 44)}<p>“Welcome home, Your Majesty. This is ${esc(K.lands.find(x => x.seat).name)}, your seat. Past our borders it’s all fog for now. Rule well and our riders will push it back.” <i>Chancellor Aldric</i></p></div>` : '';
     if (st === 'fog'){ side.innerHTML = `${greet}<small class="kg-kick">Under fog</small><h2>Uncharted land</h2>
       <div class="kg-advice">${face('Vex', 44)}<p>“Nothing my riders send into that fog comes back with a map, Your Majesty. Not yet.” <i>Spymaster Vex</i></p></div>`; return; }
     side.innerHTML = `${greet}<small class="kg-kick">${{dev: 'Developed province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
@@ -420,6 +420,91 @@ GB['kingdom'] = (() => {
   };
   const TITLE = {Aldric: 'Chancellor Aldric', Coin: 'Treasurer Coin', Maren: 'Scholar Maren', Vex: 'Spymaster Vex', Hesta: 'Master Builder Hesta'};
   const face = (n, s) => `<svg class="kg-face" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true">${FACES[n]}</svg>`;
+  /* ---- the throne room: the court seen from your throne ---- */
+  // a person, standing, feet at (x, y), drawn at scale k: a long robe, arms, a head with hair, and what they hold
+  function pp(x, y, k, o){
+    const sk = o.skin || '#f0cfa8', ol = OL, h = o.hair || '#6a4a2a';
+    const hold = {scroll: '<rect x="14" y="-62" width="9" height="26" rx="4" fill="#f6ecd0" stroke="#7a5a2a" stroke-width="2"/><path d="M16 -50 h5" stroke="#a8322d" stroke-width="2"/>',
+      ledger: '<rect x="8" y="-60" width="20" height="24" rx="2" fill="#8a3a2a" stroke="#4a1a10" stroke-width="2"/><path d="M12 -54 h12 M12 -48 h9" stroke="#e8c35a" stroke-width="1.6"/>',
+      book: '<path d="M4 -58 L18 -54 L32 -58 V-38 L18 -34 L4 -38Z" fill="#f6ecd0" stroke="#5a3a1a" stroke-width="2"/><path d="M18 -54 V-34" stroke="#5a3a1a" stroke-width="1.5"/>',
+      letter: '<path d="M10 -58 h20 v14 h-20z" fill="#f0e6d0" stroke="#3a2e40" stroke-width="2"/><path d="M10 -58 l10 8 l10 -8" fill="none" stroke="#3a2e40" stroke-width="1.6"/><circle cx="20" cy="-46" r="2.5" fill="#a8322d"/>',
+      spear: '<path d="M20 -150 V4" stroke="#6a4a2a" stroke-width="3.5"/><path d="M20 -168 L26 -148 L14 -148Z" fill="#c8ccd4" stroke="#4a4e58" stroke-width="2"/>',
+      quill: '<path d="M14 -52 Q26 -72 30 -80 Q24 -66 18 -50Z" fill="#fff" stroke="#6a6a6a" stroke-width="1.4"/>'}[o.item] || '';
+    const head = o.helm ? `<path d="M-13 -102 Q-13 -120 0 -121 Q13 -120 13 -102 Z" fill="#9aa0aa" stroke="#4a4e58" stroke-width="2"/><path d="M0 -121 V-130" stroke="#a8322d" stroke-width="4" stroke-linecap="round"/>`
+      : o.hood ? `<path d="M-17 -84 Q-19 -122 0 -124 Q19 -122 17 -84 Q10 -104 0 -105 Q-10 -104 -17 -84Z" fill="${o.hood}" stroke="${ol}" stroke-width="2"/>`
+      : `<path d="M-13 -102 Q-12 -119 0 -119 Q12 -119 13 -102 Q7 -110 0 -110 Q-7 -110 -13 -102Z" fill="${h}" stroke="${ol}" stroke-width="1.6"/>`;
+    const crown = o.circlet ? '<path d="M-10 -114 L-6 -121 L0 -115 L6 -121 L10 -114Z" fill="#e8b93a" stroke="#8a6512" stroke-width="1.4"/>' : '';
+    return `<g class="kg-pp${o.cls ? ' ' + o.cls : ''}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${k.toFixed(3)})"${o.d != null ? ` style="animation-delay:${o.d}s"` : ''}>
+      <ellipse cy="2" rx="24" ry="6" fill="#000" opacity=".22"/>
+      <path d="M-20 0 L-15 -76 Q0 -84 15 -76 L20 0Z" fill="${o.robe}" stroke="${ol}" stroke-width="2.2" stroke-linejoin="round"/>
+      ${o.trim ? `<path d="M0 -80 V0" stroke="${o.trim}" stroke-width="5"/><path d="M-20 -3 H20" stroke="${o.trim}" stroke-width="4"/>` : ''}
+      ${o.item === 'spear' ? `<g transform="translate(-4 0)">${hold}</g>` : ''}
+      <path d="M-15 -72 Q-24 -52 -12 -42" stroke="${o.robe}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M15 -72 Q24 -56 18 -44" stroke="${o.robe}" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <circle cx="-12" cy="-42" r="4.5" fill="${sk}" stroke="${ol}" stroke-width="1.4"/><circle cx="18" cy="-44" r="4.5" fill="${sk}" stroke="${ol}" stroke-width="1.4"/>
+      ${o.item && o.item !== 'spear' ? hold : ''}
+      <circle cy="-98" r="14" fill="${sk}" stroke="${ol}" stroke-width="2"/>${head}${crown}
+      ${o.helm ? '' : `<circle cx="-5" cy="-98" r="1.8" fill="${ol}"/><circle cx="5" cy="-98" r="1.8" fill="${ol}"/><path d="M-4 -91 Q0 -88 4 -91" stroke="${ol}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`}
+      ${o.beard ? `<path d="M-9 -92 Q0 -76 9 -92 Q0 -86 -9 -92Z" fill="${o.beard}" stroke="${ol}" stroke-width="1.2"/>` : ''}
+    </g>`;
+  }
+  // each advisor in full, matching their portraits
+  const BODY = {Aldric: {robe: '#3f6aa8', trim: '#c9a24a', hair: '#a8a8a8', beard: '#c8c8c8', item: 'scroll'},
+    Coin: {robe: '#c9a24a', trim: '#8a6512', hair: '#9a8a7a', item: 'ledger'},
+    Maren: {robe: '#5a8f3c', hood: '#4a7a30', item: 'book'},
+    Vex: {robe: '#2a2234', hood: '#4a3a5c', skin: '#c8a888', item: 'letter'},
+    Hesta: {robe: '#a8693f', hair: '#8a3a2a', item: 'scroll'}};
+  function court(L, who){
+    const r = rng(K.seed + 77), VP = 640, HZ = 236, W = 1280, H = 460;
+    const depth = t => ({y: HZ + (H - HZ) * t, k: .32 + .9 * t});    // t: 0 at the back wall, 1 at your throne
+    const out = [];
+    // the hall: back wall of stone blocks, stained glass with light falling across the floor, a doorway at the end
+    out.push(`<defs><linearGradient id="kgCtW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3c32"/><stop offset="1" stop-color="#6a5646"/></linearGradient>
+      <linearGradient id="kgCtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a3c"/><stop offset="1" stop-color="#3a2e24"/></linearGradient>
+      <linearGradient id="kgCtB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c0" stop-opacity=".38"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></linearGradient>
+      <linearGradient id="kgCtC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a2a24"/><stop offset="1" stop-color="#a8322d"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#kgCtW)"/>`);
+    out.push(`<g stroke="#3a2e24" stroke-width="2" opacity=".55">${[50, 100, 150, 200].map(y => `<path d="M0 ${y} H${W}"/>`).join('')}${Array.from({length: 26}, (_, i) => { const row = i % 4, x = (Math.floor(i / 4) * 210 + (row % 2) * 105) % W; return `<path d="M${x} ${50 * row} v50"/>`; }).join('')}</g>`);
+    const win = (x, c1, c2) => `<g transform="translate(${x} 34)"><path d="M-34 150 V30 Q0 -14 34 30 V150Z" fill="#2a2230" stroke="#c9a24a" stroke-width="5"/>
+      <path d="M-28 146 V32 Q0 -6 28 32 V146Z" fill="${c1}"/><path d="M0 -2 V146 M-28 70 H28 M-28 108 H28" stroke="#2a2230" stroke-width="4"/><path d="M-28 32 Q0 -6 28 32 L0 70Z" fill="${c2}" opacity=".9"/><circle cy="40" r="9" fill="#ffe08a" stroke="#2a2230" stroke-width="3"/></g>`;
+    out.push(win(300, '#3f6aa8', '#a8322d') + win(980, '#5a8f3c', '#c9a24a'));
+    out.push(`<path d="M590 ${HZ} V120 Q640 76 690 120 V${HZ}Z" fill="#2a1e18" stroke="#c9a24a" stroke-width="5"/><path d="M600 ${HZ} V126 Q640 90 680 126 V${HZ}Z" fill="#f6dfa0" opacity=".55"/>`);
+    // banners: the realm's own, and one for the land holding council
+    const [lc] = PAL[L.col];
+    out.push([[440, '#3f6aa8'], [840, lc]].map(([x, c]) => `<g transform="translate(${x} 0)"><path d="M-6 0 H6" stroke="#8a6512" stroke-width="6"/><path d="M-30 0 H30 V150 L0 130 L-30 150Z" fill="${c}" stroke="#2b2418" stroke-width="3"/><path d="M0 40 l14 26 l-14 26 l-14 -26z" fill="#e8b93a" stroke="#8a6512" stroke-width="2"/></g>`).join(''));
+    // floor and the carpet up the middle
+    out.push(`<path d="M0 ${HZ} H${W} V${H} H0Z" fill="url(#kgCtF)"/>`);
+    out.push(`<g stroke="#2a2018" stroke-width="1.5" opacity=".5">${Array.from({length: 15}, (_, i) => { const x = -400 + i * 150; return `<path d="M${VP + (x - VP) * .18} ${HZ} L${x} ${H}"/>`; }).join('')}${[.12, .28, .48, .74].map(t => `<path d="M0 ${depth(t).y} H${W}"/>`).join('')}</g>`);
+    out.push(`<path d="M612 ${HZ} H668 L860 ${H} H420Z" fill="url(#kgCtC)" stroke="#c9a24a" stroke-width="4"/><path d="M626 ${HZ} H654 L800 ${H} H480Z" fill="none" stroke="#e8b93a" stroke-width="2" stroke-dasharray="10 8" opacity=".6"/>`);
+    // light from the windows across the floor
+    out.push(`<path d="M276 180 L324 180 L520 ${H} L360 ${H}Z" fill="url(#kgCtB)"/><path d="M956 180 L1004 180 L920 ${H} L760 ${H}Z" fill="url(#kgCtB)"/>`);
+    // pillars with torches, three a side, nearer ones bigger
+    const pillar = (x, t, side) => { const d = depth(t), w = 34 * d.k + 10, top = 0, bot = d.y;
+      return `<g><rect x="${x - w / 2}" y="${top}" width="${w}" height="${bot}" fill="#8a7a66" stroke="#4a3c30" stroke-width="3"/><rect x="${x - w / 2 - 6}" y="${bot - 16 * d.k - 6}" width="${w + 12}" height="${16 * d.k + 6}" fill="#7a6a58" stroke="#4a3c30" stroke-width="3"/>
+        <path d="M${x - w / 2 + w * .3} 0 V${bot}" stroke="#a89880" stroke-width="${3 * d.k + 1}" opacity=".6"/>
+        <g transform="translate(${x + side * (w / 2 + 6)} ${bot * .45}) scale(${d.k + .3})"><path d="M0 0 L${side * 10} 0 L${side * 10} 18" stroke="#3a2e24" stroke-width="3" fill="none"/><path d="M${side * 10 - 5} 18 H${side * 10 + 5} L${side * 10 + 3} 30 H${side * 10 - 3}Z" fill="#4a3c30"/><path class="kg-torch" d="M${side * 10} -6 C${side * 10 + 8} 6 ${side * 10 + 6} 16 ${side * 10} 18 C${side * 10 - 6} 16 ${side * 10 - 8} 6 ${side * 10} -6Z" fill="#ffb347"/><circle cx="${side * 10}" cy="10" r="26" fill="#ffcf7a" opacity=".16"/></g></g>`; };
+    [[.18, 470], [.48, 330], [.86, 120]].forEach(([t, dx]) => { out.push(pillar(VP - dx - 30 * t * 6, t, -1), pillar(VP + dx + 30 * t * 6, t, 1)); });
+    // the court: nobles and guards along both sides of the carpet, petitioners from the land waiting by the door
+    const NOB = ['#7a2a5a', '#2a5a7a', '#5a3a7a', '#7a5a2a', '#2a6a4a', '#8a4a2a'], SK = ['#f0cfa8', '#d9a878', '#a8704a', '#e8bf98', '#8a5a3a'], HR = ['#3a2a1a', '#6a4a2a', '#a8a8a8', '#1a1410', '#8a3a2a', '#c9a24a'];
+    const crowd = [];
+    [[.22, -1], [.22, 1], [.36, -1], [.36, 1], [.55, -1], [.55, 1]].forEach(([t, side], i) => {
+      const d = depth(t), base = VP + side * (90 + 260 * t);
+      [0, 1].forEach(j => { const x = base + side * (j * 54 * d.k + r() * 10), d2 = {...d, y: d.y + j * 6};
+        crowd.push([d2.y, pp(x, d2.y, d2.k * .9, {robe: NOB[(i * 2 + j) % NOB.length], trim: r() < .5 ? '#c9a24a' : null, skin: SK[Math.floor(r() * SK.length)], hair: HR[Math.floor(r() * HR.length)], circlet: r() < .25, cls: 'kg-crowd', d: -r() * 2})]); }); });
+    [[.7, -1], [.7, 1]].forEach(([t, side]) => { const d = depth(t); crowd.push([d.y, pp(VP + side * 250, d.y, d.k, {robe: '#4a4e58', trim: '#a8322d', helm: 1, item: 'spear', cls: 'kg-guard'})]); });
+    // the scribe at a writing desk, front left
+    const sd = depth(.8);
+    crowd.push([sd.y, `<g transform="translate(250 ${sd.y})">${pp(0, 0, sd.k * .95, {robe: '#6a5a4a', hair: '#3a2a1a', item: 'quill', cls: 'kg-scribe'})}<g transform="translate(46 -20) scale(${sd.k})"><rect x="-38" y="-40" width="76" height="12" fill="#7a5232" stroke="#3a2614" stroke-width="2.5"/><path d="M-32 -28 V0 M32 -28 V0" stroke="#3a2614" stroke-width="5"/><rect x="-26" y="-50" width="40" height="12" fill="#f6ecd0" stroke="#8a6512" stroke-width="1.5" transform="rotate(-6)"/></g></g>`]);
+    const pc = PAL[L.col][0];
+    [0, 1, 2].forEach(i => { const d = depth(.06 + i * .05); crowd.push([d.y, pp(VP - 40 + i * 40, d.y, d.k * .8, {robe: i === 1 ? pc : ['#8a6a4a', '#6a7a5a', '#7a5a4a'][i], skin: SK[(i * 2) % SK.length], hair: HR[(i + 1) % HR.length], cls: 'kg-crowd kg-peti', d: -i * .7})]); });
+    // the advisor bringing this petition, on the carpet before you
+    const ad = depth(.56);
+    crowd.push([ad.y, pp(VP, ad.y, ad.k * 1.12, {...BODY[who], cls: 'kg-adv'})]);
+    out.push(crowd.sort((a, b) => a[0] - b[0]).map(c => c[1]).join(''));
+    // your throne: its arms at the edges of your sight
+    out.push(`<path d="M0 ${H} V372 Q0 352 22 350 H96 Q118 352 120 374 L134 ${H}Z" fill="#8a2a24" stroke="#2b2418" stroke-width="4"/><path d="M0 362 Q50 342 118 362" stroke="#e8b93a" stroke-width="8" fill="none"/><circle cx="118" cy="364" r="12" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>
+      <path d="M${W} ${H} V372 Q${W} 352 ${W - 22} 350 H${W - 96} Q${W - 118} 352 ${W - 120} 374 L${W - 134} ${H}Z" fill="#8a2a24" stroke="#2b2418" stroke-width="4"/><path d="M${W} 362 Q${W - 50} 342 ${W - 118} 362" stroke="#e8b93a" stroke-width="8" fill="none"/><circle cx="${W - 118}" cy="364" r="12" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>`);
+    return `<svg class="kg-courtsc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The throne room: your court gathered on both sides of the carpet, ${TITLE[who]} before the throne, and petitioners from ${esc(L.name)} waiting by the door">${out.join('')}</svg>`;
+  }
   // who brings a question, and how they frame it (the question itself is never changed)
   function framing(q, a){
     const t = gmPlain(q.q), isTF = q.ch.length === 2 && q.ch.every(c => /^(true|false)$/i.test(gmPlain(c)));
@@ -446,10 +531,7 @@ GB['kingdom'] = (() => {
   function petition(){
     const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
     S.innerHTML = `<div class="kg kg-court">${bar()}<div class="kg-hall">
-      <svg class="kg-hallbg" viewBox="0 0 1280 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1280" height="520" fill="#4a3428"/><rect width="1280" height="330" fill="#5a4033"/><g stroke="#3a281f" stroke-width="2" opacity=".5">${[60, 120, 180, 240, 300].map(y => `<path d="M0 ${y} H1280"/>`).join('')}</g>
-        <path d="M120 0 H230 V300 L175 272 L120 300Z M1050 0 H1160 V300 L1105 272 L1050 300Z" fill="#7a2420" stroke="#4a1410" stroke-width="3"/><path d="M175 110 l14 26 l-14 26 l-14 -26z M1105 110 l14 26 l-14 26 l-14 -26z" fill="#c9a24a"/>
-        <path d="M520 330 V140 Q640 50 760 140 V330Z" fill="#7a2420" stroke="#c9a24a" stroke-width="8"/><path d="M600 120 l14 -30 l26 22 l26 -22 l14 30z" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>
-        <rect y="330" width="1280" height="190" fill="#6b5240"/><path d="M420 330 L860 330 L980 520 L300 520Z" fill="#8a2a24" stroke="#c9a24a" stroke-width="5"/></svg>
+      ${court(L, f.who)}
       <div class="kg-pet">
         <div class="kg-who">${face(f.who, 64)}<div><b>${TITLE[f.who]}</b><small>${f.kind} · ${esc(a.name)}</small></div><span class="g-bar-sp"></span><small class="kg-pn">Petition ${V.i + 1} of ${V.qs.length}</small></div>
         <p class="kg-frame">${f.pre}</p>
@@ -466,6 +548,8 @@ GB['kingdom'] = (() => {
     if (V.ans != null) return; const q = V.qs[V.i], ok = gmRecord(q, k), d = V.decree, a = areaOf(V.L, q), before = mOf(a.qs);
     if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
+    // the court reacts: a cheer for a wise judgement, a murmur for a poor one
+    const hall = S.querySelector('.kg-hall'); if (hall){ hall.classList.remove('kg-cheer', 'kg-gasp'); void hall.offsetWidth; hall.classList.add(ok ? 'kg-cheer' : 'kg-gasp'); }
     let line;
     if (ok){ const g = gain(q, d); V.right++; K.gold += g.gold; K.favor = Math.min(100, K.favor + g.favor); V.got.gold += g.gold; V.got.favor += g.favor;
       line = `<b class="kg-good">${d ? 'The decree is proclaimed!' : 'Wisely judged.'}</b> +${g.gold} Gold, +${g.favor}% Favor.`; }
@@ -523,8 +607,8 @@ GB['kingdom'] = (() => {
     if (S.querySelector('.kg-modal')) return;
     S.insertAdjacentHTML('beforeend', `<div class="kg-modal" role="dialog" aria-label="Begin anew"><div class="kg-mcard">${face('Aldric', 56)}
       <small class="kg-kick">Begin anew</small><h2>Found a new realm?</h2>
-      <p>“If that is your wish, Your Majesty. ${esc(K.realm)} ends here: its lands, its ${K.gold} gold, its favor and its ${K.year > 1 ? K.year + ' years' : 'seasons'} of rule. The royal cartographer will chart a new realm from whichever chronicles you bring.”</p>
-      <p>“What you have learned stays with you. Lands you know well will kneel to the new crown quickly.”</p>
+      <p>“Start over, Your Majesty? Then ${esc(K.realm)} ends here. The lands, the ${K.gold} gold, all of it.”</p>
+      <p>“Ilse will draw you a new map from whatever you bring her. What you’ve learned stays with you, though, so the lands you know will come back to you quickly.”</p>
       <div class="kg-mbtns"><button class="kg-leave kg-keep" data-kg="keep">Keep my realm</button><button class="kg-go" data-kg="anew2">Begin anew</button></div></div></div>`);
   }
   function anew(){
@@ -570,8 +654,8 @@ GM_MENU['kingdom'] = g => {
     <div class="kg-dtop"><button class="kg-leave" data-gx="leave">← Back</button><b>The cartographer’s table</b></div>
     <span class="kg-dcandle">${candle}</span><span class="kg-dcompass">${compass}</span>
     <div class="kg-dnote"><b>Royal cartographer Ilse</b>
-      <p>“Bring me your chronicles, Your Majesty, and I will chart the lands they hold. Every topic becomes a place, every few topics a land, and the more you bring, the wider the realm.”</p>
-      <p>“Your seat will be the land you know best. The rest lie in fog until your rule reaches them. Hold council in a land and your advisors bring you its petitions. Judge them well, and a land kneels to the crown at 60% mastery and flourishes at 90%.”</p></div>
+      <p>“Put your chronicles on the table, Your Majesty, and I’ll draw you the land inside them. Each topic gets a town, and a few towns make a land. Bring more and the map gets bigger.”</p>
+      <p>“You’ll start in the land you know best. The rest stays under fog until your rule gets there. Sit with your council, hear what each land asks of you, and judge well. A land kneels at 60% mastery and flourishes at 90%.”</p></div>
     <div class="kg-dchart"><div class="kg-dcart"><b id="kgDl">${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog</b><small id="gsN" data-unit="questions charted" data-few="Bring chronicles with at least # questions"></small></div>
       <div class="kg-fsea" id="kgSea"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + L * .036).toFixed(2)}">${[...Array(11)].map((_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="kg-fwhite" id="kgWhite"></div></div>
       <button class="kg-dseal" data-gsgo><span>Found the realm</span></button></div>
@@ -591,10 +675,10 @@ GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a la
 // The council, in words: courtly, solemn, candlelit, deliberate; a lone lute in D minor, slow 4/4, a low reed drone,
 //   one soft frame-drum beat a bar, like a herald waiting on the king's word.
 // The cartographer's table, in words: candlelit, quiet, thoughtful, a quill scratching and maps unrolling, the hush
-//   before something begins; slow harp runs and a low flute over a soft drone, D minor, unhurried, no drums.
+//   before something begins; slow harp runs and a low recorder over a soft drone, D minor, unhurried, no drums.
 GM_MUSIC['kingdom'] = {
   menu: {
-    bpm: 66, lead: 'flute', leadVol: .7, vol: .8,
+    bpm: 66, lead: 'recorder', leadVol: .7, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .02, lp: 380},
     arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .04, voice: 'harp', up: 1},
     chords: ['Dm', 'F', 'C', 'Dm', 'Bb', 'F', 'Gm', 'A'],

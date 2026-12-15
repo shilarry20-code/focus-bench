@@ -7,8 +7,8 @@
 /* ---- Balloon race ----
    What it is: a countryside hot-air balloon race at a summer fair, steering by height and riding the winds.
    Its start, in words: a launch field at sunrise, dew on the grass, burners roaring, rival crews already lifting off,
-   a launch master with a flag. Courses are signposts, quizzes are flight charts packed in the basket, and you cast off
-   the tether to start. */
+   a launch master with a flag. Courses are signposts, quizzes are flight charts laid out on the navigator's table, and you
+   cast off the tether to start. */
 GM_MENU['balloon-race'] = g => {
   const id = 'balloon-race', lens = GM_LEN[id], len = GM.opt[id] || lens[1][1];
   // a signpost board: an arrow-shaped plank with its outline all the way round and wood grain
@@ -31,25 +31,25 @@ GM_MENU['balloon-race'] = g => {
     <rect width="1000" height="900" fill="url(#bmSky)"/>
     <g transform="translate(800 560)"><circle r="230" fill="url(#bmSun)"/><circle r="44" fill="#fff6dc"/></g>
     ${rcClouds([[150, 120, 1.1], [620, 90, .8], [880, 220, .7]])}
-    ${bal(RC_COLS[0], 730, 410, 1, 'gm-mbob', -1)}${bal(RC_COLS[2], 890, 330, .75, 'gm-mbob', -3)}${bal(RC_COLS[3], 610, 300, .55, 'gm-mbob', -2)}
+    ${bal(RC_COLS[0], 730, 430, 1, 'gm-mbob', -1)}${bal(RC_COLS[2], 890, 390, .75, 'gm-mbob', -3)}${bal(RC_COLS[3], 610, 380, .55, 'gm-mbob', -2)}
     <path d="M0 600 Q140 545 300 585 T620 570 T1000 590 V700 H0Z" fill="#9fc98a"/>
     <path d="M0 640 Q200 600 420 640 T820 628 T1000 640 V720 H0Z" fill="#86bf6a"/>
     <g transform="translate(140 640)"><rect x="-30" y="-34" width="60" height="34" fill="#f4ead2" stroke="#4a3a2a" stroke-width="3"/><path d="M-38 -32 L0 -60 L38 -32Z" fill="#c0563a" stroke="#4a3a2a" stroke-width="3"/><rect x="-7" y="-18" width="14" height="18" fill="#7a5232"/></g>
     <path d="M0 690 Q300 660 640 690 T1000 684 V900 H0Z" fill="url(#bmGrass)"/>
     ${Array.from({length: 9}, (_, k) => `<g transform="translate(${30 + k * 120} 712)"><rect x="-3" y="-26" width="6" height="30" fill="#a07a50"/><rect x="-60" y="-20" width="120" height="5" fill="#c09a6a"/><rect x="-60" y="-9" width="120" height="5" fill="#c09a6a"/></g>`).join('')}
+    ${Array.from({length: 26}, (_, k) => { const x = (k * 157) % 1000, y = 760 + (k * 53) % 130; return `<path d="M${x} ${y} q3 -10 6 0 q3 -12 6 0" stroke="#3f7f2e" stroke-width="2.5" fill="none"/>`; }).join('')}
     <g transform="translate(566 846)"><path d="M0 0 V-120" stroke="#6a5a44" stroke-width="5"/><g class="gm-msock"><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="#ff7a45"/><path d="M16 -115.7 L24 -114.6 L24 -91.4 L16 -90.3Z M34 -113.1 L42 -112 L42 -93.5 L34 -92.6Z" fill="#fff"/><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="none" stroke="#8a3a1a" stroke-width="2" stroke-linejoin="round"/></g></g>
     <g transform="translate(470 650)"><g transform="scale(3.1)">${RC_SPR.balloon(RC_COLS[1])}</g></g>
     <path d="M470 842 Q560 870 640 858" stroke="#8a6a3a" stroke-width="4" fill="none"/><path d="M640 846 L644 872" stroke="#5a3a1a" stroke-width="7" stroke-linecap="round"/>
     <g transform="translate(300 866)">${juno}</g>
-    ${Array.from({length: 26}, (_, k) => { const x = (k * 157) % 1000, y = 760 + (k * 53) % 130; return `<path d="M${x} ${y} q3 -10 6 0 q3 -12 6 0" stroke="#3f7f2e" stroke-width="2.5" fill="none"/>`; }).join('')}
   </svg>`;
   return `<div class="gm-menu gm-mballoon">${scene}
     <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to the fair</button></div>
     <div class="gm-mat gm-mb-say"><div class="gm-msay gm-mbub"><span class="gm-mface">${face}</span><div><b>Launch master Juno</b>
-        <p>Morning, pilot! Every height up there blows at its own speed. Each right answer tops up your burner so you can climb, hold or drop, but climbing burns fuel, and a wrong answer cools your air so you sink.</p>
-        <p>Mind the hills and the storm clouds. First balloon past the finish flags wins, and there’s no clock.</p></div></div></div>
+        <p>Morning! You’re the last crew still on the ground, so let’s get you up there.</p>
+        <p>Every height blows at its own speed. Get one right and I’ll top up your burner, then you can go up, stay put or drop down. Going up costs fuel. Get one wrong and your air cools off, and down you go. Watch for hills down low and storm clouds up high. First one past the flags wins, and nobody’s timing you.</p></div></div></div>
     <div class="gm-mat gm-mb-post"><span class="gm-mpole" aria-hidden="true"></span><b class="gm-mh gm-msign">Pick your course</b><div class="gm-mplanks">${lens.map(([l, v], i) => `<button class="gm-mplank${v === len ? ' on' : ''}${i % 2 ? ' left' : ''}" data-gslen="${v}" aria-pressed="${v === len}">${plank}<b>${COURSE[i] ? COURSE[i][0] : l}</b><small>${COURSE[i] ? COURSE[i][1] + ' · ' : ''}${v} rounds</small></button>`).join('')}</div></div>
-    <div class="gm-mat gm-mb-crate gm-mcharts" id="gsSrc"><b class="gm-mh">Flight charts for the basket</b>${gmMenuSrc(g, {ic: chart, all: ['Pack every chart', 'Take them all out']})}</div>
+    <div class="gm-mat gm-mb-table" id="gsSrc"><div class="gm-mtop"><b class="gm-mh">Flight charts</b>${gmMenuSrc(g, {ic: chart, all: ['Take every chart', 'Leave them all']})}</div><span class="gm-mplate">Navigator’s table</span><span class="gm-mleg l" aria-hidden="true"></span><span class="gm-mleg r" aria-hidden="true"></span></div>
     <div class="gm-mat gm-mb-go gm-mgo"><button class="gm-mstart" data-gsgo>Cast off</button><small id="gsN" data-unit="questions aboard" data-few="Pack charts with at least # questions"></small></div>
   </div>`;
 };
@@ -68,10 +68,11 @@ GM_MENU['monster-battle'] = g => {
   const mons = team.length ? team.map((m, k) => `<g transform="translate(${650 + k * 74} ${352 - (k % 2) * 14}) scale(${k ? .62 : .78})"><g class="gm-mbob" style="animation-delay:${-k * .7}s"><g transform="scale(-1 1)">${mbArt(m.sp, m.evo)}</g></g></g>`).join('')
     : `<g transform="translate(590 0)"><rect x="-10" y="300" width="250" height="16" rx="4" fill="#a07a50" stroke="#5a4028" stroke-width="4"/><path d="M10 316 V350 M220 316 V350" stroke="#5a4028" stroke-width="8"/></g>${[640, 715, 790].map(orb).join('')}`;
   const scene = `<svg class="gm-mscene" viewBox="380 0 680 420" preserveAspectRatio="xMidYMax slice" aria-label="Pebbleford: Warden Hazel by the road out of town${team.length ? ', with your team' : ', with three capture orbs on a table'}">${mbBgTown()}<g transform="translate(560 372)">${mbGuide(1.05)}</g>${mons}</svg>`;
-  const say = J ? `<p>Welcome back to Pebbleford! ${esc(mbName(team[0] || J.mons[0]))} is rested and ready to go. ${(J.badges || []).length ? `You’ve earned ${J.badges.length} badge${J.badges.length === 1 ? '' : 's'}` : 'You haven’t earned a badge yet'}, and you’ve caught ${(n => `${n} kind${n === 1 ? '' : 's'}`)(Object.keys(J.caught || {}).length)} of monster.</p>
-      <p>Pack the journals you want to study from. Every move your team makes runs on what’s inside them: answer right and the move lands, answer fast for a critical hit. Each right answer shakes a capture orb, and a wrong one lets a wild monster break free.</p>`
-    : `<p>Hello there! I’m Warden Hazel. Before anyone sets out from Pebbleford, they pack their study journals, because out there everything runs on what’s inside them.</p>
-      <p>Your monsters fight with moves, and each move is a question you answer: get it right and it lands, answer fast for a critical hit. To catch a wild monster, throw an orb, and every right answer is a shake. Pack your journals, then come meet the three young monsters waiting for a partner.</p>`;
+  const kinds = n => `${n} kind${n === 1 ? '' : 's'} of monster`, nb = J ? (J.badges || []).length : 0, nk = J ? Object.keys(J.caught || {}).length : 0;
+  const say = J ? `<p>There you are! ${esc(mbName(team[0] || J.mons[0]))} has been waiting by the gate all morning. ${nb ? `${nb} badge${nb === 1 ? '' : 's'} already, and ${kinds(nk)}. Not bad at all.` : `No badges yet, but you’ve already got ${kinds(nk)}.`}</p>
+      <p>Grab your journals and get going. Same as always: right answers land your moves, quick ones hit harder, and when you’re catching, every right answer shakes the orb once more.</p>`
+    : `<p>Oh, good, you’re up early! Those three orbs on the table have been waiting all week for someone to pick them.</p>
+      <p>Pack a few journals before you go. Out there your monsters fight with whatever you know. Get a question right and the move lands, get it right fast and it hits hard. Catching works the same way: every right answer, the orb shakes once more.</p>`;
   const card = J ? `<div class="gm-mbox gm-mcard"><b class="gm-mh">Trainer card</b><div class="gm-mteam">${team.map(m => `<span title="${esc(mbName(m))}">${mbThumb(m, 54)}</span>`).join('')}</div>
       <div class="gm-mstats"><span><b>${(J.badges || []).length}</b><small>badges</small></span><span><b>${Object.keys(J.caught || {}).length}</b><small>in the Dex</small></span><span><b>${J.coins || 0}</b><small>coins</small></span><span><b>${esc(regN)}</b><small>where you are</small></span></div></div>` : '';
   const road = J ? regN : 'Sunny Meadow';
@@ -141,8 +142,8 @@ GM_MENU['rocket-race'] = g => {
   return `<div class="gm-menu gm-mrocket">${scene}
     <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to games</button></div>
     <div class="gm-mat gm-mr-say"><div class="gm-msay gm-mbub"><span class="gm-mface">${face}</span><div><b>Flight director Tamsin</b>
-        <p>Welcome to the base, pilot. First stop is the workshop: every right answer earns credits for a better engine, boosters, tank and fins.</p>
-        <p>Then everyone launches at once. You circle each world until you answer right, then launch as you pass the green mark for a perfect boost. Answers in flight store boosts. At the far planet, brake gently and touch down on the pad. Nobody’s timing your answers.</p></div></div></div>
+        <p>Welcome to the base, pilot. First stop’s the workshop. Right answers earn you credits for parts: an engine, boosters, a tank, fins.</p>
+        <p>Then everybody launches together. You’ll loop around each world until you get one right, then fire off. Leave as you cross the green mark and you’ll get a bigger push. Right answers in flight get saved up as boosts. At the far planet, ease off and set her down on the pad. Nobody’s timing you.</p></div></div></div>
     <div class="gm-mat gm-mr-board gm-mbox gm-mroutes"><b class="gm-mh">Pick your star route</b><div class="gm-mrlist">${lens.map(([l, v], i) => `<button class="gm-mroute${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}">${route(v + 1)}<b>${ROUTE[i] ? ROUTE[i][0] : esc(l)}</b><small>${ROUTE[i] ? ROUTE[i][1] + ' · ' : ''}${v + 1} hops</small></button>`).join('')}</div></div>
     <div class="gm-mat gm-mr-case gm-mbox gm-mcase" id="gsSrc"><span class="gm-mhandle" aria-hidden="true"></span><b class="gm-mh">Your flight case</b>${gmMenuSrc(g, {ic: file, all: ['Load every file', 'Unload them all']})}</div>
     <div class="gm-mat gm-mr-go gm-mgo"><button class="gm-mstart gm-mroad" data-gsgo><span><b>To the workshop</b><small>build your rocket</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button><small id="gsN" data-unit="questions loaded" data-few="Load files with at least # questions"></small></div>
