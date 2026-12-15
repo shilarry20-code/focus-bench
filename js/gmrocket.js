@@ -447,14 +447,25 @@ const GM_ROCKET = (() => {
   function txt(id, s){ const c = R0.cache; if (c[id] === s) return; c[id] = s; const e = $(id); if (e) e.textContent = s; }
   function html(id, s){ const c = R0.cache; if (c[id] === s) return; c[id] = s; const e = $(id); if (e) e.innerHTML = s; }
   const hitB = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
-  // keeps name tags off each other and off the rockets: each tag takes the first clear spot in its list
-  function untangle(tags, fixed){
+  // keeps name tags off each other and off the rockets. Each tag holds its spot while that spot is clear, and only moves
+  // when it has been covered for a moment (or a better spot has been clear for a while), then glides there, so tags
+  // don't jump about as rockets circle a world
+  function untangle(tags, fixed, dt){
     const taken = [];
     tags.forEach(t => {
       if (!t.el) return;
+      const st = t.st, hits = d => { const b = t.box(d); return fixed.filter(o => hitB(b, o)).length + taken.filter(o => hitB(b, o)).length * 2; };
       let best = t.opts[0], fewest = Infinity;
-      for (const d of t.opts){ const b = t.box(d), n = fixed.filter(o => hitB(b, o)).length + taken.filter(o => hitB(b, o)).length * 2; if (n < fewest){ best = d; fewest = n; if (!n) break; } }
-      setT(t.el, best ? `translate(0 ${best})` : ''); taken.push(t.box(best));
+      for (const d of t.opts){ const n = hits(d); if (n < fewest){ best = d; fewest = n; if (!n) break; } }
+      if (st.d == null || !t.opts.includes(st.d) || !dt){ st.d = best; st.y = best; st.wait = 0; }
+      else if (best !== st.d){
+        const now = hits(st.d), worse = now > fewest, earlier = !now && !fewest && t.opts.indexOf(best) < t.opts.indexOf(st.d);
+        st.wait = worse || earlier ? (st.wait || 0) + dt : 0;
+        if (st.wait > (worse ? .9 : 2.5)){ st.d = best; st.wait = 0; }
+      } else st.wait = 0;
+      st.y = dt ? st.y + (st.d - st.y) * Math.min(1, 9 * dt) : st.d;
+      if (Math.abs(st.y - st.d) < .3) st.y = st.d;
+      setT(t.el, Math.abs(st.y) > .05 ? `translate(0 ${f1(st.y)})` : ''); taken.push(t.box(st.d));
     });
   }
   const arcPath = (p, ok) => {
@@ -490,12 +501,16 @@ const GM_ROCKET = (() => {
       const names = [r.G.home, ...r.G.bodies, r.G.dest].map(b => {  // a world's name sits below it, or above when a rocket covers it
         const q = wpos(b), big = b.k === 'dest', w = b.name.length * (big ? 5.2 : 4.1) + 4, yb = BR(b) + (b.k === 'giant' ? 32 : 20) + (big ? 0 : 6), ya = -BR(b) - 10;
         const box = y => ({x1: q.x - w, x2: q.x + w, y1: q.y + y - (big ? 15 : 12), y2: q.y + y + 3});
-        const y = rk.some(o => hitB(box(yb), o)) && !rk.some(o => hitB(box(ya), o)) ? ya : yb;
+        // a world's name also holds its place until a rocket has covered it for a moment, so it doesn't flicker as rockets orbit
+        const ideal = rk.some(o => hitB(box(yb), o)) && !rk.some(o => hitB(box(ya), o));
+        b.nWait = ideal !== !!b.nUp && dt ? (b.nWait || 0) + dt : 0;
+        if (!dt || b.nWait > .6){ b.nUp = ideal; b.nWait = 0; }
+        const y = b.nUp ? ya : yb;
         setT(b.nEl || (b.nEl = b.el && b.el.querySelector('.rk-bn')), y === yb ? '' : `translate(0 ${f1(ya - yb)})`);
         return box(y);
       });
-      untangle(up.map(p => ({el: p.tagEl || (p.tagEl = p.el && p.el.querySelector('.rk-tagw')), opts: [0, -60, 16, -84, 40], box: d => ({x1: p.x - 31, x2: p.x + 31, y1: p.y + 22 + d, y2: p.y + 39 + d})})),
-        [...rk, ...names]);
+      untangle(up.map(p => ({el: p.tagEl || (p.tagEl = p.el && p.el.querySelector('.rk-tagw')), st: p.tagS || (p.tagS = {}), opts: [0, -60, 16, -84, 40], box: d => ({x1: p.x - 31, x2: p.x + 31, y1: p.y + 22 + d, y2: p.y + 39 + d})})),
+        [...rk, ...names], dt);
     }
     // your launch window: green for a perfect launch, yellow for a fair one, and where you'd head if you launched now
     if (tg){
@@ -515,8 +530,8 @@ const GM_ROCKET = (() => {
         setA(el, 'class', `rk-lr${p.me ? ' me' : ''}${L.burn && p.st === 'land' ? ' burn' : ''}${p.sputT > 0 && p.st === 'land' ? ' hurt' : ''}${p.st !== 'land' ? ' down' : ''}`);
         lt.push({p, x, y});
       });
-      untangle(lt.map(({p, x, y}) => { const t = y + (p.me ? 30 : 24); return {el: p.ltEl || (p.ltEl = p.lrEl.querySelector('.rk-ltag')), opts: [0, 20, -70], box: d => ({x1: x - 31, x2: x + 31, y1: t + d, y2: t + d + 17})}; }),
-        lt.map(({p, x, y}) => p.me ? {x1: x - 18, x2: x + 18, y1: y - 30, y2: y + 23} : {x1: x - 13, x2: x + 13, y1: y - 22, y2: y + 17}));
+      untangle(lt.map(({p, x, y}) => { const t = y + (p.me ? 30 : 24); return {el: p.ltEl || (p.ltEl = p.lrEl.querySelector('.rk-ltag')), st: p.ltS || (p.ltS = {}), opts: [0, 20, -70], box: d => ({x1: x - 31, x2: x + 31, y1: t + d, y2: t + d + 17})}; }),
+        lt.map(({p, x, y}) => p.me ? {x1: x - 18, x2: x + 18, y1: y - 30, y2: y + 23} : {x1: x - 13, x2: x + 13, y1: y - 22, y2: y + 17}), dt);
     }
     hud();
   }
