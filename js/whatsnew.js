@@ -4,6 +4,7 @@
    the page, and after a change ships you get a one-time note. Whether you've seen it is kept per device. */
 const UPDATES = [
   {n: 19, name: 'Games', when: 'Dec 12', secs: [
+    ['Rocket race’s launch base, laid out like the other start scenes', ['The Rocket race start no longer has a side column. Flight director Tamsin talks to you in a word bubble beside her on the launch apron, the star routes hang on a mission board up on the left, your quizzes are mission files in your flight case below it, and To the workshop waits at the foot of your rocket’s pad. The base is wider too, so the worlds in the sky and the rival rockets stay in view on wide screens.']],
     ['Fix: no repeated choices for short-answer questions in games', ['When a game turns a short-answer question into choices, the same answer can no longer show up twice.', 'For a number answer, the other choices are now nearby numbers (like 128 or 512 for 256) instead of answers to unrelated questions.']],
     ['Fix: Monster battle keeps your trail in each region', ['Going to another region on the world map and coming back no longer starts that region over. Each region keeps the trail you were on, and you pick it up at the stop you reached. A region you finished, or lost in, still starts a fresh trail.']],
     ['Fix: Balloon race’s launch field', ['The course sign is a real signpost now: arrow-shaped wooden boards nailed across one post, pointing different ways.', 'The windsock’s white stripes now move with it in the wind.']],
