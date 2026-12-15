@@ -444,7 +444,7 @@ GB['kingdom'] = (() => {
       <circle cx="-12" cy="-42" r="4.5" fill="${sk}" stroke="${ol}" stroke-width="1.4"/><circle cx="18" cy="-44" r="4.5" fill="${sk}" stroke="${ol}" stroke-width="1.4"/>
       ${o.item && o.item !== 'spear' ? hold : ''}
       <circle cy="-98" r="14" fill="${sk}" stroke="${ol}" stroke-width="2"/>${head}${crown}
-      ${o.helm ? '' : `<circle cx="-5" cy="-98" r="1.8" fill="${ol}"/><circle cx="5" cy="-98" r="1.8" fill="${ol}"/><path d="M-4 -91 Q0 -88 4 -91" stroke="${ol}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`}
+      <circle cx="-5" cy="-97" r="1.8" fill="${ol}"/><circle cx="5" cy="-97" r="1.8" fill="${ol}"/><path d="${o.helm ? 'M-4 -90 H4' : 'M-4 -91 Q0 -88 4 -91'}" stroke="${ol}" stroke-width="1.6" fill="none" stroke-linecap="round"/>${o.helm ? `<path d="M-13 -103 V-92 M13 -103 V-92" stroke="#9aa0aa" stroke-width="4" stroke-linecap="round"/><path d="M-8 -101 H8" stroke="#6a5a4a" stroke-width="2" opacity=".6"/>` : ''}
       ${o.beard ? `<path d="M-9 -92 Q0 -76 9 -92 Q0 -86 -9 -92Z" fill="${o.beard}" stroke="${ol}" stroke-width="1.2"/>` : ''}
     </g>`;
   }
