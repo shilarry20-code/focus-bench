@@ -67,6 +67,15 @@ GB['monster-battle'] = (() => {
   function newMap(ri, deep, variant){
     J.reg = ri; J.map = mbGenMap(ri, Math.floor(Math.random() * 1e9), deep || 0, variant, deep ? null : legLeft(ri)[0]);
   }
+  // going to another region: the trail you leave is kept (J.maps, by region) unless you finished it, and a trail you
+  // left in the region you're heading to is picked up where you were. Returns true when there was one to pick up.
+  function travel(i){
+    J.maps = J.maps || {};
+    if (J.map && !J.map.won) J.maps[J.reg] = J.map; else delete J.maps[J.reg];
+    const kept = J.maps[i]; delete J.maps[i];
+    if (kept && !kept.won){ J.reg = i; J.map = kept; return true; }
+    return false;
+  }
   // the region's legendaries you haven't recruited yet
   function legLeft(ri){ return (MB_REG[ri].leg || []).filter(sp => !(J && J.mons || []).some(m => m.sp === sp)); }
   function newJourney(sp){
@@ -91,9 +100,9 @@ GB['monster-battle'] = (() => {
     // trail becomes a fresh map of the first region without a badge
     if (J && (!J.v || J.v < 2)){ const old = ['meadow', 'beach', 'volcano', 'storm'];
       J.badges = (J.badges || []).filter(b => old.includes(b)); let o = 0; while (o < MB_REG.length - 1 && J.badges.includes(MB_REG[o].id)) o++;
-      J.open = o; delete J.row; delete J.at; J.v = 2; newMap(o); save(); }
+      J.open = o; delete J.row; delete J.at; J.v = 2; J.maps = {}; newMap(o); save(); }
     if (J && !J.caught){ J.caught = {}; J.mons.forEach(m => J.caught[m.sp] = 1); J.dexr = 0; save(); }
-    if (J && J.done){ J.ng = (J.ng || 0) + 1; J.badges = []; J.open = 0; J.done = false; newMap(0); J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
+    if (J && J.done){ J.ng = (J.ng || 0) + 1; J.badges = []; J.open = 0; J.done = false; J.maps = {}; newMap(0); J.mons.forEach(m => m.hp = mbStats(m).max); save(); }
     if (!J) starter(); else if (J.tut) worldScreen(); else if (!resumeStop()) mapScreen();
   }
   const frame = (scene, vs) => { gbFrame(S, scene, '← Save and leave', '', vs || ''); S.querySelector('#gbMain').innerHTML = `<div class="mb-pan" id="mbPan"></div>`; S.querySelector('.rc-top').classList.add('mb-top');
@@ -202,6 +211,10 @@ GB['monster-battle'] = (() => {
     if (J.tut || i > (J.open || 0) || !MB_REG[i]) return;
     // the region you're already on: pick up the trail where you left it, a deep trail included
     if (i === J.reg && !J.map.won && (J.map.pos !== null || J.map.deep)){ if (!resumeStop()) mapScreen(); return; }
+    if (i !== J.reg && travel(i)){ save();
+      if (!resumeStop()) mapScreen(`You’re back in <b>${esc(reg().n)}</b>, on the trail right where you left it.`);
+      gmEvent(S, {icon: 'flag', kicker: `Level ${reg().lv[0]}–${reg().lv[1]}`, title: reg().n, tone: 'gold', text: 'Back on your trail.', ms: 1400});
+      return; }
     if (!(i === J.reg && !J.map.won)) newMap(i); save(); mapScreen(`You arrive at <b>${esc(reg().n)}</b>. ${esc(reg().flavor)}`);
     gmEvent(S, {icon: 'flag', kicker: `Level ${reg().lv[0]}–${reg().lv[1]}`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1600});
   }
@@ -1385,7 +1398,7 @@ GB['monster-battle'] = (() => {
   }
   function nextRegion(){
     if (J.reg >= MB_REG.length - 1){ journeyDone(); return; }
-    J.open = Math.max(J.open || 0, J.reg + 1); newMap(J.reg + 1); J.mons.forEach(m => m.hp = mbStats(m).max); save();
+    const nx = J.reg + 1; J.open = Math.max(J.open || 0, nx); if (!travel(nx)) newMap(nx); J.mons.forEach(m => m.hp = mbStats(m).max); save();
     mapScreen(`Welcome to <b>${esc(reg().n)}</b>! ${esc(reg().sky)}. Your team is rested.`);
     gmEvent(S, {icon: 'flag', kicker: `Region ${J.reg + 1} of ${MB_REG.length}`, title: reg().n, tone: 'gold', text: reg().sky + '.', ms: 1800});
   }

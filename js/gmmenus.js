@@ -11,6 +11,8 @@
    the tether to start. */
 GM_MENU['balloon-race'] = g => {
   const id = 'balloon-race', lens = GM_LEN[id], len = GM.opt[id] || lens[1][1];
+  // a signpost board: an arrow-shaped plank with its outline all the way round and wood grain
+  const plank = `<svg class="gm-mplk" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><path class="bd" d="M8 5 H264 L294 32 L264 59 H8 Q3 32 8 5Z"/><path d="M14 20 Q120 16 250 21 M14 34 Q140 38 268 33 M14 47 Q100 44 252 47" fill="none" stroke="#7a4f26" stroke-width="1.6" opacity=".35" vector-effect="non-scaling-stroke"/><path class="bd2" d="M8 5 H264 L294 32 L264 59 H8 Q3 32 8 5Z" fill="none" stroke="#5a3a1a" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
   const COURSE = [['A short hop', 'Over the near hills'], ['The country course', 'Across the farms and the river'], ['The grand tour', 'All the way to the far valley']];
   const bal = (c, x, y, k, cls, d) => `<g transform="translate(${x} ${y})"><g class="${cls || ''}" style="animation-delay:${d || 0}s"><g transform="scale(${k})">${RC_SPR.balloon(c)}</g></g></g>`;
   const chart = '<svg viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="18" rx="2" fill="#f6e7c1" stroke="#7a5a2a" stroke-width="2"/><path d="M4 12 L12 9 L20 13 L28 10 M8 20 Q14 15 18 19 T26 18" stroke="#c0563a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="9" cy="16" r="2" fill="#3f7ac0"/><path d="M26 7 V25" stroke="#7a5a2a" stroke-width="3"/></svg>';
@@ -35,7 +37,7 @@ GM_MENU['balloon-race'] = g => {
     <g transform="translate(140 640)"><rect x="-30" y="-34" width="60" height="34" fill="#f4ead2" stroke="#4a3a2a" stroke-width="3"/><path d="M-38 -32 L0 -60 L38 -32Z" fill="#c0563a" stroke="#4a3a2a" stroke-width="3"/><rect x="-7" y="-18" width="14" height="18" fill="#7a5232"/></g>
     <path d="M0 690 Q300 660 640 690 T1000 684 V900 H0Z" fill="url(#bmGrass)"/>
     ${Array.from({length: 9}, (_, k) => `<g transform="translate(${30 + k * 120} 712)"><rect x="-3" y="-26" width="6" height="30" fill="#a07a50"/><rect x="-60" y="-20" width="120" height="5" fill="#c09a6a"/><rect x="-60" y="-9" width="120" height="5" fill="#c09a6a"/></g>`).join('')}
-    <g transform="translate(900 840)"><path d="M0 0 V-120" stroke="#6a5a44" stroke-width="5"/><path class="gm-msock" d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="#ff7a45" stroke="#8a3a1a" stroke-width="2"/><path d="M18 -116 V-90 M36 -113 V-92" stroke="#fff" stroke-width="5"/></g>
+    <g transform="translate(900 840)"><path d="M0 0 V-120" stroke="#6a5a44" stroke-width="5"/><g class="gm-msock"><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="#ff7a45"/><path d="M16 -115.7 L24 -114.6 L24 -91.4 L16 -90.3Z M34 -113.1 L42 -112 L42 -93.5 L34 -92.6Z" fill="#fff"/><path d="M0 -118 L56 -110 L56 -94 L0 -88Z" fill="none" stroke="#8a3a1a" stroke-width="2" stroke-linejoin="round"/></g></g>
     <g transform="translate(470 650)"><g transform="scale(3.1)">${RC_SPR.balloon(RC_COLS[1])}</g></g>
     <path d="M470 842 Q560 870 640 858" stroke="#8a6a3a" stroke-width="4" fill="none"/><path d="M640 846 L644 872" stroke="#5a3a1a" stroke-width="7" stroke-linecap="round"/>
     <g transform="translate(760 864)">${juno}</g>
@@ -46,7 +48,7 @@ GM_MENU['balloon-race'] = g => {
     <div class="gm-mat gm-mb-say"><div class="gm-msay gm-mbub"><span class="gm-mface">${face}</span><div><b>Launch master Juno</b>
         <p>Morning, pilot! Every height up there blows at its own speed. Each right answer tops up your burner so you can climb, hold or drop, but climbing burns fuel, and a wrong answer cools your air so you sink.</p>
         <p>Mind the hills and the storm clouds. First balloon past the finish flags wins, and there’s no clock.</p></div></div></div>
-    <div class="gm-mat gm-mb-post"><b class="gm-mh gm-msign">Pick your course</b><div class="gm-mplanks">${lens.map(([l, v], i) => `<button class="gm-mplank${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><b>${COURSE[i] ? COURSE[i][0] : l}</b><small>${COURSE[i] ? COURSE[i][1] + ' · ' : ''}${v} rounds</small></button>`).join('')}</div></div>
+    <div class="gm-mat gm-mb-post"><span class="gm-mpole" aria-hidden="true"></span><b class="gm-mh gm-msign">Pick your course</b><div class="gm-mplanks">${lens.map(([l, v], i) => `<button class="gm-mplank${v === len ? ' on' : ''}${i % 2 ? ' left' : ''}" data-gslen="${v}" aria-pressed="${v === len}">${plank}<b>${COURSE[i] ? COURSE[i][0] : l}</b><small>${COURSE[i] ? COURSE[i][1] + ' · ' : ''}${v} rounds</small></button>`).join('')}</div></div>
     <div class="gm-mat gm-mb-crate gm-mcharts" id="gsSrc"><b class="gm-mh">Flight charts for the basket</b>${gmMenuSrc(g, {ic: chart, all: ['Pack every chart', 'Take them all out']})}</div>
     <div class="gm-mat gm-mb-go gm-mgo"><button class="gm-mstart" data-gsgo>Cast off</button><small id="gsN" data-unit="questions aboard" data-few="Pack charts with at least # questions"></small></div>
   </div>`;
