@@ -114,13 +114,13 @@ GB['dungeon-run'] = (() => {
     champ: {n: 'Skeleton champion', kind: 'skel', helm: '#8a8a92', size: 1.2, wep: 'blade', hp: 40, mv: [['atk', 9], ['block', 10], ['multi', 4, 2]]},
     queen: {n: 'Spider queen', body: 'spider', col: '#5a2a4a', col2: '#3a1a30', eye: '#ffd34d', size: 1.3, crown: 1, crownX: 14, crownY: -60, hp: 38, mv: [['poison', 4], ['multi', 3, 3], ['atk', 8]]},
     warlord: {n: 'Orc warlord', kind: 'orc', col: '#3a4a2a', skin: '#6a8a4a', col2: '#2a2a1a', crown: 1, size: 1.25, wep: 'axe', hp: 50, mv: [['atk', 12], ['buff', 3], ['block', 8]]},
-    banshee: {n: 'Banshee', body: 'wraith', col: '#c8d4ec', eye: '#ff8aff', size: 1.15, hp: 36, mv: [['weak', 2], ['multi', 4, 3], ['atk', 8]]},
+    banshee: {n: 'Banshee', body: 'wraith', ghost: 'banshee', col: '#a8b8d8', eye: '#ff8aff', size: 1.15, hp: 36, mv: [['weak', 2], ['multi', 4, 3], ['atk', 8]]},
     // bosses
-    ratking: {n: 'The Rat King', body: 'rat', col: '#6a5a4a', crown: 1, crownX: 46, crownY: -52, size: 1.9, hp: 72, boss: 1, mv: [['multi', 3, 4], ['atk', 10], ['buff', 2], ['block', 10]]},
+    ratking: {n: 'The Rat King', body: 'rat', col: '#6a5a4a', crown: 1, crownX: 50, crownY: -42, size: 1.9, hp: 72, boss: 1, mv: [['multi', 3, 4], ['atk', 10], ['buff', 2], ['block', 10]]},
     warden: {n: 'The Bone Warden', kind: 'skel', crown: 1, size: 1.55, wep: 'axe', hp: 110, boss: 1, mv: [['atk', 14], ['block', 14], ['multi', 6, 3], ['buff', 3]]},
-    matriarch: {n: 'The Spider Matriarch', body: 'spider', col: '#2a2a3a', col2: '#14141e', eye: '#ff3a3a', crown: 1, crownX: 14, crownY: -60, size: 1.8, hp: 140, boss: 1, mv: [['poison', 6], ['multi', 5, 3], ['atk', 14]]},
+    matriarch: {n: 'The Spider Matriarch', body: 'spider', col: '#2a2a3a', col2: '#14141e', eye: '#ff3a3a', crown: 1, crownX: 12, crownY: -68, size: 1.8, hp: 140, boss: 1, mv: [['poison', 6], ['multi', 5, 3], ['atk', 14]]},
     lich: {n: 'The Lich', kind: 'lich', robe: '#2a1e40', crown: 1, wep: 'staff', orb: '#6affd0', size: 1.45, hp: 170, boss: 1, mv: [['atk', 16], ['weak', 3], ['heal', 15], ['multi', 6, 3]]},
-    dragon: {n: 'The Ashen Dragon', body: 'dragon', col: '#a8322d', col2: '#6a1a18', eye: '#ffe08a', size: 1.35, hp: 220, boss: 1, mv: [['atk', 20], ['multi', 7, 3], ['burn', 6], ['block', 15]]},
+    dragon: {n: 'The Ashen Dragon', body: 'dragon', col: '#a8322d', col2: '#6a1a18', eye: '#ffe08a', size: .8, hp: 220, boss: 1, mv: [['atk', 20], ['multi', 7, 3], ['burn', 6], ['block', 15]]},
   };
   const TIER = [['rat', 'bat', 'slime', 'skel', 'goblin'], ['orc', 'zombie', 'spider', 'cult', 'wraith', 'skel', 'goblin'], ['ogre', 'garg', 'knight', 'mino', 'orc', 'wraith', 'cult']];
   const ELITES = [['chief', 'champ'], ['queen', 'banshee', 'champ'], ['warlord', 'banshee', 'queen']];
@@ -289,13 +289,16 @@ GB['dungeon-run'] = (() => {
     // fog: soft clouds over everything you haven't found
     // fog: drifting mist over the parts you haven't found (the found rooms cut holes in it)
     const holes = Object.values(M.rooms).filter(r => known(r.k)).map(r => `<circle cx="${px(r)}" cy="${py(r)}" r="${r.done ? 86 : 64}" fill="#000"/>`).join('');
-    S.innerHTML = `<div class="dn dn-map">${hud()}<div class="dn-mapw">
-      <div class="dn-mapbox"><svg class="dn-mapsvg" viewBox="0 0 ${W} ${H}" aria-label="The floor. Rooms you can walk into have a gold edge.">
+    // fit the plan into the screen beside the party column, and let the stone and fog run out to every edge
+    const n = narrow(), sw = innerWidth, sh = innerHeight, side = n ? 0 : 360, top = n ? 0 : 70, avW = sw - side - 40, avH = (n ? sw * .9 : sh - top - 70);
+    const k = Math.min(avW / W, avH / H), vbW = n ? W + 20 : sw / k, vbH = n ? H + 20 : sh / k, vbX = n ? -10 : -((avW / k - W) / 2 + 20 / k), vbY = n ? -10 : -((avH / k - H) / 2 + top / k);
+    S.innerHTML = `<div class="dn dn-map dn-full">${hud()}<div class="dn-mapw">
+      <div class="dn-mapbox"><svg class="dn-mapsvg" viewBox="${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}" aria-label="The floor. Rooms you can walk into have a gold edge.">
         <defs><pattern id="dnMapTile" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/></pattern>
-          <filter id="dnFogF" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="4" seed="${D.floor}"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .18  0 0 0 0 .26  0 0 0 1.6 -.35"/></filter>
+          <filter id="dnFogF" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="4" seed="${D.floor}"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .18  0 0 0 0 .26  0 0 0 1.6 -.35"/></filter>
           <radialGradient id="dnHole"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
-          <mask id="dnFogM"><rect width="${W}" height="${H}" fill="#fff"/>${holes.replace(/fill="#000"/g, 'fill="url(#dnHole)"')}</mask></defs>
-        <rect width="${W}" height="${H}" fill="#0c0a12"/>${cor}${rooms}<g mask="url(#dnFogM)" pointer-events="none"><rect class="dn-fog" x="-60" y="-40" width="${W + 120}" height="${H + 80}" filter="url(#dnFogF)"/><rect width="${W}" height="${H}" fill="#120e1a" opacity=".35"/></g></svg>
+          <mask id="dnFogM"><rect x="${vbX - 60}" y="${vbY - 60}" width="${vbW + 120}" height="${vbH + 120}" fill="#fff"/>${holes.replace(/fill="#000"/g, 'fill="url(#dnHole)"')}</mask></defs>
+        <rect x="${vbX - 10}" y="${vbY - 10}" width="${vbW + 20}" height="${vbH + 20}" fill="#0c0a12"/>${cor}${rooms}<g mask="url(#dnFogM)" pointer-events="none"><rect class="dn-fog" x="${vbX - 60}" y="${vbY - 40}" width="${vbW + 120}" height="${vbH + 80}" filter="url(#dnFogF)"/><rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="#120e1a" opacity=".35"/></g></svg>
         <p class="dn-say">${msg || floorLine()}</p></div>
       <aside class="dn-side">${D.party.map(partyCard).join('')}${D.party.length < PARTY_MAX ? `<p class="dn-hint">${D.party.length === 1 ? 'You’re on your own for now. Other delvers got stuck down here. Find them and they’ll join you.' : 'Room for one more. Keep an eye out.'}</p>` : ''}
         ${D.boons.length ? `<div class="dn-abl"><small>Boons</small>${D.boons.map(b => `<span class="dn-boon r${BOON[b].r}" title="${esc(BOON[b].d)}">${esc(BOON[b].n)}</span>`).join('')}</div>` : ''}</aside></div></div>`;
@@ -330,26 +333,39 @@ GB['dungeon-run'] = (() => {
   /* ---- the stage: the room's floor seen from above at an angle, everyone on a pad ----
      The party stands on the left (the one in front nearest the foes), the foes on the right. Things further back
      are smaller, and everything is drawn back to front. */
-  const HSLOT = [[480, 450], [340, 325], [230, 550]];
-  const FSLOT = [null, [[860, 450]], [[820, 340], [990, 530]], [[810, 450], [950, 325], [1060, 550]], [[790, 330], [800, 540], [990, 325], [1080, 520]]];
-  const SKSLOT = [[600, 330], [610, 560], [660, 450]];
-  const view = () => narrow() ? {VX: 190, VW: 900} : {VX: 0, VW: 1280};
-  const pctX = x => ((x - view().VX) / view().VW * 100).toFixed(2), pctY = y => (y / 620 * 100).toFixed(2);
+  const HSLOT = [[580, 410], [350, 295], [430, 525]];
+  const FSLOT = [null, [[900, 410]], [[870, 305], [1030, 500]], [[860, 410], [1000, 295], [1080, 515]], [[840, 300], [850, 505], [1020, 295], [1100, 490]]];
+  const SKSLOT = [[680, 300], [700, 525], [730, 410]];
   const heroK = y => dnDepth(y) * 1.16;
   function partyUnits(opts = {}){
     return (opts.all ? D.party : up()).map((h, i) => { const [x, y] = HSLOT[i] || HSLOT[2];
       return {x, y, id: h.id, h, svg: `<g class="dn-ph${opts.act === h.id ? ' dn-lunge' : ''}${h.hp <= 0 ? ' down' : ''}" transform="translate(${x} ${y}) scale(${heroK(y).toFixed(3)})"><g>${dnHero(h.cls, {...gearLook(h), form: F && h.cls === 'druid' ? h.form : null})}</g></g>`}; });
   }
   const unitAt = (x, y, svg, k) => ({x, y, svg: `<g transform="translate(${x} ${y}) scale(${(k || 1) * dnDepth(y)})">${svg}</g>`});
-  function stage(kind, units, extra, pads){
-    const {VX, VW} = view();
-    return `<div class="dn-stagew" style="--ar:${VW} / 620;--arw:${VW / 620}"><svg class="dn-scene" viewBox="${VX} 0 ${VW} 620" aria-hidden="true">${dnArena(kind, D.floor, pads || units.filter(u => u.h).map(u => ({x: u.x, y: u.y})))}${units.slice().sort((a, b) => a.y - b.y).map(u => u.svg).join('')}</svg>${extra || ''}</div>`;
+  // the whole screen is the room: on a computer the picture fills it and everything else sits on top of it;
+  // on a phone the room fills the width and the rest sits under it
+  function stage(kind, units, bars, pads){
+    const n = narrow();
+    return `<div class="dn-world"><svg class="dn-scene" viewBox="${n ? '280 110 900 560' : '0 0 1280 760'}" preserveAspectRatio="${n ? 'xMidYMid meet' : 'xMidYMid slice'}" aria-hidden="true">${dnArena(kind, D.floor, pads || units.filter(u => u.h).map(u => ({x: u.x, y: u.y})))}${units.slice().sort((a, b) => a.y - b.y).map(u => u.svg).join('')}${bars || ''}</svg></div>`;
   }
-  const heroTag = (u, h, x, y) => `<div class="dn-mytag" style="left:${pctX(x)}%;top:${pctY(y + 12)}%"><b>${esc(h.name)}</b><span class="dn-bar hp"><i style="width:${Math.max(0, h.hp) / maxHp(h) * 100}%"></i><em>${Math.max(0, h.hp)}</em></span>${u && u.block ? `<span class="dn-blk">${u.block}</span>` : ''}${u ? stHtml(u.st) : ''}</div>`;
+  // a slim health bar under someone's feet, drawn in the picture so it never floats over anyone else
+  const svgT = (t, x, y, sz, c, w) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${w || 800}" fill="${c || '#fff'}" stroke="#0d0a12" stroke-width="3" paint-order="stroke" font-family="Figtree,sans-serif">${esc(String(t))}</text>`;
+  function barSvg(x, y, frac, val, foe, block, sts, name){
+    const w = 84, st = Object.keys(sts || {}).filter(k => sts[k]).map(k => `${STN[k]} ${sts[k]}`).join(' · ');
+    return `<g transform="translate(${x} ${y + 14})" pointer-events="none"><rect x="${-w / 2}" y="0" width="${w}" height="12" rx="6" fill="#1a0e12" stroke="#0d0a12" stroke-width="2.5"/>
+      <rect x="${-w / 2 + 2}" y="2" width="${Math.max(0, (w - 4) * frac).toFixed(1)}" height="8" rx="4" fill="${foe ? '#e5484d' : '#5ac85a'}"/>${svgT(val, 0, 10.5, 10.5)}
+      ${block ? `<g transform="translate(${-w / 2 - 12} 6)"><path d="M0 -10 L9 -7 V1 Q9 8 0 12 Q-9 8 -9 1 V-7Z" fill="#8fb8e8" stroke="#0d0a12" stroke-width="2"/>${svgT(block, 0, 4.5, 10, '#1a1420')}</g>` : ''}
+      ${name ? svgT(name, 0, 27, 12, foe ? '#ffd0c8' : '#f3e6c4', 700) : ''}${st ? svgT(st, 0, name ? 41 : 27, 10.5, '#c8bcd8', 700) : ''}</g>`;
+  }
+  // the room you're standing in, dimmed, behind rewards and the equipment
+  function backdrop(){
+    const r = D.map && D.map.rooms[D.map.at], t = r ? r.t : 'fight', kind = ['boss', 'elite', 'camp', 'trap', 'chest', 'stairs'].includes(t) ? t : 'fight';
+    return stage(kind, partyUnits({all: true})).replace('class="dn-world"', 'class="dn-world dn-dim"');
+  }
   function roomFrame(kind, extra, panel, opts = {}){
-    const ps = partyUnits(opts), tags = ps.map(p => heroTag(null, p.h, p.x, p.y)).join('');
-    S.innerHTML = `<div class="dn dn-room">${hud()}<div class="dn-roomw">${stage(kind, ps.concat(extra || []), tags)}
-      <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
+    const ps = partyUnits(opts), bars = ps.map(p => barSvg(p.x, p.y, Math.max(0, p.h.hp) / maxHp(p.h), Math.max(0, p.h.hp), false, 0, null, p.h.name)).join('');
+    S.innerHTML = `<div class="dn dn-room dn-full">${stage(kind, ps.concat(extra || []), bars)}${hud()}
+      <div class="dn-ui"><div class="dn-ui-panel" id="dnPanel">${panel}</div></div></div>`;
   }
   // ask a question in the panel's host; done(res)
   function ask(host, fmt, done, tag){
@@ -378,7 +394,7 @@ GB['dungeon-run'] = (() => {
     run();
   }
   function chestRoom(){
-    roomFrame('chest', [unitAt(860, 430, dnChest(false), 1.25)], `<p class="dn-say">An old chest, its lock rusted shut.</p><div id="dnQ"></div>`);
+    roomFrame('chest', [unitAt(900, 410, dnChest(false), 1.25)], `<p class="dn-say">An old chest, its lock rusted shut.</p><div id="dnQ"></div>`);
     ask(S.querySelector('#dnQ'), 'pick', res => {
       const g = rnd(8, 14) + D.floor * 2;
       if (!res.ok){ addGold(Math.round(g / 2)); mapScreen(`The lock won’t give. You pry a few coins out of the gap: ${Math.round(g / 2)} gold.`); return; }
@@ -417,7 +433,7 @@ GB['dungeon-run'] = (() => {
     if (D.party.length >= PARTY_MAX) return mapScreen('Someone was kept in a cell here. The door hangs open now.');
     const lv = Math.max(1, Math.round(D.party.reduce((s, h) => s + h.lv, 0) / D.party.length) - 1), nh = newHero(cls, lv);
     // the cell: the prisoner behind a row of bars, a padlock on the door
-    const cell = unitAt(880, 430, `<g transform="scale(-1.15 1.15)">${dnHero(cls)}</g>${Array.from({length: 7}, (_, i) => `<rect x="${-96 + i * 32}" y="-236" width="9" height="240" rx="3" fill="url(#dnMetal)" stroke="${DN_OL}" stroke-width="2.5"/>`).join('')}${dnN('M-104 -242 H104 V-228 H-104Z', '#5a5662', 3)}${dnN('M-104 -100 H104 V-88 H-104Z', '#5a5662', 3)}<g transform="translate(72 -112)">${dnN('M-10 -4 Q-10 -18 0 -18 Q10 -18 10 -4', 'none', 4)}${dnN('M-13 -4 H13 V14 H-13Z', '#8a6a3a', 2.5)}</g>`);
+    const cell = unitAt(920, 410, `<g transform="scale(-1.15 1.15)">${dnHero(cls)}</g>${Array.from({length: 7}, (_, i) => `<rect x="${-96 + i * 32}" y="-236" width="9" height="240" rx="3" fill="url(#dnMetal)" stroke="${DN_OL}" stroke-width="2.5"/>`).join('')}${dnN('M-104 -242 H104 V-228 H-104Z', '#5a5662', 3)}${dnN('M-104 -100 H104 V-88 H-104Z', '#5a5662', 3)}<g transform="translate(72 -112)">${dnN('M-10 -4 Q-10 -18 0 -18 Q10 -18 10 -4', 'none', 4)}${dnN('M-13 -4 H13 V14 H-13Z', '#8a6a3a', 2.5)}</g>`);
     roomFrame('fight', [cell], `<p class="dn-say"><b>${esc(nh.name)}, a ${DN_CLS[cls].n.toLowerCase()}:</b> “${esc(PLEA[cls])}”</p><div class="dn-acts"><button class="dn-go" data-dg="free">Pick the lock</button><button class="dn-go alt" data-dg="map">Leave them</button></div><div id="dnQ"></div>`);
     R.ally = nh;
   }
@@ -541,18 +557,17 @@ GB['dungeon-run'] = (() => {
     if (a.spend && !a.opt && u.res < 1) return false; if (a.summon && F.skel.length >= 3) return false; return true; };
 
   function fightScreen(note){
-    const fs = F.foes, cnt = Math.min(4, fs.length), slots = F.kind === 'boss' ? [[880, 420]] : FSLOT[cnt];
+    const fs = F.foes, cnt = Math.min(4, fs.length), slots = F.kind === 'boss' ? [[930, 420]] : FSLOT[cnt];
     const ps = partyUnits({act: F.acted});
     const foes = fs.map((f, i) => { if (f.hp <= 0) return null; const [x, y] = slots[i] || slots[0], k = dnDepth(y) * (F.kind === 'boss' ? 1 : 1.12);
       return {x, y, f, i, k, svg: `<g class="dn-f${i === F.tgt ? ' tgt' : ''}" data-dg="tgt" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}" transform="translate(${x} ${y}) scale(${k.toFixed(3)})"><g class="dn-fb">${dnFoe(f.base)}</g></g>`}; }).filter(Boolean);
     const skel = F.skel.map((s, i) => { const [x, y] = SKSLOT[i]; return {x, y, svg: `<g transform="translate(${x} ${y}) scale(${(dnDepth(y) * .62).toFixed(3)})">${dnFoe({kind: 'skel', wep: 'blade'}).replace(/scale\(-/, 'scale(')}</g>`}; });
     const pads = ps.map(p => ({x: p.x, y: p.y})).concat(foes.map(u => ({x: u.x, y: u.y, foe: 1, on: u.i === F.tgt})));
-    // a foe's name and health under its feet, and what it's about to do over its head
-    const ht = f => (f.base.body === 'dragon' ? 250 : f.base.body === 'blob' || f.base.body === 'rat' || f.base.body === 'spider' ? 90 : f.base.body === 'bat' ? 110 : 185) * (f.base.size || 1);
-    const tags = foes.map(u => `<div class="dn-ftag${u.i === F.tgt ? ' tgt' : ''}" style="left:${pctX(u.x)}%;top:${pctY(u.y + 12)}%" data-dg="tgt" data-i="${u.i}"><b>${esc(u.f.n)}</b><span class="dn-bar hp foe"><i style="width:${u.f.hp / u.f.max * 100}%"></i><em>${u.f.hp}</em></span>${stHtml(u.f.st)}</div>
-      <div class="dn-int" style="left:${pctX(u.x)}%;top:${pctY(u.y - ht(u.f) * u.k - 6)}%">${intentHtml(u.f)}</div>`).join('');
-    const mine = ps.map(p => heroTag(U(p.h), p.h, p.x, p.y)).join('');
-    const scene = stage(F.kind === 'boss' ? 'boss' : F.kind === 'elite' ? 'elite' : 'fight', ps.concat(foes, skel), tags + mine, pads);
+    // health under everyone's feet, and what each foe is about to do over its head
+    const ht = f => (f.base.body === 'dragon' ? 340 : f.base.body === 'blob' || f.base.body === 'rat' || f.base.body === 'spider' ? 90 : f.base.body === 'bat' ? 110 : 185) * (f.base.size || 1);
+    const bars = foes.map(u => `<g class="dn-ftap" data-dg="tgt" data-i="${u.i}">${barSvg(u.x, u.y, u.f.hp / u.f.max, u.f.hp, true, u.f.st.block, {...u.f.st, block: 0}, u.f.n)}${intentSvg(u.f, u.x, u.y - ht(u.f) * u.k - 10)}</g>`).join('')
+      + ps.map(p => { const u = U(p.h); return barSvg(p.x, p.y, p.h.hp / maxHp(p.h), p.h.hp, false, u.block, u.st, p.h.name); }).join('');
+    const scene = stage(F.kind === 'boss' ? 'boss' : F.kind === 'elite' ? 'elite' : 'fight', ps.concat(foes, skel), bars, pads);
     const asking = F.phase === 'asking';
     const strip = up().map(h => { const u = U(h);
       const resBar = h.cls === 'druid' ? `<div class="dn-forms">${['bear', 'wolf', 'owl'].map(fm => `<button class="dn-form${h.form === fm ? ' on' : ''}" data-dg="form" data-h="${h.id}" data-v="${fm}" ${u.shifted || h.form === fm || asking ? 'disabled' : ''}>${{bear: 'Bear', wolf: 'Wolf', owl: 'Owl'}[fm]}</button>`).join('')}</div>`
@@ -563,13 +578,24 @@ GB['dungeon-run'] = (() => {
         <span class="dn-cost">${costOf(a)}</span><b>${esc(a.n)}</b><span class="dn-cart">${h ? `<svg viewBox="-34 -182 72 72" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg>` : ''}<i>${{atk: '⚔', def: '⛨', heal: '✚', buf: '▲', sum: '☠'}[ty]}</i></span>
         <small>${h ? abDesc(h, a) : ''}</small><em>${h ? esc(h.name) : ''}${a.form ? ` · ${a.form}` : ''}</em></button>`; }).join('');
     const study = `<div class="dn-study"><span class="dn-stl">Answer to draw<small>fast = 1 more${F.asked ? ` · ${F.asked} this turn` : ''}</small></span>${Object.entries(READY).map(([k, r]) => `<button class="dn-rdyb r-${k}" data-dg="ready" data-v="${k}" ${F.busy || asking ? 'disabled' : ''} title="${r.d}"><b>${r.n}</b><span>+${r.c} card${r.c === 1 ? '' : 's'}${r.e ? ' +1 energy' : ''}</span></button>`).join('')}</div>`;
-    const panel = `<div class="dn-turn"><div class="dn-orb" title="Energy"><b>${F.nrg}</b><small>energy</small></div>${study}
-        <span class="dn-piles"><span class="dn-pile" title="Draw pile">▤ ${F.draw.length}</span><span class="dn-pile" title="Discard pile">▥ ${F.disc.length}</span></span><button class="dn-go alt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>
-      <p class="dn-say dn-note" id="dnNote">${note || 'Answer to draw, then play your cards.'}</p>${asking ? '<div id="dnQ"></div>' : ''}
-      <div class="dn-strip">${strip}</div><div class="dn-hand">${hand || '<p class="dn-say">No cards in hand. Answer a question to draw some.</p>'}</div>`;
-    S.innerHTML = `<div class="dn dn-fight${F.kind === 'boss' ? ' boss' : ''}">${hud()}<div class="dn-roomw">
-      ${scene}
-      <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
+    S.innerHTML = `<div class="dn dn-fight dn-full${F.kind === 'boss' ? ' boss' : ''}">${scene}${hud()}
+      <div class="dn-ui">
+        <p class="dn-log" id="dnNote">${note || 'Answer to draw, then play your cards.'}</p>
+        <div class="dn-ui-party">${strip}</div>
+        <div class="dn-ui-bl">${study}<div class="dn-orbw"><div class="dn-orb" title="Energy"><b>${F.nrg}</b><small>energy</small></div><span class="dn-pile" title="Draw pile">▤ ${F.draw.length}<small>draw</small></span><span class="dn-pile" title="Discard pile">▥ ${F.disc.length}<small>discard</small></span></div></div>
+        <div class="dn-ui-hand dn-hand">${hand || '<p class="dn-say">No cards in hand. Answer a question to draw some.</p>'}</div>
+        <div class="dn-ui-br"><button class="dn-go dn-endt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>
+        ${asking ? `<div class="dn-qwrap"><div class="dn-qbox"><p class="dn-say">${note || ''}</p><div id="dnQ"></div></div></div>` : ''}
+      </div></div>`;
+  }
+  // what a foe is about to do, as a badge over its head
+  function intentSvg(f, x, y){
+    const i = f.intent; if (!i) return '';
+    const dm = n => Math.max(0, Math.round((n + (f.st.str || 0)) * (f.st.weak ? .75 : 1)));
+    const [txt, col] = f.st.stun ? ['Dazed', '#6a5a9a'] : ({atk: [`⚔ ${dm(i.n)}`, '#a8222a'], multi: [`⚔ ${dm(i.n)}×${i.x}`, '#a8222a'], block: [`⛨ ${i.n}`, '#3f6aa8'], buff: [`▲ Str ${i.n}`, '#c9542a'], poison: [`☠ ${i.n}`, '#3f7a2a'], burn: [`🔥 ${i.n}`, '#c9542a'], weak: ['▼ Weaken', '#5a5a6a'], heal: [`✚ ${i.n}`, '#2a8a5a']}[i.k] || ['', '#333']);
+    const who = !f.st.stun && ['atk', 'multi', 'poison', 'burn', 'weak'].includes(i.k) && D.party.length > 1 && targetOf(f) ? `→ ${targetOf(f).name}` : '';
+    const w = Math.max(46, txt.length * 9 + 16);
+    return `<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w / 2}" y="-22" width="${w}" height="22" rx="8" fill="${col}" stroke="#0d0a12" stroke-width="2.5"/>${svgT(txt, 0, -6, 13.5)}${who ? svgT(who, 0, -28, 11.5, '#ffd0c8', 700) : ''}</g>`;
   }
   const fightLine = () => F.kind === 'boss' ? `${F.foes[0].n} rises to meet you. How do you open?` : F.kind === 'elite' ? `${F.foes[0].n} blocks the way.` : F.foes.length > 1 ? `${F.foes.length} of them, and they’ve seen you.` : `A ${F.foes[0].n.toLowerCase()} turns toward the light.`;
   function intentHtml(f){
@@ -669,7 +695,7 @@ GB['dungeon-run'] = (() => {
       if (f.st.stun){ delete f.st.stun; msg = `${f.n} is dazed and does nothing.`; }
       else { delete f.st.block; msg = foeAct(f); }
       intent(f); fightScreen(msg);
-      const el = S.querySelector('.dn-stagew'); if (el && / hits | for \d/.test(msg)){ el.classList.remove('dn-shake'); void el.offsetWidth; el.classList.add('dn-shake'); }
+      const el = S.querySelector('.dn-world'); if (el && / hits | for \d/.test(msg)){ el.classList.remove('dn-shake'); void el.offsetWidth; el.classList.add('dn-shake'); }
       setTimeout(one, 900);
     };
     one();
@@ -720,10 +746,10 @@ GB['dungeon-run'] = (() => {
   }
   function loot(head, o, then){
     const wearers = o.item ? D.party.filter(h => canWear(o.item, h)) : [];
-    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><svg class="dn-lchest" viewBox="-80 -130 160 140" aria-hidden="true">${o.item ? dnChest(true, DN_RAR_C[o.item.rar]) : dnCoins()}</svg><h2>${head}</h2>
+    S.innerHTML = `<div class="dn dn-loot dn-full">${backdrop()}${hud()}<div class="dn-ui dn-ui-c"><div class="dn-lootw"><div class="dn-lcard"><svg class="dn-lchest" viewBox="-80 -130 160 140" aria-hidden="true">${o.item ? dnChest(true, DN_RAR_C[o.item.rar]) : dnCoins()}</svg><h2>${head}</h2>
       <div class="dn-lrow">${o.gold ? `<span class="dn-lg"><i class="dn-coin"></i>+${o.gold} gold</span>` : ''}${o.xp ? `<span class="dn-lg">+${o.xp} experience${up().length > 1 ? ' each' : ''}</span>` : ''}${o.stat ? `<span class="dn-lg up">${esc(o.who.name)}: +${o.stat === 'vit' || o.stat === 'crit' ? 3 : 1} ${DN_STAT[o.stat]}</span>` : ''}</div>
       ${o.item ? itemCard(o.item, wearers[0]) : ''}
-      <div class="dn-acts">${wearers.map(h => `<button class="dn-go" data-dg="equipnow" data-h="${h.id}" data-id="${o.item.id}">${D.party.length > 1 ? `Give it to ${esc(h.name)}` : 'Put it on'}${better(o.item, h) ? ' ▲' : ''}</button>`).join('')}<button class="dn-go alt" data-dg="cont">${o.item ? 'Keep it in the bag' : 'Onward'}</button></div></div></div></div>`;
+      <div class="dn-acts">${wearers.map(h => `<button class="dn-go" data-dg="equipnow" data-h="${h.id}" data-id="${o.item.id}">${D.party.length > 1 ? `Give it to ${esc(h.name)}` : 'Put it on'}${better(o.item, h) ? ' ▲' : ''}</button>`).join('')}<button class="dn-go alt" data-dg="cont">${o.item ? 'Keep it in the bag' : 'Onward'}</button></div></div></div></div></div>`;
     R.cont = then;
   }
   function itemCard(it, h){
@@ -736,8 +762,8 @@ GB['dungeon-run'] = (() => {
     const pool = Object.keys(BOON).filter(k => !D.boons.includes(k) && (!BOON[k].cls || cls.includes(BOON[k].cls)) && BOON[k].r >= minR && (BOON[k].r < 2 || deep || kind === 'boss'));
     const opts = gmShuffle(pool).slice(0, 3);
     if (!opts.length) return then();
-    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><h2>Something lingers where it fell</h2><p class="dn-say">Three lights hang in the air. You can only carry one.</p>
-      <div class="dn-boons">${opts.map(k => `<button class="dn-boonc r${BOON[k].r}" data-dg="boon" data-k="${k}"><small>${['Common', 'Rare', 'Legendary'][BOON[k].r]}${BOON[k].cls ? ` · ${DN_CLS[BOON[k].cls].n}` : ''}</small><b>${esc(BOON[k].n)}</b><span>${esc(BOON[k].d)}</span></button>`).join('')}</div></div></div></div>`;
+    S.innerHTML = `<div class="dn dn-loot dn-full">${backdrop()}${hud()}<div class="dn-ui dn-ui-c"><div class="dn-lootw"><div class="dn-lcard"><h2>Something lingers where it fell</h2><p class="dn-say">Three lights hang in the air. You can only carry one.</p>
+      <div class="dn-boons">${opts.map(k => `<button class="dn-boonc r${BOON[k].r}" data-dg="boon" data-k="${k}"><small>${['Common', 'Rare', 'Legendary'][BOON[k].r]}${BOON[k].cls ? ` · ${DN_CLS[BOON[k].cls].n}` : ''}</small><b>${esc(BOON[k].n)}</b><span>${esc(BOON[k].d)}</span></button>`).join('')}</div></div></div></div></div>`;
     R.cont = then;
   }
   // each hero who has the experience levels up in turn
@@ -747,8 +773,8 @@ GB['dungeon-run'] = (() => {
     const opts = gmShuffle(DN_CLS[h.cls].learn.filter(a => !h.abilities.includes(a))).slice(0, 3);
     gmEvent(S, {icon: 'star', kicker: 'Level up', title: `${h.name}: level ${h.lv}`, tone: 'gold', text: '+4 max health.', ms: 1400});
     if (!opts.length || h.abilities.length >= 8){ const k = pick(['might', 'guard', 'crit', 'speed', 'focus']); h.stats[k] = (h.stats[k] || 0) + (k === 'crit' ? 4 : 1); save(); return levelCheck(then); }
-    S.innerHTML = `<div class="dn dn-loot">${hud()}<div class="dn-lootw"><div class="dn-lcard"><svg class="dn-lchest" viewBox="-80 -205 160 215" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg><h2>${esc(h.name)} reaches level ${h.lv}</h2><p class="dn-say">Pick something new to bring into the next fight.</p>
-      <div class="dn-boons">${opts.map(id => `<button class="dn-boonc" data-dg="learn" data-h="${h.id}" data-k="${id}"><small>${AB[id].cost} energy</small><b>${esc(AB[id].n)}</b><span>${abDesc(h, AB[id])}</span></button>`).join('')}</div></div></div></div>`;
+    S.innerHTML = `<div class="dn dn-loot dn-full">${backdrop()}${hud()}<div class="dn-ui dn-ui-c"><div class="dn-lootw"><div class="dn-lcard"><svg class="dn-lchest" viewBox="-80 -205 160 215" aria-hidden="true">${dnHero(h.cls, gearLook(h))}</svg><h2>${esc(h.name)} reaches level ${h.lv}</h2><p class="dn-say">Pick something new to bring into the next fight.</p>
+      <div class="dn-boons">${opts.map(id => `<button class="dn-boonc" data-dg="learn" data-h="${h.id}" data-k="${id}"><small>${AB[id].cost} energy</small><b>${esc(AB[id].n)}</b><span>${abDesc(h, AB[id])}</span></button>`).join('')}</div></div></div></div></div>`;
     R.cont = () => levelCheck(then);
   }
 
@@ -758,7 +784,7 @@ GB['dungeon-run'] = (() => {
     const slot = s => { const it = h.gear[s]; return `<button class="dn-slot s-${s}${it ? ' on' : ''}${sel && it && it.id === sel ? ' sel' : ''}" data-dg="slot" data-s="${s}" style="${it ? `--rc:${DN_RAR_C[it.rar]}` : ''}" title="${it ? esc(it.name) : SLOTN[s]}"><i class="dn-sic">${SLOT_IC[s]}</i><small>${SLOTN[s]}</small>${it ? `<b>${esc(it.name)}</b>` : '<em>Empty</em>'}</button>`; };
     const bag = D.bag.map(it => `<button class="dn-bagi${canWear(it, h) ? '' : ' no'}${sel === it.id ? ' sel' : ''}" data-dg="bagi" data-id="${it.id}" style="--rc:${DN_RAR_C[it.rar]}"><i class="dn-sic">${SLOT_IC[it.slot]}</i><b>${esc(it.name)}</b><small>${SLOTN[it.slot]}${it.cls && it.cls !== h.cls ? ` · ${DN_CLS[it.cls].n}` : ''}</small>${better(it, h) ? '<em>▲</em>' : ''}</button>`).join('');
     const pickIt = sel && (D.bag.find(x => x.id === sel) || gearAll(h).find(x => x.id === sel)), inBag = pickIt && D.bag.includes(pickIt);
-    S.innerHTML = `<div class="dn dn-gear">${hud()}<div class="dn-gearw">
+    S.innerHTML = `<div class="dn dn-gear dn-full">${backdrop()}${hud()}<div class="dn-ui dn-ui-c"><div class="dn-gearw">
       <div class="dn-gtabs">${D.party.map(x => `<button class="dn-gtab${x === h ? ' on' : ''}" data-dg="gtab" data-h="${x.id}">${face(x)}<b>${esc(x.name)}</b><small>${DN_CLS[x.cls].n}</small></button>`).join('')}<span class="g-bar-sp"></span><button class="dn-go alt" data-dg="${back}">Done</button></div>
       <div class="dn-gbody">
         <div class="dn-doll"><div class="dn-dollc">${['helm', 'amulet', 'armor', 'boots'].map(slot).join('')}</div>
@@ -766,7 +792,7 @@ GB['dungeon-run'] = (() => {
           <div class="dn-dollc">${['weapon', 'off', 'ring1', 'ring2', 'trinket'].map(slot).join('')}</div></div>
         <div class="dn-bagw"><div class="dn-bagh"><b>The bag</b><small>${D.bag.length} item${D.bag.length === 1 ? '' : 's'} · shared</small></div>
           <div class="dn-bag">${bag || '<p class="dn-say">Nothing in the bag yet.</p>'}</div>
-          <div class="dn-pick">${pickIt ? itemCard(pickIt, inBag ? h : null) + `<div class="dn-acts">${inBag ? (canWear(pickIt, h) ? `<button class="dn-go" data-dg="equip" data-id="${pickIt.id}">Give to ${esc(h.name)}</button>` : `<p class="dn-say">Only a ${DN_CLS[pickIt.cls].n.toLowerCase()} can use this.</p>`) + `<button class="dn-go alt" data-dg="drop" data-id="${pickIt.id}">Leave it here</button>` : `<button class="dn-go alt" data-dg="unequip" data-id="${pickIt.id}">Take it off</button>`}</div>` : D.bag.length || gearAll(h).length ? `<p class="dn-say">Pick something to look at it.</p>` : ''}</div></div></div></div></div>`;
+          <div class="dn-pick">${pickIt ? itemCard(pickIt, inBag ? h : null) + `<div class="dn-acts">${inBag ? (canWear(pickIt, h) ? `<button class="dn-go" data-dg="equip" data-id="${pickIt.id}">Give to ${esc(h.name)}</button>` : `<p class="dn-say">Only a ${DN_CLS[pickIt.cls].n.toLowerCase()} can use this.</p>`) + `<button class="dn-go alt" data-dg="drop" data-id="${pickIt.id}">Leave it here</button>` : `<button class="dn-go alt" data-dg="unequip" data-id="${pickIt.id}">Take it off</button>`}</div>` : D.bag.length || gearAll(h).length ? `<p class="dn-say">Pick something to look at it.</p>` : ''}</div></div></div></div></div></div>`;
   }
   const SLOT_IC = {weapon: '⚔', off: '⛨', helm: '⛑', armor: '▣', boots: '◣', ring1: '◯', ring2: '◯', amulet: '◈', trinket: '✦'};
   const heroStats = h => `<div class="dn-stats big">${Object.keys(DN_STAT).map(k => `<span title="${esc(DN_STAT_D[k])}"><b>${k === 'vit' ? maxHp(h) : k === 'crit' ? stat(h, k) + '%' : '+' + stat(h, k)}</b>${k === 'vit' ? 'Max health' : DN_STAT[k]}</span>`).join('')}</div>`;
@@ -818,7 +844,7 @@ GB['dungeon-run'] = (() => {
     if (a === 'unequip'){ unequip(b.dataset.id, heroById(R.gearH) || D.party[0]); return gearScreen(); }
     if (a === 'drop'){ D.bag = D.bag.filter(x => x.id !== b.dataset.id); save(); return gearScreen(); }
     if (!F) return;
-    if (a === 'tgt'){ if (F.busy) return; F.tgt = +b.dataset.i; return fightScreen(S.querySelector('#dnNote') ? S.querySelector('#dnNote').innerHTML : ''); }
+    if (a === 'tgt'){ if (F.busy) return; F.tgt = +b.dataset.i; return fightScreen(S.querySelector('#dnNote') ? S.querySelector('#dnNote').textContent : ''); }
     if (a === 'ready') return ready(b.dataset.v);
     if (a === 'card') return useCard(b.dataset.c);
     if (a === 'end') return endTurn();
@@ -853,25 +879,25 @@ GM_HOW['dungeon-run'] = 'Pick a hero at the camp and go down floor by floor. Oth
 GM_MENU['dungeon-run'] = g => {
   const id = 'dungeon-run', cls = DN_CLS[gmXopt(id, 'cls')] ? gmXopt(id, 'cls') : 'warrior', dv = gmXopt(id, 'depth'), C = DN_CLS[cls];
   const rec = GM.rec[id] || {};
-  // where each hero stands round the fire: [x, y, scale]; the back row stands behind the flames
-  const SPOT = [[620, 690, .58], [710, 682, .56], [800, 678, .55], [890, 682, .56], [980, 690, .58], [520, 770, .72], [1080, 770, .72], [610, 885, .92], [990, 885, .92], [1180, 870, .88]];
-  const squeeze = innerWidth < 760 ? .82 : 1;
-  const one = (k, [x0, y, s]) => { const x = 800 + (x0 - 800) * squeeze; return `<g class="dn-camph${k === cls ? ' sel' : ''}" data-gsx="cls" data-v="${k}" role="button" tabindex="0" aria-label="${DN_CLS[k].n}" aria-pressed="${k === cls}" transform="translate(${x.toFixed(0)} ${y}) scale(${s}) scale(${x > 800 ? -1 : 1} 1)">
+  // where each hero stands round the fire: [x, y, scale]. Six stand behind the flames, four in front at the sides.
+  const SPOT = [[400, 650, 1], [520, 640, .98], [630, 632, .96], [770, 632, .96], [880, 640, .98], [1000, 650, 1], [300, 860, 1.25], [470, 870, 1.28], [930, 870, 1.28], [1090, 860, 1.25]];
+  const squeeze = innerWidth < 760 ? .9 : 1;
+  const one = (k, [x0, y, s]) => { const x = 700 + (x0 - 700) * squeeze; return `<g class="dn-camph${k === cls ? ' sel' : ''}" data-gsx="cls" data-v="${k}" role="button" tabindex="0" aria-label="${DN_CLS[k].n}" aria-pressed="${k === cls}" transform="translate(${x.toFixed(0)} ${y}) scale(${s}) scale(${x > 700 ? -1 : 1} 1)">
       ${k === cls ? '<ellipse cy="4" rx="56" ry="13" fill="#ffd34d" opacity=".45"/>' : ''}${dnHero(k)}<rect x="-50" y="-215" width="100" height="222" fill="transparent"/></g>`; };
   const placed = DN_CLS_ORDER.map((k, i) => [k, SPOT[[2, 1, 3, 0, 4, 5, 6, 7, 8, 9][i]]]).sort((a, b) => a[1][1] - b[1][1]);
   const back = placed.filter(p => p[1][1] < 700).map(p => one(...p)).join(''), front = placed.filter(p => p[1][1] >= 700).map(p => one(...p)).join('');
-  const scene = `<svg class="gm-mscene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-label="The delvers’ camp at the dungeon mouth: a fire, ten heroes around it, and stairs going down into the dark">${dnCampScene(back, front)}</svg>`;
+  const scene = `<svg class="gm-mscene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-label="The delvers’ camp in a forest clearing: a fire, ten heroes around it, and an old stone gate leading down">${dnForestCamp(back, front)}</svg>`;
   const lantern = '<svg viewBox="0 0 40 60"><path d="M20 0 V8" stroke="#2a2018" stroke-width="2.5"/><circle cx="20" cy="10" r="3" fill="none" stroke="#2a2018" stroke-width="2"/><path d="M11 14 H29 L32 19 H8Z" fill="#4a3a2a" stroke="#1a1420" stroke-width="1.8"/><circle class="gh" cx="20" cy="32" r="18" fill="#ffd34d" opacity="0"/><rect class="gl" x="10" y="19" width="20" height="26" rx="4" fill="#3a3446" stroke="#1a1420" stroke-width="1.8"/><path d="M10 32 H30 M20 19 V45" stroke="#1a1420" stroke-width="1.4"/><path d="M8 45 H32 L29 51 H11Z" fill="#4a3a2a" stroke="#1a1420" stroke-width="1.8"/></svg>';
   const abl = C.start.map(a => GB_DN_AB(a)).filter(Boolean);
   return `<div class="gm-menu gm-mdun">${scene}
     <div class="gm-mhud"><button class="gm-mback" data-gx="leave">← Back to games</button></div>
     <div class="gm-mat dn-c-bram"><div class="gm-msay gm-mbub"><div><b>Old Bram</b>
-      <p>Pull up a log. Lost this eye on floor six, so listen. Pick one of them to go down first. The rest of their kind got stuck down there over the years. Find them and they’ll walk with you, three at most.</p>
-      <p>Down there, what your lot can do is a deck of cards. Every turn you draw a few. Answer questions and you draw more, so the more you know, the more you’ve got to pick from. And watch for the big ones every fifth floor.</p></div></div></div>
+      <p>Lost this eye on floor six, so listen. Pick who goes first, then push the gate open. Others got stuck down there. Find them and they’ll join you.</p>
+      <p>In a fight you play cards. Answer questions to draw more. Big ones wait every fifth floor.</p></div></div></div>
     <div class="gm-mat dn-c-pick"><small class="dn-c-k">Going down first</small><b>${C.n}</b><span>${esc(C.line)}</span><small>${C.hp} health · ${cls === 'druid' ? 'bear, wolf and owl forms' : C.res} · ${abl.join(', ')}</small></div>
     <div class="gm-mat dn-c-rack" id="gsSrc"><b class="gm-mh">Lanterns to take</b>${gmMenuSrc(g, {ic: lantern, all: ['Light them all', 'Put them all out']})}</div>
     <div class="gm-mat dn-c-depth"><b class="gm-mh">How deep</b><div>${[['3', 'floors', 3], ['5', 'floors', 5], ['10', 'floors', 10], ['∞', 'endless', 'endless']].map(([n, l, v]) => `<button class="dn-tab${String(dv) === String(v) || (dv == null && v === 5) ? ' on' : ''}" data-gsx="depth" data-v="${v}" aria-pressed="${String(dv) === String(v)}"><b>${n}</b><small>${l}</small></button>`).join('')}</div>${rec.best ? `<small class="dn-rec">Deepest so far: floor ${rec.best}${rec.endless ? ` · endless: floor ${rec.endless}` : ''}</small>` : ''}</div>
-    <div class="gm-mat dn-c-go gm-mgo"><button class="gm-mstart" data-gsgo>Walk down the stairs</button><small id="gsN" data-unit="questions in the lanterns" data-few="Light lanterns with at least # questions"></small></div>
+    <div class="gm-mat dn-c-go"><b>The gate</b><span>Click it to go down</span><small id="gsN" data-unit="questions in the lanterns" data-few="Light lanterns with at least # questions first"></small></div>
   </div>`;
 };
 GM_MENU['dungeon-run'].skip = g => { const all = store.get('fb.dun', {}) || {}; return !!all[g.id]; };
