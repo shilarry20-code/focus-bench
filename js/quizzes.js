@@ -73,7 +73,15 @@ const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study ap
 ${QZ_FORMAT}
 
 Rules:
-- Write a question bank with as many questions as you can covering the whole topic, with a mix of question types and difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
+- Write a question bank with as many questions as you can covering the whole topic, with a mix of question types. Each attempt in the app draws a random set from the bank, so every attempt is different.
+- Make it hard, at the level of the hardest questions on a real exam on this topic, not a warm-up. If I score well on this quiz, it should mean I really know the material, so easy questions that give me false confidence are worse than none.
+- At most about one question in five may just ask me to recall a definition or a single fact. Every other question should make me use the material: work a problem with new numbers, apply a rule to a new situation, predict what changes when something in a scenario changes, explain why something is true, find the mistake in a worked solution, or tell apart two ideas that are easy to mix up.
+- Use realistic scenarios and multi-step problems. A calculation should take several steps (choosing the right formula, converting, combining results), not plug one number into one formula.
+- Go after the tricky parts: exceptions to rules, edge cases, and the places where students most often get confused or lose points.
+- Make every wrong choice tempting: it should be the exact answer someone would get from a real, specific mistake (a skipped step, a sign or unit error, two terms swapped, a common misconception), close enough to the right answer that I can't rule it out without knowing the material. No silly or obviously wrong choices, no "all of the above" or "none of the above", and don't let the right answer be the longest, most detailed or most carefully worded choice.
+- Don't let the wording give the answer away: the right choice shouldn't repeat key words from the question that the wrong choices lack.
+- Use select-all questions where some but not all choices are right, and true/false statements that sound right but are wrong in one detail (as well as ones that are true).
+- Short answer: ask for a specific value, term or result I have to work out, not a yes or no.
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
 - Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
