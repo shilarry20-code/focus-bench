@@ -4,6 +4,7 @@
    the page, and after a change ships you get a one-time note. Whether you've seen it is kept per device. */
 const UPDATES = [
   {n: 19, name: 'Games', when: 'Dec 12', secs: [
+    ['Fix: no repeated choices for short-answer questions in games', ['When a game turns a short-answer question into choices, the same answer can no longer show up twice.', 'For a number answer, the other choices are now nearby numbers (like 128 or 512 for 256) instead of answers to unrelated questions.']],
     ['Fix: Monster battle keeps your trail in each region', ['Going to another region on the world map and coming back no longer starts that region over. Each region keeps the trail you were on, and you pick it up at the stop you reached. A region you finished, or lost in, still starts a fresh trail.']],
     ['Fix: Balloon race’s launch field', ['The course sign is a real signpost now: arrow-shaped wooden boards nailed across one post, pointing different ways.', 'The windsock’s white stripes now move with it in the wind.']],
     ['Fix: formulas written without dollar signs', ['Formulas in questions now show properly even when they weren’t wrapped in $ signs: subscripts like 7E₁₆ and 1010₂, powers like 2¹⁰ and 2ⁿ, and fractions, roots and × signs. This works in quizzes, games and guides.', 'Prices like $100 and words like file_name stay as they are.']],
