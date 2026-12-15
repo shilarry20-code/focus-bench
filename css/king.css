@@ -89,7 +89,7 @@
 .kg-council{margin-top:4px;background:#2c3a2e;color:#f3e7c9;border:2px solid #c9a24a}
 
 /* the council */
-.kg-hall{flex:1;position:relative;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:22px 16px 84px}
+.kg-hall{flex:1;position:relative;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:0 16px 90px;background:#2a1e18}
 .kg-hallbg{position:absolute;inset:0;width:100%;height:100%}
 .kg-pet{position:relative;width:min(820px,100%);background:#fbf3dc;border:3px solid #c9a24a;border-radius:16px;padding:18px 22px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
 .kg-who{display:flex;align-items:center;gap:12px}
@@ -161,7 +161,7 @@
 .kg-desk{background:#5a3a22;background-image:repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 3px,transparent 3px 22px),repeating-linear-gradient(88deg,rgba(255,220,170,.05) 0 2px,transparent 2px 37px),radial-gradient(ellipse at 50% 40%,#7a5232,#3f2614 80%);
   display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 22px;padding:12px 24px 18px;overflow:hidden}
 .kg-dtop{grid-column:1/-1;display:flex;align-items:center;gap:14px;color:#f3e7c9}.kg-dtop b{font-family:Fraunces,serif;font-size:20px}
-.kg-dnote{grid-column:1;grid-row:2;align-self:start;background:#f6ecd0;color:#3a2e20;border-radius:4px;padding:22px 18px 16px;box-shadow:0 10px 22px rgba(0,0,0,.4);transform:rotate(-2deg);position:relative;margin-top:10px}
+.kg-dnote{grid-column:1;grid-row:2;align-self:start;background:#f6ecd0;color:#3a2e20;border-radius:4px;padding:22px 18px 16px;box-shadow:0 10px 22px rgba(0,0,0,.4);position:relative;margin-top:10px}
 .kg-dnote::before{content:'';position:absolute;left:50%;top:-8px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#a8322d;border:3px solid #5a1a16}
 .kg-dnote b{font-family:Fraunces,serif;color:#8a6512;font-size:15px}.kg-dnote p{margin:8px 0 0;font-size:14px;line-height:1.5;font-style:italic}
 .kg-dchart{grid-column:2;grid-row:2;position:relative;display:flex;flex-direction:column;background:#f3e3b5;border-radius:6px;padding:14px 14px 40px;box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 40px rgba(138,101,18,.35);min-height:0}
@@ -197,3 +197,20 @@
 .kg-flyfog.in b{opacity:1}
 .kg-flyfog.out i{transform:translate(var(--ox),var(--oy)) scale(1.5);opacity:0;transition:transform 1.9s cubic-bezier(.2,.6,.3,1),opacity 1.5s ease-in .2s}
 .kg-flyfog.out b{opacity:0;transition:opacity .8s ease-out}
+
+/* the throne room: the court seen from your throne, with the petition on a parchment below it */
+.kg-courtsc{display:block;width:calc(100% + 32px);margin:0 -16px;height:min(46vh,440px);min-height:240px;flex:none}
+.kg-court .kg-pet{margin-top:6px;background:#f6ecd0;border:3px solid #8a6512;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 30px rgba(138,101,18,.25);position:relative}
+.kg-court .kg-pet::before,.kg-court .kg-pet::after{content:'';position:absolute;left:-10px;right:-10px;height:16px;border-radius:8px;background:linear-gradient(#d9b98a,#a88a5a);border:3px solid #6a4a22}
+.kg-court .kg-pet::before{top:-12px}.kg-court .kg-pet::after{bottom:-12px}
+.kg-pp{transform-box:fill-box}
+.kg-torch{animation:kgFl .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}
+.kg-cheer .kg-crowd>*,.kg-cheer .kg-guard>*{animation:kgHop .45s ease-out 2 alternate}
+@keyframes kgHop{to{transform:translateY(-10px)}}
+.kg-gasp .kg-crowd>*{animation:kgLean .9s ease-in-out}
+@keyframes kgLean{30%{transform:translateX(-4px) rotate(-3deg)}70%{transform:translateX(4px) rotate(3deg)}}
+.kg-crowd>*{transform-box:fill-box;transform-origin:bottom}
+.kg-adv>*{transform-box:fill-box;transform-origin:bottom;animation:kgBreath 3.2s ease-in-out infinite alternate}
+@keyframes kgBreath{to{transform:scaleY(1.012)}}
+@media (prefers-reduced-motion:reduce){.kg-torch,.kg-cheer .kg-crowd>*,.kg-cheer .kg-guard>*,.kg-gasp .kg-crowd>*,.kg-adv>*{animation:none}}
+@media (max-width:760px){.kg-courtsc{height:34vh;min-height:200px}.kg-court .kg-pet{margin-top:6px}}

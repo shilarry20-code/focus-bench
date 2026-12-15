@@ -7,7 +7,13 @@
    results show or the game closes. Every game that gets reworked gets a track here.
    Writing a game's music, in this order, so no two games sound alike: first say what the game is trying to be; then pick
    the words that describe its music (mood, era, instruments, rhythm); then write the track from those words, using
-   instruments, modes, meters and drums that set it apart from the other games' tracks. Each track's comment keeps its words. */
+   instruments, modes, meters and drums that set it apart from the other games' tracks. Each track's comment keeps its words.
+   No two games share an instrument. Who owns what (give a new game new ones, adding voices below if needed):
+     Kingdom: recorder, lute, harp, reed drone, frame drum (f), tambourine (j)
+     Balloon race: kalimba, choir pad, whistle, ukulele, breeze
+     Monster battle: brass, marimba, pluck, bell, organ, square, flute, strings pad, kick/snare/hat/tom/shaker (k s h t m)
+     Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
+     Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */
 const GM_MUSIC = {};
 const GMUS = (() => {
   const NT = {C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11};
@@ -52,7 +58,7 @@ const GMUS = (() => {
     if (o.f2) ox.frequency.exponentialRampToValueAtTime(o.f2, t + (o.glide || d));
     let node = ox;
     if (o.lp){ const fl = A.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lp2) fl.frequency.exponentialRampToValueAtTime(o.lp2, t + d); fl.Q.value = o.q || .7; ox.connect(fl); node = fl; }
-    if (o.vib){ const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = 5.2; lg.gain.value = f * .006; l.connect(lg); lg.connect(ox.frequency); l.start(t + .12); l.stop(t + d + .2); }
+    if (o.vib){ const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = o.vibR || 5.2; lg.gain.value = f * (o.vibD || .006); l.connect(lg); lg.connect(ox.frequency); l.start(t + .12); l.stop(t + d + .2); }
     node.connect(g); g.connect(dest); env(g, t, o.a || .006, vol, d, o.sus);
     ox.start(t); ox.stop(t + d + .2);
   }
@@ -82,6 +88,13 @@ const GMUS = (() => {
     organ: (f, t, d, v, o) => { [[1, .6], [2, .3], [3, .15], [4, .1]].forEach(([k, a]) => osc('sine', f * k, t, d, v * a, o, {a: .03, sus: 1})); osc('square', f / 2, t, d, v * .06, o, {a: .04, sus: 1, lp: 600}); },
     // glass: a soft electric-piano chime that rings and shimmers
     glass: (f, t, d, v, o) => { const L = d * 1.2 + .6; osc('sine', f, t, L, v * .8, o, {a: .006}); osc('sine', f * 2.005, t, L * .7, v * .22, o, {a: .006}); osc('triangle', f * 3, t, .1, v * .1, o); },
+    // Balloon race: a whistled tune (a pure tone that scoops up into each note) and a bright little ukulele
+    whistle: (f, t, d, v, o) => { osc('sine', f * .96, t, d, v * .8, o, {a: .03, sus: 1, f2: f, glide: .07}); osc('sine', f * 2, t, d, v * .05, o, {a: .05, sus: 1}); },
+    ukulele: (f, t, d, v, o) => { const L = Math.min(d, .5) + .2; osc('triangle', f, t, L, v, o, {lp: 3800, lp2: 1300}); osc('square', f * 2, t, .12, v * .08, o, {lp: 3000}); },
+    // Rocket race: a theremin (a gliding, wobbling tone), bleeps, and a resonant saw lead
+    theremin: (f, t, d, v, o) => { osc('sine', f * .985, t, d, v * .85, o, {a: .09, sus: 1, f2: f, glide: .15, vib: 1, vibD: .014, vibR: 6.2}); },
+    bleep: (f, t, d, v, o) => { const L = Math.min(d, .25) + .06; osc('square', f * 1.5, t, L, v * .4, o, {f2: f, glide: .025, lp: 3200}); },
+    sawlead: (f, t, d, v, o) => { [-6, 6].forEach(det => osc('sawtooth', f, t, d, v * .3, o, {a: .01, sus: 1, lp: 1900, q: 4, det})); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
   // the wind: a soft rush of filtered noise that swells and fades
@@ -92,7 +105,8 @@ const GMUS = (() => {
     s.start(t, Math.random() * .5); s.stop(t + d + .05);
   }
   function bassV(kind, f, t, d, v, o){
-    if (kind === 'saw') osc('sawtooth', f, t, d, v * .6, o, {sus: 1, lp: 900, lp2: 260, q: 3});
+    if (kind === 'sub') osc('sine', f, t, d, v * 1.1, o, {sus: 1, a: .02});
+    else if (kind === 'saw') osc('sawtooth', f, t, d, v * .6, o, {sus: 1, lp: 900, lp2: 260, q: 3});
     else osc('triangle', f, t, d, v, o, {sus: 1, a: .01});
   }
   function drum(k, t, v, o){
@@ -102,6 +116,8 @@ const GMUS = (() => {
     else if (k === 'o') hit(t, .2, .12 * v, o, 'highpass', 6500);
     else if (k === 'm') hit(t, .07, .12 * v, o, 'bandpass', 6200, 1.4);     // shaker
     else if (k === 't') osc('sine', 110, t, .3, .55 * v, o, {f2: 70});         // tom
+    else if (k === 'b') osc('sine', 72, t, .6, v, o, {f2: 40, glide: .45});                                  // a deep boom
+    else if (k === 'c'){ [0, .012, .026].forEach(dt => hit(t + dt, .05, .22 * v, o, 'bandpass', 1300, 1.2)); }      // claps
     else if (k === 'f'){ osc('sine', 96, t, .32, .7 * v, o, {f2: 62, glide: .2}); hit(t, .12, .2 * v, o, 'lowpass', 600); }   // frame drum
     else if (k === 'j'){ hit(t, .22, .1 * v, o, 'bandpass', 8800, 3); hit(t + .025, .16, .07 * v, o, 'bandpass', 10500, 3); } // tambourine jingle
   }
@@ -116,6 +132,10 @@ const GMUS = (() => {
       ch.pcs.slice(0, 3).forEach(pc => { const f = hz(inRange(pc, 55) + T + (tr.padOct || 0));
         // a choir: soft voices on "ah", slow to swell, with a little vibrato
         if (tr.padV === 'choir') [-5, 5].forEach(det => { osc('sine', f, t, len, .03 * tr.pad * V, o, {a: .5, sus: 1, vib: 1, det}); osc('triangle', f * 2, t, len, .006 * tr.pad * V, o, {a: .6, sus: 1, lp: 1800, det}); });
+        // a string section: bowed, slightly uneven players
+        else if (tr.padV === 'strings') [-9, 0, 9].forEach(det => osc('sawtooth', f, t, len, .011 * tr.pad * V, o, {a: .3, sus: 1, lp: 1500, det, vib: 1, vibD: .003}));
+        // an analog synth pad whose filter slowly opens
+        else if (tr.padV === 'analog') [-10, 10].forEach(det => osc('sawtooth', f, t, len, .014 * tr.pad * V, o, {a: .45, sus: 1, lp: 320, lp2: 1500, q: 2, det}));
         else [-7, 7].forEach(det => osc('triangle', f, t, len, .028 * tr.pad * V, o, {a: .35, sus: 1, lp: 1100, det})); });
     }
     // wind: a breeze that swells through every other bar
@@ -185,21 +205,20 @@ const GMUS = (() => {
 /* ---- the tracks ---- */
 // What Balloon race is: drifting over the countryside on the wind, racing other balloons at a summer fair.
 // Its music, in words: airy, weightless, sunlit, unhurried but hopeful; floating in F Lydian (the raised fourth, B,
-//   is what floats); a kalimba melody over rising harp runs and a soft choir, a breeze that swells and fades, and no
+//   is what floats); a kalimba melody over rising kalimba runs and a soft choir, a breeze that swells and fades, and no
 //   drums at all, so nothing pins it to the ground.
 GM_MUSIC['balloon-race'] = {
-// The launch field, in words: fresh morning, hopeful, a country fair waking up while the burners warm; a picked
-//   guitar and a whistled tune, a soft shaker, the morning breeze, D major, easy walking pace.
+// The launch field, in words: fresh morning, hopeful, a country fair waking up while the burners warm; a strummed
+//   ukulele and a whistled tune on the morning breeze, D major, easy walking pace.
 menu: {
-  bpm: 92, lead: 'flute', leadVol: .75, vol: .85, bassType: 'tri', bass: [[0, 0, 4], [8, 7, 4]], wind: {v: .035},
-  arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .055, voice: 'pluck'},
+  bpm: 92, lead: 'whistle', leadVol: .75, vol: .85, bassType: 'tri', bass: [[0, 0, 4], [8, 7, 4]], wind: {v: .035},
+  arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .055, voice: 'ukulele'},
   chords: ['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'D'],
   mel: ['F#5:4 A5:4 D6:6 r:2', 'B5:4 G5:4 D5:8', 'F#5:2 G5:2 A5:4 F#5:4 D5:4', 'E5:12 r:4', 'F#5:4 B5:4 D6:4 C#6:4', 'B5:4 G5:4 E5:8', 'C#5:4 E5:4 A5:4 G5:4', 'F#5:16'],
-  drums: {m: '..x...x...x...x.'}, drumVol: .4,
 },
 main: {
   bpm: 84, lead: 'kalimba', leadVol: 1.15, vol: .9, pad: .9, padV: 'choir', bass: [[0, 0, 16]], bassType: 'tri',
-  arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 53, v: .04, voice: 'harp', up: 1}, wind: {v: .05},
+  arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 53, v: .045, voice: 'kalimba', up: 1}, wind: {v: .05},
   chords: ['F', 'G', 'Am', 'F', 'Dm', 'G', 'C', 'C', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'F', 'F'],
   mel: ['C5:3 F5:3 A5:2 G5:4 F5:4', 'B5:6 A5:2 G5:4 D5:4', 'E5:3 A5:3 C6:2 B5:4 A5:4', 'A5:8 G5:4 F5:4',
     'F5:3 A5:3 D6:2 C6:4 A5:4', 'B5:4 D6:4 B5:4 G5:4', 'C6:6 B5:2 G5:4 E5:4', 'G5:12 r:4',
@@ -212,18 +231,18 @@ main: {
 //   oom-pah bass, marching snare, B-flat major.
 // Coral Beach, in words: breezy, sun-warmed, laid-back, waves rolling in; a marimba tune with off-beat plucks and a
 //   shaker, G major, unhurried.
-// Crystal Caves, in words: glittering, echoing, hushed wonder; bell tones over slow harp runs and a far-off choir,
+// Crystal Caves, in words: glittering, echoing, hushed wonder; bell tones over slow bell runs and soft strings,
 //   E minor, one soft drum now and then.
 // Ember Volcano, in words: hot, rumbling, heavy-footed and brave; low brass over a growling bass and toms, D minor
 //   with the dark flat second (E-flat).
-// Shadow Woods, in words: eerie, creeping, a lantern in the dark; a lone flute in a slow 3/4 over a ghostly choir,
+// Shadow Woods, in words: eerie, creeping, a lantern in the dark; a lone flute in a slow 3/4 over hushed strings,
 //   A harmonic minor.
 // Summit City, in words: bustling, bright, modern streets; a synth lead over plucked chords, a backbeat and hi-hats,
 //   A major.
 // Battles, in words: a duel you can think through, not a panic; one clear tune, a steady bass and a simple beat at a
 //   walking-to-running pace, never a wall of notes. Three songs: a brave one (Meadow, Coral Beach), a wary one
 //   (Crystal Caves, Shadow Woods) and a fierce one (Ember Volcano, Summit City), each region on its own instrument.
-// A boss, in words: ominous, towering, cathedral-dark; pipe organ and choir in C minor, a limping 7/8 with heavy toms.
+// A boss, in words: ominous, towering, cathedral-dark; pipe organ and strings in C minor, a limping 7/8 with heavy toms.
 const MBM_BRAVE = {
   bpm: 112, lead: 'brass', leadVol: .85, comp: [2, 6, 10, 14], compV: 'marimba', bassType: 'tri', vol: .9,
   chords: ['Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'E'],
@@ -233,7 +252,7 @@ const MBM_BRAVE = {
   drums: {k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.'}, drumVol: .6,
 };
 const MBM_WARY = {
-  bpm: 104, lead: 'bell', leadVol: .95, pad: .7, padV: 'choir', bassType: 'tri', vol: .9,
+  bpm: 104, lead: 'bell', leadVol: .95, pad: .7, padV: 'strings', bassType: 'tri', vol: .9,
   arp: {at: [0, 4, 8, 12], lo: 45, v: .05, voice: 'marimba'},
   chords: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'C', 'A'],
   mel: ['D5:6 E5:2 F5:4 A5:4', 'Bb5:6 A5:2 F5:8', 'G5:4 Bb5:4 D6:6 C6:2', 'C#6:8 A5:8',
@@ -281,8 +300,8 @@ GM_MUSIC['monster-battle'] = {
   },
   // Crystal Caves
   map2: {
-    bpm: 76, lead: 'bell', leadVol: .9, pad: .7, padV: 'choir', bassType: 'tri', vol: .85,
-    arp: {at: [0, 4, 8, 12], lo: 52, v: .035, voice: 'harp', up: 1},
+    bpm: 76, lead: 'bell', leadVol: .9, pad: .7, padV: 'strings', bassType: 'tri', vol: .85,
+    arp: {at: [0, 4, 8, 12], lo: 52, v: .035, voice: 'bell', up: 1},
     chords: ['Em', 'C', 'G', 'D', 'Em', 'Am', 'B', 'Em'],
     mel: ['B5:6 G5:2 E5:8', 'C6:6 B5:2 G5:8', 'D6:4 B5:4 G5:4 B5:4', 'A5:12 r:4', 'E6:6 D6:2 B5:8', 'C6:4 E6:4 A5:8', 'B5:4 D#6:4 F#6:4 D#6:4', 'E6:16'],
     bass: [[0, 0, 16]],
@@ -299,7 +318,7 @@ GM_MUSIC['monster-battle'] = {
   },
   // Shadow Woods
   map4: {
-    bpm: 70, n: 12, lead: 'flute', leadVol: .8, pad: .6, padV: 'choir', bassType: 'tri', vol: .85,
+    bpm: 70, n: 12, lead: 'flute', leadVol: .8, pad: .6, padV: 'strings', bassType: 'tri', vol: .85,
     chords: ['Am', 'Dm', 'E', 'Am', 'F', 'Dm', 'E', 'E'],
     mel: ['A4:6 C5:3 E5:3', 'F5:6 E5:3 D5:3', 'G#4:6 B4:6', 'A4:12', 'C5:3 F5:3 A5:6', 'A5:4 F5:4 D5:4', 'E5:3 G#5:3 B5:6', 'E5:9 r:3'],
     bass: [[0, 0, 12]],
@@ -323,7 +342,7 @@ GM_MUSIC['monster-battle'] = {
   battle3: MBM_FIERCE,
   battle5: {...MBM_FIERCE, lead: 'brass', leadVol: .85, tr: 3, bassType: 'tri'},
   boss: {
-    bpm: 116, n: 14, lead: 'organ', leadVol: .85, pad: 1, padV: 'choir', padOct: -12, bassType: 'saw', vol: .95,
+    bpm: 116, n: 14, lead: 'organ', leadVol: .85, pad: 1, padV: 'strings', padOct: -12, bassType: 'saw', vol: .95,
     chords: ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Bb', 'G'],
     mel: ['C5:4 Eb5:2 G5:4 C6:4', 'Eb6:6 C6:2 Ab5:6', 'F5:2 Ab5:2 C6:4 F6:4 Eb6:2', 'D6:6 B5:4 G5:4',
       'C6:2 D6:2 Eb6:2 G6:4 Eb6:4', 'F6:4 Eb6:2 C6:4 Ab5:4', 'Bb5:4 D6:4 F6:6', 'G6:4 F6:2 D6:4 B5:4'],
