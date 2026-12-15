@@ -61,6 +61,24 @@ function gmSel(g){
   // an empty choice stays empty (you unselected everything); only a guide you've never picked for gets the default
   return Array.isArray(saved) ? keys : all.filter(s => s.kind !== 'miss').map(s => s.key);
 }
+// wrong choices for a short-answer question: never the right answer or the same choice twice; for a number, nearby
+// numbers (from other answers, or ones like double, half and one off), so the choices look like real contenders
+const gmIsNum = a => /^[-−]?\$?\d[\d,]*(\.\d+)?%?$/.test(gmPlain(a).replace(/\s/g, ''));
+const gmNumOf = a => parseFloat(gmPlain(a).replace(/[,$%\s]/g, '').replace('−', '-'));
+function gmShortOthers(ans, pool){
+  const seen = new Set([normAns(ans)]), uniq = [];
+  pool.forEach(a => { const k = normAns(a); if (k && !seen.has(k)){ seen.add(k); uniq.push(a); } });
+  if (!gmIsNum(ans)) return gmShuffle(uniq.filter(a => !gmIsNum(a))).concat(gmShuffle(uniq.filter(gmIsNum))).slice(0, 3);
+  const n = gmNumOf(ans), txt = String(gmPlain(ans)), pre = txt.includes('$') ? '$' : '', post = txt.endsWith('%') ? '%' : '', whole = Number.isInteger(n);
+  const show = v => pre + (Math.abs(v) >= 10000 || txt.includes(',') ? v.toLocaleString('en-US') : String(v)) + post;
+  const vals = new Map();   // value -> how it's written
+  uniq.filter(gmIsNum).forEach(a => { const v = gmNumOf(a); if (v !== n && !vals.has(v)) vals.set(v, a); });
+  [n * 2, n / 2, n - 1, n + 1, n * 4, n / 4, n + 2, n - 2, n * 10, n / 10].forEach(v => { v = +v.toFixed(4);
+    if (v !== n && (!whole || Number.isInteger(v)) && (n < 0 || v >= 0) && !vals.has(v)) vals.set(v, show(v)); });
+  const far = v => n > 0 && v > 0 ? Math.abs(Math.log(v / n)) : Math.abs(v - n);
+  const near = [...vals.entries()].sort((a, b) => far(a[0]) - far(b[0])).slice(0, 6).map(e => e[1]);
+  return gmShuffle(near).slice(0, 3);
+}
 // turn a quiz question into a game question (four choices or true/false)
 function gmFromQuiz(x, qz, shortPool){
   if (x.type === 'mc' || x.type === 'tf'){
@@ -68,7 +86,7 @@ function gmFromQuiz(x, qz, shortPool){
     return {q: x.q, ch: order.map(i => x.choices[i]), ok: order.indexOf(x.correct[0]), why: x.why || '', wn: x.wn ? order.map(i => x.wn[i] || '') : null, review: x.review || '', src: x, tag: qz.title};
   }
   if (x.type === 'short'){
-    const others = gmShuffle(shortPool.filter(a => normAns(a) !== normAns(x.answer))).slice(0, 3);
+    const others = gmShortOthers(x.answer, shortPool);
     if (others.length < 3) return null;
     const ch = gmShuffle([x.answer, ...others]);
     return {q: x.q, ch, ok: ch.indexOf(x.answer), why: x.why || '', wn: null, review: x.review || '', src: x, tag: qz.title};
