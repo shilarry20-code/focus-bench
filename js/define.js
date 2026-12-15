@@ -68,11 +68,11 @@ document.addEventListener('selectionchange', () => {
 addEventListener('scroll', defHideBtn, true);
 addEventListener('resize', defHideBtn);
 
-// Google's AI Mode, asked about the word in its own sentence. Google won't show inside another site,
+// A Google search for the word in its own sentence. Google won't show inside another site,
 // so it opens in a small pop-up window beside the page (a new tab on phones or if pop-ups are blocked).
 function defGoogleUrl(p){
   const line = (p.before + p.word + p.after).replace(/\s+/g, ' ').trim().slice(0, 300);
-  return 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(`What does "${p.word}" mean in this sentence: "${line}"`);
+  return 'https://www.google.com/search?q=' + encodeURIComponent(`What does "${p.word}" mean in this sentence: "${line}"`);
 }
 function defGooglePopup(url){
   if (matchMedia('(pointer:coarse)').matches) return false;
@@ -94,7 +94,7 @@ function defOpen(p){
   const say = `${esc(p.before)}<b>${esc(p.word)}</b>${esc(p.after)}`;
   c.innerHTML = `<div class="dfp-head"><b class="dfp-word">${esc(p.word)}</b><span class="dfp-ph"></span><button class="dfp-x" type="button" aria-label="Close">×</button></div>
     <div class="dfp-body"><p class="dfp-say">“${say.trim()}”</p><div class="dfp-here"><p class="dfp-wait">Looking it up…</p></div><div class="dfp-list"></div></div>
-    <div class="dfp-foot"><a class="dfp-web" target="_blank" rel="noopener" href="${defGoogleUrl(p)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><path d="M19 15.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>Ask Google</a><span class="dfp-src"></span></div>`;
+    <div class="dfp-foot"><a class="dfp-web" target="_blank" rel="noopener" href="${defGoogleUrl(p)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>Search on Google</a><span class="dfp-src"></span></div>`;
   c.querySelector('.dfp-web').onclick = e => { if (defGooglePopup(e.currentTarget.href)) e.preventDefault(); };
   c.querySelector('.dfp-x').onclick = defClose;
   document.body.appendChild(c);
@@ -228,7 +228,7 @@ function defFill(c, p, res){
     here.innerHTML = `<div class="dfp-l">From Wikipedia: ${esc(res.wiki.title)}</div><p class="dfp-mean">${esc(res.wiki.text)}</p>`;
     if (res.wiki.url) src.innerHTML = `<a href="${esc(res.wiki.url)}" target="_blank" rel="noopener">Wikipedia</a>`;
   } else {
-    here.innerHTML = `<p class="dfp-none">${res.offline ? 'Couldn’t reach the dictionary. Check your connection and try again.' : `The dictionary doesn’t have “${esc(p.word)}”. Ask Google below to look it up.`}</p>`;
+    here.innerHTML = `<p class="dfp-none">${res.offline ? 'Couldn’t reach the dictionary. Check your connection and try again.' : `The dictionary doesn’t have “${esc(p.word)}”. Search on Google below to look it up.`}</p>`;
   }
   const rest = res.gem ? res.senses : res.senses.slice(1);
   if (rest.length) list.innerHTML = `<details${res.gem ? ' open' : ''}><summary>${res.gem ? 'Dictionary meanings' : 'Other meanings'} (${rest.length})</summary><ul class="dfp-sense">${rest.slice(0, 12).map(sense).join('')}</ul></details>`;
