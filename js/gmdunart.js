@@ -45,12 +45,15 @@ function dnHero(cls, o = {}){
   // pose: where the hands go [elbow x, y, hand x, y]
   const bk = P.bk || [-26, -86, -28, -62], fr = P.fr || [22, -84, 40, -76];
   const legC = P.leg || T.leg || '#4a3a2a', bootC = P.boot || '#3a2a1e';
-  const legs = P.robe ? '' : `${dnL('M-17 -64 L-19 -16 L-7 -16 L-3 -64Z', legC)}<path d="M-17 -64 L-19 -16 L-7 -16 L-3 -64Z" fill="#000" opacity=".08"/>${dnL('M1 -64 L5 -16 L17 -16 L16 -64Z', legC)}
-    ${dnL('M-20 -20 L-6 -20 L-5 -7 Q3 -7 6 0 L-21 0Z', bootC, 2.5)}${dnL('M4 -20 L18 -20 L19 -7 Q28 -7 31 0 L3 0Z', bootC, 2.5)}`;
+  const legs = P.robe ? '' : `${dnL('M1 -64 L5 -16 L17 -16 L16 -64Z', legC)}<path d="M1 -64 L5 -16 L17 -16 L16 -64Z" fill="#000" opacity=".1"/>${dnL('M4 -20 L18 -20 L19 -7 Q28 -7 31 0 L3 0Z', bootC, 2.5)}${dnL('M-17 -64 L-19 -16 L-7 -16 L-3 -64Z', legC)}
+    ${dnL('M-20 -20 L-6 -20 L-5 -7 Q3 -7 6 0 L-21 0Z', bootC, 2.5)}`;
   const hand = (x, y, c) => `${dnCirc(x, y, 6.6, c || P.glove || sk)}${dnSt(`M${x - 4} ${y - 1.5} q4 2.5 8 0 M${x - 3.5} ${y + 2} q3.5 2 7 0`, DN_OL, 1.2, .55)}<path d="M${x - 3} ${y - 4.5} q3 -2 6 0" stroke="#fff" stroke-width="1.5" opacity=".3" fill="none"/>`;
   const sleeve = P.sleeve || T.col;
-  const backArm = `${dnLimb(`M-16 -110 L${bk[0]} ${bk[1]} L${bk[2]} ${bk[3]}`, sleeve, P.armW || 11)}<path d="M-16 -110 L${bk[0]} ${bk[1]} L${bk[2]} ${bk[3]}" stroke-linejoin="round" stroke="#000" stroke-width="${(P.armW || 11) - 1}" opacity=".08" fill="none" stroke-linecap="round"/>${hand(bk[2], bk[3])}`;
-  const frontArm = `${dnLimb(`M17 -110 L${fr[0]} ${fr[1]} L${fr[2]} ${fr[3]}`, sleeve, P.armW || 11)}${P.cuff ? dnSt(`M${fr[2] - (fr[2] - fr[0]) * .25 - 6} ${fr[3] - (fr[3] - fr[1]) * .25} l10 3`, P.cuff, 6) : ''}${hand(fr[2], fr[3])}`;
+  // the arms: the left one (bk) is the near arm, in front of the body; the right one (fr) is the far arm, behind it.
+  // Sleeves go under whatever the hands hold, and the hands go on top, so the fists close round handles and necks.
+  const sleeveOf = (pts, w) => `${dnLimb(`M${pts[0][0]} ${pts[0][1]} L${pts[1][0]} ${pts[1][1]} L${pts[2][0]} ${pts[2][1]}`, sleeve, w)}`;
+  const nearSleeve = sleeveOf([[-16, -110], [bk[0], bk[1]], [bk[2], bk[3]]], P.armW || 11), nearHand = hand(bk[2], bk[3]);
+  const farSleeve = sleeveOf([[17, -110], [fr[0], fr[1]], [fr[2], fr[3]]], (P.armW || 11) - 1) + `<path d="M17 -110 L${fr[0]} ${fr[1]} L${fr[2]} ${fr[3]}" stroke="#000" stroke-width="${(P.armW || 11) - 2}" opacity=".1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, farHand = hand(fr[2], fr[3]);
   const torso = P.robe ? dnL('M-22 -116 Q0 -124 22 -116 L24 -84 L33 -2 Q2 5 -31 -2 L-24 -84Z', P.body || T.col)
     : dnL('M-22 -116 Q0 -124 22 -116 Q24 -100 20 -86 L19 -62 L-19 -62 L-20 -86 Q-24 -100 -22 -116Z', P.body || T.col);
   const neck = dnL('M-6 -128 L-6 -114 L8 -114 L8 -128Z', sk, 2.5);
@@ -61,8 +64,10 @@ function dnHero(cls, o = {}){
     ${dnSt(`M1 -151 Q5 -153 9 -151.5 M12 -151.5 Q15 -153 18 -151`, P.brow || '#3a2418', 2.2)}
     ${dnSt('M20 -143 Q23 -138 19 -136', OL, 2)}${dnSt(P.mouth || 'M8 -130 Q12.5 -127.5 16 -130.5', OL, 2)}`}
     <ellipse cx="2" cy="-136" rx="4" ry="2.4" fill="#e86a5a" opacity=".22"/>`;
+  const item = P.frItem || '', front = P.itemFront;
   return `<g class="dn-hero dn-h-${cls}"><ellipse cy="2" rx="38" ry="8" fill="#000" opacity=".18"/>
-    ${P.under || ''}${P.bkItem || ''}${P.bkOver ? '' : backArm}${legs}${torso}${P.body2 || ''}${neck}${P.collar || ''}${head}${P.hair || ''}${P.hat || ''}${P.over || ''}${P.after || ''}${P.frItem || ''}${frontArm}${P.bkOver ? backArm : ''}${P.top || ''}</g>`;
+    ${P.under || ''}${farSleeve}${front ? '' : item + farHand}${legs}${torso}${P.body2 || ''}${neck}${P.collar || ''}${head}${P.hair || ''}${P.hat || ''}${P.over || ''}
+    ${nearSleeve}${P.after ? nearHand + P.after : ''}${front ? item + farHand : ''}${P.bkItem || ''}${P.after ? '' : nearHand}${P.top || ''}</g>`;
 }
 
 // a weapon's rarity glow, drawn behind it
@@ -118,7 +123,7 @@ const DN_DRESS = {
     hat: `${dnL('M-24 -134 Q-26 -178 2 -178 Q28 -178 25 -146 Q22 -162 6 -162 Q-8 -160 -12 -146 Q-14 -132 -8 -116 Q-24 -118 -24 -134Z', '#3e6a36')}${dnSt('M-20 -140 Q-16 -126 -8 -118', '#000', 2, .25)}${dnGem(-12, -160, gem)}`,
     hair: dnFl('M-4 -160 Q10 -164 22 -154 Q14 -156 6 -152 Q0 -150 -4 -160Z', '#6a3a1a'), noEar: true,
     brow: '#4a2a12',
-    fr: [37, -104, 56, -97], bkOver: true,
+    fr: [37, -104, 56, -97], itemFront: true,
     frItem: `<g transform="translate(56 -97)">${dnWG('M-17 -70 Q17 0 -17 70', wg, 5)}${dnSt('M-17 -72 Q19 0 -17 72', DN_OL, 8)}${dnSt('M-17 -72 Q19 0 -17 72', '#7a4a26', 4.5)}${dnSt('M-17 -72 L-46 0 L-17 72', '#e8e0d0', 1.4)}${dnSt('M-46 0 L40 0', DN_OL, 4.5)}${dnSt('M-46 0 L40 0', '#a8743f', 2.4)}${dnN('M40 -5 L52 0 L40 5Z', 'url(#dnMetal)', 1.8)}${dnN('M-40 -5 L-50 -9 L-48 0 L-50 9 L-40 5Z', '#e8e0c8', 1.6)}</g>`,
     bk: [-24, -100, 10, -97],
   }),
@@ -183,7 +188,7 @@ const DN_DRESS = {
     hair: `${dnN('M-18 -144 Q-22 -168 2 -168 Q22 -168 22 -150 Q14 -158 2 -156 Q-6 -154 -10 -142 Q-14 -128 -10 -118 Q-22 -126 -18 -144Z', '#c87a2a')}`,
     hat: `${dnL('M-22 -152 Q-20 -172 4 -174 Q26 -174 26 -154 Q2 -162 -22 -152Z', '#a8322d')}${dnSt('M-22 -153 Q2 -162 26 -154', '#e8b93a', 3)}${dnN('M14 -168 Q40 -196 52 -192 Q40 -182 30 -170 Q22 -164 14 -164Z', '#f4f0e6', 2.2)}${dnSt('M18 -166 Q34 -180 46 -188', '#c8c0b0', 1.4)}${dnGem(-4, -162, gem)}`,
     brow: '#7a3a12', mouth: 'M7 -131 Q12 -126 17 -131',
-    fr: [30, -88, 45, -106], bk: [-18, -88, 4, -74], bkOver: true,
+    fr: [30, -88, 45, -106], bk: [-18, -88, 4, -74], itemFront: true,
     frItem: `<g transform="translate(2 -76) rotate(55)">${dnWG('M0 -50 V20', wg, 10)}${dnN('M-3 -24 V-70 H3 V-24Z', '#6a4522', 2)}${dnN('M-5 -70 H5 L4 -82 H-4Z', '#4a2e16', 2)}${dnL('M0 -26 Q-20 -24 -20 2 Q-18 26 0 26 Q18 26 20 2 Q20 -24 0 -26Z', og || '#c98f55')}${dnCirc(0, -4, 5.5, '#3a2412', 2)}${dnSt('M-1.5 -70 V18 M1.5 -70 V18', '#e8e0d0', .9)}${dnN('M-6 16 H6 V20 H-6Z', '#4a2e16', 1.5)}</g>`,
   }),
   // a wandering fist of the mountain temple: saffron robes and a red sash, shaved head, wrapped hands, prayer beads
@@ -194,7 +199,7 @@ const DN_DRESS = {
     collar: `${Array.from({length: 9}, (_, i) => { const a = Math.PI * (.15 + i * .085); return dnCirc((Math.cos(a) * 18).toFixed(1), (-114 + Math.sin(a) * 14).toFixed(1), 2.6, '#6a3a1e', 1.2); }).join('')}`,
     hair: `${dnFl('M-16 -150 Q-12 -164 2 -165 Q16 -165 20 -152 Q8 -160 -4 -158 Q-12 -156 -16 -150Z', '#000', .12)}${gem ? `${dnSt('M-17 -152 Q2 -160 21 -152', '#a8322d', 4)}${dnGem(2, -157, gem)}` : `<circle cx="2" cy="-158" r="1.5" fill="#6a3a1e" opacity=".6"/><circle cx="8" cy="-160" r="1.5" fill="#6a3a1e" opacity=".6"/><circle cx="-4" cy="-157" r="1.5" fill="#6a3a1e" opacity=".6"/>`}`,
     brow: '#2a1408',
-    fr: [26, -84, 44, -102], bk: [-10, -84, 14, -102], bkOver: true,
+    fr: [26, -84, 44, -102], bk: [-10, -84, 14, -102],
     frItem: wg ? `<circle cx="44" cy="-102" r="16" fill="${wg}" opacity=".3"/>` : '',
   }),
 };
@@ -231,14 +236,24 @@ const DN_FORM = {
    Each is drawn facing right and flipped to face the hero. f.size scales it; f.crown sets a crown at f.crownY. */
 function dnFoe(f){
   dnDefs();
-  const OL = DN_OL, c = f.col || '#6a6a72', c2 = f.col2 || '#2a2234', sk = f.skin || c, eye = f.eye || '#ffe08a', k = f.size || 1, wid = f.body === 'dragon' ? 110 : f.body === 'spider' ? 70 : 44;
+  const OL = DN_OL, c = f.col || '#6a6a72', c2 = f.col2 || '#2a2234', sk = f.skin || c, eye = f.eye || '#ffe08a', k = f.size || 1, wid = f.body === 'dragon' ? 170 : f.body === 'spider' ? 80 : 44;
   const eyes = (x, y, r = 3, gap = 6) => `<circle cx="${x - gap}" cy="${y}" r="${r * 2.4}" fill="${eye}" opacity=".18"/><circle cx="${x + gap}" cy="${y}" r="${r * 2.4}" fill="${eye}" opacity=".18"/>${dnCirc(x - gap, y, r, eye, 1.6)}${dnCirc(x + gap, y, r * .85, eye, 1.6)}<circle cx="${x - gap + r * .3}" cy="${y}" r="${r * .4}" fill="${OL}"/><circle cx="${x + gap + r * .3}" cy="${y}" r="${r * .35}" fill="${OL}"/>`;
+  // eyes that suit a monster: an angry almond with a slit or a pinprick, a glow with no pupil, or a beady shine
+  const angry = (x, y, w, col, slit) => `<path d="M${x - w} ${y + w * .2} Q${x - w * .1} ${y - w * .8} ${x + w} ${y - w * .35} Q${x + w * .2} ${y + w * .6} ${x - w} ${y + w * .2}Z" fill="${col}" stroke="${OL}" stroke-width="1.5" stroke-linejoin="round"/>${slit ? `<ellipse cx="${x + w * .1}" cy="${y - w * .05}" rx="${w * .16}" ry="${w * .45}" fill="${OL}"/>` : `<circle cx="${x + w * .15}" cy="${y}" r="${w * .26}" fill="${OL}"/>`}`;
+  const glowSlit = (x, y, w, col) => `<ellipse cx="${x}" cy="${y}" rx="${w * 1.7}" ry="${w}" fill="${col}" opacity=".22"/><path d="M${x - w} ${y + 1} Q${x} ${y - w * .55} ${x + w} ${y - 1} Q${x} ${y + w * .35} ${x - w} ${y + 1}Z" fill="${col}"/>`;
+  const beady = (x, y, r, col) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col || '#140c10'}" stroke="${OL}" stroke-width="1"/><circle cx="${x - r * .35}" cy="${y - r * .35}" r="${r * .32}" fill="#fff" opacity=".85"/>`;
+  // a skull turned a little to the right: cranium, deep sockets with a pinprick of light, a nose hole, a jaw with teeth
+  const skull = (cx, cy, col, glow) => `<g transform="translate(${cx} ${cy})">${dnL('M-17 2 Q-20 -22 1 -24 Q21 -24 21 -6 Q21 2 18 6 L17 11 Q11 14 4 13 L-4 12 Q-9 8 -11 4 Q-17 6 -17 2Z', col)}
+    ${dnN('M-3 13 L17 11 Q19 18 14 21 L1 21 Q-3 19 -3 13Z', col, 2.2)}${dnSt('M2 13.5 V20 M6 13 V20.5 M10 12.5 V20.5 M14 12 V20', OL, 1.1)}
+    <path d="M0 -8 Q5 -13 10 -9 Q11 -3 6 -1 Q0 -1 0 -8Z" fill="#1a1420"/><path d="M12.5 -9 Q17 -12 19.5 -8 Q19.5 -3 15.5 -2 Q12 -2 12.5 -9Z" fill="#1a1420"/>
+    <circle cx="5.5" cy="-5" r="5" fill="${glow}" opacity=".2"/><circle cx="5.5" cy="-5" r="1.7" fill="${glow}"/><circle cx="16" cy="-5.5" r="1.4" fill="${glow}"/>
+    ${dnN('M15.5 1 L18.5 6 L14 6Z', '#1a1420', 1)}${dnSt('M-8 -16 l5 4 l-2 4', '#000', 1.2, .35)}${dnSt('M-12 4 Q-6 8 -3 12', '#000', 1.4, .3)}</g>`;
   const wep = (x, y, w, rot = 18) => {
     const g = s => `<g transform="translate(${x} ${y}) rotate(${rot})">${s}</g>`;
     if (w === 'blade') return g(`${dnN('M-4 -6 L-4 -66 L0 -76 L4 -66 L4 -6Z', '#a8a49a', 2.5)}${dnSt('M-2 -20 l3 -4 M1 -40 l-3 -3', '#6a5a4a', 1.4)}${dnN('M-12 -8 H12 V-2 H-12Z', '#5a4a3a', 2.2)}${dnN('M-3 -2 H3 V10 H-3Z', '#3a2a1e', 2)}`);
     if (w === 'axe') return g(`${dnN('M-3.5 12 V-78 H3.5 V12Z', '#5a3a1e', 2.2)}${dnL('M3 -76 Q34 -82 34 -50 Q30 -36 3 -44Z', 'url(#dnMetal)', 2.5)}${dnL('M-3 -72 Q-18 -70 -18 -56 Q-12 -50 -3 -52Z', 'url(#dnMetal)', 2.2)}`);
     if (w === 'club') return g(`${dnL('M-5 14 L-9 -40 Q-18 -80 0 -90 Q20 -84 12 -40 L5 14Z', '#7a5230')}${[[-6, -66], [6, -74], [2, -54], [-8, -46]].map(([a, b]) => dnN(`M${a} ${b} l-5 -3 l5 -3Z`, '#c8c0b0', 1.4)).join('')}`);
-    if (w === 'staff') return `<g transform="translate(${x} ${y})">${dnN('M-2.5 -62 V64 H2.5 V-62Z', '#2a2230', 2)}${dnN('M-8 -60 Q-12 -74 -4 -80 M8 -60 Q12 -74 4 -80', 'none', 2.5)}<circle cy="-72" r="20" fill="${f.orb || '#a86aff'}" opacity=".22"/>${dnCirc(0, -72, 8, f.orb || '#a86aff', 2.2)}<circle cx="-2.5" cy="-74.5" r="2.5" fill="#fff" opacity=".7"/></g>`;
+    if (w === 'staff') return `<g transform="translate(${x} ${y})">${dnN('M-2.5 -62 V86 H2.5 V-62Z', '#2a2230', 2)}${dnN('M-8 -60 Q-12 -74 -4 -80 M8 -60 Q12 -74 4 -80', 'none', 2.5)}<circle cy="-72" r="20" fill="${f.orb || '#a86aff'}" opacity=".22"/>${dnCirc(0, -72, 8, f.orb || '#a86aff', 2.2)}<circle cx="-2.5" cy="-74.5" r="2.5" fill="#fff" opacity=".7"/></g>`;
     return '';
   };
   let crownY = f.crownY || -150;
@@ -250,7 +265,7 @@ function dnFoe(f){
       <path d="M-46 0 Q-52 -30 -30 -54 Q-6 -76 18 -66 Q48 -54 46 -20 Q46 -6 40 0Z" fill="url(#dnShV)"/>
       ${[[-22, -18, 6], [10, -10, 4], [26, -30, 3], [-8, -40, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".22"/>`).join('')}
       <path d="M-30 -48 Q-20 -60 -6 -62" stroke="#fff" stroke-width="5" opacity=".45" fill="none" stroke-linecap="round"/>
-      <circle cx="-10" cy="-22" r="7" fill="#2a3a1a" opacity=".35"/>${eyes(8, -38, 4.5, 9)}${dnSt('M-2 -22 Q8 -14 18 -22', OL, 2.8)}
+      <circle cx="-10" cy="-22" r="7" fill="#2a3a1a" opacity=".35"/>${beady(0, -40, 4.8)}${beady(17, -41, 4.2)}${dnSt('M-2 -22 Q8 -14 18 -22', OL, 2.8)}
       <path d="M-40 0 q6 6 12 0 M20 0 q6 6 12 0" fill="${c}" stroke="${OL}" stroke-width="2.5"/>`;
   else if (B === 'rat') b = `${dnSt('M-36 -16 Q-70 -14 -82 -34 Q-88 -44 -80 -50', OL, 7)}${dnSt('M-36 -16 Q-70 -14 -82 -34 Q-88 -44 -80 -50', '#c89a8a', 3.5)}
       ${dnLimb('M-22 -14 L-26 -1', c, 7)}${dnLimb('M18 -14 L22 -1', c, 7)}
@@ -258,57 +273,96 @@ function dnFoe(f){
       ${dnFl('M-30 -40 l6 -8 l4 7 l6 -9 l4 8 l6 -8 l3 8', c2, .6)}${dnSt('M-30 -40 l6 -8 l4 7 l6 -9 l4 8 l6 -8 l3 8', OL, 1.6, .5)}
       ${dnLimb('M-10 -12 L-12 -1', c, 7)}${dnLimb('M28 -14 L34 -1', c, 7)}
       ${dnL('M26 -40 Q44 -48 58 -34 Q68 -28 70 -22 Q56 -16 42 -18 Q28 -22 26 -40Z', c)}${dnCirc(70, -23, 3.2, '#2a1a1a', 1.4)}
-      ${dnN('M30 -42 Q28 -58 40 -56 Q44 -48 38 -40Z', '#c89a8a', 2.2)}${eyes(52, -32, 2.6, 0).replace(/cx="52"/g, 'cx="52"')}
+      ${dnN('M30 -42 Q28 -58 40 -56 Q44 -48 38 -40Z', '#c89a8a', 2.2)}${beady(52, -33, 2.8)}
       ${dnSt('M62 -24 L78 -28 M62 -22 L78 -20', OL, 1.2, .7)}${dnN('M60 -18 L62 -12 L64 -18Z', '#f4ead2', 1)}`;
-  else if (B === 'bat') b = `<g class="dn-float"><g class="dn-flap">${[-1, 1].map(s => dnL(`M${s * 8} -70 Q${s * 30} -100 ${s * 72} -84 Q${s * 62} -74 ${s * 64} -62 Q${s * 52} -68 ${s * 46} -58 Q${s * 36} -66 ${s * 28} -54 Q${s * 18} -62 ${s * 8} -58Z`, c2)).join('')}${[-1, 1].map(s => dnSt(`M${s * 10} -66 L${s * 64} -64 M${s * 30} -88 L${s * 46} -60 M${s * 50} -90 L${s * 54} -66`, '#000', 1.4, .35)).join('')}</g>
-      ${dnL('M-14 -64 Q-16 -86 0 -88 Q16 -86 14 -64 Q12 -48 0 -46 Q-12 -48 -14 -64Z', c)}${dnN('M-10 -82 L-16 -100 L-2 -86Z M10 -82 L16 -100 L2 -86Z', c, 2.4)}${dnFl('M-8 -84 L-12 -94 L-4 -86Z M8 -84 L12 -94 L4 -86Z', '#c89aaa', .7)}
-      ${eyes(0, -72, 3, 6)}${dnN('M-5 -60 L-3 -54 L-1 -60Z M1 -60 L3 -54 L5 -60Z', '#f4ead2', 1)}${dnSt('M-6 -46 L-8 -38 M6 -46 L8 -38', OL, 2.4)}</g>`;
-  else if (B === 'spider') b = `${[-1, 1].map(s => [0, 1, 2, 3].map(i => { const kx = 12 + s * (22 + i * 11), ky = -70 + i * 8, fx = 12 + s * (46 + i * 13), d = `M12 -38 Q${12 + s * 10} -56 ${kx} ${ky} L${fx} 0`; return `${dnSt(d, OL, 7)}${dnSt(d, s < 0 ? c2 : c, 4)}`; }).join('')).join('')}
-      ${dnL('M-60 -38 Q-62 -70 -26 -72 Q4 -72 6 -44 Q4 -18 -28 -16 Q-58 -16 -60 -38Z', c2)}
-      ${dnN('M-40 -58 L-30 -46 L-20 -58 L-30 -64Z', f.mark || '#a8322d', 2)}${dnSt('M-46 -34 Q-30 -26 -14 -34', '#000', 2, .3)}
-      ${dnL('M-6 -42 Q-6 -62 14 -62 Q32 -60 32 -40 Q30 -22 12 -22 Q-6 -24 -6 -42Z', c)}
-      ${[[16, -50, 3.2], [24, -50, 3], [12, -44, 2], [22, -44, 2], [28, -44, 1.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r * 2}" fill="${eye}" opacity=".18"/>${dnCirc(x, y, r, eye, 1.2)}`).join('')}
-      ${dnN('M24 -30 Q32 -26 30 -16 L26 -22Z M14 -30 Q8 -24 12 -16 L16 -22Z', '#3a2a2a', 1.8)}`;
-  else if (B === 'wraith') b = `<g class="dn-float">
-      ${dnL('M-34 -2 Q-40 -80 -10 -116 Q10 -132 24 -112 Q42 -80 36 -2 Q28 -16 22 -2 Q16 -20 8 -4 Q0 -20 -8 -4 Q-16 -20 -22 -4 Q-28 -16 -34 -2Z', c)}
-      <path d="M-34 -2 Q-40 -80 -10 -116 Q10 -132 24 -112 Q42 -80 36 -2 Q28 -16 22 -2 Q16 -20 8 -4 Q0 -20 -8 -4 Q-16 -20 -22 -4 Q-28 -16 -34 -2Z" fill="url(#dnShV)"/>
-      ${dnL('M-14 -110 Q4 -124 24 -110 Q28 -96 20 -86 Q4 -80 -12 -86 Q-20 -96 -14 -110Z', '#14101a', 2.5)}${eyes(6, -100, 3, 7)}
-      ${dnLimb('M22 -88 Q42 -76 50 -62', c, 9)}${[0, 1, 2].map(i => dnSt(`M50 -62 l${4 + i * 3} ${8 - i * 2}`, '#e8e4f0', 2.4)).join('')}
-      ${dnSt('M-24 -60 Q-10 -50 4 -58 M-28 -36 Q-12 -28 6 -34', '#000', 2, .2)}</g>`;
-  else if (B === 'dragon') b = `${dnSt('M-60 -40 Q-120 -30 -150 -70 Q-160 -90 -146 -96', OL, 22)}${dnSt('M-60 -40 Q-120 -30 -150 -70 Q-160 -90 -146 -96', c, 16)}${dnN('M-146 -96 L-160 -114 L-136 -104Z', c2, 2.5)}
-      <g class="dn-flap">${dnL('M-10 -100 Q-60 -200 -150 -170 Q-120 -150 -120 -130 Q-96 -146 -86 -116 Q-66 -132 -56 -100 Q-36 -116 -24 -84Z', c2)}${dnSt('M-12 -100 L-140 -166 M-40 -130 L-112 -134 M-30 -110 L-80 -116', '#000', 2, .35)}</g>
-      ${dnLimb('M-34 -40 L-40 -2', c, 18)}${dnLimb('M40 -40 L48 -2', c, 18)}
-      ${dnL('M-70 -50 Q-76 -110 -10 -114 Q56 -116 70 -70 Q74 -40 50 -30 Q-10 -18 -70 -50Z', c)}
-      ${dnFl('M-50 -40 Q0 -24 52 -36 Q58 -50 54 -60 Q0 -44 -54 -52Z', '#e8b06a', .8)}${[-40, -22, -4, 14, 32].map(x => dnSt(`M${x} -32 l2 -16`, '#a8741a', 1.6, .6)).join('')}
-      ${dnLimb('M-14 -40 L-18 -2', c, 18)}${dnLimb('M58 -44 L66 -2', c, 18)}${dnSt('M-24 0 l-6 4 M-14 0 l0 6 M58 0 l6 4 M68 0 l6 4', '#f4ead2', 3)}
-      ${dnL('M40 -96 Q62 -150 92 -168 Q108 -172 106 -156 Q86 -140 76 -90Z', c)}
-      ${dnL('M84 -176 Q108 -190 134 -176 Q150 -166 152 -152 Q134 -144 116 -146 Q96 -146 84 -158 Q78 -168 84 -176Z', c)}
-      ${dnN('M118 -150 L150 -152 L146 -142 L122 -142Z', c2, 2.2)}${dnN('M124 -146 l3 6 l3 -6 M134 -146 l3 6 l3 -6', '#f4ead2', 1.2)}
-      ${dnN('M92 -178 Q80 -204 64 -210 Q78 -196 84 -172Z M104 -182 Q100 -208 88 -218 Q98 -200 96 -178Z', '#e8dcc0', 2.2)}
-      <circle cx="116" cy="-166" r="9" fill="${eye}" opacity=".25"/>${dnN('M110 -168 Q116 -174 122 -166 Q116 -162 110 -168Z', eye, 1.6)}<circle cx="117" cy="-167" r="1.6" fill="${OL}"/>
-      ${[-40, -10, 20].map(x => dnN(`M${x} -112 l8 -14 l8 14Z`, c2, 2)).join('')}<circle cx="152" cy="-150" r="10" fill="#ff8a2a" opacity=".3"/>`;
+  else if (B === 'bat'){
+    const wing = s => { const p = `M${s * 10} -78 L${s * 34} -100 L${s * 62} -108 L${s * 86} -96 Q${s * 78} -84 ${s * 80} -72 Q${s * 68} -78 ${s * 60} -66 Q${s * 50} -76 ${s * 40} -62 Q${s * 30} -72 ${s * 14} -60Z`;
+      return `${dnL(p, c2)}${dnSt(`M${s * 34} -100 L${s * 80} -72 M${s * 34} -100 L${s * 60} -66 M${s * 34} -100 L${s * 40} -62`, '#000', 1.6, .35)}${dnSt(`M${s * 10} -78 L${s * 34} -100 L${s * 62} -108 L${s * 86} -96`, OL, 3)}`; };
+    b = `<g class="dn-float"><g class="dn-flap">${wing(-1)}${wing(1)}</g>
+      ${dnL('M-14 -70 Q-16 -92 0 -94 Q16 -92 14 -70 Q12 -50 0 -48 Q-12 -50 -14 -70Z', c)}${dnFl('M-8 -66 Q0 -60 8 -66 Q6 -52 0 -50 Q-6 -52 -8 -66Z', '#8a7a9a', .5)}
+      ${dnN('M-11 -88 L-18 -110 L-3 -92Z M11 -88 L18 -110 L3 -92Z', c, 2.4)}${dnFl('M-9 -90 L-14 -103 L-5 -92Z M9 -90 L14 -103 L5 -92Z', '#c89aaa', .7)}
+      ${beady(-5, -80, 2.9, '#b81818')}${beady(6, -80, 2.6, '#b81818')}${dnN('M-3 -72 Q0 -69 3 -72', 'none', 1.6)}${dnN('M-5 -68 L-3 -62 L-1 -68Z M1 -68 L3 -62 L5 -68Z', '#f4ead2', 1)}
+      ${dnSt('M-6 -48 L-8 -38 M6 -48 L8 -38', OL, 2.4)}${dnSt('M-8 -38 l-3 3 M-8 -38 l2 4 M8 -38 l-2 4 M8 -38 l3 3', OL, 1.6)}</g>`;
+  }
+  else if (B === 'spider'){
+    const leg = (rx, ry, fx, kx, ky, col, w) => { const d = `M${rx} ${ry} L${kx} ${ky} L${fx} 0`; return `${dnSt(d, OL, w + 3.5)}${dnSt(d, col, w)}${dnCirc(fx, 0, w * .55, col, 1.4)}`; };
+    // legs grow from the middle body in pairs, the far four behind it, the near four in front
+    const far = [[14, 76, 52, -84], [10, 44, 30, -94], [6, -36, -14, -92], [2, -76, -44, -78]].map(([rx, fx, kx, ky]) => leg(rx, -40, fx, kx, ky, c2, 4)).join('');
+    const near = [[16, 98, 66, -72], [12, 60, 40, -84], [8, -20, -8, -84], [4, -62, -36, -70]].map(([rx, fx, kx, ky]) => leg(rx, -32, fx, kx, ky, c, 4.6)).join('');
+    b = `${far}${dnL('M-64 -40 Q-66 -76 -30 -78 Q0 -78 2 -48 Q0 -18 -32 -16 Q-62 -16 -64 -40Z', c2)}
+      ${dnN('M-44 -62 L-34 -50 L-24 -62 L-34 -68Z', f.mark || '#a8322d', 2)}${dnSt('M-54 -50 Q-34 -40 -14 -50 M-56 -34 Q-34 -26 -14 -34', '#000', 2, .2)}
+      ${dnL('M-4 -40 Q-4 -56 10 -56 Q24 -56 24 -40 Q24 -26 10 -26 Q-4 -26 -4 -40Z', c)}${near}
+      ${dnL('M20 -42 Q22 -54 32 -53 Q42 -52 42 -42 Q42 -32 32 -31 Q22 -31 20 -42Z', c)}
+      ${[[30, -47, 2.4], [36, -46, 2.2], [27, -42, 1.6], [33, -41, 1.6], [38, -41, 1.4]].map(([x, y, r]) => beady(x, y, r, eye === '#ffe08a' ? '#8a1a1a' : eye)).join('')}
+      ${dnN('M36 -33 Q42 -28 39 -20 L35 -26Z M28 -33 Q24 -27 28 -20 L31 -26Z', '#3a2a2a', 1.8)}`;
+  }
+  else if (B === 'wraith'){
+    const ban = f.ghost === 'banshee', glow = eye;
+    const shroud = 'M-22 -122 Q-36 -80 -34 -44 Q-36 -20 -26 -6 Q-20 -18 -14 -2 Q-6 -20 2 -6 Q10 -22 16 -8 Q24 -24 30 -12 Q36 -40 32 -80 Q28 -112 22 -122 Q0 -132 -22 -122Z';
+    const claw = (x, y, a) => [0, 1, 2].map(k => dnSt(`M${x} ${y} l${(Math.cos(a + (k - 1) * .35) * 13).toFixed(1)} ${(Math.sin(a + (k - 1) * .35) * 13).toFixed(1)}`, '#e8e4f0', 2.4)).join('');
+    const farArm = `${dnSt(ban ? 'M16 -112 L34 -134 L46 -152' : 'M16 -112 L40 -106 L58 -114', OL, 10)}${dnSt(ban ? 'M16 -112 L34 -134 L46 -152' : 'M16 -112 L40 -106 L58 -114', c, 6.5)}${ban ? claw(46, -152, -1.3) : claw(58, -114, -.2)}`;
+    const nearArm = `${dnSt(ban ? 'M-16 -110 L-30 -134 L-38 -154' : 'M-14 -108 L4 -86 L34 -82', OL, 11)}${dnSt(ban ? 'M-16 -110 L-30 -134 L-38 -154' : 'M-14 -108 L4 -86 L34 -82', c, 7.5)}${ban ? claw(-38, -154, -1.9) : claw(34, -82, .1)}`;
+    const head = ban
+      ? `${dnL('M8 -170 Q-30 -170 -50 -130 Q-64 -100 -78 -70 Q-56 -86 -48 -100 Q-46 -76 -60 -50 Q-34 -72 -30 -104 Q-20 -120 -14 -120Z', '#e8eef8', 2.5)}${dnSt('M-20 -150 Q-44 -120 -62 -70 M-4 -160 Q-36 -130 -48 -96', '#b8c4d8', 2, .8)}
+        ${dnL('M-12 -142 Q-12 -166 6 -166 Q24 -166 24 -144 Q24 -128 14 -122 Q4 -118 -4 -124 Q-12 -130 -12 -142Z', '#dfe6f2')}
+        <ellipse cx="4" cy="-146" rx="4" ry="5" fill="#1a1428"/><ellipse cx="15" cy="-146" rx="3.4" ry="4.6" fill="#1a1428"/><circle cx="4" cy="-146" r="1.8" fill="${glow}"/><circle cx="15" cy="-146" r="1.5" fill="${glow}"/>
+        <ellipse cx="11" cy="-131" rx="4" ry="6" fill="#1a1428"/>${dnSt('M-8 -150 Q-2 -154 6 -151 M11 -151 Q16 -154 21 -150', '#9aa8c0', 1.6)}`
+      : `${dnL('M-26 -116 Q-32 -168 2 -172 Q34 -170 30 -116 Q16 -126 2 -126 Q-12 -126 -26 -116Z', c)}${dnL('M-8 -150 Q-8 -164 8 -164 Q24 -162 22 -146 Q22 -126 8 -122 Q-8 -124 -8 -150Z', '#0c0912', 2.5)}
+        <circle cx="4" cy="-146" r="9" fill="${glow}" opacity=".22"/><circle cx="15" cy="-146" r="8" fill="${glow}" opacity=".22"/>${dnCirc(4, -146, 2.8, glow, 1)}${dnCirc(15, -146, 2.4, glow, 1)}
+        ${dnSt('M-22 -120 Q-12 -100 -14 -80 M24 -120 Q22 -100 26 -86', '#000', 2, .25)}`;
+    b = `<g class="dn-float"><ellipse cx="0" cy="-70" rx="56" ry="84" fill="${glow}" opacity=".08"/>${farArm}
+      <path d="${shroud}" fill="${c}" opacity=".9" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/><path d="${shroud}" fill="url(#dnShV)"/>
+      ${dnSt('M-20 -90 Q-6 -80 10 -86 M-24 -56 Q-8 -48 14 -54 M-18 -30 Q-2 -24 18 -28', '#000', 2, .18)}${dnSt('M-24 -40 q-14 8 -10 22 M30 -40 q12 10 6 26', c, 4, .5)}
+      ${head}${nearArm}</g>`;
+  }
+  else if (B === 'dragon'){
+    // a dragon side on, facing right: tail curling behind, four clawed legs, a long neck rising to a horned head with
+    // its jaw open, and two great wings held up (the far one behind the body, the near one over the shoulder)
+    const belly = '#e8b06a', wingC = c2, memb = '#8a2a22';
+    const claw = (x, y) => [0, 1, 2].map(i => dnN(`M${x - 8 + i * 8} ${y} l4 6 l4 -6Z`, '#f4ead2', 1.4)).join('');
+    const wingP = (sx, sy, ex, ey, tips) => {
+      const memD = `M${sx} ${sy} L${ex} ${ey} ` + tips.map(([tx, ty], i) => { const nx = i + 1 < tips.length ? tips[i + 1] : [sx - 30, sy + 30]; return `L${tx} ${ty} Q${(tx + nx[0]) / 2 + 14} ${(ty + nx[1]) / 2 + 22} ${nx[0]} ${nx[1]}`; }).join(' ') + 'Z';
+      return `${dnN(memD, memb, 3)}<path d="${memD}" fill="url(#dnShV)"/>${tips.map(([tx, ty]) => `${dnSt(`M${ex} ${ey} L${tx} ${ty}`, OL, 6)}${dnSt(`M${ex} ${ey} L${tx} ${ty}`, wingC, 3)}`).join('')}${dnSt(`M${sx} ${sy} L${ex} ${ey}`, OL, 11)}${dnSt(`M${sx} ${sy} L${ex} ${ey}`, wingC, 7)}${dnN(`M${ex - 3} ${ey} l-4 -12 l9 6Z`, '#f4ead2', 1.4)}`;
+    };
+    const farWing = wingP(-20, -150, -70, -300, [[-210, -268], [-200, -200], [-150, -160]]);
+    const nearWing = wingP(10, -148, -30, -316, [[-180, -320], [-196, -246], [-150, -186], [-90, -150]]);
+    const tail = `${dnL('M-96 -84 Q-170 -70 -210 -40 Q-246 -12 -262 -40 Q-270 -60 -252 -74 Q-250 -54 -236 -44 Q-206 -36 -170 -60 Q-130 -88 -96 -112Z', c)}${dnN('M-258 -70 L-286 -86 L-270 -56 L-292 -48 L-262 -40Z', wingC, 2.4)}`;
+    const leg = (hip, knee, foot, col, w) => `${dnSt(`M${hip[0]} ${hip[1]} L${knee[0]} ${knee[1]} L${foot[0]} ${foot[1]}`, OL, w + 5)}${dnSt(`M${hip[0]} ${hip[1]} L${knee[0]} ${knee[1]} L${foot[0]} ${foot[1]}`, col, w)}${dnN(`M${foot[0] - 14} ${foot[1] + 2} Q${foot[0]} ${foot[1] - 10} ${foot[0] + 16} ${foot[1] + 2}Z`, col, 2.5)}${claw(foot[0] + 2, foot[1] + 2)}`;
+    const body = 'M-112 -76 Q-114 -150 -24 -156 Q66 -160 98 -120 Q118 -90 96 -54 Q40 -30 -40 -36 Q-106 -42 -112 -76Z';
+    const neck = 'M60 -136 Q78 -196 110 -228 Q132 -252 156 -262 L180 -240 Q154 -226 138 -200 Q116 -166 108 -108Z';
+    const head = `${dnL('M146 -262 Q148 -294 182 -298 Q212 -298 228 -284 L266 -274 Q276 -270 272 -260 L236 -254 Q216 -242 190 -240 Q162 -240 146 -262Z', c)}
+      ${dnL('M192 -246 L262 -254 Q264 -240 252 -234 L204 -226 Q188 -230 192 -246Z', c)}${dnN('M196 -244 L258 -252 L250 -238 L204 -230Z', '#5a1410', 1.6)}
+      ${[0, 1, 2, 3, 4].map(i => dnN(`M${204 + i * 11} ${-253 + i * .4} l3 7 l3 -7Z`, '#f4ead2', 1)).join('')}${[0, 1, 2, 3].map(i => dnN(`M${210 + i * 11} ${-230 - i * 1.6} l3 -6 l3 6Z`, '#f4ead2', 1)).join('')}
+      ${dnL('M164 -286 Q130 -300 104 -328 Q130 -318 150 -312 Q130 -324 118 -346 Q150 -330 176 -294Z', '#e8dcc0', 2.5)}
+      ${dnN('M186 -296 L194 -312 L200 -296Z M204 -296 L212 -308 L216 -292Z', wingC, 2)}
+      ${dnN('M188 -282 Q200 -292 214 -284 L212 -278 Q200 -284 190 -277Z', '#3a0e0c', 1.4)}${angry(201, -276, 6, eye, true)}
+      ${dnCirc(262, -268, 2.2, OL, 1)}<path class="dn-smoke" d="M272 -270 q16 -10 10 -26 q-6 -12 8 -22" stroke="#8a8aa0" stroke-width="5" fill="none" opacity=".3" stroke-linecap="round"/>`;
+    b = `${farWing}${tail}${leg([-70, -70], [-96, -36], [-74, -6], wingC, 18)}${leg([66, -76], [82, -38], [94, -6], wingC, 15)}
+      ${dnL(body, c)}${dnFl('M-96 -52 Q-30 -30 90 -52 Q100 -66 96 -76 Q-20 -54 -100 -70Z', belly, .9)}${[-80, -56, -32, -8, 16, 40, 64].map(x => dnSt(`M${x} ${-48 + Math.abs(x) * .03} l3 -16`, '#a8741a', 1.6, .6)).join('')}
+      ${[-96, -70, -44, -18, 8, 34].map((x, i) => dnN(`M${x} ${-150 - (i % 2) * 3} l10 -18 l10 16Z`, wingC, 2)).join('')}
+      ${dnL(neck, c)}${dnFl('M74 -130 Q90 -180 118 -214 L132 -204 Q110 -170 100 -116Z', belly, .85)}${[0, 1, 2, 3].map(i => dnN(`M${84 + i * 18} ${-196 - i * 18} l12 -12 l4 14Z`, wingC, 1.8)).join('')}
+      ${head}
+      ${leg([-58, -76], [-88, -34], [-62, 0], c, 20)}${leg([72, -80], [92, -36], [104, 0], c, 16)}
+      ${nearWing}`;
+  }
   else {   // the humanoids
     const kd = f.kind, bone = kd === 'skel' || kd === 'lich';
     const bn = '#e8e2d2', bnD = '#b8b0a0';
     if (kd === 'skel'){
-      b = `${dnLimb('M-6 -66 L-10 -36 L-14 -4', bn, 6)}${dnLimb('M8 -66 L12 -36 L16 -4', bn, 6)}${dnN('M-22 -4 h12 v4 h-14Z M10 -4 h12 l2 4 h-14Z', bnD, 2)}
+      b = `${dnLimb('M14 -114 L20 -90 L38 -80', bn, 5.5)}${wep(38, -84, f.wep)}${dnCirc(38, -80, 5, bnD, 2)}${dnLimb('M8 -66 L12 -36 L16 -4', bn, 6)}${dnN('M10 -4 h12 l2 4 h-14Z', bnD, 2)}${dnLimb('M-6 -66 L-10 -36 L-14 -4', bn, 6)}${dnN('M-22 -4 h12 v4 h-14Z', bnD, 2)}
         ${dnN('M-16 -70 Q0 -60 16 -70 L14 -58 Q0 -52 -14 -58Z', bn, 2.5)}${f.helm ? dnL('M-20 -66 L-24 -40 H24 L20 -66Z', '#5a4a3a') : dnN('M-18 -64 L-14 -44 L-4 -50 L2 -40 L8 -52 L16 -46 L18 -64Z', '#5a4a3a', 2.2)}
         ${dnSt('M0 -66 V-118', OL, 7)}${dnSt('M0 -66 V-118', bn, 4)}${[-112, -102, -92, -82].map((y, i) => `${dnSt(`M-${17 - i} ${y + 4} Q0 ${y - 4} ${17 - i} ${y + 4}`, OL, 6)}${dnSt(`M-${17 - i} ${y + 4} Q0 ${y - 4} ${17 - i} ${y + 4}`, bn, 3)}`).join('')}
-        ${dnLimb('M-14 -114 L-22 -90 L-20 -66', bn, 5.5)}${dnLimb('M14 -114 L24 -92 L30 -74', bn, 5.5)}${dnCirc(30, -72, 5, bnD, 2)}${dnCirc(-20, -64, 5, bnD, 2)}
-        ${dnL('M-16 -136 Q-16 -160 4 -160 Q22 -160 22 -138 Q22 -126 16 -122 L14 -116 L-2 -116 L-4 -122 Q-16 -126 -16 -136Z', bn)}
-        ${dnN('M2 -144 Q8 -150 13 -142 Q8 -136 2 -144Z', OL, 1)}${dnN('M14 -144 Q19 -149 21 -141 Q17 -136 14 -144Z', OL, 1)}<circle cx="8" cy="-143" r="2.4" fill="${eye}"/><circle cx="17.5" cy="-142" r="2" fill="${eye}"/>
-        ${dnN('M16 -134 l3 4 l-4 1Z', OL, 1)}${dnSt('M2 -122 H16 M5 -125 V-118 M9 -125 V-118 M13 -125 V-118', OL, 1.4)}
+        
+        ${skull(4, -138, bn, eye)}
         ${f.helm ? `${dnL('M-18 -142 Q-18 -168 4 -168 Q24 -168 24 -142 L18 -144 Q4 -152 -12 -144Z', f.helm)}${dnSt('M-16 -150 H22', '#000', 2, .3)}${dnN('M2 -168 L0 -184 L8 -168Z', '#a8322d', 2)}` : ''}
-        ${wep(30, -72, f.wep)}`;
+        ${dnLimb('M-14 -114 L-24 -90 L-22 -66', bn, 5.5)}${dnCirc(-22, -64, 5, bnD, 2)}`;
     } else if (kd === 'lich'){
-      b = `${dnL('M-22 -112 Q0 -122 24 -112 L28 -80 L38 -2 Q30 -14 22 -2 Q14 -16 6 -2 Q-2 -16 -10 -2 Q-18 -14 -26 -2 Q-34 -12 -36 -2 L-26 -80Z', f.robe || '#2a1e40')}
+      b = `${dnLimb('M20 -110 L26 -90 L40 -82', '#2a1e40', 9)}${wep(40, -82, 'staff')}${dnSt('M40 -82 l4 -2 M40 -82 l4 2 M40 -82 l2 4', bn, 2.4)}${dnL('M-22 -112 Q0 -122 24 -112 L28 -80 L38 -2 Q30 -14 22 -2 Q14 -16 6 -2 Q-2 -16 -10 -2 Q-18 -14 -26 -2 Q-34 -12 -36 -2 L-26 -80Z', f.robe || '#2a1e40')}
         <path d="M-22 -112 Q0 -122 24 -112 L28 -80 L38 -2 Q30 -14 22 -2 Q14 -16 6 -2 Q-2 -16 -10 -2 Q-18 -14 -26 -2 Q-34 -12 -36 -2 L-26 -80Z" fill="url(#dnShV)"/>
         ${dnSt('M-24 -90 Q2 -80 28 -90', '#6a4a8a', 3)}${dnSt('M-10 -70 l6 8 l6 -8 l6 8', '#6affd0', 2, .5)}
         ${dnL('M-30 -118 Q-24 -142 -6 -128 L18 -128 Q30 -142 36 -118 Q22 -108 2 -110 Q-18 -108 -30 -118Z', '#1e1630')}
-        ${dnLimb('M-18 -110 L-26 -86 L-22 -64', '#2a1e40', 10)}${dnLimb('M20 -110 L28 -94 L32 -80', '#2a1e40', 10)}${dnSt('M32 -80 l4 -2 M32 -80 l4 2 M32 -80 l2 4', bn, 2)}
-        ${dnL('M-14 -136 Q-14 -160 4 -160 Q22 -160 22 -138 Q22 -126 16 -122 L14 -116 L-2 -116 L-4 -122 Q-14 -126 -14 -136Z', bn)}
-        ${dnN('M2 -144 Q8 -150 13 -142 Q8 -136 2 -144Z', OL, 1)}${dnN('M14 -144 Q19 -149 21 -141 Q17 -136 14 -144Z', OL, 1)}<circle cx="8" cy="-143" r="7" fill="${f.orb || '#6affd0'}" opacity=".25"/><circle cx="8" cy="-143" r="2.4" fill="${f.orb || '#6affd0'}"/><circle cx="17.5" cy="-142" r="2" fill="${f.orb || '#6affd0'}"/>
-        ${dnSt('M2 -122 H16 M5 -125 V-118 M9 -125 V-118 M13 -125 V-118', OL, 1.4)}${wep(32, -80, 'staff')}`;
+        
+        ${skull(4, -138, bn, f.orb || '#6affd0')}${dnLimb('M-18 -110 L-28 -88 L-26 -66', '#2a1e40', 10)}${dnSt('M-26 -66 l-3 5 M-26 -66 l1 6 M-26 -66 l4 4', bn, 2)}`;
     } else {
       // a body for the flesh-and-blood ones: proportions per kind
       const W = {goblin: .78, orc: 1.18, ogre: 1.5, mino: 1.25, garg: 1.05, knight: 1.05, zombie: 1, mage: 1}[kd] || 1;
@@ -320,28 +374,45 @@ function dnFoe(f){
       const torso = kd === 'ogre' ? dnL(`M${x(-22)} ${y(-116)} Q0 ${y(-124)} ${x(22)} ${y(-116)} Q${x(34)} ${y(-80)} ${x(24)} ${y(-50)} Q0 ${y(-40)} ${x(-24)} ${y(-50)} Q${x(-34)} ${y(-80)} ${x(-22)} ${y(-116)}Z`, sk)
         : robe ? dnL(`M-22 -116 Q0 -124 22 -116 L24 -84 L33 -2 Q2 5 -31 -2 L-24 -84Z`, f.robe || c)
         : dnL(`M${x(-22)} ${y(-116)} Q0 ${y(-124)} ${x(22)} ${y(-116)} Q${x(24)} ${y(-100)} ${x(20)} ${y(-86)} L${x(19)} ${y(-60)} L${x(-19)} ${y(-60)} L${x(-20)} ${y(-86)} Q${x(-24)} ${y(-100)} ${x(-22)} ${y(-116)}Z`, kd === 'mino' || kd === 'garg' ? sk : bodyC);
-      const legs = robe ? '' : `${dnL(`M${x(-17)} ${y(-64)} L${x(-19)} ${y(-14)} L${x(-6)} ${y(-14)} L${x(-3)} ${y(-64)}Z`, legC)}<path d="M${x(-17)} ${y(-64)} L${x(-19)} ${y(-14)} L${x(-6)} ${y(-14)} L${x(-3)} ${y(-64)}Z" fill="#000" opacity=".2"/>${dnL(`M${x(1)} ${y(-64)} L${x(5)} ${y(-14)} L${x(18)} ${y(-14)} L${x(16)} ${y(-64)}Z`, legC)}
+      const legs = robe ? '' : `${dnL(`M${x(1)} ${y(-64)} L${x(5)} ${y(-14)} L${x(18)} ${y(-14)} L${x(16)} ${y(-64)}Z`, legC)}<path d="M${x(1)} ${y(-64)} L${x(5)} ${y(-14)} L${x(18)} ${y(-14)} L${x(16)} ${y(-64)}Z" fill="#000" opacity=".12"/>${dnL(`M${x(-17)} ${y(-64)} L${x(-19)} ${y(-14)} L${x(-6)} ${y(-14)} L${x(-3)} ${y(-64)}Z`, legC)}
         ${kd === 'mino' ? dnN(`M${x(-21)} ${y(-16)} H${x(-4)} L${x(-6)} 0 H${x(-20)}Z M${x(3)} ${y(-16)} H${x(20)} L${x(19)} 0 H${x(4)}Z`, '#2a1e18', 2.5) : dnL(`M${x(-21)} ${y(-18)} L${x(-5)} ${y(-18)} L${x(-4)} -6 Q${x(4)} -6 ${x(7)} 0 L${x(-22)} 0Z`, '#2a2018', 2.5) + dnL(`M${x(3)} ${y(-18)} L${x(19)} ${y(-18)} L${x(20)} -6 Q${x(28)} -6 ${x(31)} 0 L${x(2)} 0Z`, '#2a2018', 2.5)}`;
       const shX = x(18), shY = y(-110);
-      const backArm = dnLimb(`M${x(-17)} ${shY} Q${x(-30)} ${y(-92)} ${x(-28)} ${y(-86)} Q${x(-30)} ${y(-74)} ${x(-26)} ${y(-64)}`, armC, 11 * Math.sqrt(W)) + dnCirc(x(-26), y(-62), 6 * Math.sqrt(W), sk);
+      const aw = 11 * Math.sqrt(W), nearArm = dnLimb(`M${x(-17)} ${shY} L${x(-27)} ${y(-88)} L${x(-27)} ${y(-64)}`, armC, aw) + dnCirc(x(-27), y(-62), 6 * Math.sqrt(W), sk);
       const zombieArm = kd === 'zombie';
-      const frontArm = zombieArm ? dnLimb(`M${shX} ${shY} Q${x(34)} ${y(-104)} ${x(50)} ${y(-102)}`, '#4a5a6a', 11) + dnSt(`M${x(50)} ${y(-102)} l10 -2 M${x(50)} ${y(-102)} l10 3 M${x(50)} ${y(-102)} l8 7`, sk, 3.5) + dnCirc(x(50), y(-102), 6, sk)
-        : dnLimb(`M${shX} ${shY} Q${x(30)} ${y(-96)} ${x(28)} ${y(-90)} Q${x(30)} ${y(-80)} ${x(30)} ${y(-72)}`, armC, 11 * Math.sqrt(W)) + dnCirc(x(30), y(-70), 6 * Math.sqrt(W), sk);
-      const hy = y(-140) - (kd === 'ogre' ? -16 : 0), hr = 19 * hb;
-      const headBase = kd === 'mino'
-        ? `${dnL(`M-16 ${hy - 6} Q-14 ${hy - 26} 4 ${hy - 26} Q22 ${hy - 26} 26 ${hy - 10} Q38 ${hy} 38 ${hy + 10} Q30 ${hy + 20} 16 ${hy + 18} Q-2 ${hy + 22} -12 ${hy + 10} Q-18 ${hy + 2} -16 ${hy - 6}Z`, sk)}${dnN(`M26 ${hy + 2} Q40 ${hy + 2} 40 ${hy + 12} Q32 ${hy + 20} 22 ${hy + 16}Z`, '#a88a7a', 2)}${dnSt(`M32 ${hy + 9} a3 3 0 1 0 1 0`, '#c9a24a', 2)}${dnCirc(34, hy + 8, 1.6, OL, 1)}`
-        : dnL(`M${-hr} ${hy - 2} Q${-hr} ${hy - hr * 1.25} 2 ${hy - hr * 1.25} Q${hr + 2} ${hy - hr * 1.25} ${hr + 2} ${hy} Q${hr + 3} ${hy + 10} ${hr} ${hy + 13} Q${hr * .7} ${hy + hr * 1.05} 4 ${hy + hr * 1.08} Q-8 ${hy + hr} -12 ${hy + 14} Q${-hr} ${hy + 6} ${-hr} ${hy - 2}Z`, kd === 'knight' ? f.helm || '#3a3a4a' : kd === 'mage' ? '#0e0a14' : sk);
-      let face = '';
-      if (kd === 'goblin') face = `${dnN(`M-12 ${hy - 4} L-40 ${hy - 16} L-26 ${hy + 2} L-12 ${hy + 6}Z`, sk, 2.5)}${dnFl(`M-16 ${hy - 2} L-32 ${hy - 10} L-24 ${hy + 1}Z`, '#c87a7a', .5)}${eyes(10, hy - 4, 3.4, 5)}${dnN(`M18 ${hy} Q32 ${hy + 4} 22 ${hy + 9} Q18 ${hy + 7} 17 ${hy + 4}Z`, sk, 2)}${dnSt(`M2 ${hy + 12} Q10 ${hy + 16} 18 ${hy + 11}`, OL, 2.2)}${dnN(`M6 ${hy + 12} l2 4 l2 -4Z M12 ${hy + 13} l2 4 l2 -4Z`, '#f4ead2', 1)}`;
-      else if (kd === 'orc' || kd === 'ogre') face = `${dnN(`M-12 ${hy - 6} Q-22 ${hy - 10} -20 ${hy + 2} Q-16 ${hy + 6} -12 ${hy + 2}Z`, sk, 2.2)}${dnSt(`M2 ${hy - 10} L10 ${hy - 6} M14 ${hy - 6} L21 ${hy - 10}`, OL, 3)}${eyes(11, hy - 3, 2.4, 5)}${dnSt(`M18 ${hy + 2} Q22 ${hy + 5} 18 ${hy + 7}`, OL, 2)}${dnSt(`M2 ${hy + 13} Q11 ${hy + 9} 20 ${hy + 13}`, OL, 2.4)}${dnN(`M4 ${hy + 13} L5 ${hy + 4} L8 ${hy + 12}Z M16 ${hy + 13} L17 ${hy + 4} L19 ${hy + 12}Z`, '#f4ead2', 1.6)}`;
-      else if (kd === 'zombie') face = `${dnCirc(6, hy - 4, 4, '#e8e0a0', 1.6)}<circle cx="7" cy="-${-hy + 4}" r="1.6" fill="${OL}"/>${dnSt(`M13 ${hy - 6} l5 4 M18 ${hy - 6} l-5 4`, OL, 2)}${dnSt(`M-6 ${hy - 14} l6 3 l-2 4 l6 2`, '#5a3a3a', 1.6)}${dnSt(`M4 ${hy + 12} Q12 ${hy + 8} 18 ${hy + 13}`, OL, 2.2)}${dnFl(`M-16 ${hy + 4} Q-10 ${hy + 14} -2 ${hy + 12}`, '#5a6a4a', .5)}`;
-      else if (kd === 'mage') face = `${eyes(8, hy + 2, 2.6, 5)}`;
-      else if (kd === 'knight') face = `${dnN(`M-2 ${hy - 2} H${hr + 2} V${hy + 3} H-2Z`, '#0a0810', 1.6)}<circle cx="6" cy="${hy + .5}" r="2" fill="${eye}"/><circle cx="14" cy="${hy + .5}" r="1.8" fill="${eye}"/><circle cx="10" cy="${hy}" r="10" fill="${eye}" opacity=".18"/>${dnSt(`M0 ${hy + 8} H18 M0 ${hy + 12} H16`, '#000', 1.6, .4)}${dnN(`M-6 ${hy - hr * 1.2} Q0 ${hy - hr * 1.9} 14 ${hy - hr * 1.7} Q4 ${hy - hr * 1.4} 4 ${hy - hr * 1.15}Z`, '#a8322d', 2)}`;
-      else if (kd === 'mino') face = `${eyes(10, hy - 10, 2.6, 5)}${dnSt(`M2 ${hy - 16} L10 ${hy - 13} M14 ${hy - 13} L20 ${hy - 16}`, OL, 2.6)}${dnN(`M-12 ${hy - 14} Q-26 ${hy - 18} -24 ${hy - 6} Q-16 ${hy - 4} -12 ${hy - 8}Z`, sk, 2.2)}`;
-      else if (kd === 'garg') face = `${eyes(10, hy - 4, 2.8, 5)}${dnSt(`M2 ${hy - 10} L10 ${hy - 7} M14 ${hy - 7} L21 ${hy - 10}`, OL, 2.6)}${dnSt(`M4 ${hy + 10} Q12 ${hy + 6} 20 ${hy + 10}`, OL, 2.2)}${dnN(`M6 ${hy + 9} l2 -5 l2 5Z M14 ${hy + 9} l2 -5 l2 5Z`, '#e8e4dc', 1)}${dnSt(`M-10 ${hy - 10} l6 4 l-3 6 M18 ${hy + 16} l-4 -6`, '#3a3a42', 1.4)}`;
-      else face = eyes(10, hy - 4, 3, 5);
-      const horns = f.horns ? (kd === 'mino' ? `${dnL(`M-6 ${hy - 22} Q-26 ${hy - 34} -40 ${hy - 56} Q-28 ${hy - 50} -16 ${hy - 40} Q-6 ${hy - 34} 2 ${hy - 26}Z`, '#e8dcc0', 2.5)}${dnL(`M14 ${hy - 24} Q30 ${hy - 40} 34 ${hy - 62} Q42 ${hy - 44} 34 ${hy - 30} Q26 ${hy - 20} 20 ${hy - 20}Z`, '#e8dcc0', 2.5)}`
-        : `${dnL(`M-10 ${hy - 18} Q-24 ${hy - 36} -34 ${hy - 34} Q-26 ${hy - 26} -16 ${hy - 12}Z`, '#5a5a62', 2.5)}${dnL(`M10 ${hy - 20} Q22 ${hy - 40} 32 ${hy - 40} Q26 ${hy - 30} 18 ${hy - 14}Z`, '#5a5a62', 2.5)}`) : '';
+      const farArm = zombieArm ? dnLimb(`M${shX} ${shY} L${x(34)} ${y(-104)} L${x(52)} ${y(-102)}`, '#4a5a6a', 10) + dnSt(`M${x(52)} ${y(-102)} l10 -2 M${x(52)} ${y(-102)} l10 3 M${x(52)} ${y(-102)} l8 7`, sk, 3.5) + dnCirc(x(52), y(-102), 6, sk)
+        : dnLimb(`M${shX} ${shY} L${x(24)} ${y(-86)} L${x(40)} ${y(-78)}`, armC, aw - 1) + wep(x(40), y(-82), f.wep) + dnCirc(x(40), y(-78), 6 * Math.sqrt(W), sk);
+      // each head is drawn round its own centre (cy) and knows where its top is, for a crown
+      const cy = +(kd === 'ogre' ? y(-128) : kd === 'goblin' ? y(-138) : y(-140)), dk = c2;
+      const HEAD = {
+        goblin: () => ({top: -20, svg: `${dnN('M-6 -4 L-38 -18 L-24 -2 L-30 4 L-8 6Z', sk, 2.4)}${dnFl('M-10 -2 L-30 -12 L-16 2Z', '#a86a6a', .55)}
+          ${dnL('M-14 2 Q-16 -14 -2 -18 Q12 -20 17 -8 Q19 -3 18 0 Q26 2 31 7 Q30 11 24 10 L19 9 Q17 17 6 18 Q-8 18 -14 2Z', sk)}
+          ${angry(5, -6, 4.2, '#f4d03f')}${angry(13, -7, 3.6, '#f4d03f')}${dnSt('M0 -12 L10 -10 M11 -11 L18 -13', OL, 2.4)}
+          ${dnSt('M3 12 Q11 15 18 11', OL, 2)}${dnN('M7 12.6 l1.5 3 l1.5 -3Z M13 12.4 l1.5 3 l1.5 -3Z', '#f4ead2', 1)}<circle cx="-4" cy="-10" r="1.4" fill="#4a6a2a"/>`}),
+        orc: () => ({top: -24, svg: `${dnN('M-10 -6 Q-24 -12 -24 -2 Q-18 4 -10 2Z', sk, 2.2)}${dnL('M-17 0 Q-19 -22 2 -24 Q20 -24 21 -8 Q24 2 22 12 Q14 22 0 21 Q-14 20 -17 0Z', sk)}
+          ${dnN('M0 -14 Q11 -18 22 -12 L21 -8 Q11 -12 1 -10Z', '#3a4a2a', 1.6)}${angry(7, -6, 3.6, '#ff6a3a')}${angry(15, -6, 3.1, '#ff6a3a')}
+          ${dnSt('M20 -1 Q24 3 20 5', OL, 2)}${dnSt('M4 12 Q12 10 20 12', OL, 2.2)}${dnN('M6 12 L5 3 L9 11Z M16 12 L16 3 L19 11Z', '#f4ead2', 1.5)}${dnN('M-8 -22 Q0 -34 6 -23 Q10 -30 14 -21Z', '#1e1a14', 2)}`}),
+        ogre: () => ({top: -24, svg: `${dnN('M-12 -4 Q-24 -8 -22 4 Q-18 10 -12 6Z', sk, 2.2)}${dnL('M-18 4 Q-22 -20 0 -24 Q20 -24 22 -6 Q26 6 22 16 Q14 26 0 25 Q-16 22 -18 4Z', sk)}
+          ${dnSt('M2 -12 Q10 -15 20 -11', OL, 3.4)}${angry(8, -6, 3, '#e8d070')}${angry(15, -6, 2.6, '#e8d070')}${dnN('M17 -4 Q26 0 22 6 Q18 7 16 4Z', sk, 2)}
+          ${dnN('M4 13 Q13 16 22 12 Q20 19 12 20 Q6 19 4 13Z', '#3a1a1a', 1.6)}${dnN('M8 14 l2 -4 l2 4Z M15 14 l2 -4 l2 4Z', '#f4ead2', 1)}${dnSt('M-6 20 Q6 27 18 21', '#000', 1.6, .2)}`}),
+        zombie: () => ({top: -20, svg: `${dnL('M-18 3 Q-18 -20 2 -20 Q21 -20 21 1 Q22 11 20 15 Q16 25 4 26 Q-8 26 -13 19 Q-18 12 -18 3Z', sk)}${dnN('M-18 0 Q-20 -18 -4 -21 Q-10 -14 -12 -4Z', '#3a3a2a', 1.6)}
+          <ellipse cx="6" cy="0" rx="3.8" ry="3.2" fill="#dfe3b8" stroke="${OL}" stroke-width="1.4"/><ellipse cx="15.5" cy="0.5" rx="3" ry="3.4" fill="#2a2a20"/><circle cx="16" cy="1" r="1" fill="#c8d070"/>
+          ${dnSt('M1 -6 Q6 -5 10 -7 M13 -7 L19 -5', OL, 2)}${dnN('M7 15 Q12 21 17 15 Q12 17 7 15Z', '#2a1a1a', 1.5)}${dnSt('M-6 -12 L4 -6 M-3 -11 l-2 3 M1 -9 l-2 3', '#5a3a3a', 1.5)}`}),
+        mage: () => ({top: -36, svg: `${dnL('M-18 3 Q-18 -20 2 -20 Q21 -20 21 1 Q22 11 20 15 Q16 25 4 26 Q-8 26 -13 19 Q-18 12 -18 3Z', '#0e0a14')}${glowSlit(6, 2, 3.4, f.orb || '#a86aff')}${glowSlit(15, 1.5, 3, f.orb || '#a86aff')}`}),
+        knight: () => ({top: -26, svg: `${dnL('M-18 3 Q-18 -22 2 -22 Q22 -22 22 1 Q23 11 20 15 Q16 25 4 26 Q-8 26 -13 19 Q-18 12 -18 3Z', f.helm || '#3a3a4a')}${dnSt('M-16 -8 Q2 -16 20 -8', '#5a5a6a', 2.5)}
+          ${dnN('M0 -2 H22 V4 H0Z', '#0a0810', 1.6)}${glowSlit(8, 1, 3, eye)}${glowSlit(16, 1, 2.6, eye)}${dnSt('M2 10 H20 M2 15 H18', '#000', 1.6, .4)}${dnN('M-6 -22 Q0 -38 14 -34 Q4 -28 4 -21Z', '#a8322d', 2)}`}),
+        mino: () => ({top: -26, svg: `${f.horns ? `${dnL('M-6 -22 Q-26 -34 -40 -56 Q-28 -50 -16 -40 Q-6 -34 2 -26Z', '#e8dcc0', 2.5)}${dnL('M14 -24 Q30 -40 34 -62 Q42 -44 34 -30 Q26 -20 20 -20Z', '#e8dcc0', 2.5)}` : ''}
+          ${dnN('M-12 -14 Q-26 -18 -24 -6 Q-16 -4 -12 -8Z', sk, 2.2)}${dnL('M-16 -6 Q-14 -26 4 -26 Q22 -26 26 -10 Q38 0 38 10 Q30 20 16 18 Q-2 22 -12 10 Q-18 2 -16 -6Z', sk)}
+          ${dnN('M26 2 Q40 2 40 12 Q32 20 22 16Z', '#a88a7a', 2)}${dnSt('M32 9 a3 3 0 1 0 1 0', '#c9a24a', 2)}<circle cx="35" cy="7" r="1.6" fill="${OL}"/>
+          ${dnSt('M4 -16 L14 -12 M16 -13 L22 -15', OL, 2.6)}${angry(10, -9, 3.4, '#ff4a2a')}${angry(17, -10, 3, '#ff4a2a')}`}),
+        garg: () => ({top: -24, svg: `${f.horns ? `${dnL('M-10 -18 Q-24 -36 -34 -34 Q-26 -26 -16 -12Z', '#5a5a62', 2.5)}${dnL('M10 -20 Q22 -40 32 -40 Q26 -30 18 -14Z', '#5a5a62', 2.5)}` : ''}
+          ${dnL('M-17 0 Q-19 -22 2 -24 Q20 -24 21 -8 Q24 2 22 12 Q14 22 0 21 Q-14 20 -17 0Z', sk)}${dnN('M0 -14 Q11 -18 22 -12 L21 -8 Q11 -12 1 -10Z', '#4a4a52', 1.6)}
+          ${glowSlit(8, -5, 3.4, '#ffb347')}${glowSlit(16, -5, 3, '#ffb347')}${dnSt('M4 10 Q12 6 20 10', OL, 2.2)}${dnN('M6 9 l2 -5 l2 5Z M14 9 l2 -5 l2 5Z', '#e8e4dc', 1)}${dnSt('M-10 -10 l6 4 l-3 6 M18 16 l-4 -6', '#3a3a42', 1.4)}`}),
+      };
+      const H0 = (HEAD[kd] || HEAD.orc)(), hx = kd === 'ogre' ? 8 : 2;
+      const headSvg = `<g transform="translate(${hx} ${cy})">${H0.svg}</g>`;
+      const hood = f.hood ? `<g transform="translate(${hx} ${cy})">${dnL('M-22 8 Q-26 -34 2 -36 Q30 -34 26 2 Q22 -16 6 -18 Q-10 -16 -12 -2 Q-14 12 -10 24 Q-22 20 -22 8Z', f.hood)}</g>` : '';
+      const cape = kd === 'knight' ? dnL(`M${x(-24)} ${y(-120)} Q${x(-40)} ${y(-60)} ${x(-44)} ${y(-2)} Q${x(-26)} ${y(-12)} ${x(-16)} ${y(-2)} Q${x(-6)} ${y(-16)} ${x(4)} ${y(-4)} L${x(14)} ${y(-118)}Z`, '#3a1418') : '';
+      const hr = 20;
       const wings = f.wings ? `<g class="dn-flap">${dnL(`M-10 -112 Q-60 -170 -96 -140 Q-80 -132 -80 -112 Q-66 -120 -60 -100 Q-46 -110 -40 -88 Q-26 -98 -14 -86Z`, c2)}${dnSt('M-12 -110 L-90 -140 M-40 -128 L-62 -100 M-60 -140 L-80 -114', '#000', 1.6, .35)}</g>` : '';
       const extra = {
         goblin: `${dnL(`M${x(-20)} ${y(-62)} L${x(-23)} ${y(-38)} L${x(-12)} ${y(-44)} L${x(-4)} ${y(-36)} L${x(4)} ${y(-44)} L${x(12)} ${y(-36)} L${x(23)} ${y(-40)} L${x(20)} ${y(-62)}Z`, c)}${dnSt(`M${x(-19)} ${y(-64)} H${x(19)}`, '#3a2a1a', 4)}`,
@@ -349,15 +420,12 @@ function dnFoe(f){
         ogre: `${dnFl(`M${x(-10)} ${y(-90)} Q${x(14)} ${y(-96)} ${x(20)} ${y(-70)} Q${x(4)} ${y(-60)} ${x(-10)} ${y(-70)}Z`, '#fff', .12)}${dnSt(`M${x(-4)} ${y(-78)} q3 3 6 0`, OL, 2)}${dnL(`M${x(-22)} ${y(-56)} L${x(-24)} ${y(-30)} H${x(24)} L${x(22)} ${y(-56)}Z`, c)}${dnSt(`M${x(-22)} ${y(-56)} H${x(22)}`, '#3a2a1a', 5)}`,
         zombie: `${dnL(`M${x(-19)} ${y(-60)} L${x(-22)} ${y(-30)} L${x(-12)} ${y(-36)} L${x(-4)} ${y(-28)} L${x(6)} ${y(-36)} L${x(14)} ${y(-30)} L${x(22)} ${y(-36)} L${x(19)} ${y(-60)}Z`, c)}${dnFl(`M${x(-6)} ${y(-100)} Q${x(2)} ${y(-90)} ${x(-4)} ${y(-80)} Q${x(6)} ${y(-84)} ${x(8)} ${y(-96)}Z`, sk, .9)}${dnSt(`M${x(-14)} ${y(-90)} l6 4 M${x(-12)} ${y(-80)} l8 2`, '#2a2a3a', 1.6)}`,
         mage: `${dnL('M-8 -114 L8 -114 L12 -2 L-10 -2Z', '#4a2a6a', 2.2)}<circle cx="1" cy="-76" r="10" fill="${f.orb || '#a86aff'}" opacity=".2"/>${dnSt('M-5 -80 L1 -70 L7 -80 M1 -86 V-70', f.orb || '#a86aff', 2)}${dnL('M-22 -68 H22 V-62 H-22Z', '#2a1a3a', 2.2)}`,
-        knight: `${dnL(`M${x(-26)} ${y(-120)} Q${x(-34)} ${y(-60)} ${x(-38)} ${y(-2)} Q${x(-20)} ${y(-14)} ${x(-14)} ${y(-2)} Q${x(-8)} ${y(-18)} ${x(0)} ${y(-4)} L${x(10)} ${y(-116)}Z`, '#3a1418')}${[-108, -98, -88, -78].map(v => dnSt(`M${x(-18)} ${y(v)} H${x(18)}`, '#000', 1.6, .35)).join('')}${dnL(`M${x(-20)} ${y(-66)} H${x(20)} V${y(-58)} H${x(-20)}Z`, '#1a1a22', 2.5)}${dnL(`M${x(10)} ${y(-124)} Q${x(28)} ${y(-128)} ${x(32)} ${y(-112)} Q${x(28)} ${y(-98)} ${x(16)} ${y(-100)}Z`, '#2a2a36')}`,
+        knight: `${[-108, -98, -88, -78].map(v => dnSt(`M${x(-18)} ${y(v)} H${x(18)}`, '#000', 1.6, .35)).join('')}${dnL(`M${x(-20)} ${y(-66)} H${x(20)} V${y(-58)} H${x(-20)}Z`, '#1a1a22', 2.5)}${dnL(`M${x(10)} ${y(-124)} Q${x(28)} ${y(-128)} ${x(32)} ${y(-112)} Q${x(28)} ${y(-98)} ${x(16)} ${y(-100)}Z`, '#2a2a36')}`,
         mino: `${dnSt(`M${x(-14)} ${y(-108)} Q${x(0)} ${y(-96)} ${x(12)} ${y(-108)} M${x(-10)} ${y(-84)} Q${x(0)} ${y(-78)} ${x(10)} ${y(-84)}`, '#000', 2, .25)}${dnL(`M${x(-20)} ${y(-62)} L${x(-24)} ${y(-36)} H${x(24)} L${x(20)} ${y(-62)}Z`, '#5a3a1e')}${dnSt(`M${x(-20)} ${y(-62)} H${x(20)}`, '#2a1a0e', 5)}${dnCirc(x(0), y(-62), 4, 'url(#dnGold)', 1.6)}`,
         garg: `${[-100, -86, -72].map(v => dnSt(`M${x(-14)} ${y(v)} q${x(14)} 6 ${x(28)} 0`, '#000', 1.8, .25)).join('')}${dnL(`M${x(-19)} ${y(-62)} L${x(-20)} ${y(-40)} H${x(20)} L${x(19)} ${y(-62)}Z`, '#4a4a52')}`,
       }[kd] || '';
-      const hood = f.hood ? dnL(`M-22 ${hy + 8} Q-26 ${hy - 34} 2 ${hy - 36} Q30 ${hy - 34} 26 ${hy + 2} Q22 ${hy - 16} 6 ${hy - 18} Q-10 ${hy - 16} -12 ${hy - 2} Q-14 ${hy + 12} -10 ${hy + 24} Q-22 ${hy + 20} -22 ${hy + 8}Z`, f.hood) : '';
-      const helm = f.helm && kd !== 'knight' ? dnL(`M-18 ${hy - 4} Q-18 ${hy - 28} 2 ${hy - 28} Q22 ${hy - 28} 22 ${hy - 4} Z`, f.helm) : kd === 'knight' ? dnSt(`M-16 ${hy - 10} Q2 ${hy - 18} 20 ${hy - 10}`, '#5a5a6a', 2.5) : '';
-      const hair = kd === 'goblin' ? '' : kd === 'orc' ? dnN(`M-6 ${hy - 22} Q2 ${hy - 34} 6 ${hy - 22} Q10 ${hy - 30} 14 ${hy - 20}Z`, '#1e1a14', 2) : '';
-      if (f.crown && !f.crownY) crownY = hy - hr * 1.25 + 3;
-      b = `${wings}${backArm}${legs}${torso}${extra}${dnL(`M-6 ${y(-128)} L-6 ${y(-112)} L8 ${y(-112)} L8 ${y(-128)}Z`, kd === 'knight' ? '#2a2a36' : sk, 2.5)}${horns}${headBase}${face}${hood}${helm}${hair}${frontArm}${zombieArm ? '' : wep(x(30), y(-72), f.wep)}`;
+      if (f.crown && !f.crownY) crownY = cy + H0.top + 3;
+      b = `${wings}${cape}${farArm}${legs}${torso}${extra}${dnL(`M-6 ${y(-128)} L-6 ${y(-112)} L8 ${y(-112)} L8 ${y(-128)}Z`, kd === 'knight' ? '#2a2a36' : sk, 2.5)}${headSvg}${hood}${zombieArm ? dnLimb(`M${x(-17)} ${shY} L${x(8)} ${y(-100)} L${x(32)} ${y(-96)}`, '#4a5a6a', 10) + dnCirc(x(32), y(-96), 6, sk) : nearArm}`;
     }
   }
   return `<g class="dn-foe" transform="scale(${-k} ${k})"><ellipse cy="2" rx="${wid}" ry="9" fill="#000" opacity=".18"/>${b}${crownAt()}</g>`;
@@ -511,20 +579,20 @@ const dnCoins = () => `<g><ellipse cy="2" rx="64" ry="10" fill="#000" opacity=".
    Like a party RPG: most of the picture is the floor, a short stretch of the back wall runs along the top, and the
    flagstones shrink toward it so the room keeps its depth. Everyone stands on a round pad. Rubble, bones and pillar
    stumps line the edges; torches on the wall throw pools of light onto the floor. kind adds its props. */
-const DN_FLOOR_Y = 205;            // where the wall meets the floor
-const dnDepth = y => .6 + (y - 300) / 260 * .32;   // how big someone standing at y looks
+const DN_FLOOR_Y = 175;            // where the wall meets the floor
+const dnDepth = y => .6 + (y - 280) / 240 * .32;   // how big someone standing at y looks
 function dnArena(kind, floor, pads){
   dnDefs();
-  const T = DN_THEME[Math.min(4, Math.floor((floor - 1) / 3))], OL = DN_OL, W = 1280, H = 620, FY = DN_FLOOR_Y;
+  const T = DN_THEME[Math.min(4, Math.floor((floor - 1) / 3))], OL = DN_OL, W = 1280, H = 760, FY = DN_FLOOR_Y;
   let seed = floor * 131 + kind.length * 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   // the back wall
   let wall = '';
   for (let r = 0; r < 5; r++){ const h = 42, y = FY - (r + 1) * h, off = r % 2 ? 55 : 0;
     for (let x = -off; x < W; x += 110){ const v = rnd(); wall += `<rect x="${x + 1}" y="${y + 1}" width="108" height="${h - 2}" rx="4" fill="${v < .3 ? T.wallD : T.wall}" opacity="${.75 + v * .25}"/>`;
       if (v > .85) wall += dnSt(`M${x + 20 + v * 40} ${y + 8} l7 10 l-4 8 l8 9`, '#000', 1.3, .3); } }
-  const torch = x => `<g transform="translate(${x} 92)">${dnN('M-12 0 H12 L8 12 H-8Z', '#5a4a3a', 2.5)}${dnN('M-5 12 H5 L3 26 H-3Z', '#2a2018', 2)}<g class="dn-fl"><path d="M0 -30 C12 -14 10 -2 0 2 C-10 -2 -12 -14 0 -30Z" fill="${T.tint}"/><path d="M0 -17 C5 -9 5 -2 0 0 C-5 -2 -5 -9 0 -17Z" fill="#fff0b0"/></g><circle r="150" fill="url(#dnTorchL)"/></g>`;
-  const arch = kind === 'boss' ? `<path d="M500 ${FY} V70 Q640 -40 780 70 V${FY}Z" fill="#0a0608" stroke="${OL}" stroke-width="6"/><path d="M500 ${FY} V70 Q640 -40 780 70 V${FY}Z" fill="none" stroke="${T.wallD}" stroke-width="16" opacity=".8"/>`
-    : `<path d="M570 ${FY} V95 Q640 30 710 95 V${FY}Z" fill="#0a080e" stroke="${OL}" stroke-width="5"/><path d="M570 ${FY} V95 Q640 30 710 95 V${FY}Z" fill="none" stroke="${T.wallD}" stroke-width="12" opacity=".8"/>`;
+  const torch = x => `<g transform="translate(${x} 64)">${dnN('M-12 0 H12 L8 12 H-8Z', '#5a4a3a', 2.5)}${dnN('M-5 12 H5 L3 26 H-3Z', '#2a2018', 2)}<g class="dn-fl"><path d="M0 -30 C12 -14 10 -2 0 2 C-10 -2 -12 -14 0 -30Z" fill="${T.tint}"/><path d="M0 -17 C5 -9 5 -2 0 0 C-5 -2 -5 -9 0 -17Z" fill="#fff0b0"/></g><circle r="150" fill="url(#dnTorchL)"/></g>`;
+  const arch = kind === 'boss' ? `<path d="M500 ${FY} V50 Q640 -50 780 50 V${FY}Z" fill="#0a0608" stroke="${OL}" stroke-width="6"/><path d="M500 ${FY} V50 Q640 -50 780 50 V${FY}Z" fill="none" stroke="${T.wallD}" stroke-width="16" opacity=".8"/>`
+    : `<path d="M570 ${FY} V72 Q640 12 710 72 V${FY}Z" fill="#0a080e" stroke="${OL}" stroke-width="5"/><path d="M570 ${FY} V72 Q640 12 710 72 V${FY}Z" fill="none" stroke="${T.wallD}" stroke-width="12" opacity=".8"/>`;
   const banner = x => `<g transform="translate(${x} 10)">${dnL('M-26 0 H26 V110 L0 94 L-26 110Z', kind === 'boss' ? '#5a1414' : '#7a1e1e')}${dnSt('M-18 18 H18', '#c9a24a', 3)}<path d="M0 36 L11 54 L0 72 L-11 54Z" fill="#c9a24a"/></g>`;
   // the floor: flagstones in perspective, rows getting deeper toward you
   let flags = `<rect y="${FY}" width="${W}" height="${H - FY}" fill="${T.fl}"/>`;
@@ -540,24 +608,82 @@ function dnArena(kind, floor, pads){
   const rock = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})">${dnL('M-30 0 Q-34 -22 -14 -30 Q6 -38 22 -26 Q36 -14 30 0 Q0 8 -30 0Z', c || T.wall)}${dnSt('M-12 -22 Q0 -28 12 -20', '#fff', 2, .12)}</g>`;
   const bones = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${dnN('M-12 0 Q-15 -16 0 -20 Q15 -16 12 0Z', '#e8e2d2', 2)}<circle cx="-4" cy="-10" r="2.6" fill="${OL}"/><circle cx="4" cy="-10" r="2.6" fill="${OL}"/>${dnSt('M-30 6 L24 -2 M-20 -4 L16 8', '#e8e2d2', 4)}</g>`;
   const stump = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${dnL('M-34 0 V-60 L-20 -74 L-4 -62 L10 -78 L34 -64 V0Z', T.wall, 3)}<ellipse cy="0" rx="40" ry="12" fill="${T.wallD}" stroke="${OL}" stroke-width="3"/>${dnSt('M-18 -50 V-6 M14 -56 V-6', '#000', 2, .2)}</g>`;
-  const edges = `${stump(60, 330, 1.1)}${stump(1220, 330, 1.1)}${rock(150, 600, 1.4)}${rock(70, 470, 1.1, T.wallD)}${rock(1200, 590, 1.5)}${rock(1240, 460, 1.1, T.wallD)}${rock(250, 250, .7)}${rock(1060, 250, .75, T.wallD)}
-    ${bones(200, 560, 1)}${bones(1110, 290, .8)}${T.moss ? `<ellipse cx="420" cy="600" rx="120" ry="20" fill="#3a6a3a" opacity=".4"/><ellipse cx="900" cy="250" rx="90" ry="14" fill="#3a6a3a" opacity=".35"/>` : ''}
-    <ellipse cx="980" cy="580" rx="70" ry="14" fill="#6a8aaa" opacity=".14"/>`;
+  const edges = `${stump(60, 290, 1.1)}${stump(1220, 290, 1.1)}${rock(140, 720, 1.5)}${rock(60, 520, 1.1, T.wallD)}${rock(1210, 715, 1.6)}${rock(1240, 530, 1.1, T.wallD)}${rock(250, 215, .7)}${rock(1060, 215, .75, T.wallD)}
+    ${bones(190, 640, 1)}${bones(1110, 250, .8)}${T.moss ? `<ellipse cx="420" cy="700" rx="120" ry="20" fill="#3a6a3a" opacity=".4"/><ellipse cx="900" cy="215" rx="90" ry="14" fill="#3a6a3a" opacity=".35"/>` : ''}
+    <ellipse cx="980" cy="650" rx="70" ry="14" fill="#6a8aaa" opacity=".14"/>`;
   const props = {
     elite: `${banner(420)}${banner(860)}`,
-    boss: `${banner(400)}${banner(880)}<g transform="translate(640 430)"><ellipse rx="300" ry="96" fill="none" stroke="#a8322d" stroke-width="5" opacity=".35"/><ellipse rx="250" ry="78" fill="none" stroke="#a8322d" stroke-width="2.5" opacity=".3" stroke-dasharray="14 10"/></g>`,
-    camp: `<g transform="translate(760 420)"><ellipse cy="0" rx="260" ry="110" fill="url(#dnFireL)"/><ellipse cy="6" rx="70" ry="22" fill="#000" opacity=".18"/>${[-50, -26, 0, 26, 50].map((x, i) => dnCirc(x, 6 + (i % 2) * 6 - (Math.abs(x) < 30 ? 8 : 0), 10, '#6a6672', 2)).join('')}
+    boss: `${banner(400)}${banner(880)}<g transform="translate(640 400)"><ellipse rx="300" ry="96" fill="none" stroke="#a8322d" stroke-width="5" opacity=".35"/><ellipse rx="250" ry="78" fill="none" stroke="#a8322d" stroke-width="2.5" opacity=".3" stroke-dasharray="14 10"/></g>`,
+    camp: `<g transform="translate(760 400)"><ellipse cy="0" rx="260" ry="110" fill="url(#dnFireL)"/><ellipse cy="6" rx="70" ry="22" fill="#000" opacity=".18"/>${[-50, -26, 0, 26, 50].map((x, i) => dnCirc(x, 6 + (i % 2) * 6 - (Math.abs(x) < 30 ? 8 : 0), 10, '#6a6672', 2)).join('')}
       ${dnSt('M-44 0 L44 -10 M-44 -10 L44 0', OL, 15)}${dnSt('M-44 0 L44 -10 M-44 -10 L44 0', '#6a4522', 10)}
       <g class="dn-fl"><path d="M0 -84 C34 -40 28 -10 0 -4 C-28 -10 -34 -40 0 -84Z" fill="#ff7a2a"/><path d="M0 -56 C16 -34 14 -14 0 -8 C-14 -14 -16 -34 0 -56Z" fill="#ffd34d"/></g>
       ${[0, 1, 2, 3].map(i => `<circle class="dn-spark" cx="${-12 + i * 8}" cy="-50" r="2.4" fill="#ffd34d" style="animation-delay:${-i * .6}s"/>`).join('')}</g>
-      <g transform="translate(1000 330) scale(.8)">${dnL('M-70 -4 Q-60 -26 0 -24 Q60 -26 70 -4 Q60 6 0 6 Q-60 6 -70 -4Z', '#7a3a2a')}${dnSt('M-50 -14 Q0 -22 50 -14', '#c98f55', 3)}</g>
-      <g transform="translate(1010 540)">${dnL('M-26 0 L-22 -40 H22 L26 0Z', '#7a5230')}${dnSt('M-24 -20 H24', '#4a2e16', 3)}</g>`,
-    trap: `<g transform="translate(780 430)">${dnN('M-180 -70 L180 -70 L230 80 L-230 80Z', '#16121a', 3)}${Array.from({length: 4}, (_, r) => Array.from({length: 7 + r}, (_, c) => { const y = -52 + r * 38, w = 340 + r * 30, x = -w / 2 + (c + .5) * w / (7 + r), s = .7 + r * .12; return `<path d="M${x - 9 * s} ${y} L${x} ${y - 34 * s} L${x + 9 * s} ${y}Z" fill="url(#dnMetal)" stroke="${OL}" stroke-width="2"/>`; }).join('')).join('')}</g>`,
+      <g transform="translate(1000 300) scale(.8)">${dnL('M-70 -4 Q-60 -26 0 -24 Q60 -26 70 -4 Q60 6 0 6 Q-60 6 -70 -4Z', '#7a3a2a')}${dnSt('M-50 -14 Q0 -22 50 -14', '#c98f55', 3)}</g>
+      <g transform="translate(1030 520)">${dnL('M-26 0 L-22 -40 H22 L26 0Z', '#7a5230')}${dnSt('M-24 -20 H24', '#4a2e16', 3)}</g>`,
+    trap: `<g transform="translate(780 400)">${dnN('M-180 -70 L180 -70 L230 80 L-230 80Z', '#16121a', 3)}${Array.from({length: 4}, (_, r) => Array.from({length: 7 + r}, (_, c) => { const y = -52 + r * 38, w = 340 + r * 30, x = -w / 2 + (c + .5) * w / (7 + r), s = .7 + r * .12; return `<path d="M${x - 9 * s} ${y} L${x} ${y - 34 * s} L${x + 9 * s} ${y}Z" fill="url(#dnMetal)" stroke="${OL}" stroke-width="2"/>`; }).join('')).join('')}</g>`,
     chest: '',
-    stairs: `<g transform="translate(820 430)"><path d="M-150 -60 L150 -60 L200 70 L-200 70Z" fill="#06040a" stroke="${OL}" stroke-width="4"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${-142 + i * 6} ${-54 + i * 24} H${142 - i * 6} L${150 - i * 4} ${-36 + i * 24} H${-150 + i * 4}Z" fill="${T.wall}" opacity="${1 - i * .17}" stroke="${OL}" stroke-width="2"/>`).join('')}<path d="M-150 -60 H150" stroke="${T.wallD}" stroke-width="8"/></g>`,
+    stairs: `<g transform="translate(820 400)"><path d="M-150 -60 L150 -60 L200 70 L-200 70Z" fill="#06040a" stroke="${OL}" stroke-width="4"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${-142 + i * 6} ${-54 + i * 24} H${142 - i * 6} L${150 - i * 4} ${-36 + i * 24} H${-150 + i * 4}Z" fill="${T.wall}" opacity="${1 - i * .17}" stroke="${OL}" stroke-width="2"/>`).join('')}<path d="M-150 -60 H150" stroke="${T.wallD}" stroke-width="8"/></g>`,
   }[kind] || '';
   const padsSvg = (pads || []).map(p => `<ellipse cx="${p.x}" cy="${p.y}" rx="${58 * dnDepth(p.y)}" ry="${19 * dnDepth(p.y)}" fill="${p.on ? 'rgba(255,211,77,.12)' : 'rgba(0,0,0,.18)'}" stroke="${p.on ? '#ffd34d' : p.foe ? 'rgba(229,72,77,.45)' : 'rgba(120,180,255,.45)'}" stroke-width="${p.on ? 3.5 : 2.5}"/>`).join('');
   return `<rect width="${W}" height="${H}" fill="${T.wallD}"/>${wall}<rect width="${W}" height="${FY}" fill="url(#dnShV)" opacity=".5"/>${arch}${kind === 'elite' || kind === 'boss' ? '' : ''}${torch(330)}${torch(950)}
     ${flags}<rect y="${FY}" width="${W}" height="${H - FY}" fill="url(#dnFloor)" opacity=".6"/>${dnSt(`M0 ${FY} H${W}`, OL, 4)}<rect y="${FY}" width="${W}" height="8" fill="#000" opacity=".15"/>
     ${pool(330, FY + 40, 230)}${pool(950, FY + 40, 230)}${edges}${props}${padsSvg}`;
+}
+
+/* ---- the delvers' camp, take two: a clearing deep in a forest at night ----
+   Big old trunks frame the clearing, rows of pines crowd in behind, branches hang over the top, and the moon only gets
+   through in a gap. The fire is in the middle with the ten heroes round it, large enough to see. At the back right
+   an old stone gate is set into a mossy mound, its doors ajar over stairs going down: clicking the gate goes in. */
+function dnForestCamp(back, front){
+  dnDefs();
+  const OL = DN_OL;
+  let stars = ''; for (let i = 0; i < 50; i++) stars += `<circle cx="${(i * 263 + 41) % 1600}" cy="${(i * 97) % 300}" r="${i % 7 ? 1.1 : 2}" fill="#e8ecff" opacity="${.3 + (i % 3) * .2}"${i % 8 === 0 ? ' class="dn-twk"' : ''}/>`;
+  const pine = (x, y, h, c) => `<path d="M${x} ${y - h} L${x + h * .16} ${y - h * .7} L${x + h * .08} ${y - h * .7} L${x + h * .26} ${y - h * .4} L${x + h * .14} ${y - h * .4} L${x + h * .34} ${y} L${x - h * .34} ${y} L${x - h * .14} ${y - h * .4} L${x - h * .26} ${y - h * .4} L${x - h * .08} ${y - h * .7} L${x - h * .16} ${y - h * .7}Z" fill="${c}"/>`;
+  let trees = '';
+  // four rows of pines, darker and bigger toward the clearing
+  [[540, 230, '#1a2338', 0], [580, 300, '#141b2c', 1], [620, 380, '#0f1522', 2], [660, 470, '#0b0f18', 3]].forEach(([y, h, c, r]) => { for (let i = 0; i < 16; i++){ const x = (i * 113 + r * 61) % 1700 - 50; trees += pine(x, y + (i % 3) * 10, h * (.8 + (i % 4) * .1), c); } });
+  // a big trunk with roots and bark
+  const trunk = (x, w, c, flip) => `<g transform="translate(${x} 0)${flip ? ' scale(-1 1)' : ''}">${dnL(`M${-w / 2} 0 L${-w / 2 + 10} 760 Q${-w / 2 - 30} 880 ${-w / 2 - 90} 910 L${w / 2 + 70} 910 Q${w / 2 + 20} 870 ${w / 2} 760 L${w / 2 - 6} 0Z`, c, 4)}
+    ${[0, 1, 2, 3, 4].map(i => dnSt(`M${-w / 2 + 14 + i * w / 6} 0 Q${-w / 2 + 6 + i * w / 6} 400 ${-w / 2 + 18 + i * w / 6} 820`, '#000', 3, .22)).join('')}
+    ${dnSt(`M${-w / 2 + 20} 300 q14 10 6 30 M${w / 2 - 30} 520 q-12 12 -2 30`, '#000', 3, .3)}${dnL(`M${w / 2 - 10} 820 Q${w / 2 + 50} 840 ${w / 2 + 110} 900 L${w / 2 + 40} 905 Q${w / 2 + 20} 870 ${w / 2 - 20} 860Z`, c, 3)}
+    <ellipse cx="${w / 2 - 20}" cy="640" rx="26" ry="40" fill="#3a6a3a" opacity=".45"/></g>`;
+  // branches and leaves hanging over the top
+  const leaves = (x, y, r, c) => [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${x + Math.cos(i) * r * .7}" cy="${y + Math.sin(i * 1.3) * r * .4}" r="${r * (.5 + (i % 3) * .12)}" fill="${c}"/>`).join('');
+  const canopy = `${dnSt('M0 70 Q260 40 520 110', '#1a120c', 22)}${dnSt('M1600 60 Q1340 30 1080 100', '#1a120c', 22)}${leaves(80, 40, 120, '#0e1a12')}${leaves(330, 60, 110, '#112016')}${leaves(560, 30, 90, '#0e1a12')}${leaves(1520, 40, 130, '#0e1a12')}${leaves(1260, 50, 110, '#112016')}${leaves(1030, 20, 90, '#0e1a12')}
+    ${leaves(780, -10, 70, '#0b150f')}`;
+  // the gate: stone arch in a mossy mound, two iron-bound doors ajar, stairs going down, torches either side
+  const torch = (x, y) => `<g transform="translate(${x} ${y})"><circle r="120" fill="url(#dnTorchL)"/>${dnN('M-4 0 V46 H4 V0Z', '#3a2a1a', 2.5)}${dnN('M-10 -8 H10 L6 2 H-6Z', '#5a4a3a', 2.5)}<g class="dn-fl"><path d="M0 -38 C14 -18 12 -6 0 -2 C-12 -6 -14 -18 0 -38Z" fill="#ff9a3d"/><path d="M0 -24 C6 -14 6 -6 0 -4 C-6 -6 -6 -14 0 -24Z" fill="#fff0b0"/></g></g>`;
+  const gate = `<g class="dn-gate" data-gsgo role="button" tabindex="0" aria-label="Go through the gate and down into the dungeon">
+    <path d="M1060 720 Q1080 470 1200 390 Q1310 320 1420 360 Q1560 410 1600 520 V760Z" fill="#2a3326" stroke="${OL}" stroke-width="5"/>
+    <path d="M1090 600 Q1180 560 1240 590 M1440 420 q40 20 70 70 M1120 700 q60 -30 120 -10" stroke="#3e5a34" stroke-width="10" fill="none" opacity=".7" stroke-linecap="round"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const a = Math.PI * (1 - i / 8), cx = 1330, cy = 560; return dnL(`M${(cx + Math.cos(a) * 118).toFixed(0)} ${(cy - Math.sin(a) * 118).toFixed(0)} L${(cx + Math.cos(a) * 150).toFixed(0)} ${(cy - Math.sin(a) * 150).toFixed(0)} L${(cx + Math.cos(a - .19) * 150).toFixed(0)} ${(cy - Math.sin(a - .19) * 150).toFixed(0)} L${(cx + Math.cos(a - .19) * 118).toFixed(0)} ${(cy - Math.sin(a - .19) * 118).toFixed(0)}Z`, '#6a6676', 3); }).join('')}
+    ${dnL('M1180 740 V560 H1212 V740Z M1448 740 V560 H1480 V740Z', '#5a5666', 3)}
+    <path d="M1212 740 V560 Q1330 444 1448 560 V740Z" fill="#05040a" stroke="${OL}" stroke-width="4"/>
+    ${[0, 1, 2, 3].map(i => `<path d="M${1236 + i * 10} ${640 + i * 26} H${1424 - i * 10} L${1428 - i * 8} ${656 + i * 26} H${1232 + i * 8}Z" fill="#3a3646" opacity="${.3 + i * .18}"/>`).join('')}
+    <ellipse cx="1330" cy="690" rx="70" ry="22" fill="#ff7a3a" opacity=".14" class="dn-gglow"/>
+    <g class="dn-door l">${dnL('M1212 740 V560 Q1262 510 1312 496 V740Z', '#5a3a1e', 3.5)}${dnSt('M1214 600 H1310 M1214 690 H1310', '#2a2a32', 8)}${dnSt('M1240 540 V738 M1276 512 V738', '#000', 2, .25)}${dnCirc(1296, 640, 6, '#8a8a92', 2)}</g>
+    <g class="dn-door r">${dnL('M1448 740 V560 Q1410 520 1372 506 L1362 740Z', '#5a3a1e', 3.5)}${dnSt('M1364 610 H1446 M1364 700 H1446', '#2a2a32', 8)}${dnSt('M1420 534 V738', '#000', 2, .25)}</g>
+    ${dnL('M1300 412 H1360 V448 H1300Z', '#7a7686', 3)}<path d="M1314 422 L1330 438 L1346 422" stroke="#e8b93a" stroke-width="3" fill="none"/>
+    ${dnL('M1150 740 H1510 L1530 770 H1130Z', '#4a4656', 3.5)}
+    ${torch(1160, 560)}${torch(1500, 560)}<rect x="1150" y="400" width="360" height="380" fill="transparent"/></g>`;
+  const fire = `<g transform="translate(700 770)" pointer-events="none"><ellipse cy="10" rx="560" ry="170" fill="url(#dnFireL)"/><circle cy="-60" r="330" fill="url(#dnFireL)" opacity=".7"/>
+    ${[-56, -34, -12, 12, 34, 56].map((x, i) => dnCirc(x, 10 + (i % 2) * 4, 13, i % 2 ? '#6a6672' : '#7a7682', 2.5)).join('')}
+    ${dnSt('M-58 6 L58 -12 M-58 -12 L58 6', OL, 19)}${dnSt('M-58 6 L58 -12 M-58 -12 L58 6', '#6a4522', 13)}
+    <g class="dn-fl"><path d="M0 -120 C46 -64 40 -16 0 -6 C-40 -16 -46 -64 0 -120Z" fill="#ff6a1a"/><path d="M-14 -90 C8 -60 6 -26 -10 -12 C-30 -22 -30 -56 -14 -90Z" fill="#ff8a2a"/><path d="M0 -80 C22 -50 20 -22 0 -12 C-20 -22 -22 -50 0 -80Z" fill="#ffd34d"/><path d="M0 -46 C9 -32 8 -20 0 -16 C-8 -20 -9 -32 0 -46Z" fill="#fff4c0"/></g>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<circle class="dn-spark" cx="${-24 + i * 10}" cy="-80" r="2.6" fill="#ffd34d" style="animation-delay:${-i * .5}s"/>`).join('')}</g>`;
+  const ferns = [[60, 880], [200, 900], [1580, 890], [520, 905], [980, 905]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[-50, -25, 0, 25, 50].map(a => `<path d="M0 0 Q${a * .6} -50 ${a * 1.4} -70" stroke="#1e3a1e" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}</g>`).join('');
+  const shrooms = [[460, 880], [1090, 860], [250, 800]].map(([x, y]) => `<g transform="translate(${x} ${y})">${dnN('M-3 0 V-12 H3 V0Z', '#e8dcc0', 1.5)}${dnN('M-10 -10 Q0 -24 10 -10Z', '#a8322d', 1.8)}<circle cx="-3" cy="-15" r="1.6" fill="#fff"/></g>`).join('');
+  return `<defs><linearGradient id="dnSky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060914"/><stop offset=".6" stop-color="#121a30"/><stop offset="1" stop-color="#1a1f30"/></linearGradient>
+      <radialGradient id="dnMoon2"><stop offset=".5" stop-color="#e8f0ff" stop-opacity=".2"/><stop offset="1" stop-color="#e8f0ff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="dnBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".16"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="1600" height="900" fill="url(#dnSky3)"/>${stars}<circle cx="820" cy="110" r="110" fill="url(#dnMoon2)"/><circle cx="820" cy="110" r="38" fill="#f2f0e6"/>
+    <path d="M780 120 L560 900 L1000 900 L860 120Z" fill="url(#dnBeam)"/>
+    ${trees}
+    <path d="M0 900 V650 Q400 610 800 630 Q1200 650 1600 620 V900Z" fill="#17241a"/><path d="M0 900 V720 Q500 690 1600 710 V900Z" fill="#1d2e1e"/>
+    <ellipse cx="700" cy="790" rx="430" ry="120" fill="#3a3024" opacity=".45"/>
+    ${Array.from({length: 50}, (_, i) => { const x = (i * 97) % 1600, y = 660 + (i * 53) % 230; return dnSt(`M${x} ${y} l-4 -12 M${x} ${y} l2 -14 M${x} ${y} l7 -10`, '#2a4a2a', 2.5); }).join('')}
+    ${gate}${back}${fire}${front}
+    ${trunk(40, 150, '#2a1e16')}${trunk(1590, 170, '#24190f', true)}${canopy}${ferns}${shrooms}
+    <g transform="translate(150 870) scale(1.3)">${dnBram()}</g>
+    <rect width="1600" height="900" fill="url(#dnVig)" opacity=".45" pointer-events="none"/>`;
 }

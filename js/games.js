@@ -388,7 +388,7 @@ function gmSetupCount(){
   const r = GMR, st = $('#gmStage'); if (!r || !st || !st.querySelector('[data-gsgo]')) return;
   const g = guideById(r.gid), n = gmPool(g, gmSel(g)).length, need = gmNeed(r.id);
   const el = st.querySelector('#gsN'); el.textContent = n < need ? (el.dataset.few || 'Pick at least # questions').replace('#', need) : `${n} ${el.dataset.unit || 'questions ready'}`;
-  st.querySelector('[data-gsgo]').disabled = n < need;
+  const go = st.querySelector('[data-gsgo]'); go.disabled = n < need; go.classList.toggle('off', n < need);   // a door in a scene can't be disabled, so it's marked off
   // a scene can show the count its own way too (Kingdom's fog grows with your questions)
   if (GM_MENU[r.id] && GM_MENU[r.id].upd) GM_MENU[r.id].upd(st, n, g);
 }
@@ -404,8 +404,10 @@ document.addEventListener('click', e => {
   const l = e.target.closest('[data-gslen]'); if (l){ GM.opt[GMR.id] = +l.dataset.gslen; gmSave(); st.querySelectorAll('[data-gslen]').forEach(b => { const on = b === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
   if (e.target.closest('[data-gsall]')){ const src = gmSources(g), qs = src.filter(s => s.kind === 'quiz').map(s => s.key), sel = gmSel(g), all = qs.every(k => sel.includes(k));
     GM.sel[g.id] = all ? sel.filter(k => !qs.includes(k) && k !== 'miss') : [...new Set(sel.concat(qs))]; gmSave(); gmSrcSync(g); gmSetupCount(); return; }
-  if (e.target.closest('[data-gsgo]')) gmPlay(g, GMR.id, st);
+  const go = e.target.closest('[data-gsgo]'); if (go && !go.classList.contains('off')) gmPlay(g, GMR.id, st);
 });
+// a start that's part of the picture (a gate, a door) works from the keyboard too
+document.addEventListener('keydown', e => { const go = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#gmStage [data-gsgo][role=button]'); if (go && go.tagName !== 'BUTTON'){ e.preventDefault(); go.dispatchEvent(new MouseEvent('click', {bubbles: true})); } });
 // the next question from the pool (it goes round again when it runs out)
 function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } const q = r.pool[r.next++]; gmSeen(q); return q; }
 function gmEvery(fn, ms){ const t = setInterval(fn, ms); GMR.timers.push(() => clearInterval(t)); }
