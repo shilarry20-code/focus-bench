@@ -10,15 +10,15 @@ function dnDefs(){
   if (document.getElementById('dnDefs')) return;
   const d = document.createElement('div');
   d.innerHTML = `<svg id="dnDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-    <linearGradient id="dnSh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".45" stop-color="#000" stop-opacity=".08"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffd8a0" stop-opacity=".22"/></linearGradient>
-    <linearGradient id="dnShV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="dnSh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".13"/><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffe8c0" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="dnShV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
     <linearGradient id="dnMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6fa"/><stop offset=".45" stop-color="#b8bec8"/><stop offset=".55" stop-color="#8a909c"/><stop offset="1" stop-color="#d8dce4"/></linearGradient>
     <linearGradient id="dnGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#e2a82e"/><stop offset="1" stop-color="#a8741a"/></linearGradient>
     <radialGradient id="dnGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <radialGradient id="dnFireL"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset=".4" stop-color="#ff8a2a" stop-opacity=".18"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
     <radialGradient id="dnTorchL"><stop offset="0" stop-color="#ffc870" stop-opacity=".42"/><stop offset=".5" stop-color="#ff9a3d" stop-opacity=".1"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient>
-    <radialGradient id="dnVig" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>
-    <linearGradient id="dnFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".35" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+    <radialGradient id="dnVig" cx=".5" cy=".45" r=".8"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+    <linearGradient id="dnFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
   </defs></svg>`;
   document.body.appendChild(d.firstElementChild);
 }
@@ -28,7 +28,7 @@ const dnL = (d, f, w = 3) => `<path d="${d}" fill="${f}" stroke="${DN_OL}" strok
 const dnN = (d, f, w = 3) => `<path d="${d}" fill="${f}" stroke="${DN_OL}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 const dnFl = (d, f, o) => `<path d="${d}" fill="${f}"${o != null ? ` opacity="${o}"` : ''}/>`;
 const dnSt = (d, c, w, o) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"${o != null ? ` opacity="${o}"` : ''}/>`;
-const dnLimb = (d, c, w = 11) => `${dnSt(d, DN_OL, w + 5)}${dnSt(d, c, w)}${dnSt(d, '#000', w * .45, .18)}`;
+const dnLimb = (d, c, w = 11) => `${dnSt(d, DN_OL, w + 5)}${dnSt(d, c, w)}`;
 const dnCirc = (x, y, r, f, w = 2.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${DN_OL}" stroke-width="${w}"/>`;
 
 /* ---- heroes ----
@@ -43,13 +43,13 @@ function dnHero(cls, o = {}){
   const trim = o.armor ? R[o.armor] : T.trim, gem = o.helm ? R[o.helm] : null, wg = o.wep ? R[o.wep] : null, og = o.off ? R[o.off] : null;
   const P = DN_DRESS[cls] ? DN_DRESS[cls]({sk, trim, gem, wg, og, T}) : {};
   // pose: where the hands go [elbow x, y, hand x, y]
-  const bk = P.bk || [-26, -90, -24, -66], fr = P.fr || [26, -90, 30, -70];
+  const bk = P.bk || [-31, -88, -31, -62], fr = P.fr || [32, -90, 36, -64];
   const legC = P.leg || T.leg || '#4a3a2a', bootC = P.boot || '#3a2a1e';
-  const legs = P.robe ? '' : `${dnL('M-17 -64 L-19 -16 L-7 -16 L-3 -64Z', legC)}<path d="M-17 -64 L-19 -16 L-7 -16 L-3 -64Z" fill="#000" opacity=".2"/>${dnL('M1 -64 L5 -16 L17 -16 L16 -64Z', legC)}
+  const legs = P.robe ? '' : `${dnL('M-17 -64 L-19 -16 L-7 -16 L-3 -64Z', legC)}<path d="M-17 -64 L-19 -16 L-7 -16 L-3 -64Z" fill="#000" opacity=".08"/>${dnL('M1 -64 L5 -16 L17 -16 L16 -64Z', legC)}
     ${dnL('M-20 -20 L-6 -20 L-5 -7 Q3 -7 6 0 L-21 0Z', bootC, 2.5)}${dnL('M4 -20 L18 -20 L19 -7 Q28 -7 31 0 L3 0Z', bootC, 2.5)}`;
-  const hand = (x, y, c) => `${dnCirc(x, y, 6, c || P.glove || sk)}<path d="M${x - 3} ${y - 4} q3 -2 6 0" stroke="#fff" stroke-width="1.5" opacity=".3" fill="none"/>`;
+  const hand = (x, y, c) => `${dnCirc(x, y, 6.6, c || P.glove || sk)}${dnSt(`M${x - 4} ${y - 1.5} q4 2.5 8 0 M${x - 3.5} ${y + 2} q3.5 2 7 0`, DN_OL, 1.2, .55)}<path d="M${x - 3} ${y - 4.5} q3 -2 6 0" stroke="#fff" stroke-width="1.5" opacity=".3" fill="none"/>`;
   const sleeve = P.sleeve || T.col;
-  const backArm = `${dnLimb(`M-17 -110 Q${bk[0] - 2} ${bk[1] - 8} ${bk[0]} ${bk[1]} Q${(bk[0] + bk[2]) / 2 - 2} ${(bk[1] + bk[3]) / 2} ${bk[2]} ${bk[3]}`, sleeve, P.armW || 11)}<path d="M-17 -110 Q${bk[0] - 2} ${bk[1] - 8} ${bk[0]} ${bk[1]} Q${(bk[0] + bk[2]) / 2 - 2} ${(bk[1] + bk[3]) / 2} ${bk[2]} ${bk[3]}" stroke="#000" stroke-width="${(P.armW || 11) - 1}" opacity=".22" fill="none" stroke-linecap="round"/>${hand(bk[2], bk[3])}`;
+  const backArm = `${dnLimb(`M-17 -110 Q${bk[0] - 2} ${bk[1] - 8} ${bk[0]} ${bk[1]} Q${(bk[0] + bk[2]) / 2 - 2} ${(bk[1] + bk[3]) / 2} ${bk[2]} ${bk[3]}`, sleeve, P.armW || 11)}<path d="M-17 -110 Q${bk[0] - 2} ${bk[1] - 8} ${bk[0]} ${bk[1]} Q${(bk[0] + bk[2]) / 2 - 2} ${(bk[1] + bk[3]) / 2} ${bk[2]} ${bk[3]}" stroke="#000" stroke-width="${(P.armW || 11) - 1}" opacity=".08" fill="none" stroke-linecap="round"/>${hand(bk[2], bk[3])}`;
   const frontArm = `${dnLimb(`M18 -110 Q${fr[0] + 2} ${fr[1] - 8} ${fr[0]} ${fr[1]} Q${(fr[0] + fr[2]) / 2 + 2} ${(fr[1] + fr[3]) / 2} ${fr[2]} ${fr[3]}`, sleeve, P.armW || 11)}${P.cuff ? dnSt(`M${fr[2] - (fr[2] - fr[0]) * .25 - 6} ${fr[3] - (fr[3] - fr[1]) * .25} l10 3`, P.cuff, 6) : ''}${hand(fr[2], fr[3])}`;
   const torso = P.robe ? dnL('M-22 -116 Q0 -124 22 -116 L24 -84 L33 -2 Q2 5 -31 -2 L-24 -84Z', P.body || T.col)
     : dnL('M-22 -116 Q0 -124 22 -116 Q24 -100 20 -86 L19 -62 L-19 -62 L-20 -86 Q-24 -100 -22 -116Z', P.body || T.col);
@@ -61,8 +61,8 @@ function dnHero(cls, o = {}){
     ${dnSt(`M1 -151 Q5 -153 9 -151.5 M12 -151.5 Q15 -153 18 -151`, P.brow || '#3a2418', 2.2)}
     ${dnSt('M20 -143 Q23 -138 19 -136', OL, 2)}${dnSt(P.mouth || 'M8 -130 Q12.5 -127.5 16 -130.5', OL, 2)}`}
     <ellipse cx="2" cy="-136" rx="4" ry="2.4" fill="#e86a5a" opacity=".22"/>`;
-  return `<g class="dn-hero dn-h-${cls}"><ellipse cy="2" rx="38" ry="8" fill="#000" opacity=".35"/>
-    ${P.under || ''}${P.bkItem || ''}${backArm}${P.after || ''}${legs}${torso}${P.body2 || ''}${neck}${P.collar || ''}${head}${P.hair || ''}${P.hat || ''}${P.over || ''}${frontArm}${P.frItem || ''}</g>`;
+  return `<g class="dn-hero dn-h-${cls}"><ellipse cy="2" rx="38" ry="8" fill="#000" opacity=".18"/>
+    ${P.under || ''}${P.bkItem || ''}${P.bkOver ? '' : backArm}${legs}${torso}${P.body2 || ''}${neck}${P.collar || ''}${head}${P.hair || ''}${P.hat || ''}${P.over || ''}${P.after || ''}${P.frItem || ''}${frontArm}${P.bkOver ? backArm : ''}${P.top || ''}</g>`;
 }
 
 // a weapon's rarity glow, drawn behind it
@@ -80,9 +80,9 @@ const DN_DRESS = {
     over: dnL('M12 -118 Q24 -122 30 -112 Q30 -100 22 -98 Q14 -104 12 -118Z', 'url(#dnMetal)', 2.5),
     hair: `${dnN('M-18 -146 Q-20 -170 2 -170 Q22 -170 22 -150 Q16 -160 4 -158 Q-6 -156 -10 -146 Q-12 -140 -18 -146Z', '#5a3418')}${dnFl('M6 -127 Q13 -122 19 -128 Q20 -132 20 -136 Q12 -128 6 -131Z', '#5a3418', .35)}${gem ? dnN('M-19 -150 Q0 -174 22 -150 Q21 -156 2 -162 Q-14 -160 -19 -150Z', 'url(#dnMetal)', 2.5) + dnGem(2, -164, gem) : ''}`,
     brow: '#3a2010', mouth: 'M8 -130 L16 -130.5',
-    fr: [24, -92, 34, -76],
-    frItem: `<g transform="translate(34 -76) rotate(-10)">${dnWG('M0 -6 V-82', wg, 6)}${dnN('M-4 -8 L-4 -76 L0 -86 L4 -76 L4 -8Z', 'url(#dnMetal)', 2.5)}${dnSt('M0 -12 V-72', '#7a808c', 1.6)}${dnN('M-13 -10 H13 V-4 H-13Z', '#8a6512', 2.5)}${dnN('M-3 -4 H3 V12 H-3Z', '#4a2e1a', 2)}${dnCirc(0, 15, 4, 'url(#dnGold)', 2)}</g>`,
-    bk: [-30, -96, -36, -76],
+    fr: [34, -90, 40, -66],
+    frItem: `<g transform="translate(40 -66) rotate(-12)">${dnWG('M0 -12 V-90', wg, 6)}${dnN('M-4 -14 L-4 -80 L0 -90 L4 -80 L4 -14Z', 'url(#dnMetal)', 2.5)}${dnSt('M0 -18 V-76', '#7a808c', 1.6)}${dnN('M-14 -15 H14 V-9 H-14Z', '#8a6512', 2.5)}${dnN('M-3 -9 H3 V9 H-3Z', '#4a2e16', 2)}${dnCirc(0, 12, 4, 'url(#dnGold)', 2)}</g>`,
+    bk: [-30, -92, -22, -78],
     shield: og,
   }),
   // a knight of the light: polished plate, a white tabard with a gold sun, a blue cape, a flanged mace and a kite shield
@@ -94,9 +94,9 @@ const DN_DRESS = {
     over: dnL('M12 -120 Q26 -124 32 -112 Q31 -98 22 -96 Q13 -104 12 -120Z', 'url(#dnMetal)', 2.5),
     hair: `${dnN('M-18 -146 Q-21 -171 2 -171 Q24 -171 22 -148 Q18 -160 4 -159 Q-8 -158 -11 -148 Q-12 -138 -16 -136 Q-20 -138 -18 -146Z', '#e8c060')}${gem ? `${dnN('M-20 -152 Q-20 -176 2 -176 Q24 -176 23 -152 L22 -148 Q2 -156 -20 -148Z', 'url(#dnMetal)', 2.5)}${dnGem(2, -168, gem)}` : `${dnSt('M-16 -158 Q2 -168 20 -158', 'url(#dnGold)', 3)}`}`,
     brow: '#a8802a',
-    fr: [26, -92, 32, -74],
-    frItem: `<g transform="translate(32 -74) rotate(8)">${dnWG('M0 -4 V-70', wg, 8)}${dnN('M-3 6 V-54 H3 V6Z', '#6a4a2a', 2)}${dnN('M-4 -52 H4 V-56 H-4Z', '#7a808c', 2)}${[-1, 1].map(s => dnN(`M${s * 3} -56 L${s * 13} -62 L${s * 13} -74 L${s * 3} -80Z`, 'url(#dnMetal)', 2.2)).join('')}${dnN('M-5 -56 L-5 -80 Q0 -86 5 -80 L5 -56Z', 'url(#dnMetal)', 2.2)}${dnCirc(0, -86, 3.5, 'url(#dnGold)', 1.8)}${dnCirc(0, 9, 3.6, 'url(#dnGold)', 2)}</g>`,
-    bk: [-30, -94, -34, -74], shield: og, kite: true,
+    fr: [34, -90, 40, -66],
+    frItem: `<g transform="translate(40 -66) rotate(6)">${dnWG('M0 0 V-80', wg, 8)}${dnN('M-3 12 V-52 H3 V12Z', '#6a4a2a', 2)}${dnN('M-4 -52 H4 V-58 H-4Z', '#7a808c', 2)}${[-1, 1].map(s => dnN(`M${s * 3} -58 L${s * 13} -64 L${s * 13} -76 L${s * 3} -82Z`, 'url(#dnMetal)', 2.2)).join('')}${dnN('M-5 -58 L-5 -82 Q0 -88 5 -82 L5 -58Z', 'url(#dnMetal)', 2.2)}${dnCirc(0, -88, 3.5, 'url(#dnGold)', 1.8)}${dnCirc(0, 15, 3.6, 'url(#dnGold)', 2)}</g>`,
+    bk: [-30, -92, -22, -78], shield: og, kite: true,
   }),
   // a cutpurse in dark leathers: a hood and mask over the lower face, a red scarf, two daggers held low, pouches
   rogue: ({sk, trim, gem, wg}) => ({
@@ -106,9 +106,9 @@ const DN_DRESS = {
     hair: '', noEar: true,
     face: `<ellipse cx="6" cy="-147" rx="2.3" ry="2.8" fill="${DN_OL}"/><ellipse cx="15" cy="-147" rx="1.8" ry="2.6" fill="${DN_OL}"/><circle cx="6.7" cy="-148" r=".9" fill="#fff"/>${dnSt('M1 -153 L9 -151 M12 -151 L19 -153', '#1a1420', 2.4)}`,
     hat: `${dnL('M-22 -138 Q-24 -176 2 -176 Q26 -176 24 -146 Q22 -160 6 -160 Q-8 -158 -12 -144 Q-14 -130 -10 -118 Q-22 -122 -22 -138Z', gem ? '#2a2634' : '#2a2634')}${dnL('M-4 -140 Q8 -142 22 -140 Q24 -128 14 -121 Q2 -119 -6 -126Z', '#2a2634', 2.5)}${dnSt('M0 -136 Q10 -137 21 -136', '#000', 1.5, .4)}${dnGem(-10, -158, gem)}`,
-    fr: [28, -88, 32, -66], bk: [-28, -88, -26, -64],
-    frItem: `<g transform="translate(32 -66) rotate(150)">${dnWG('M0 4 V40', wg, 5)}${dnN('M-3 4 L-3 34 L0 44 L3 34 L3 4Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 0 H8 V5 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -10 H2.5 V0 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
-    bkItem: `<g transform="translate(-26 -64) rotate(160)">${dnN('M-3 4 L-3 32 L0 41 L3 32 L3 4Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 0 H8 V5 H-8Z', '#5a4a3a', 2)}</g>`,
+    fr: [34, -88, 40, -64], bk: [-32, -86, -34, -62],
+    frItem: `<g transform="translate(40 -64) rotate(205)">${dnWG('M0 8 V44', wg, 5)}${dnN('M-3 8 L-3 38 L0 48 L3 38 L3 8Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 4 H8 V9 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -8 H2.5 V4 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
+    bkItem: `<g transform="translate(-34 -62) rotate(160)">${dnN('M-3 8 L-3 36 L0 45 L3 36 L3 8Z', 'url(#dnMetal)', 2.2)}${dnN('M-8 4 H8 V9 H-8Z', '#5a4a3a', 2)}${dnN('M-2.5 -8 H2.5 V4 H-2.5Z', '#3a2a1e', 1.8)}</g>`,
   }),
   // a woodland scout: a long green hooded cloak, leather jerkin and bracers, a quiver on the back, a tall longbow
   ranger: ({sk, trim, gem, wg, og}) => ({
@@ -118,9 +118,9 @@ const DN_DRESS = {
     hat: `${dnL('M-24 -134 Q-26 -178 2 -178 Q28 -178 25 -146 Q22 -162 6 -162 Q-8 -160 -12 -146 Q-14 -132 -8 -116 Q-24 -118 -24 -134Z', '#3e6a36')}${dnSt('M-20 -140 Q-16 -126 -8 -118', '#000', 2, .25)}${dnGem(-12, -160, gem)}`,
     hair: dnFl('M-4 -160 Q10 -164 22 -154 Q14 -156 6 -152 Q0 -150 -4 -160Z', '#6a3a1a'), noEar: true,
     brow: '#4a2a12',
-    fr: [36, -104, 52, -94],
-    frItem: `<g transform="translate(34 -94)">${dnWG('M0 -66 Q30 0 0 66', wg, 5)}${dnSt('M2 -70 Q36 0 2 70', DN_OL, 8)}${dnSt('M2 -70 Q36 0 2 70', '#7a4a26', 4.5)}${dnSt('M2 -70 V70', '#e8e0d0', 1.4)}${dnN('M14 -8 Q20 0 14 8 L10 6 V-6Z', '#3a2a16', 2)}</g>`,
-    bk: [-12, -96, 10, -92],
+    fr: [38, -104, 56, -97], bkOver: true,
+    frItem: `<g transform="translate(56 -97)">${dnWG('M-17 -70 Q17 0 -17 70', wg, 5)}${dnSt('M-17 -72 Q19 0 -17 72', DN_OL, 8)}${dnSt('M-17 -72 Q19 0 -17 72', '#7a4a26', 4.5)}${dnSt('M-17 -72 L-46 0 L-17 72', '#e8e0d0', 1.4)}${dnSt('M-46 0 L40 0', DN_OL, 4.5)}${dnSt('M-46 0 L40 0', '#a8743f', 2.4)}${dnN('M40 -5 L52 0 L40 5Z', 'url(#dnMetal)', 1.8)}${dnN('M-40 -5 L-50 -9 L-48 0 L-50 9 L-40 5Z', '#e8e0c8', 1.6)}</g>`,
+    bk: [-12, -102, 10, -97],
   }),
   // a scholar of the arcane: a deep blue robe with gold stars at the hem, a tall hat, a long white beard, a crystal staff
   wizard: ({sk, trim, gem, wg, og}) => ({
@@ -130,9 +130,9 @@ const DN_DRESS = {
     hair: `${dnL('M-14 -138 Q-16 -116 -4 -96 Q4 -84 10 -78 Q12 -94 20 -104 Q22 -120 20 -134 Q14 -126 6 -126 Q-6 -126 -14 -138Z', '#eeeae4', 2.5)}${dnSt('M2 -118 Q6 -104 8 -90 M12 -120 Q14 -110 14 -100', '#b8b4ae', 1.6)}${dnN('M2 -132 Q10 -136 20 -132 Q14 -128 8 -129Z', '#e4e0da', 1.8)}${dnN('M-18 -150 Q-24 -138 -18 -124 Q-12 -134 -12 -146Z', '#eeeae4', 2)}`,
     mouth: '', brow: '#c8c4be',
     hat: `${dnL('M-30 -150 Q2 -160 34 -150 Q34 -144 2 -146 Q-30 -144 -30 -150Z', '#2a3890')}${dnL('M-18 -152 Q-10 -186 8 -206 Q16 -214 26 -210 Q14 -200 14 -184 Q16 -166 22 -152 Q2 -158 -18 -152Z', '#2e3e9a')}${dnSt('M-17 -156 Q2 -162 22 -156', trim, 3.5)}${dnGem(4, -158, gem)}<path d="M2 -180 l2 4 l4 1 l-3 3 l1 4 l-4 -2 l-4 2 l1 -4 l-3 -3 l4 -1Z" fill="${trim}"/>`,
-    fr: [28, -96, 34, -86],
-    frItem: `<g transform="translate(34 -86)">${dnN('M-3 -60 V92 H3 V-60Z', '#5a3a1e', 2)}${dnSt('M-3 -40 H3 M-3 -20 H3', '#3a2412', 1.5)}${dnN('M-6 -60 Q-12 -72 -6 -80 M6 -60 Q12 -72 6 -80', 'none', 2.5)}<circle cy="-78" r="22" fill="${wg || '#6ad0ff'}" opacity=".14"/><circle cy="-78" r="14" fill="url(#dnGlow)"/>${dnN('M0 -94 L9 -80 L0 -64 L-9 -80Z', wg || '#7ad8ff', 2.5)}${dnFl('M0 -94 L4 -80 L0 -66Z', '#fff', .45)}</g>`,
-    bk: [-26, -92, -18, -70],
+    fr: [32, -94, 38, -80],
+    frItem: `<g transform="translate(38 -80)">${dnN('M-3 -60 V80 H3 V-60Z', '#5a3a1e', 2)}${dnSt('M-3 -40 H3 M-3 -20 H3', '#3a2412', 1.5)}${dnN('M-6 -60 Q-12 -72 -6 -80 M6 -60 Q12 -72 6 -80', 'none', 2.5)}<circle cy="-78" r="22" fill="${wg || '#6ad0ff'}" opacity=".14"/><circle cy="-78" r="14" fill="url(#dnGlow)"/>${dnN('M0 -94 L9 -80 L0 -64 L-9 -80Z', wg || '#7ad8ff', 2.5)}${dnFl('M0 -94 L4 -80 L0 -66Z', '#fff', .45)}</g>`,
+    bk: [-32, -96, -38, -108], top: `<circle cx="-38" cy="-118" r="12" fill="${wg || '#6ad0ff'}" opacity=".22"/><circle cx="-38" cy="-118" r="5" fill="url(#dnGlow)"/>`,
   }),
   // a priestess of a warm sun faith: white and gold vestments, a hooded coif, a holy book on a chain, a gold mace
   cleric: ({sk, trim, gem, wg, og}) => ({
@@ -142,8 +142,8 @@ const DN_DRESS = {
     hat: `${dnL('M-22 -132 Q-24 -176 2 -176 Q28 -176 25 -144 Q22 -160 6 -161 Q-8 -160 -12 -146 Q-13 -134 -10 -122 Q-22 -122 -22 -132Z', '#f4eee0')}${dnSt('M-12 -146 Q-6 -164 8 -164 Q20 -164 24 -150', '#c9a24a', 3)}${dnGem(2, -170, gem)}`,
     collar: dnL('M-16 -122 Q2 -110 22 -122 L20 -114 Q2 -104 -14 -114Z', '#c9a24a', 2.5),
     noEar: true, brow: '#2a1a10',
-    fr: [26, -94, 32, -76],
-    frItem: `<g transform="translate(32 -76) rotate(12)">${dnWG('M0 -4 V-56', wg, 8)}${dnN('M-3 8 V-44 H3 V8Z', '#5a3a1e', 2)}${dnN('M-9 -44 H9 L8 -58 Q0 -66 -8 -58Z', 'url(#dnGold)', 2.5)}${dnSt('M-4 -46 V-58 M4 -46 V-58', '#a8741a', 1.5)}${dnCirc(0, 11, 3.5, 'url(#dnGold)', 2)}</g>`,
+    fr: [34, -90, 40, -68],
+    frItem: `<g transform="translate(40 -68) rotate(10)">${dnWG('M0 0 V-58', wg, 8)}${dnN('M-3 12 V-44 H3 V12Z', '#5a3a1e', 2)}${dnN('M-9 -44 H9 L8 -58 Q0 -66 -8 -58Z', 'url(#dnGold)', 2.5)}${dnSt('M-4 -46 V-58 M4 -46 V-58', '#a8741a', 1.5)}${dnCirc(0, 15, 3.5, 'url(#dnGold)', 2)}</g>`,
     bk: [-26, -92, -20, -70],
   }),
   // a keeper of the deep wood: layered robes of moss and bark, a leaf mantle, an antler crown, a twisted living staff
@@ -155,8 +155,8 @@ const DN_DRESS = {
     hair: `${dnL('M-18 -146 Q-22 -172 2 -172 Q24 -172 22 -148 Q16 -160 2 -158 Q-8 -156 -12 -144 Q-14 -120 -16 -108 Q-22 -116 -20 -130Z', '#8a4a22')}${dnSt('M-16 -132 Q-18 -118 -16 -108', '#5a2e12', 1.6)}`,
     hat: `${dnSt('M-8 -164 Q-16 -180 -26 -188 M-17 -177 L-28 -176 M-22 -183 L-24 -196 M12 -164 Q22 -180 30 -190 M22 -177 L34 -176 M26 -184 L26 -198', DN_OL, 7.5)}${dnSt('M-8 -164 Q-16 -180 -26 -188 M-17 -177 L-28 -176 M-22 -183 L-24 -196 M12 -164 Q22 -180 30 -190 M22 -177 L34 -176 M26 -184 L26 -198', '#c8b48a', 4)}${dnSt('M-16 -160 Q2 -170 22 -160', '#4a6a2a', 4)}${dnGem(2, -166, gem)}${dnN('M-6 -166 q-6 -6 -2 -12 q6 4 2 12Z M10 -166 q6 -6 2 -12 q-6 4 -2 12Z', '#7ab04a', 1.6)}`,
     brow: '#5a2e12',
-    fr: [26, -98, 32, -84],
-    frItem: `<g transform="translate(32 -84)">${dnWG('M0 -70 Q8 -20 -2 90', wg, 6)}${dnSt('M0 -64 Q6 -20 -2 90', DN_OL, 10)}${dnSt('M0 -64 Q6 -20 -2 90', '#6a4522', 6)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', DN_OL, 7)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', '#6a4522', 3.5)}<circle cx="2" cy="-78" r="6" fill="${wg || '#9aff7a'}" opacity=".9"/><circle cx="2" cy="-78" r="16" fill="${wg || '#9aff7a'}" opacity=".2"/>${dnN('M-2 -40 q-14 -4 -16 -14 q12 0 16 14Z M3 -20 q14 -4 16 -14 q-12 0 -16 14Z', '#6aa03a', 1.8)}</g>`,
+    fr: [32, -98, 38, -86],
+    frItem: `<g transform="translate(38 -86)">${dnWG('M0 -70 Q8 -20 -2 86', wg, 6)}${dnSt('M0 -64 Q6 -20 -2 86', DN_OL, 10)}${dnSt('M0 -64 Q6 -20 -2 86', '#6a4522', 6)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', DN_OL, 7)}${dnSt('M0 -64 Q-10 -78 2 -92 Q14 -82 4 -66', '#6a4522', 3.5)}<circle cx="2" cy="-78" r="6" fill="${wg || '#9aff7a'}" opacity=".9"/><circle cx="2" cy="-78" r="16" fill="${wg || '#9aff7a'}" opacity=".2"/>${dnN('M-2 -40 q-14 -4 -16 -14 q12 0 16 14Z M3 -20 q14 -4 16 -14 q-12 0 -16 14Z', '#6aa03a', 1.8)}</g>`,
     bk: [-26, -92, -22, -70],
   }),
   // a pale scholar of the grave: a black robe with violet lining, a high collar, a deep hood, a skull staff, soul wisps
@@ -168,10 +168,11 @@ const DN_DRESS = {
     hat: `${dnL('M-24 -134 Q-26 -180 2 -180 Q30 -180 27 -146 Q24 -162 6 -163 Q-8 -162 -13 -146 Q-15 -132 -11 -120 Q-24 -122 -24 -134Z', '#1a1622')}${dnSt('M-12 -146 Q-6 -162 8 -163 Q22 -162 26 -148', '#4a2a5a', 2.5)}${dnGem(2, -172, gem)}`,
     face: `<ellipse cx="5" cy="-145" rx="2.4" ry="3" fill="#2a8a6a"/><ellipse cx="14.5" cy="-145" rx="1.9" ry="2.8" fill="#2a8a6a"/><circle cx="5" cy="-145" r="5" fill="#6affc0" opacity=".25"/><circle cx="14.5" cy="-145" r="4" fill="#6affc0" opacity=".25"/>${dnSt('M1 -150 Q5 -152 9 -150 M12 -150 Q15 -152 18 -150', '#3a2a4a', 2.2)}${dnSt('M2 -140 Q5 -138 8 -140 M11 -140 Q14 -138 17 -140', '#8a7aa0', 1.4)}${dnSt('M20 -143 Q23 -138 19 -136', DN_OL, 2)}${dnSt('M9 -130 L16 -130.5', DN_OL, 2)}`,
     noEar: true,
-    fr: [28, -98, 34, -88],
-    frItem: `<g transform="translate(34 -88)">${dnN('M-2.5 -60 V90 H2.5 V-60Z', '#2a2230', 2)}${dnWG('M0 -66 Q-30 -88 -48 -66', wg, 6)}${dnN('M2 -62 Q-24 -92 -54 -66 Q-28 -80 0 -56Z', 'url(#dnMetal)', 2.2)}${dnN('M-9 -60 Q-9 -76 0 -76 Q9 -76 9 -60 L6 -52 H-6Z', '#e8e4dc', 2.5)}<circle cx="-3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="-3.5" cy="-63" r="1.2" fill="#6affc0"/><circle cx="3.5" cy="-63" r="1.2" fill="#6affc0"/>${dnSt('M-3 -55 V-52 M0 -55 V-52 M3 -55 V-52', DN_OL, 1.3)}</g>
-      <g class="dn-wisp"><circle cx="-36" cy="-120" r="5" fill="#6affc0" opacity=".7"/><circle cx="-36" cy="-120" r="12" fill="#6affc0" opacity=".18"/><circle cx="46" cy="-40" r="3.5" fill="#6affc0" opacity=".6"/><circle cx="46" cy="-40" r="9" fill="#6affc0" opacity=".15"/></g>`,
-    bk: [-26, -92, -20, -70],
+    fr: [32, -98, 38, -88],
+    frItem: `<g transform="translate(38 -88)">${dnN('M-2.5 -60 V88 H2.5 V-60Z', '#2a2230', 2)}${dnWG('M0 -66 Q-30 -88 -48 -66', wg, 6)}${dnN('M2 -62 Q-24 -92 -54 -66 Q-28 -80 0 -56Z', 'url(#dnMetal)', 2.2)}${dnN('M-9 -60 Q-9 -76 0 -76 Q9 -76 9 -60 L6 -52 H-6Z', '#e8e4dc', 2.5)}<circle cx="-3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="3.5" cy="-63" r="2.6" fill="${DN_OL}"/><circle cx="-3.5" cy="-63" r="1.2" fill="#6affc0"/><circle cx="3.5" cy="-63" r="1.2" fill="#6affc0"/>${dnSt('M-3 -55 V-52 M0 -55 V-52 M3 -55 V-52', DN_OL, 1.3)}</g>
+      <g class="dn-wisp"><circle cx="54" cy="-40" r="3.5" fill="#6affc0" opacity=".6"/><circle cx="54" cy="-40" r="9" fill="#6affc0" opacity=".15"/></g>`,
+    top: `<g class="dn-wisp"><circle cx="-40" cy="-122" r="6" fill="#6affc0" opacity=".8"/><circle cx="-40" cy="-122" r="14" fill="#6affc0" opacity=".2"/><path d="M-44 -116 Q-40 -108 -36 -116" stroke="#6affc0" stroke-width="2" fill="none" opacity=".6"/></g>`,
+    bk: [-34, -94, -40, -106],
   }),
   // a travelling minstrel: a feathered cap, a slashed red-and-gold doublet, a short cape over one shoulder, a lute
   bard: ({sk, trim, gem, wg, og}) => ({
@@ -182,8 +183,8 @@ const DN_DRESS = {
     hair: `${dnN('M-18 -144 Q-22 -168 2 -168 Q22 -168 22 -150 Q14 -158 2 -156 Q-6 -154 -10 -142 Q-14 -128 -10 -118 Q-22 -126 -18 -144Z', '#c87a2a')}`,
     hat: `${dnL('M-22 -152 Q-20 -172 4 -174 Q26 -174 26 -154 Q2 -162 -22 -152Z', '#a8322d')}${dnSt('M-22 -153 Q2 -162 26 -154', '#e8b93a', 3)}${dnN('M14 -168 Q40 -196 52 -192 Q40 -182 30 -170 Q22 -164 14 -164Z', '#f4f0e6', 2.2)}${dnSt('M18 -166 Q34 -180 46 -188', '#c8c0b0', 1.4)}${dnGem(-4, -162, gem)}`,
     brow: '#7a3a12', mouth: 'M7 -131 Q12 -126 17 -131',
-    fr: [22, -84, 16, -70], bk: [-24, -96, -6, -100],
-    frItem: `<g transform="translate(2 -76) rotate(-34)">${dnWG('M0 -50 V20', wg, 10)}${dnN('M-3 -24 V-70 H3 V-24Z', '#6a4522', 2)}${dnN('M-5 -70 H5 L4 -82 H-4Z', '#4a2e16', 2)}${dnL('M0 -26 Q-20 -24 -20 2 Q-18 26 0 26 Q18 26 20 2 Q20 -24 0 -26Z', og || '#c98f55')}${dnCirc(0, -4, 5.5, '#3a2412', 2)}${dnSt('M-1.5 -70 V18 M1.5 -70 V18', '#e8e0d0', .9)}${dnN('M-6 16 H6 V20 H-6Z', '#4a2e16', 1.5)}</g>`,
+    fr: [36, -92, 45, -106], bk: [-16, -92, 4, -74], bkOver: true,
+    frItem: `<g transform="translate(2 -76) rotate(55)">${dnWG('M0 -50 V20', wg, 10)}${dnN('M-3 -24 V-70 H3 V-24Z', '#6a4522', 2)}${dnN('M-5 -70 H5 L4 -82 H-4Z', '#4a2e16', 2)}${dnL('M0 -26 Q-20 -24 -20 2 Q-18 26 0 26 Q18 26 20 2 Q20 -24 0 -26Z', og || '#c98f55')}${dnCirc(0, -4, 5.5, '#3a2412', 2)}${dnSt('M-1.5 -70 V18 M1.5 -70 V18', '#e8e0d0', .9)}${dnN('M-6 16 H6 V20 H-6Z', '#4a2e16', 1.5)}</g>`,
   }),
   // a wandering fist of the mountain temple: saffron robes and a red sash, shaved head, wrapped hands, prayer beads
   monk: ({sk, trim, gem, wg, og}) => ({
@@ -193,32 +194,32 @@ const DN_DRESS = {
     collar: `${Array.from({length: 9}, (_, i) => { const a = Math.PI * (.15 + i * .085); return dnCirc((Math.cos(a) * 18).toFixed(1), (-114 + Math.sin(a) * 14).toFixed(1), 2.6, '#6a3a1e', 1.2); }).join('')}`,
     hair: `${dnFl('M-16 -150 Q-12 -164 2 -165 Q16 -165 20 -152 Q8 -160 -4 -158 Q-12 -156 -16 -150Z', '#000', .12)}${gem ? `${dnSt('M-17 -152 Q2 -160 21 -152', '#a8322d', 4)}${dnGem(2, -157, gem)}` : `<circle cx="2" cy="-158" r="1.5" fill="#6a3a1e" opacity=".6"/><circle cx="8" cy="-160" r="1.5" fill="#6a3a1e" opacity=".6"/><circle cx="-4" cy="-157" r="1.5" fill="#6a3a1e" opacity=".6"/>`}`,
     brow: '#2a1408',
-    fr: [30, -100, 32, -116], bk: [-24, -94, -6, -96],
-    frItem: wg ? `<circle cx="32" cy="-116" r="16" fill="${wg}" opacity=".3"/>` : '',
+    fr: [38, -94, 48, -104], bk: [-6, -94, 14, -102], bkOver: true,
+    frItem: wg ? `<circle cx="48" cy="-104" r="16" fill="${wg}" opacity=".3"/>` : '',
   }),
 };
 
 // a warrior's and a paladin's shield, held on the back arm
 function dnShield(cls, c, kite){
-  return kite ? `<g transform="translate(-36 -82)">${c ? `<path d="M-20 -26 H20 V2 Q20 20 0 34 Q-20 20 -20 2Z" fill="${c}" opacity=".3" transform="scale(1.18)"/>` : ''}${dnL('M-20 -26 H20 V2 Q20 20 0 34 Q-20 20 -20 2Z', '#f4f0e6')}${dnSt('M-16 -22 H16 V2 Q16 17 0 29 Q-16 17 -16 2Z', '#c9a24a', 2.5)}${dnSt('M0 -20 V26 M-14 -4 H14', '#c9a24a', 4)}</g>`
-    : `<g transform="translate(-38 -80)">${c ? `<circle r="34" fill="${c}" opacity=".3"/>` : ''}${dnL('M0 -28 A28 28 0 1 1 0 28 A28 28 0 1 1 0 -28Z', '#9a2e24')}<circle r="22" fill="none" stroke="#c9a24a" stroke-width="3"/>${dnSt('M0 -26 V26 M-26 0 H26', '#6a1e18', 3, .6)}${dnCirc(0, 0, 7, 'url(#dnMetal)', 2.5)}${dnN('M0 -28 A28 28 0 1 1 0 28 A28 28 0 1 1 0 -28Z', 'none', 4)}</g>`;
+  return kite ? `<g transform="translate(-14 -84)">${c ? `<path d="M-20 -26 H20 V2 Q20 20 0 34 Q-20 20 -20 2Z" fill="${c}" opacity=".3" transform="scale(1.18)"/>` : ''}${dnL('M-20 -26 H20 V2 Q20 20 0 34 Q-20 20 -20 2Z', '#f4f0e6')}${dnSt('M-16 -22 H16 V2 Q16 17 0 29 Q-16 17 -16 2Z', '#c9a24a', 2.5)}${dnSt('M0 -20 V26 M-14 -4 H14', '#c9a24a', 4)}</g>`
+    : `<g transform="translate(-14 -82)">${c ? `<circle r="34" fill="${c}" opacity=".3"/>` : ''}${dnL('M0 -28 A28 28 0 1 1 0 28 A28 28 0 1 1 0 -28Z', '#9a2e24')}<circle r="22" fill="none" stroke="#c9a24a" stroke-width="3"/>${dnSt('M0 -26 V26 M-26 0 H26', '#6a1e18', 3, .6)}${dnCirc(0, 0, 7, 'url(#dnMetal)', 2.5)}${dnN('M0 -28 A28 28 0 1 1 0 28 A28 28 0 1 1 0 -28Z', 'none', 4)}</g>`;
 }
-// fold the shields into the warrior and paladin (drawn just after the back arm)
+// fold the shields into the warrior and paladin (held in front of the body)
 ['warrior', 'paladin'].forEach(k => { const f = DN_DRESS[k]; DN_DRESS[k] = a => { const p = f(a); p.bkItem = ''; p.over = (p.over || '') ; p.after = dnShield(k, p.shield, p.kite); return p; }; });
 
 // the druid's shapes
 const DN_FORM = {
-  bear: () => `<g class="dn-hero dn-h-bear"><ellipse cy="2" rx="62" ry="10" fill="#000" opacity=".35"/>
+  bear: () => `<g class="dn-hero dn-h-bear"><ellipse cy="2" rx="62" ry="10" fill="#000" opacity=".18"/>
     ${dnL('M-50 -4 L-46 -40 L-34 -40 L-34 -4Z', '#4a3220')}${dnL('M24 -4 L26 -40 L40 -40 L42 -4Z', '#4a3220')}
     ${dnL('M-62 -40 Q-66 -92 -20 -100 Q30 -108 50 -78 Q60 -60 50 -40 Q10 -30 -62 -40Z', '#5a3c24')}${dnL('M-40 -4 L-36 -44 L-22 -44 L-22 -4Z', '#5a3c24')}${dnL('M32 -4 L34 -46 L48 -46 L50 -4Z', '#5a3c24')}
     ${dnL('M36 -96 Q60 -112 76 -92 Q86 -82 82 -70 Q66 -62 48 -66 Q34 -76 36 -96Z', '#6a4a2c')}${dnN('M70 -80 Q86 -80 88 -72 Q80 -66 70 -68Z', '#8a6a4a', 2)}${dnCirc(86, -74, 3, DN_OL, 1)}
     ${dnCirc(42, -104, 7, '#5a3c24')}${dnCirc(60, -108, 6, '#5a3c24')}<ellipse cx="66" cy="-88" rx="2.4" ry="2.8" fill="#ffd34d"/>${dnSt('M-30 -84 q10 -6 20 0 M-4 -90 q10 -6 20 0', '#3a2414', 2, .5)}</g>`,
-  wolf: () => `<g class="dn-hero dn-h-wolf"><ellipse cy="2" rx="58" ry="9" fill="#000" opacity=".35"/>
+  wolf: () => `<g class="dn-hero dn-h-wolf"><ellipse cy="2" rx="58" ry="9" fill="#000" opacity=".18"/>
     ${dnSt('M-46 -54 Q-76 -60 -86 -86', DN_OL, 16)}${dnSt('M-46 -54 Q-76 -60 -86 -86', '#8a8a96', 11)}
     ${dnLimb('M-34 -40 L-38 -2', '#6a6a76', 8)}${dnLimb('M28 -40 L30 -2', '#6a6a76', 8)}
     ${dnL('M-50 -40 Q-54 -74 -16 -76 Q24 -80 40 -64 Q48 -50 38 -38 Q0 -30 -50 -40Z', '#8a8a96')}${dnLimb('M-24 -40 L-26 -2', '#8a8a96', 9)}${dnLimb('M36 -42 L40 -2', '#8a8a96', 9)}
     ${dnL('M30 -74 Q44 -94 62 -86 Q82 -78 88 -68 Q74 -60 56 -60 Q38 -60 30 -74Z', '#9a9aa6')}${dnN('M38 -82 L40 -102 L50 -86Z M48 -86 L54 -104 L60 -86Z', '#8a8a96', 2.2)}<ellipse cx="62" cy="-78" rx="2.2" ry="2.6" fill="#ffd34d"/>${dnCirc(88, -69, 2.6, DN_OL, 1)}${dnSt('M70 -62 L84 -64', DN_OL, 1.6)}</g>`,
-  owl: () => `<g class="dn-hero dn-h-owl"><ellipse cy="2" rx="36" ry="8" fill="#000" opacity=".35"/>
+  owl: () => `<g class="dn-hero dn-h-owl"><ellipse cy="2" rx="36" ry="8" fill="#000" opacity=".18"/>
     ${dnL('M-30 -50 Q-60 -90 -40 -126 Q-24 -100 -20 -70Z', '#6a5038')}${dnL('M-28 -10 Q-34 -80 0 -94 Q34 -80 28 -10 Q0 0 -28 -10Z', '#8a6a4a')}${dnFl('M-14 -60 Q0 -70 14 -60 Q16 -30 0 -18 Q-16 -30 -14 -60Z', '#c8b08a', .8)}
     ${[-50, -40, -30].map(y => dnSt(`M-8 ${y} l4 3 l4 -3 M2 ${y + 4} l4 3 l4 -3`, '#6a5038', 1.6)).join('')}
     ${dnL('M-26 -84 Q-30 -122 0 -124 Q30 -122 26 -84 Q0 -74 -26 -84Z', '#9a7a56')}${dnN('M-24 -116 L-30 -132 L-14 -120Z M24 -116 L30 -132 L14 -120Z', '#8a6a4a', 2)}
@@ -359,7 +360,7 @@ function dnFoe(f){
       b = `${wings}${backArm}${legs}${torso}${extra}${dnL(`M-6 ${y(-128)} L-6 ${y(-112)} L8 ${y(-112)} L8 ${y(-128)}Z`, kd === 'knight' ? '#2a2a36' : sk, 2.5)}${horns}${headBase}${face}${hood}${helm}${hair}${frontArm}${zombieArm ? '' : wep(x(30), y(-72), f.wep)}`;
     }
   }
-  return `<g class="dn-foe" transform="scale(${-k} ${k})"><ellipse cy="2" rx="${wid}" ry="9" fill="#000" opacity=".35"/>${b}${crownAt()}</g>`;
+  return `<g class="dn-foe" transform="scale(${-k} ${k})"><ellipse cy="2" rx="${wid}" ry="9" fill="#000" opacity=".18"/>${b}${crownAt()}</g>`;
 }
 
 /* ---- room backdrops (1280 × 420; people stand at y = 372) ----
@@ -397,7 +398,7 @@ function dnRoom(kind, floor){
     elite: `${[[380, '#7a1e1e'], [900, '#7a1e1e']].map(([x, c]) => `<g transform="translate(${x} 20)">${dnL('M-30 0 H30 V120 L0 104 L-30 120Z', c)}${dnSt('M-20 20 H20', '#c9a24a', 3)}<path d="M0 40 L12 60 L0 80 L-12 60Z" fill="#c9a24a"/></g>`).join('')}`,
     boss: `${[[380, '#5a1414'], [900, '#5a1414']].map(([x, c]) => `<g transform="translate(${x} 10)">${dnL('M-34 0 H34 V170 L0 150 L-34 170Z', c)}${dnSt('M-24 24 H24', '#e8b93a', 3)}${dnN('M0 50 L16 76 L0 102 L-16 76Z', 'url(#dnGold)', 2)}</g>`).join('')}
       ${[-1, 1].map(s => `<g transform="translate(${640 + s * 270} 300)">${dnN('M-14 0 Q-18 -22 0 -28 Q18 -22 14 0Z', '#e8e2d2', 2)}<circle cx="-4" cy="-14" r="3" fill="${OL}"/><circle cx="5" cy="-14" r="3" fill="${OL}"/>${dnN('M14 2 Q30 -6 40 2 Q30 8 14 2Z', '#e8e2d2', 2)}</g>`).join('')}<ellipse cx="640" cy="372" rx="300" ry="34" fill="#a8322d" opacity=".14"/>`,
-    camp: `<g transform="translate(640 372)"><circle cy="-40" r="260" fill="url(#dnFireL)"/><ellipse cy="6" rx="70" ry="13" fill="#000" opacity=".35"/>${[-48, -24, 0, 24, 48].map((x, i) => dnCirc(x, 4 + (i % 2) * 3, 10, '#6a6672', 2)).join('')}
+    camp: `<g transform="translate(640 372)"><circle cy="-40" r="260" fill="url(#dnFireL)"/><ellipse cy="6" rx="70" ry="13" fill="#000" opacity=".18"/>${[-48, -24, 0, 24, 48].map((x, i) => dnCirc(x, 4 + (i % 2) * 3, 10, '#6a6672', 2)).join('')}
       ${dnSt('M-44 -2 L44 -12 M-44 -12 L44 -2', OL, 15)}${dnSt('M-44 -2 L44 -12 M-44 -12 L44 -2', '#6a4522', 10)}
       <g class="dn-fl"><path d="M0 -84 C34 -40 28 -10 0 -4 C-28 -10 -34 -40 0 -84Z" fill="#ff7a2a"/><path d="M0 -56 C16 -34 14 -14 0 -8 C-14 -14 -16 -34 0 -56Z" fill="#ffd34d"/></g>
       ${[0, 1, 2, 3].map(i => `<circle class="dn-spark" cx="${-12 + i * 8}" cy="-50" r="2.4" fill="#ffd34d" style="animation-delay:${-i * .6}s"/>`).join('')}</g>
@@ -430,7 +431,7 @@ const DN_ICON = {
 };
 
 // a treasure chest (open or shut) for the chest room and rewards
-const dnChest = (open, col) => `<g><ellipse cy="4" rx="66" ry="11" fill="#000" opacity=".35"/>
+const dnChest = (open, col) => `<g><ellipse cy="4" rx="66" ry="11" fill="#000" opacity=".18"/>
   ${open ? `${dnL('M-56 -54 L-50 -104 Q0 -116 50 -104 L56 -54Z', '#7a4a22')}${dnSt('M-52 -62 L-48 -98 M52 -62 L48 -98', 'url(#dnGold)', 5)}<ellipse cy="-56" rx="48" ry="9" fill="${col || '#ffe08a'}"/><circle cy="-70" r="60" fill="${col || '#ffe08a'}" opacity=".18"/>` : ''}
   ${dnL('M-58 -54 H58 V0 H-58Z', '#8a5a2a', 3.5)}${dnSt('M-58 -30 H58', '#5a3a1a', 2, .6)}${dnSt('M-40 -54 V0 M40 -54 V0', 'url(#dnGold)', 6)}${dnSt('M-40 -54 V0 M40 -54 V0', DN_OL, 1.5, .5)}
   ${open ? '' : `${dnL('M-58 -54 Q0 -98 58 -54Z', '#a8743f', 3.5)}${dnSt('M-40 -54 Q-38 -80 -24 -88 M40 -54 Q38 -80 24 -88', 'url(#dnGold)', 6)}`}
@@ -500,8 +501,63 @@ function dnCampScene(back, front){
     <path d="M1180 900 Q1120 820 1000 790 Q900 770 860 790 Q920 800 980 820 Q1080 860 1100 900Z" fill="#3a3024" opacity=".8"/>
     ${Array.from({length: 40}, (_, i) => { const x = (i * 97) % 1100, y = 700 + (i * 53) % 190; return dnSt(`M${x} ${y} l-4 -12 M${x} ${y} l2 -14 M${x} ${y} l7 -10`, '#2e4a2a', 2.5); }).join('')}
     ${cliff}${tent}${props}${back}${fire}<g transform="translate(250 852) scale(1.25)">${dnBram()}</g>${front}
-    <rect width="1600" height="900" fill="url(#dnVig)" opacity=".55" pointer-events="none"/>`;
+    <rect width="1600" height="900" fill="url(#dnVig)" opacity=".5" pointer-events="none"/>`;
 }
 
 // a small heap of coins, for gold without an item
-const dnCoins = () => `<g><ellipse cy="2" rx="64" ry="10" fill="#000" opacity=".35"/><circle cy="-40" r="70" fill="#ffd34d" opacity=".1"/>${[[-40, -6], [-20, -8], [0, -6], [20, -8], [40, -6], [-30, -18], [-10, -20], [10, -20], [30, -18], [-20, -32], [0, -32], [20, -32], [-10, -44], [10, -44], [0, -56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="14" ry="6" fill="url(#dnGold)" stroke="${DN_OL}" stroke-width="2"/>`).join('')}${dnL('M44 -2 Q32 -40 56 -54 Q80 -40 70 -2Z', '#7a5230')}${dnSt('M48 -48 Q56 -56 64 -48', '#4a2e16', 4)}</g>`;
+const dnCoins = () => `<g><ellipse cy="2" rx="64" ry="10" fill="#000" opacity=".18"/><circle cy="-40" r="70" fill="#ffd34d" opacity=".1"/>${[[-40, -6], [-20, -8], [0, -6], [20, -8], [40, -6], [-30, -18], [-10, -20], [10, -20], [30, -18], [-20, -32], [0, -32], [20, -32], [-10, -44], [10, -44], [0, -56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="14" ry="6" fill="url(#dnGold)" stroke="${DN_OL}" stroke-width="2"/>`).join('')}${dnL('M44 -2 Q32 -40 56 -54 Q80 -40 70 -2Z', '#7a5230')}${dnSt('M48 -48 Q56 -56 64 -48', '#4a2e16', 4)}</g>`;
+
+/* ---- the battle floor (1280 × 620), seen from above at an angle ----
+   Like a party RPG: most of the picture is the floor, a short stretch of the back wall runs along the top, and the
+   flagstones shrink toward it so the room keeps its depth. Everyone stands on a round pad. Rubble, bones and pillar
+   stumps line the edges; torches on the wall throw pools of light onto the floor. kind adds its props. */
+const DN_FLOOR_Y = 205;            // where the wall meets the floor
+const dnDepth = y => .6 + (y - 300) / 260 * .32;   // how big someone standing at y looks
+function dnArena(kind, floor, pads){
+  dnDefs();
+  const T = DN_THEME[Math.min(4, Math.floor((floor - 1) / 3))], OL = DN_OL, W = 1280, H = 620, FY = DN_FLOOR_Y;
+  let seed = floor * 131 + kind.length * 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  // the back wall
+  let wall = '';
+  for (let r = 0; r < 5; r++){ const h = 42, y = FY - (r + 1) * h, off = r % 2 ? 55 : 0;
+    for (let x = -off; x < W; x += 110){ const v = rnd(); wall += `<rect x="${x + 1}" y="${y + 1}" width="108" height="${h - 2}" rx="4" fill="${v < .3 ? T.wallD : T.wall}" opacity="${.75 + v * .25}"/>`;
+      if (v > .85) wall += dnSt(`M${x + 20 + v * 40} ${y + 8} l7 10 l-4 8 l8 9`, '#000', 1.3, .3); } }
+  const torch = x => `<g transform="translate(${x} 92)">${dnN('M-12 0 H12 L8 12 H-8Z', '#5a4a3a', 2.5)}${dnN('M-5 12 H5 L3 26 H-3Z', '#2a2018', 2)}<g class="dn-fl"><path d="M0 -30 C12 -14 10 -2 0 2 C-10 -2 -12 -14 0 -30Z" fill="${T.tint}"/><path d="M0 -17 C5 -9 5 -2 0 0 C-5 -2 -5 -9 0 -17Z" fill="#fff0b0"/></g><circle r="150" fill="url(#dnTorchL)"/></g>`;
+  const arch = kind === 'boss' ? `<path d="M500 ${FY} V70 Q640 -40 780 70 V${FY}Z" fill="#0a0608" stroke="${OL}" stroke-width="6"/><path d="M500 ${FY} V70 Q640 -40 780 70 V${FY}Z" fill="none" stroke="${T.wallD}" stroke-width="16" opacity=".8"/>`
+    : `<path d="M570 ${FY} V95 Q640 30 710 95 V${FY}Z" fill="#0a080e" stroke="${OL}" stroke-width="5"/><path d="M570 ${FY} V95 Q640 30 710 95 V${FY}Z" fill="none" stroke="${T.wallD}" stroke-width="12" opacity=".8"/>`;
+  const banner = x => `<g transform="translate(${x} 10)">${dnL('M-26 0 H26 V110 L0 94 L-26 110Z', kind === 'boss' ? '#5a1414' : '#7a1e1e')}${dnSt('M-18 18 H18', '#c9a24a', 3)}<path d="M0 36 L11 54 L0 72 L-11 54Z" fill="#c9a24a"/></g>`;
+  // the floor: flagstones in perspective, rows getting deeper toward you
+  let flags = `<rect y="${FY}" width="${W}" height="${H - FY}" fill="${T.fl}"/>`;
+  const rowY = k => FY + (H - FY) * Math.pow(k / 9, 1.35);
+  for (let k = 1; k <= 9; k++) flags += dnSt(`M0 ${rowY(k).toFixed(1)} H${W}`, '#000', 1.6 + k * .12, .3);
+  for (let i = -12; i <= 12; i++){ const xt = 640 + i * 70, xb = 640 + i * 210; flags += dnSt(`M${xt} ${FY} L${xb} ${H}`, '#000', 1.8, .26); }
+  // a few stones a shade lighter or darker, so the floor isn't a grid
+  for (let n = 0; n < 26; n++){ const k = 1 + Math.floor(rnd() * 8), i = -10 + Math.floor(rnd() * 20), y0 = rowY(k), y1 = rowY(k + 1), f = (y => (y - FY) / (H - FY));
+    const xa = t => 640 + i * (70 + 140 * f(t)), xb = t => 640 + (i + 1) * (70 + 140 * f(t));
+    flags += `<path d="M${xa(y0)} ${y0} L${xb(y0)} ${y0} L${xb(y1)} ${y1} L${xa(y1)} ${y1}Z" fill="${rnd() < .5 ? '#fff' : '#000'}" opacity="${(.03 + rnd() * .05).toFixed(3)}"/>`; }
+  const pool = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .42}" fill="url(#dnTorchL)"/>`;
+  // the clutter round the edges
+  const rock = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})">${dnL('M-30 0 Q-34 -22 -14 -30 Q6 -38 22 -26 Q36 -14 30 0 Q0 8 -30 0Z', c || T.wall)}${dnSt('M-12 -22 Q0 -28 12 -20', '#fff', 2, .12)}</g>`;
+  const bones = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${dnN('M-12 0 Q-15 -16 0 -20 Q15 -16 12 0Z', '#e8e2d2', 2)}<circle cx="-4" cy="-10" r="2.6" fill="${OL}"/><circle cx="4" cy="-10" r="2.6" fill="${OL}"/>${dnSt('M-30 6 L24 -2 M-20 -4 L16 8', '#e8e2d2', 4)}</g>`;
+  const stump = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${dnL('M-34 0 V-60 L-20 -74 L-4 -62 L10 -78 L34 -64 V0Z', T.wall, 3)}<ellipse cy="0" rx="40" ry="12" fill="${T.wallD}" stroke="${OL}" stroke-width="3"/>${dnSt('M-18 -50 V-6 M14 -56 V-6', '#000', 2, .2)}</g>`;
+  const edges = `${stump(60, 330, 1.1)}${stump(1220, 330, 1.1)}${rock(150, 600, 1.4)}${rock(70, 470, 1.1, T.wallD)}${rock(1200, 590, 1.5)}${rock(1240, 460, 1.1, T.wallD)}${rock(250, 250, .7)}${rock(1060, 250, .75, T.wallD)}
+    ${bones(200, 560, 1)}${bones(1110, 290, .8)}${T.moss ? `<ellipse cx="420" cy="600" rx="120" ry="20" fill="#3a6a3a" opacity=".4"/><ellipse cx="900" cy="250" rx="90" ry="14" fill="#3a6a3a" opacity=".35"/>` : ''}
+    <ellipse cx="980" cy="580" rx="70" ry="14" fill="#6a8aaa" opacity=".14"/>`;
+  const props = {
+    elite: `${banner(420)}${banner(860)}`,
+    boss: `${banner(400)}${banner(880)}<g transform="translate(640 430)"><ellipse rx="300" ry="96" fill="none" stroke="#a8322d" stroke-width="5" opacity=".35"/><ellipse rx="250" ry="78" fill="none" stroke="#a8322d" stroke-width="2.5" opacity=".3" stroke-dasharray="14 10"/></g>`,
+    camp: `<g transform="translate(760 420)"><ellipse cy="0" rx="260" ry="110" fill="url(#dnFireL)"/><ellipse cy="6" rx="70" ry="22" fill="#000" opacity=".18"/>${[-50, -26, 0, 26, 50].map((x, i) => dnCirc(x, 6 + (i % 2) * 6 - (Math.abs(x) < 30 ? 8 : 0), 10, '#6a6672', 2)).join('')}
+      ${dnSt('M-44 0 L44 -10 M-44 -10 L44 0', OL, 15)}${dnSt('M-44 0 L44 -10 M-44 -10 L44 0', '#6a4522', 10)}
+      <g class="dn-fl"><path d="M0 -84 C34 -40 28 -10 0 -4 C-28 -10 -34 -40 0 -84Z" fill="#ff7a2a"/><path d="M0 -56 C16 -34 14 -14 0 -8 C-14 -14 -16 -34 0 -56Z" fill="#ffd34d"/></g>
+      ${[0, 1, 2, 3].map(i => `<circle class="dn-spark" cx="${-12 + i * 8}" cy="-50" r="2.4" fill="#ffd34d" style="animation-delay:${-i * .6}s"/>`).join('')}</g>
+      <g transform="translate(1000 330) scale(.8)">${dnL('M-70 -4 Q-60 -26 0 -24 Q60 -26 70 -4 Q60 6 0 6 Q-60 6 -70 -4Z', '#7a3a2a')}${dnSt('M-50 -14 Q0 -22 50 -14', '#c98f55', 3)}</g>
+      <g transform="translate(1010 540)">${dnL('M-26 0 L-22 -40 H22 L26 0Z', '#7a5230')}${dnSt('M-24 -20 H24', '#4a2e16', 3)}</g>`,
+    trap: `<g transform="translate(780 430)">${dnN('M-180 -70 L180 -70 L230 80 L-230 80Z', '#16121a', 3)}${Array.from({length: 4}, (_, r) => Array.from({length: 7 + r}, (_, c) => { const y = -52 + r * 38, w = 340 + r * 30, x = -w / 2 + (c + .5) * w / (7 + r), s = .7 + r * .12; return `<path d="M${x - 9 * s} ${y} L${x} ${y - 34 * s} L${x + 9 * s} ${y}Z" fill="url(#dnMetal)" stroke="${OL}" stroke-width="2"/>`; }).join('')).join('')}</g>`,
+    chest: '',
+    stairs: `<g transform="translate(820 430)"><path d="M-150 -60 L150 -60 L200 70 L-200 70Z" fill="#06040a" stroke="${OL}" stroke-width="4"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${-142 + i * 6} ${-54 + i * 24} H${142 - i * 6} L${150 - i * 4} ${-36 + i * 24} H${-150 + i * 4}Z" fill="${T.wall}" opacity="${1 - i * .17}" stroke="${OL}" stroke-width="2"/>`).join('')}<path d="M-150 -60 H150" stroke="${T.wallD}" stroke-width="8"/></g>`,
+  }[kind] || '';
+  const padsSvg = (pads || []).map(p => `<ellipse cx="${p.x}" cy="${p.y}" rx="${58 * dnDepth(p.y)}" ry="${19 * dnDepth(p.y)}" fill="${p.on ? 'rgba(255,211,77,.12)' : 'rgba(0,0,0,.18)'}" stroke="${p.on ? '#ffd34d' : p.foe ? 'rgba(229,72,77,.45)' : 'rgba(120,180,255,.45)'}" stroke-width="${p.on ? 3.5 : 2.5}"/>`).join('');
+  return `<rect width="${W}" height="${H}" fill="${T.wallD}"/>${wall}<rect width="${W}" height="${FY}" fill="url(#dnShV)" opacity=".5"/>${arch}${kind === 'elite' || kind === 'boss' ? '' : ''}${torch(330)}${torch(950)}
+    ${flags}<rect y="${FY}" width="${W}" height="${H - FY}" fill="url(#dnFloor)" opacity=".6"/>${dnSt(`M0 ${FY} H${W}`, OL, 4)}<rect y="${FY}" width="${W}" height="8" fill="#000" opacity=".15"/>
+    ${pool(330, FY + 40, 230)}${pool(950, FY + 40, 230)}${edges}${props}${padsSvg}`;
+}

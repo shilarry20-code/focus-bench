@@ -296,7 +296,7 @@ GB['dungeon-run'] = (() => {
           <filter id="dnFogF" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="4" seed="${D.floor}"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .18  0 0 0 0 .26  0 0 0 1.6 -.35"/></filter>
           <radialGradient id="dnHole"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
           <mask id="dnFogM"><rect width="${W}" height="${H}" fill="#fff"/>${holes.replace(/fill="#000"/g, 'fill="url(#dnHole)"')}</mask></defs>
-        <rect width="${W}" height="${H}" fill="#0c0a12"/>${cor}${rooms}<g mask="url(#dnFogM)" pointer-events="none"><rect class="dn-fog" x="-60" y="-40" width="${W + 120}" height="${H + 80}" filter="url(#dnFogF)"/><rect width="${W}" height="${H}" fill="#120e1a" opacity=".55"/></g></svg>
+        <rect width="${W}" height="${H}" fill="#0c0a12"/>${cor}${rooms}<g mask="url(#dnFogM)" pointer-events="none"><rect class="dn-fog" x="-60" y="-40" width="${W + 120}" height="${H + 80}" filter="url(#dnFogF)"/><rect width="${W}" height="${H}" fill="#120e1a" opacity=".35"/></g></svg>
         <p class="dn-say">${msg || floorLine()}</p></div>
       <aside class="dn-side">${D.party.map(partyCard).join('')}${D.party.length < PARTY_MAX ? `<p class="dn-hint">${D.party.length === 1 ? 'You’re on your own for now. Other delvers got stuck down here. Find them and they’ll join you.' : 'Room for one more. Keep an eye out.'}</p>` : ''}
         ${D.boons.length ? `<div class="dn-abl"><small>Boons</small>${D.boons.map(b => `<span class="dn-boon r${BOON[b].r}" title="${esc(BOON[b].d)}">${esc(BOON[b].n)}</span>`).join('')}</div>` : ''}</aside></div></div>`;
@@ -328,15 +328,28 @@ GB['dungeon-run'] = (() => {
     mapScreen(pick(['Nothing here but dust and an old torch bracket.', 'An empty room. Somebody carved their initials in the wall.', 'Quiet. Too quiet, maybe.']));
   }
   const narrow = () => innerWidth < 760;
-  // the party standing in line, the front of the line nearest the foes. Returns svg, and where each one stands.
-  function partyAt(frontX, opts = {}){
-    const n = narrow(), list = opts.all ? D.party : up(), gap = n ? 92 : 150, k = n ? .95 : 1.12, pos = {};
-    const svg = list.map((h, i) => { const x = frontX - i * gap, y = 372 - (i % 2) * (n ? 10 : 14); pos[h.id] = x;
-      return `<g class="dn-ph${opts.act === h.id ? ' dn-lunge' : ''}${h.hp <= 0 ? ' down' : ''}" transform="translate(${x} ${y}) scale(${k})">${dnHero(h.cls, {...gearLook(h), form: F && h.cls === 'druid' ? h.form : null})}</g>`; }).reverse().join('');
-    return {svg, pos};
+  /* ---- the stage: the room's floor seen from above at an angle, everyone on a pad ----
+     The party stands on the left (the one in front nearest the foes), the foes on the right. Things further back
+     are smaller, and everything is drawn back to front. */
+  const HSLOT = [[480, 450], [340, 325], [230, 550]];
+  const FSLOT = [null, [[860, 450]], [[820, 340], [990, 530]], [[810, 450], [950, 325], [1060, 550]], [[790, 330], [800, 540], [990, 325], [1080, 520]]];
+  const SKSLOT = [[600, 330], [610, 560], [660, 450]];
+  const view = () => narrow() ? {VX: 190, VW: 900} : {VX: 0, VW: 1280};
+  const pctX = x => ((x - view().VX) / view().VW * 100).toFixed(2), pctY = y => (y / 620 * 100).toFixed(2);
+  const heroK = y => dnDepth(y) * 1.16;
+  function partyUnits(opts = {}){
+    return (opts.all ? D.party : up()).map((h, i) => { const [x, y] = HSLOT[i] || HSLOT[2];
+      return {x, y, id: h.id, h, svg: `<g class="dn-ph${opts.act === h.id ? ' dn-lunge' : ''}${h.hp <= 0 ? ' down' : ''}" transform="translate(${x} ${y}) scale(${heroK(y).toFixed(3)})"><g>${dnHero(h.cls, {...gearLook(h), form: F && h.cls === 'druid' ? h.form : null})}</g></g>`}; });
   }
-  function roomFrame(kind, scene, panel){
-    S.innerHTML = `<div class="dn dn-room">${hud()}<div class="dn-roomw"><div class="dn-stagew"><svg class="dn-scene" viewBox="${narrow() ? '300 0 680' : '0 0 1280'} 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${dnRoom(kind, D.floor)}${scene}</svg></div>
+  const unitAt = (x, y, svg, k) => ({x, y, svg: `<g transform="translate(${x} ${y}) scale(${(k || 1) * dnDepth(y)})">${svg}</g>`});
+  function stage(kind, units, extra, pads){
+    const {VX, VW} = view();
+    return `<div class="dn-stagew" style="--ar:${VW} / 620;--arw:${VW / 620}"><svg class="dn-scene" viewBox="${VX} 0 ${VW} 620" aria-hidden="true">${dnArena(kind, D.floor, pads || units.filter(u => u.h).map(u => ({x: u.x, y: u.y})))}${units.slice().sort((a, b) => a.y - b.y).map(u => u.svg).join('')}</svg>${extra || ''}</div>`;
+  }
+  const heroTag = (u, h, x, y) => `<div class="dn-mytag" style="left:${pctX(x)}%;top:${pctY(y + 12)}%"><b>${esc(h.name)}</b><span class="dn-bar hp"><i style="width:${Math.max(0, h.hp) / maxHp(h) * 100}%"></i><em>${Math.max(0, h.hp)}</em></span>${u && u.block ? `<span class="dn-blk">${u.block}</span>` : ''}${u ? stHtml(u.st) : ''}</div>`;
+  function roomFrame(kind, extra, panel, opts = {}){
+    const ps = partyUnits(opts), tags = ps.map(p => heroTag(null, p.h, p.x, p.y)).join('');
+    S.innerHTML = `<div class="dn dn-room">${hud()}<div class="dn-roomw">${stage(kind, ps.concat(extra || []), tags)}
       <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
   }
   // ask a question in the panel's host; done(res)
@@ -357,7 +370,7 @@ GB['dungeon-run'] = (() => {
     const fmt = pick(['order', 'spot']), dmg = 3 + D.floor;
     let tries = hasCl('rogue') ? 2 : 1;
     const kind = pick(['A pressure plate clicks underfoot. Spikes start to rise.', 'Darts hiss in the walls. Everyone freezes.', 'The floor ahead is cracked through. One wrong step and it goes.']);
-    roomFrame('trap', partyAt(narrow() ? 620 : 560).svg, `<p class="dn-say">${kind}${tries > 1 ? ` ${esc(up().find(h => h.cls === 'rogue').name)} has done this before: you get two tries.` : ''}</p><div id="dnQ"></div>`);
+    roomFrame('trap', [], `<p class="dn-say">${kind}${tries > 1 ? ` ${esc(up().find(h => h.cls === 'rogue').name)} has done this before: you get two tries.` : ''}</p><div id="dnQ"></div>`);
     const run = () => ask(S.querySelector('#dnQ'), fmt, res => {
       if (res.ok){ const g = rnd(6, 10) + D.floor; addGold(g); mapScreen(`You all get through without a scratch, and find ${g} gold someone else dropped.`); return; }
       if (--tries > 0){ S.querySelector('.dn-say').textContent = 'A foot slips. Steady. Try again.'; setTimeout(() => { if (GMR === R) run(); }, 900); return; }
@@ -366,7 +379,7 @@ GB['dungeon-run'] = (() => {
     run();
   }
   function chestRoom(){
-    roomFrame('chest', partyAt(narrow() ? 560 : 480).svg + `<g transform="translate(${narrow() ? 800 : 820} 372)">${dnChest(false)}</g>`, `<p class="dn-say">An old chest, its lock rusted shut.</p><div id="dnQ"></div>`);
+    roomFrame('chest', [unitAt(860, 430, dnChest(false), 1.25)], `<p class="dn-say">An old chest, its lock rusted shut.</p><div id="dnQ"></div>`);
     ask(S.querySelector('#dnQ'), 'pick', res => {
       const g = rnd(8, 14) + D.floor * 2;
       if (!res.ok){ addGold(Math.round(g / 2)); mapScreen(`The lock won’t give. You pry a few coins out of the gap: ${Math.round(g / 2)} gold.`); return; }
@@ -376,12 +389,12 @@ GB['dungeon-run'] = (() => {
   }
   function campRoom(){
     const down = D.party.filter(h => h.hp <= 0);
-    roomFrame('camp', partyAt(narrow() ? 560 : 520, {all: true}).svg, `<p class="dn-say">Someone left a fire burning. It’s warm, and it’s quiet.${down.length ? ` ${down.map(h => esc(h.name)).join(' and ')} could get back on their feet here.` : ''}</p>
-      <div class="dn-acts"><button class="dn-go" data-dg="rest">Rest <small>everyone heals a third${down.length ? ', the fallen get up' : ''}</small></button><button class="dn-go alt" data-dg="train">Train <small>answer to raise a stat</small></button></div><div id="dnQ"></div>`);
+    roomFrame('camp', [], `<p class="dn-say">Someone left a fire burning. It’s warm, and it’s quiet.${down.length ? ` ${down.map(h => esc(h.name)).join(' and ')} could get back on their feet here.` : ''}</p>
+      <div class="dn-acts"><button class="dn-go" data-dg="rest">Rest <small>everyone heals a third${down.length ? ', the fallen get up' : ''}</small></button><button class="dn-go alt" data-dg="train">Train <small>answer to raise a stat</small></button></div><div id="dnQ"></div>`, {all: true});
   }
   function stairsRoom(){
     if (D.depth && D.floor >= D.depth) return victory();
-    roomFrame('stairs', partyAt(narrow() ? 560 : 440).svg, `<p class="dn-say">Steps go down into the dark. It gets colder the further they go.</p>
+    roomFrame('stairs', [], `<p class="dn-say">Steps go down into the dark. It gets colder the further they go.</p>
       <div class="dn-acts"><button class="dn-go" data-dg="down">Go down to floor ${D.floor + 1}</button><button class="dn-go alt" data-dg="map">Look around first</button></div>`);
   }
   function descend(){ D.floor++; D.map = genFloor(D.floor); save(); mapScreen(); gmEvent(S, {icon: 'flag', kicker: D.depth ? `Floor ${D.floor} of ${D.depth}` : `Floor ${D.floor}`, title: isBossFloor(D.floor) ? 'A lair floor' : 'Deeper', tone: isBossFloor(D.floor) ? 'gold' : 'info', ms: 1300}); }
@@ -404,8 +417,9 @@ GB['dungeon-run'] = (() => {
     r.cls = cls; save();
     if (D.party.length >= PARTY_MAX) return mapScreen('Someone was kept in a cell here. The door hangs open now.');
     const lv = Math.max(1, Math.round(D.party.reduce((s, h) => s + h.lv, 0) / D.party.length) - 1), nh = newHero(cls, lv);
-    const cell = `<g transform="translate(${narrow() ? 800 : 880} 372)"><g transform="scale(-1.12 1.12)">${dnHero(cls)}</g>${Array.from({length: 7}, (_, i) => `<rect x="${-96 + i * 32}" y="-230" width="9" height="232" rx="3" fill="url(#dnMetal)" stroke="${DN_OL}" stroke-width="2.5"/>`).join('')}${dnN('M-104 -236 H104 V-222 H-104Z', '#5a5662', 3)}${dnN('M-104 -96 H104 V-84 H-104Z', '#5a5662', 3)}<g transform="translate(72 -110)">${dnN('M-10 -4 Q-10 -18 0 -18 Q10 -18 10 -4', 'none', 4)}${dnN('M-13 -4 H13 V14 H-13Z', '#8a6a3a', 2.5)}</g></g>`;
-    roomFrame('fight', partyAt(narrow() ? 520 : 460).svg + cell, `<p class="dn-say"><b>${esc(nh.name)}, a ${DN_CLS[cls].n.toLowerCase()}:</b> “${esc(PLEA[cls])}”</p><div class="dn-acts"><button class="dn-go" data-dg="free">Pick the lock</button><button class="dn-go alt" data-dg="map">Leave them</button></div><div id="dnQ"></div>`);
+    // the cell: the prisoner behind a row of bars, a padlock on the door
+    const cell = unitAt(880, 430, `<g transform="scale(-1.15 1.15)">${dnHero(cls)}</g>${Array.from({length: 7}, (_, i) => `<rect x="${-96 + i * 32}" y="-236" width="9" height="240" rx="3" fill="url(#dnMetal)" stroke="${DN_OL}" stroke-width="2.5"/>`).join('')}${dnN('M-104 -242 H104 V-228 H-104Z', '#5a5662', 3)}${dnN('M-104 -100 H104 V-88 H-104Z', '#5a5662', 3)}<g transform="translate(72 -112)">${dnN('M-10 -4 Q-10 -18 0 -18 Q10 -18 10 -4', 'none', 4)}${dnN('M-13 -4 H13 V14 H-13Z', '#8a6a3a', 2.5)}</g>`);
+    roomFrame('fight', [cell], `<p class="dn-say"><b>${esc(nh.name)}, a ${DN_CLS[cls].n.toLowerCase()}:</b> “${esc(PLEA[cls])}”</p><div class="dn-acts"><button class="dn-go" data-dg="free">Pick the lock</button><button class="dn-go alt" data-dg="map">Leave them</button></div><div id="dnQ"></div>`);
     R.ally = nh;
   }
 
@@ -507,16 +521,18 @@ GB['dungeon-run'] = (() => {
     if (a.spend && !a.opt && u.res < 1) return false; if (a.summon && F.skel.length >= 3) return false; return true; };
 
   function fightScreen(note){
-    const n = narrow(), VX = n ? 300 : 0, VW = n ? 680 : 1280, front = n ? 560 : 520;
-    const fs = F.foes, cnt = fs.length;
-    const xs = fs.map((_, i) => n ? (cnt === 1 ? 830 : 730 + i * (170 / Math.max(1, cnt - 1))) : cnt === 1 ? 940 : 760 + i * (440 / Math.max(1, cnt - 1)));
-    const foesSvg = fs.map((f, i) => f.hp <= 0 ? '' : `<g class="dn-f${i === F.tgt ? ' tgt' : ''}" data-dg="tgt" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}" transform="translate(${xs[i]} 372)"><g class="dn-fb">${dnFoe({...f.base, size: (f.base.size || 1) * (cnt > 2 ? .8 : 1) * (n ? .78 : 1)})}</g></g>`).join('');
-    const P = partyAt(front, {act: F.acted});
-    const skel = F.skel.map((s, i) => `<g transform="translate(${front + 70 + i * 34} 392) scale(.5)">${dnFoe({kind: 'skel', wep: 'blade'})}</g>`).join('').replace(/scale\(-/g, 'scale(');
-    const pct = x => ((x - VX) / VW * 100).toFixed(1);
-    const tags = fs.map((f, i) => f.hp <= 0 ? '' : `<div class="dn-ftag${i === F.tgt ? ' tgt' : ''}" style="left:${pct(xs[i])}%" data-dg="tgt" data-i="${i}">
-      <div class="dn-int">${intentHtml(f)}</div><b>${esc(f.n)}</b><span class="dn-bar hp foe"><i style="width:${f.hp / f.max * 100}%"></i><em>${f.hp}</em></span>${stHtml(f.st)}</div>`).join('');
-    const mine = up().map(h => { const u = U(h); return `<div class="dn-mytag" style="left:${pct(P.pos[h.id])}%"><b>${esc(h.name)}</b><span class="dn-bar hp"><i style="width:${h.hp / maxHp(h) * 100}%"></i><em>${h.hp}</em></span>${u.block ? `<span class="dn-blk">${u.block}</span>` : ''}${stHtml(u.st)}</div>`; }).join('');
+    const fs = F.foes, cnt = Math.min(4, fs.length), slots = F.kind === 'boss' ? [[880, 420]] : FSLOT[cnt];
+    const ps = partyUnits({act: F.acted});
+    const foes = fs.map((f, i) => { if (f.hp <= 0) return null; const [x, y] = slots[i] || slots[0], k = dnDepth(y) * (F.kind === 'boss' ? 1 : 1.12);
+      return {x, y, f, i, k, svg: `<g class="dn-f${i === F.tgt ? ' tgt' : ''}" data-dg="tgt" data-i="${i}" role="button" tabindex="0" aria-label="${esc(f.n)}" transform="translate(${x} ${y}) scale(${k.toFixed(3)})"><g class="dn-fb">${dnFoe(f.base)}</g></g>`}; }).filter(Boolean);
+    const skel = F.skel.map((s, i) => { const [x, y] = SKSLOT[i]; return {x, y, svg: `<g transform="translate(${x} ${y}) scale(${(dnDepth(y) * .62).toFixed(3)})">${dnFoe({kind: 'skel', wep: 'blade'}).replace(/scale\(-/, 'scale(')}</g>`}; });
+    const pads = ps.map(p => ({x: p.x, y: p.y})).concat(foes.map(u => ({x: u.x, y: u.y, foe: 1, on: u.i === F.tgt})));
+    // a foe's name and health under its feet, and what it's about to do over its head
+    const ht = f => (f.base.body === 'dragon' ? 250 : f.base.body === 'blob' || f.base.body === 'rat' || f.base.body === 'spider' ? 90 : f.base.body === 'bat' ? 110 : 185) * (f.base.size || 1);
+    const tags = foes.map(u => `<div class="dn-ftag${u.i === F.tgt ? ' tgt' : ''}" style="left:${pctX(u.x)}%;top:${pctY(u.y + 12)}%" data-dg="tgt" data-i="${u.i}"><b>${esc(u.f.n)}</b><span class="dn-bar hp foe"><i style="width:${u.f.hp / u.f.max * 100}%"></i><em>${u.f.hp}</em></span>${stHtml(u.f.st)}</div>
+      <div class="dn-int" style="left:${pctX(u.x)}%;top:${pctY(u.y - ht(u.f) * u.k - 6)}%">${intentHtml(u.f)}</div>`).join('');
+    const mine = ps.map(p => heroTag(U(p.h), p.h, p.x, p.y)).join('');
+    const scene = stage(F.kind === 'boss' ? 'boss' : F.kind === 'elite' ? 'elite' : 'fight', ps.concat(foes, skel), tags + mine, pads);
     let panel;
     if (F.phase === 'ready') panel = `<div class="dn-ready"><p class="dn-say">${note || (F.turn === 1 ? fightLine() : 'Your move.')}</p>
       <div class="dn-rdy">${Object.entries(READY).map(([k, r]) => `<button class="dn-rdyb r-${k}" data-dg="ready" data-v="${k}"><b>${r.n}</b><span>${r.e} energy</span><small>${r.d} · +1 if fast</small></button>`).join('')}</div></div>`;
@@ -531,7 +547,7 @@ GB['dungeon-run'] = (() => {
       panel = `<div class="dn-turn"><div class="dn-nrg"><small>Energy</small><span>${Array.from({length: Math.max(3, F.nrg)}, (_, i) => `<i class="${i < F.nrg ? 'on' : ''}"></i>`).join('')}</span></div><p class="dn-say" id="dnNote">${note || 'Spend it.'}</p><button class="dn-go alt" data-dg="end" ${F.busy ? 'disabled' : ''}>End turn</button></div>${rows}`;
     }
     S.innerHTML = `<div class="dn dn-fight${F.kind === 'boss' ? ' boss' : ''}">${hud()}<div class="dn-roomw">
-      <div class="dn-stagew"><svg class="dn-scene" viewBox="${VX} 0 ${VW} 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${dnRoom(F.kind === 'boss' ? 'boss' : F.kind === 'elite' ? 'elite' : 'fight', D.floor)}${P.svg}${skel}${foesSvg}</svg>${tags}${mine}</div>
+      ${scene}
       <div class="dn-panel" id="dnPanel">${panel}</div></div></div>`;
   }
   const fightLine = () => F.kind === 'boss' ? `${F.foes[0].n} rises to meet you. How do you open?` : F.kind === 'elite' ? `${F.foes[0].n} blocks the way.` : F.foes.length > 1 ? `${F.foes.length} of them, and they’ve seen you.` : `A ${F.foes[0].n.toLowerCase()} turns toward the light.`;
