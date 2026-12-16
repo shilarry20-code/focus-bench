@@ -256,16 +256,18 @@ GB['kingdom'] = (() => {
     // open sea beyond the coast tiles: your painted ocean, repeated (one copy is about 7 hexes wide)
     const OT = CS * 10;
     out.push(`<defs><pattern id="kgOcean" width="${OT}" height="${OT}" patternUnits="userSpaceOnUse"><image href="${ART('backgrounds/ocean-tile')}" width="${OT}" height="${OT}"/></pattern></defs>
-      <rect x="-2000" y="-2000" width="${w + 4000}" height="${h + 4000}" fill="url(#kgOcean)"/>`);
+      <rect x="-2000" y="-2000" width="${w + 4000}" height="${h + 4000}" fill="url(#kgOcean)"/><g id="kgArt" pointer-events="none">`);
     // the sea near the coast as hex tiles, then the land, top to bottom so each row covers the edge of the one behind
     const near = new Set(); W.cells.forEach(([c, rr]) => nbr(c, rr).forEach(([a, b]) => { nbr(a, b).forEach(([e, f]) => near.add(e + ',' + f)); near.add(a + ',' + b); }));
     const cellsAll = [...near].map(k => k.split(',').map(Number)).filter(([c, rr]) => c >= 0 && rr >= 0 && c < W.C && rr < W.R);
     cellsAll.forEach(([c, rr]) => { if (!land.has(c + ',' + rr)) T.set(c + ',' + rr, 'sea'); });
     cellsAll.map(([c, rr]) => [c, rr, ...hx(c, rr)]).sort((a, b) => a[3] - b[3] || a[2] - b[2]).forEach(([c, rr, x, y]) => out.push(tile(T.get(c + ',' + rr), x, y, CS)));
-    // each land in its own colour, faintly, so you can tell them apart; the hit areas for clicking
+    // each land in its own colour, faintly, so you can tell them apart (the hit areas for clicking come after the art)
+    const hits = [];
     K.lands.forEach((L, k) => {
-      const [col] = PAL[L.col], st = status(L);
-      out.push(`<g class="kg-land" data-l="${k}">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="${col}" opacity="${st === 'fog' ? 0 : .16}"/>`; }).join('')}</g>`);
+      const [col] = PAL[L.col], st = status(L), ps = byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return poly(x, y, HR + .6); });
+      if (st !== 'fog') out.push(`<g opacity=".16">${ps.map(p => `<polygon points="${p}" fill="${col}"/>`).join('')}</g>`);
+      hits.push(`<g class="kg-land" data-l="${k}">${ps.map(p => `<polygon points="${p}" fill="#000" opacity="0"/>`).join('')}</g>`);
     });
     const cell = new Map(W.cells.map(([c, rr, k]) => [c + ',' + rr, k]));
     const edges = {in: [], own: []};
@@ -288,6 +290,8 @@ GB['kingdom'] = (() => {
         sets.push([y, `<g pointer-events="none"${st === 'seen' ? ' opacity=".75"' : ''}>${spr('map/settlements/' + n, x, y + CS * .3, null, {w: Math.min(sw, 340) / 258 * CS * (n === 'castle-capital' ? 1 : .9)})}</g>`]); });
     });
     out.push(sets.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(''));
+    // the painted art above is copied into one picture once it has loaded (bakeWorld), which keeps zooming smooth
+    out.push(`</g><image id="kgBake" pointer-events="none" preserveAspectRatio="none" style="display:none"/>`, hits.join(''));
     out.push(mist(byLand));
     out.push(`<g id="kgSel" pointer-events="none"></g>`);
     // labels: lands, and (closer in) their places and topics
@@ -329,7 +333,7 @@ GB['kingdom'] = (() => {
     // painted mist drifting over each fogged land
     const drift = fk.map((k, j) => { const cs = byLand[k].map(([c, rr]) => hx(c, rr)), mx = cs.reduce((a, p) => a + p[0], 0) / cs.length, my = cs.reduce((a, p) => a + p[1], 0) / cs.length;
       return [1, 2, 3].map(i => { const n = ['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'][(j + i) % 5];
-        return spr('map/fog-layers/' + n, mx + (i - 2) * HR * 1.4, my + (i - 2) * HR * .8, null, {w: HR * 9, cls: 'kg-mist', st: `animation-delay:${-(j * 5 + i * 7)}s`}); }).join(''); }).join('');
+        return spr('map/fog-layers/' + n, mx + (i - 2) * HR * 1.4, my + (i - 2) * HR * .8, null, {w: HR * 9}); }).join(''); }).join('');
     const svgStr = base ? `<g class="kg-fog" pointer-events="none"><image href="${base}" ${at}/>${wisp ? `<image class="kg-wisp" href="${wisp}" ${at}/>` : ''}${drift}</g>` : '';
     mistCache = {id, svg: svgStr};
     return svgStr;
@@ -347,14 +351,55 @@ GB['kingdom'] = (() => {
     const x0 = Math.min(...xs) - 120, x1 = Math.max(...xs) + 120, y0 = Math.min(...ys) - 120, y1 = Math.max(...ys) + 120;
     return {x: x0, y: y0, w: x1 - x0, h: y1 - y0, W: w, H: h};
   }
+  // copy the painted map (tiles, colours, borders, settlements) into one picture: the browser then moves one image
+  // when you zoom or drag, instead of redrawing hundreds. Kept while the realm looks the same.
+  let BAKE = {};
+  function bakeWorld(){
+    const svg = S.querySelector('#kgSvg'), art = svg && svg.querySelector('#kgArt'), img = svg && svg.querySelector('#kgBake'); if (!art || !img) return;
+    const key = K.seed + '|' + K.lands.map(status).join('') + '|' + K.lands.map(developed).join('') + '|' + K.lands.findIndex(L => L.seat);
+    const show = b => { if (!S.contains(img)) return; img.setAttribute('href', b.url); ['x', 'y', 'width', 'height'].forEach((a, i) => img.setAttribute(a, b.box[i])); img.style.display = ''; art.remove(); };
+    if (BAKE.key === key && BAKE.url) return show(BAKE);
+    const els = [...art.querySelectorAll('image,polygon,path')], urls = [...new Set(els.filter(e => e.tagName === 'image').map(e => e.getAttribute('href')))];
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    els.filter(e => e.tagName === 'image').forEach(e => { const x = +e.getAttribute('x'), y = +e.getAttribute('y'); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + +e.getAttribute('width')); y1 = Math.max(y1, y + +e.getAttribute('height')); });
+    // line the picture up with the ocean pattern behind it, so the two meet without a seam
+    const OT = HR * 15; x0 = Math.floor(x0 / OT) * OT; y0 = Math.floor(y0 / OT) * OT; x1 = Math.ceil(x1 / OT) * OT; y1 = Math.ceil(y1 / OT) * OT;
+    const k = Math.min(4, 4096 / (x1 - x0), 4096 / (y1 - y0));
+    Promise.all(urls.concat([ART('backgrounds/ocean-tile')]).map(u => new Promise(res => { const im = new Image(); im.onload = () => res([u, im]); im.onerror = () => res([u, null]); im.src = u; }))).then(list => {
+      if (!S.contains(art)) return;
+      const ims = new Map(list), cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((y1 - y0) * k);
+      const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); c.imageSmoothingQuality = 'high';
+      const oc = ims.get(ART('backgrounds/ocean-tile')); if (oc) for (let x = x0; x < x1; x += OT) for (let y = y0; y < y1; y += OT) c.drawImage(oc, x, y, OT, OT);
+      const alpha = e => { let a = 1; for (let n = e; n && n !== art; n = n.parentNode) if (n.getAttribute && n.getAttribute('opacity') != null) a *= +n.getAttribute('opacity'); return a; };
+      els.forEach(e => { c.globalAlpha = alpha(e); const t = e.tagName;
+        if (t === 'image'){ const im = ims.get(e.getAttribute('href')); if (im) c.drawImage(im, +e.getAttribute('x'), +e.getAttribute('y'), +e.getAttribute('width'), +e.getAttribute('height')); }
+        else if (t === 'polygon'){ c.fillStyle = e.getAttribute('fill'); c.fill(new Path2D('M' + e.getAttribute('points').trim().split(/\s+/).join('L') + 'Z')); }
+        else { const d = e.getAttribute('d'); if (!d) return; c.strokeStyle = e.getAttribute('stroke'); c.lineWidth = +e.getAttribute('stroke-width') || 1; c.lineCap = e.getAttribute('stroke-linecap') || 'butt';
+          c.setLineDash((e.getAttribute('stroke-dasharray') || '').split(/[\s,]+/).filter(Boolean).map(Number)); c.stroke(new Path2D(d)); c.setLineDash([]); } });
+      cv.toBlob(b => { if (!b) return; if (BAKE.url) URL.revokeObjectURL(BAKE.url); BAKE = {key, url: URL.createObjectURL(b), box: [x0, y0, x1 - x0, y1 - y0]}; show(BAKE); }, 'image/jpeg', .9);
+    });
+  }
+  // the box actually shown, widened or heightened around its centre to keep the window's shape
+  function vbFix(vb, box){ const asp = box.width / Math.max(1, box.height); let w = vb.w, h = vb.h; if (w / h < asp) w = h * asp; else h = w / asp; return {x: vb.x + (vb.w - w) / 2, y: vb.y + (vb.h - h) / 2, w, h}; }
+  // While you zoom or drag, the map's last drawing is just stretched and slid (cheap for the browser); a moment after
+  // you stop, it is drawn again, sharp, at the new view.
+  let viewT = 0, viewQ = 0;
   function applyView(){
     const svg = S.querySelector('#kgSvg'); if (!svg) return;
-    const box = svg.getBoundingClientRect(), vb = V.vb, asp = box.width / Math.max(1, box.height);
-    // keep the aspect of the window: widen or heighten the box around its centre
-    let w = vb.w, h = vb.h; if (w / h < asp) w = h * asp; else h = w / asp;
-    const x = vb.x + (vb.w - w) / 2, y = vb.y + (vb.h - h) / 2;
-    svg.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
-    const k = w / Math.max(1, box.width); svg.style.setProperty('--k', k.toFixed(3));
+    if (!V.shown){ applyViewNow(); return; }
+    if (!viewQ) viewQ = requestAnimationFrame(() => { viewQ = 0; const box = svg.parentNode.getBoundingClientRect(), a = V.shown, n = vbFix(V.vb, box), sc = a.w / n.w;
+      svg.style.transformOrigin = '0 0'; svg.style.transform = `translate(${((a.x - n.x) * box.width / n.w).toFixed(1)}px,${((a.y - n.y) * box.height / n.h).toFixed(1)}px) scale(${sc.toFixed(4)})`; });
+    clearTimeout(viewT); viewT = setTimeout(applyViewNow, 140);
+  }
+  function applyViewNow(){
+    const svg = S.querySelector('#kgSvg'); if (!svg) return;
+    if (viewQ){ cancelAnimationFrame(viewQ); viewQ = 0; }
+    // take off any stretch in progress before measuring
+    svg.style.transform = '';
+    const box = svg.parentNode.getBoundingClientRect(), bw = box.width, bh = box.height, f = vbFix(V.vb, box);
+    svg.setAttribute('viewBox', `${f.x.toFixed(1)} ${f.y.toFixed(1)} ${f.w.toFixed(1)} ${f.h.toFixed(1)}`);
+    V.shown = f;
+    const k = f.w / Math.max(1, bw); svg.style.setProperty('--k', k.toFixed(3));
     svg.dataset.z = k < 1.05 ? "near" : "far";
   }
   function zoom(f, cx, cy){
@@ -364,7 +409,7 @@ GB['kingdom'] = (() => {
   }
   function bindMap(){
     const svg = S.querySelector('#kgSvg'); if (!svg) return; let drag = null;
-    svg.addEventListener('wheel', e => { e.preventDefault(); const b = svg.getBoundingClientRect(); zoom(Math.exp(e.deltaY * .0015), (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); }, {passive: false});
+    svg.addEventListener('wheel', e => { e.preventDefault(); const b = svg.parentNode.getBoundingClientRect(); zoom(Math.exp(e.deltaY * .0015), (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); }, {passive: false});
     svg.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, vb: {...V.vb}, moved: false}; svg.setPointerCapture(e.pointerId); });
     svg.addEventListener('pointermove', e => { if (!drag) return; const b = svg.getBoundingClientRect(), k = parseFloat(svg.style.getPropertyValue('--k')) || 1, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true; if (drag.moved){ V.vb = {...drag.vb, x: drag.vb.x - dx * k, y: drag.vb.y - dy * k}; applyView(); } });
@@ -425,7 +470,7 @@ GB['kingdom'] = (() => {
       <div class="kg-zoom"><button class="kg-mapbtn" data-kg="zin" aria-label="Zoom in">+</button><button class="kg-mapbtn" data-kg="zout" aria-label="Zoom out">−</button><button class="kg-mapbtn" data-kg="zfit" aria-label="The whole realm">⤢</button></div></div>
       <aside class="kg-side" id="kgSide"></aside></div></div>`;
     V.fit = fitView(); V.vb = {x: V.fit.x, y: V.fit.y, w: V.fit.w, h: V.fit.h};
-    applyView(); bindMap(); drawSel(); panel();
+    applyViewNow(); bindMap(); drawSel(); panel(); bakeWorld();
     requestAnimationFrame(applyView);
     KG.on.map.forEach(f => f());
   }
@@ -582,7 +627,7 @@ GB['kingdom'] = (() => {
     // the same advisor bringing the next petition too just stays where they are
     const nq = more && V.qs[V.i + 1], same = more && framing(nq, areaOf(V.L, nq)).who === V.who;
     if (more && same){ V.ans = null; V.i++; petition(); return; }
-    if (more && adv && gbMot()){ V.leaving = 1; adv.classList.remove('kg-enter'); adv.classList.add('kg-exit');
+    if (more && adv && gbMot()){ V.leaving = 1; adv.classList.remove('kg-enter'); adv.classList.add('kg-exit'); if (KG.snd) KG.snd.steps(5);
       setTimeout(() => { V.leaving = 0; if (GMR !== R || !S.contains(adv)) return; V.ans = null; V.i++; V.enter = 1; petition(); }, 420); return; }
     V.ans = null; if (++V.i < V.qs.length){ V.enter = 1; petition(); } else endCouncil();
   }
@@ -614,6 +659,7 @@ GB['kingdom'] = (() => {
       else if (now === 'seen' && was === 'fog'){ K.seen[x.id] = 1; news.push(`<li class="kg-n-seen"><b>The fog lifts over ${esc(x.name)}.</b> Your riders have charted a new land.</li>`); }
       else if (was === 'claim' && now === 'seen') news.push(`<li class="kg-n-lost"><b>${esc(x.name)} wavers.</b> Its people no longer answer to the crown.</li>`); });
     const extra = KG.on.season.map(f => f(news, was) || '').join('');
+    if (KG.snd) KG.snd.bell();
     save();
     return {dues, news, extra};
   }

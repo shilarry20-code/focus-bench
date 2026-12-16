@@ -449,3 +449,4 @@
 @media (prefers-reduced-motion:reduce){.kg-vnchar.kg-exit,.kg-vnchar.kg-enter{animation:none}}
 .kg-vnchar{transform-origin:50% 100%}
 .kg-side{background:#3a2616 url(../assets/kingdom/backgrounds/table-wood.webp) center/cover!important}
+.kg-view{overflow:hidden}
