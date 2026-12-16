@@ -144,7 +144,8 @@
   KG.on.start.push(() => { Object.keys(cache).forEach(k => delete cache[k]); });
 
   /* ---- yields ---- */
-  const owned = (L, t) => t.area < 0 || KG.mOf(L.areas[t.area].qs) >= 60;
+  // a town's tiles are yours once that town has joined you (towns join as the land's allegiance climbs from 60 to 85)
+  const owned = (L, t) => t.area < 0 || KG.joined(L, t.area);
   const sumY = (a, b, k = 1) => { a.g += (b.g || 0) * k; a.s += (b.s || 0) * k; a.f += (b.f || 0) * k; return a; };
   function tileY(t, st){
     const y = sumY({g: 0, s: 0, f: 0}, TER[t.ter]);
@@ -381,8 +382,8 @@
     out.push(`<g id="kgPvYields" pointer-events="none">${KG.V.yields ? yieldsSvg(L) : ''}</g>`);
     // place names on their wedges, with how far each is mastered
     L.areas.forEach((a, ai) => { const ts = V.tiles.filter(t => t.area === ai); if (!ts.length) return;
-      const far = Math.max(...ts.map(t => t.ring)), outer = ts.filter(t => t.ring >= far - 1), c = (outer.length ? outer : ts), cx = c.reduce((s, t) => s + t.x, 0) / c.length, cy = c.reduce((s, t) => s + t.y, 0) / c.length, m = KG.mOf(a.qs), f = Math.hypot(cx, cy) ? 1.12 : 1;
-      out.push(`<g class="kg-pvname" pointer-events="none" transform="translate(${(cx * f).toFixed(0)} ${(cy * f).toFixed(0)})"><text class="kg-pvn" text-anchor="middle">${esc2(a.name)}</text><text class="kg-pvm${m >= 60 ? ' ok' : ''}" y="19" text-anchor="middle">${m >= 60 ? 'yours' : m + '% of 60%'}</text></g>`); });
+      const far = Math.max(...ts.map(t => t.ring)), outer = ts.filter(t => t.ring >= far - 1), c = (outer.length ? outer : ts), cx = c.reduce((s, t) => s + t.x, 0) / c.length, cy = c.reduce((s, t) => s + t.y, 0) / c.length, j = L.areas.indexOf(a), yours = KG.joined(L, j), f = Math.hypot(cx, cy) ? 1.12 : 1;
+      out.push(`<g class="kg-pvname" pointer-events="none" transform="translate(${(cx * f).toFixed(0)} ${(cy * f).toFixed(0)})"><text class="kg-pvn" text-anchor="middle">${esc2(a.name)}</text><text class="kg-pvm${yours ? ' ok' : ''}" y="19" text-anchor="middle">${yours ? 'yours' : 'joins at ' + KG.joinAt(L, j) + '%'}</text></g>`); });
     // what you click: one hex per tile, on top
     out.push(V.tiles.map(t => `<polygon class="kg-hit" points="${poly(corners(t.x, t.y, HS))}" fill="transparent" data-kg="tile" data-t="${t.i}"/>`).join(''));
     return `<svg class="kg-pvsvg" id="kgPv" viewBox="-460 -330 920 660" preserveAspectRatio="xMidYMid meet" aria-label="The province of ${esc2(L.name)}">${out.join('')}</svg>`;
@@ -453,10 +454,10 @@
     const V = valley(L), t = V.tiles[i], P = prov(L), st = P.t[i], T = TER[t.ter], li = K().lands.indexOf(L);
     const head = `<button class="kg-x" data-kg="tile" data-t="-1" aria-label="Close">×</button><small class="kg-kick">${t.area >= 0 ? esc2(L.areas[t.area].name) : 'The town’s own fields'}</small><h2>${t.ter === 'town' ? 'Town hall' : st && st.b ? BLD[st.b].name : T.name}${t.byRiver ? '<em class="kg-riv"> by the river</em>' : ''}</h2>${t.spec ? `<p class="kg-spec"><b>${SPEC[t.spec].name}</b> in these hills: a Mine here also gives ${yTxt(SPEC[t.spec].add)}.</p>` : ''}`;
     if (t.ter === 'town') return head + `<p class="kg-txt">The seat of the province. It gives ${yTxt(TER.town)} every season, worked or not.</p><div class="kg-btns"><button class="kg-btn" data-kg="tile" data-t="-1">Back</button></div>`;
-    if (!owned(L, t)){ const a = L.areas[t.area], m = KG.mOf(a.qs);
-      return head + `<p class="kg-txt">These tiles belong to ${esc2(a.name)}, whose people keep the lore of <b>${esc2(KG.tlabel(a.topic, 60))}</b>. They’re yours once you’ve mastered it to 60%.</p>
-        <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em></div></div>
-        <p class="kg-note">Hold council on ${esc2(L.name)} and judge its petitions well. ${esc2(a.name)}’s questions come up there.</p><div class="kg-btns"><button class="kg-btn" data-kg="tile" data-t="-1">Back</button></div>`; }
+    if (!owned(L, t)){ const a = L.areas[t.area], m = KG.alg(L), at = KG.joinAt(L, t.area);
+      return head + `<p class="kg-txt">These tiles belong to the town of ${esc2(a.name)}. It joins you when ${esc2(L.name)}’s allegiance reaches ${at}%.</p>
+        <div class="kg-mb"><div><span>Allegiance</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:${at}%"></em></div></div>
+        <p class="kg-note">Hold council on ${esc2(L.name)} and judge its petitions well: every wise ruling wins its people over.</p><div class="kg-btns"><button class="kg-btn" data-kg="tile" data-t="-1">Back</button></div>`; }
     const busy = P.proj, here = busy && busy.t === i;
     const w = worked(L).includes(i);
     let body = '';
@@ -501,7 +502,7 @@
   }
   function site(){
     const V0 = KG.V, L = K().lands[V0.sel], P = prov(L); if (!P.proj) return draw();
-    if (!L.qs.length) return draw();
+    if (!KG.R.pool.length) return draw();
     KG.V = {...V0, screen: 'site', q: pickQ(L), ans: null, line: V0.screen === 'site' ? V0.line : say('start'), streak: V0.streak || 0};
     sitePaint();
   }
@@ -580,7 +581,7 @@
     else if (ev.kind === 'plague'){ who = 'Vex'; title = `Plague in ${esc2(L.name)}`; text = `“It came up the river with the barges. ${ev.lost} of our people are gone${has(L, 'chapel') ? ', and it would have been worse without the Chapel’s sisters' : ''}. The rest are holding on.”`;
       btns = `<button class="kg-go" data-kg="ev" data-c="0">Mourn them, and carry on</button>`; }
     else { who = 'Maren'; title = `A comet over ${esc2(L.name)}`; text = '“The farmers are scared of it. I told them we’d read it properly. Help me, Your Majesty: if we get this right, they’ll take it as a good sign.”';
-      btns = `<button class="kg-btn" data-kg="ev" data-c="0">Let it pass</button><button class="kg-go" data-kg="ev" data-c="3" ${L.qs.length ? '' : 'disabled'}>Read the comet with Maren</button>`; }
+      btns = `<button class="kg-btn" data-kg="ev" data-c="0">Let it pass</button><button class="kg-go" data-kg="ev" data-c="3" ${KG.R.pool.length ? '' : 'disabled'}>Read the comet with Maren</button>`; }
     if (KG.fx) KG.fx({merchant: 'coins', wedding: 'lute', plague: 'toll', comet: 'comet'}[ev.kind]);
     Sx.insertAdjacentHTML('beforeend', `<div class="kg-modal" role="dialog" aria-label="${title}"><div class="kg-mcard kg-evcard"><img class="kg-evart" src="${KG.ART('events/event-' + {merchant: 'merchant-barge', wedding: 'wedding-feast', plague: 'plague', comet: 'comet'}[ev.kind])}" alt="">${KG.face(who, 56)}<small class="kg-kick">${KG.TITLE[who]}</small><h2>${title}</h2><p>${text}</p><div id="kgEv"></div><div class="kg-mbtns">${btns}</div></div></div>`);
   }

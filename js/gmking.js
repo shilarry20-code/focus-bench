@@ -72,6 +72,16 @@ GB['kingdom'] = (() => {
     return t && t.length <= 70 ? t[0].toUpperCase() + t.slice(1) : (q.tag || 'Your studies');
   }
   // the pool split into lands: topics kept together, lands of about equal size, in quiz order
+  // a world of the size picked at the cartographer's table: lands are places now, not piles of questions (every question is
+  // in the realm's one deck), so each is just a name, a few towns and a size on the map
+  const SIZES = {small: 6, medium: 10, large: 14, vast: 20};
+  function makeLands(n, seed){
+    const r = rng(seed), used = new Set(), names = shuffled(LANDN, seed);
+    names.forEach(x => used.add(x));
+    const place = () => { for (let i = 0; i < 40; i++){ const p = PRE[Math.floor(r() * PRE.length)] + SUF[Math.floor(r() * SUF.length)]; if (!used.has(p)){ used.add(p); return p; } } return 'Newstead'; };
+    return Array.from({length: n}, (_, i) => ({id: 'l' + i, name: names[i % names.length] + (i >= names.length ? ' ' + 'II III IV'.split(' ')[Math.floor(i / names.length) - 1] : ''),
+      col: i % PAL.length, w: .8 + r() * .5, areas: Array.from({length: 2 + Math.floor(r() * 3)}, () => ({name: place()}))}));
+  }
   function buildLands(pool, seed){
     const tops = new Map();
     pool.forEach(q => { const t = topicOf(q), k = t.toLowerCase(); if (!tops.has(k)) tops.set(k, {k, name: t, quiz: q.tag || '', keys: []}); tops.get(k).keys.push(qkey(q)); });
@@ -118,16 +128,25 @@ GB['kingdom'] = (() => {
   // the land whose topic they share, or the smallest land
   function index(){
     const by = new Map(R.pool.map(q => [qkey(q), q])), tk = new Map();
-    K.lands.forEach(L => L.areas.forEach(a => { a.qs = a.keys.map(k => by.get(k)).filter(Boolean); a.topics = (a.tk || '').split('+'); a.topics.forEach(t => tk.set(t.replace(/#\d+$/, ''), a)); }));
+    K.lands.forEach(L => L.areas.forEach(a => { a.keys = a.keys || []; a.qs = a.keys.map(k => by.get(k)).filter(Boolean); a.topics = (a.tk || '').split('+'); a.topics.forEach(t => tk.set(t.replace(/#\d+$/, ''), a)); }));
     const known = new Set(K.lands.flatMap(L => L.areas.flatMap(a => a.keys)));
+    if (K.alg) return K.lands.forEach(L => { L.qs = L.areas.flatMap(a => a.qs); });
     R.pool.forEach(q => { if (known.has(qkey(q))) return; const t = topicOf(q).toLowerCase(), a = tk.get(t) || K.lands.slice().sort((x, y) => x.areas.reduce((s, b) => s + b.qs.length, 0) - y.areas.reduce((s, b) => s + b.qs.length, 0))[0].areas[0];
       a.keys.push(qkey(q)); a.qs.push(q); });
     K.lands.forEach(L => { L.qs = L.areas.flatMap(a => a.qs); });
   }
   const mOf = qs => qs.length ? Math.round(100 * qs.reduce((s, q) => s + qm(q), 0) / qs.length) : 0;
-  const landM = L => mOf(L.qs);
-  const claimed = L => L.seat || landM(L) >= 60;
-  const developed = L => landM(L) >= 85;
+  // allegiance, 0 to 100: won in council with right answers, lost a little with wrong ones. 60 and a land kneels, 85 and
+  // it flourishes. A realm founded before allegiance starts each land at the mastery it had.
+  const landM = L => Math.round(K.alg && K.alg[L.id] != null ? K.alg[L.id] : mOf(L.qs || []));
+  const alg = landM;
+  // a land's towns join one by one as its allegiance climbs from 60 to 85
+  const joinAt = (L, j) => L.areas.length < 2 ? 60 : Math.round(60 + 25 * j / (L.areas.length - 1));
+  const joined = (L, j) => L.seat && j === 0 || alg(L) >= joinAt(L, j) || !!(K.kept && K.kept[L.id] && K.kept[L.id].includes(j));
+  // how well you know a unit: the mastery of every question in the deck from that topic
+  const unitM = t => mOf(R.pool.filter(q => topicOf(q) === t));
+  const claimed = L => L.seat || alg(L) >= 60;
+  const developed = L => alg(L) >= 85;
   const known = L => L.seat || claimed(L) || K.seen[L.id] || L.nb.some(j => claimed(K.lands[j]));
   const status = L => !known(L) ? 'fog' : developed(L) ? 'dev' : claimed(L) ? 'claim' : 'seen';
 
@@ -139,7 +158,7 @@ GB['kingdom'] = (() => {
   // stray islands or lakes. It is then shared out between the lands, each grown from a seed so they come out about the
   // size their questions call for, in compact shapes, and every land borders another.
   function genWorld(lands, seed){
-    const r = rng(seed * 7 + 3), n = lands.length, size = L => L.areas.reduce((x, a) => x + a.keys.length, 0), total = lands.reduce((s2, L) => s2 + size(L), 0);
+    const r = rng(seed * 7 + 3), n = lands.length, size = L => L.w || L.areas.reduce((x, a) => x + (a.keys || []).length, 0), total = lands.reduce((s2, L) => s2 + size(L), 0);
     const want = lands.map(L => 13 + Math.round(14 * size(L) / (total / n) * .6)), T = want.reduce((a, b) => a + b, 0);
     const Rw = Math.ceil(Math.sqrt(T / .45 / 1.6)) + 6, C = Math.ceil(Rw * 1.6) + 6;
     const key = (c, rr) => c + ',' + rr, inG = (c, rr) => c >= 0 && rr >= 0 && c < C && rr < Rw;
@@ -301,7 +320,7 @@ GB['kingdom'] = (() => {
       if (st === 'fog'){ lab.push(`<g class="kg-q">${spr('icons/icon-land-unclaimed', x, y + 16, 32)}<text x="${x}" y="${y + 6}" text-anchor="middle" class="kg-qt">?</text></g>`); return; }
       const tag = {dev: 'Flourishing', claim: 'Claimed', seen: 'Discovered · ' + landM(L) + '%'}[st] + (L.seat ? ' · your seat' : '');
       lab.push(`<g class="kg-ll"><text x="${x}" y="${y - 52}" text-anchor="middle" class="kg-lt">${esc(L.name)}</text><text x="${x}" y="${y - 36}" text-anchor="middle" class="kg-ls">${tag}</text></g>`);
-      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 38}" text-anchor="middle" class="kg-ps">${esc(tlabel(a.topic, 26))} · ${mOf(a.qs)}%</text></g>`); });
+      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text>${joined(L, i) ? '' : `<text x="${px}" y="${py + 38}" text-anchor="middle" class="kg-ps">joins at ${joinAt(L, i)}%</text>`}</g>`); });
     });
     return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm" data-n="${K.lands.length > 10 ? 'many' : 'few'}">${out.join('')}${lab.join('')}</svg>`;
   }
@@ -425,11 +444,11 @@ GB['kingdom'] = (() => {
 
   /* ---- founding: the cartographer's table is the game's start scene (GM_MENU['kingdom'] below) ---- */
   function found(){
-    const seed = Math.floor(Math.random() * 1e9), lands = buildLands(R.pool, seed);
-    K = {v: 1, seed, realm: 'The Kingdom of ' + (G.title || 'Your Studies').replace(/^the /i, ''), gold: 120, favor: 60, season: 0, year: 1, seen: {}, own: {}, log: [], greeted: 0, decrees: 0, lands};
+    const seed = Math.floor(Math.random() * 1e9), size = kgSizeNow(), lands = makeLands(SIZES[size], seed);
+    K = {v: 1, size, alg: {}, seed, realm: 'The Kingdom of ' + (G.title || 'Your Studies').replace(/^the /i, ''), gold: 120, favor: 60, season: 0, year: 1, seen: {}, own: {}, log: [], greeted: 0, decrees: 0, lands};
     K.world = genWorld(K.lands, seed); K.wv = WV;
     // your seat: the land you know best
-    index(); const best = K.lands.map((L, i) => [i, landM(L)]).sort((a, b) => b[1] - a[1])[0][0]; K.lands[best].seat = true; V = {sel: best};
+    index(); const best = 0; K.lands[best].seat = true; K.alg[K.lands[best].id] = 60; V = {sel: best};
     KG.on.start.forEach(f => f());
     save();
     const fog = S.querySelector('#kgFog'), seal = S.querySelector('.kg-dseal');
@@ -480,12 +499,11 @@ GB['kingdom'] = (() => {
     if (st === 'fog'){ side.innerHTML = `${greet}<small class="kg-kick">Under fog</small><h2>Uncharted land</h2>
       <div class="kg-advice">${face('Vex', 44)}<p>“Nothing my riders send into that fog comes back with a map, Your Majesty. Not yet.” <i>Spymaster Vex</i></p></div>`; return; }
     side.innerHTML = `${greet}<small class="kg-kick"><img class="kg-lsi" src="${ART(L.seat ? 'icons/icon-capital' : 'icons/icon-land-' + LSTATE[st])}" alt="">${{dev: 'Flourishing province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
-      ${L.topic ? `<p class="kg-lore">Its scholars keep the lore of <b>${esc(tlabel(L.topic, 60))}</b>.</p>` : ''}
-      <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:85%"></em></div>
-      <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 85%.' : 'It flourishes.'}</small></div>
+      <div class="kg-mb"><div><span>Allegiance</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:85%"></em></div>
+      <small>${st === 'seen' ? 'Hold council here: wise rulings win its people over. They kneel at 60%.' : st === 'claim' ? 'It flourishes at 85%.' : 'It flourishes.'}</small></div>
       ${KG.on.panel.map(f => f(L, st) || '').join('')}
-      <button class="kg-go kg-council" data-kg="council" ${K.lands.some(o => o.qs.length) ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>
-      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 85 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>`;
+      <button class="kg-go kg-council" data-kg="council" ${R.pool.length ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>
+      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const jn = joined(L, i), at = joinAt(L, i), f = Math.min(100, Math.round(100 * m / at)); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${jn ? 'Joined' : 'At ' + at + '%'}</em></span><small>${jn ? 'Its fields are yours to build on.' : `Joins you when the allegiance reaches ${at}%.`}</small><i><u style="width:${jn ? 100 : f}%;background:${jn ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>`;
   }
   function flyTo(i){
     const [x, y] = hx(...K.world.places[V.sel][i]), w = V.fit.w * .3, h = w * V.vb.h / V.vb.w;
@@ -571,7 +589,7 @@ GB['kingdom'] = (() => {
   // every council draws from one deck holding all the realm's questions, shuffled; the whole deck is asked before any
   // question comes round again, then it is shuffled anew. A missed question goes back in a dozen petitions on.
   function pickQs(n = PER){
-    const by = new Map(K.lands.flatMap(o => o.qs).map(q => [qkey(q), q])), out = [];
+    const by = new Map(R.pool.map(q => [qkey(q), q])), out = [];
     K.deck = (K.deck || []).filter(k => by.has(k));
     while (out.length < Math.min(n, by.size)){
       if (!K.deck.length) K.deck = shuffled([...by.keys()], Math.random() * 1e9 | 0).filter(k => !out.some(q => qkey(q) === k));
@@ -581,12 +599,14 @@ GB['kingdom'] = (() => {
   }
   function reDeal(q){ const k = qkey(q); K.deck = (K.deck || []).filter(x => x !== k); K.deck.splice(Math.min(12, K.deck.length), 0, k); save(); }
   function council(){
-    const L = K.lands[V.sel]; if (!K.lands.some(o => o.qs.length)) return;
-    const before = {land: landM(L), areas: L.areas.map(a => mOf(a.qs)), st: status(L), stAll: K.lands.map(status)};
-    V = {...V, screen: 'council', L, qs: pickQs(), adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
+    const L = K.lands[V.sel]; if (!R.pool.length) return;
+    const qs = pickQs(), units = [...new Set(qs.map(topicOf))];
+    const before = {land: alg(L), joined: L.areas.map((a, j) => joined(L, j)), units: units.map(t => [t, unitM(t)]), st: status(L), stAll: K.lands.map(status)};
+    V = {...V, screen: 'council', L, qs, adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
     K.greeted = 1; V.enter = 1; petition();
   }
-  function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || K.lands.flatMap(o => o.areas).find(a => a.qs.includes(q)) || L.areas[0]; }
+  // which of the land's towns sends a petition: the same town for the same question, so it reads the same each time
+  function areaOf(L, q){ const k = qkey(q); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return L.areas[Math.abs(h) % L.areas.length]; }
   function petition(){
     const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
     V.who = f.who; const enter = V.enter; V.enter = 0;
@@ -608,7 +628,11 @@ GB['kingdom'] = (() => {
   }
   const gain = (q, d) => { const base = 8 + Math.min(4, V.right) * 2; return d ? {gold: base * 3, favor: 6} : {gold: base, favor: 2}; };
   function answer(k){
-    if (V.ans != null) return; const q = V.qs[V.i], ok = gmRecord(q, k); if (!ok) reDeal(q); const d = V.decree, a = areaOf(V.L, q), before = mOf(a.qs);
+    if (V.ans != null) return; const q = V.qs[V.i], t = topicOf(q), uB = unitM(t), aB = alg(V.L);
+    // a question you got wrong before wins more people over when you get it right now
+    const was = q.src && typeof inMistakes === 'function' ? inMistakes(q.src) : (own()[qkey(q)] || {}).lastOk === false;
+    const ok = gmRecord(q, k); if (!ok) reDeal(q); const d = V.decree;
+    const dA = (ok ? 5 + (was ? 3 : 0) : -3) * (d ? 3 : 1); K.alg = K.alg || {}; K.alg[V.L.id] = Math.max(0, Math.min(100, aB + dA)); if (V.L.seat) K.alg[V.L.id] = Math.max(60, K.alg[V.L.id]);
     if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     // the court reacts: a cheer for a wise judgement, a murmur for a poor one
@@ -621,11 +645,11 @@ GB['kingdom'] = (() => {
     else { const lg = d ? 20 : 0, lf = d ? 12 : 3; K.gold = Math.max(0, K.gold - lg); K.favor = Math.max(0, K.favor - lf); V.got.gold -= lg; V.got.favor -= lf;
       line = `<b class="kg-bad">${d ? 'The decree is struck down.' : 'The court murmurs.'}</b> ${lg ? `−${lg} Gold, ` : ''}−${lf}% Favor.`; }
     if (d){ V.decree = false; V.decreeUsed = true; }
-    const after = mOf(a.qs);
+    const aA = alg(V.L), uA = unitM(t);
     S.querySelectorAll('.kg-c').forEach((b, j) => { b.disabled = true; if (j === q.ok) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
     const why = q.why ? `<div class="kg-why"><small>Why</small>${typeof qInline === 'function' ? qInline(q.why) : esc(gmPlain(q.why))}</div>` : '';
     const rev = !ok && (q.review || (q.src && q.src.review)) ? `<p class="kg-note">The scribes note it for study: ${esc(gmPlain(q.review || q.src.review))}</p>` : '';
-    S.querySelector('#kgRes').innerHTML = `<div class="kg-result ${ok ? 'good' : 'bad'}"><p>${line} <span class="kg-mch">${esc(a.name)}: ${before}% → ${after}%</span></p>
+    S.querySelector('#kgRes').innerHTML = `<div class="kg-result ${ok ? 'good' : 'bad'}"><p>${line} <span class="kg-mch">Allegiance of ${esc(V.L.name)}: ${aB}% → ${aA}%${ok && was ? ' (a past mistake, put right)' : ''}</span><span class="kg-mch">${esc(tlabel(t, 40))}: ${uB}% → ${uA}% known</span></p>
       ${ok ? '' : `<div class="kg-ansbox"><small>The answer</small>${typeof qInline === 'function' ? qInline(q.ch[q.ok]) : esc(gmPlain(q.ch[q.ok]))}</div>`}${why}${rev}
       <div class="kg-btns"><button class="kg-go" data-gnext>${V.i + 1 < V.qs.length ? 'Next petition' : 'Close the council'}</button></div></div>`;
     S.querySelector('.kg-decree').disabled = true;
@@ -652,8 +676,10 @@ GB['kingdom'] = (() => {
     S.innerHTML = `<div class="kg kg-sum">${bar()}<div class="kg-sumwrap"><div class="kg-sumcard">
       <small class="kg-kick">The council closes · ${SEASONS[(K.season + 3) % 4]} ends</small><h2>${esc(L.name)}</h2>
       <p class="kg-big">${V.right} of ${V.qs.length} petitions judged well</p>
-      <div class="kg-mrow"><div><small>Mastery of ${esc(L.name)}</small><b>${B.land}% → ${landM(L)}%</b></div><div><small>The treasury</small><b>${V.got.gold >= 0 ? '+' : ''}${V.got.gold} Gold</b></div><div><small>Dues from your provinces</small><b>+${dues} Gold</b></div><div><small>Favor</small><b>${V.got.favor >= 0 ? '+' : ''}${V.got.favor}%</b></div></div>
-      <div class="kg-areas">${L.areas.map((a, i) => `<div><span>${esc(a.name)}</span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 48))}</small><b>${B.areas[i]}% → ${mOf(a.qs)}%</b></div>`).join('')}</div>
+      <div class="kg-mrow"><div><small>Allegiance of ${esc(L.name)}</small><b>${B.land}% → ${alg(L)}%</b></div><div><small>The treasury</small><b>${V.got.gold >= 0 ? '+' : ''}${V.got.gold} Gold</b></div><div><small>Dues from your provinces</small><b>+${dues} Gold</b></div><div><small>Favor</small><b>${V.got.favor >= 0 ? '+' : ''}${V.got.favor}%</b></div></div>
+      ${L.areas.some((a, j) => joined(L, j) && !B.joined[j]) ? `<p class="kg-txt">${L.areas.filter((a, j) => joined(L, j) && !B.joined[j]).map(a => `<b>${esc(a.name)}</b>`).join(' and ')} ${L.areas.filter((a, j) => joined(L, j) && !B.joined[j]).length > 1 ? 'join' : 'joins'} you.</p>` : ''}
+      <small class="kg-kick">What you know</small>
+      <div class="kg-areas">${B.units.map(([t, m0]) => `<div><span title="${esc(tfull(t))}">${esc(tlabel(t, 48))}</span><small>${R.pool.filter(q => topicOf(q) === t).length} questions in the deck</small><b>${m0}% → ${unitM(t)}%</b></div>`).join('')}</div>
       ${news.length ? `<ul class="kg-news">${news.join('')}</ul>` : ''}${extra}
       ${gmMissedHtml(GMR.log.slice(-V.qs.length), 'kg-missed')}
       <div class="kg-btns"><button class="kg-go" data-kg="map">Return to the map</button></div></div></div></div>`;
@@ -706,7 +732,10 @@ GB['kingdom'] = (() => {
     R = r; S = st; G = guideById(r.gid); K = loadAll()[G.id] || null; V = null;
     st.classList.add('kg-stage');
     r.mood = () => V && V.screen === 'council' ? 'council' : (V && KG.mood && KG.mood(V.screen)) || 'main';
-    if (!K || !K.lands || !K.world) found(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew(); index(); KG.on.start.forEach(f => f()); mapScreen(); }
+    if (!K || !K.lands || !K.world) found(); else { if (K.lands.every(L => !L.seat)) K.lands[0].seat = true; renew();
+      // a realm from before allegiance: each land starts at the mastery it had, and the towns you held stay yours
+      if (!K.alg){ index(); K.alg = {}; K.kept = {}; K.lands.forEach(L => { K.alg[L.id] = L.seat ? Math.max(60, mOf(L.qs)) : mOf(L.qs); K.kept[L.id] = L.areas.map((a, j) => mOf(a.qs) >= 60 ? j : -1).filter(j => j >= 0); }); save(); }
+      index(); KG.on.start.forEach(f => f()); mapScreen(); }
   }
   // buttons
   function act(e){
@@ -723,7 +752,7 @@ GB['kingdom'] = (() => {
     else KG.on.act.forEach(f => f(a, b, e));
   }
   document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) act(e); });
-  Object.assign(KG, {reDeal: q => reDeal(q), ART, ASZ, spr, tile, SQY, SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
+  Object.assign(KG, {alg, joinAt, joined, unitM, topicOf, reDeal: q => reDeal(q), ART, ASZ, spr, tile, SQY, SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
   // live views of the game's state (Object.assign would copy them once, so they are defined as getters)
   Object.defineProperties(KG, {K: {get: () => K, configurable: true}, R: {get: () => R, configurable: true}, S: {get: () => S, configurable: true},
     G: {get: () => G, configurable: true}, V: {get: () => V, set: v => { V = v; }, configurable: true}});
@@ -734,29 +763,41 @@ GB['kingdom'] = (() => {
 // table by candlelight, seen from above; a great chart of sea and fog, your chronicles (quizzes) rolled up beside it,
 // Ilse the cartographer's note pinned to the corner, and a wax seal that founds the realm. The fog on the chart grows
 // with the chronicles you bring. A realm already founded skips the table and opens on the map.
+// the size of the world, picked with the brass survey markers on the chart (kept for next time)
+const KG_SIZES = [['small', 'Small', 6], ['medium', 'Medium', 10], ['large', 'Large', 14], ['vast', 'Vast', 20]];
+function kgSizeNow(){ const s = store.get('fb.kingsize', 'medium'); return KG_SIZES.some(x => x[0] === s) ? s : 'medium'; }
+const kgFogFor = n => (.55 + n * .036).toFixed(2);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.kg-desk [data-kgsize]'); if (!b) return;
+  store.set('fb.kingsize', b.dataset.kgsize); const st = b.closest('.kg-desk'), n = KG_SIZES.find(x => x[0] === b.dataset.kgsize)[2];
+  st.querySelectorAll('[data-kgsize]').forEach(x => x.classList.toggle('on', x === b));
+  const f = st.querySelector('#kgFog'), d = st.querySelector('#kgDl'); if (f) f.style.setProperty('--s', kgFogFor(n)); if (d) d.textContent = `${n} lands lie in the fog`;
+  if (typeof gsPlay === 'function') gsPlay('tap');
+});
 GM_MENU['kingdom'] = g => {
-  const pool = gmPool(g, gmSel(g)), n = pool.length, L = Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3))), A = p => KGA.base + p + '.webp';
+  const L = KG_SIZES.find(x => x[0] === kgSizeNow())[2], A = p => KGA.base + p + '.webp';
   const scroll = `<img src="${A('props/obj-scroll')}" alt="">`;
   // the table is painted at 2559 x 1438: Ilse's note, the chart and the chronicles sit where the painting leaves room
   return `<div class="kg kg-desk"><div class="kg-dstage">
     <div class="kg-dtop"><button class="kg-leave" data-gx="leave">← Back</button><b>The cartographer’s table</b></div>
     <div class="kg-dnote"><img class="kg-dpin" src="${A('props/pin')}" alt=""><b>Royal cartographer Ilse</b>
-      <p>“Put your chronicles on the table, Your Majesty, and I’ll draw the land inside them. Each topic becomes a town, and a few towns make a land.”</p>
-      <p>“You start in the land you know best. The rest is fog until you rule it. A land kneels at 60% mastery and flourishes at 85%.”</p></div>
-    <div class="kg-dchart"><div class="kg-dcart"><b id="kgDl">${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog</b><small id="gsN" data-unit="questions charted" data-few="Bring chronicles with at least # questions"></small></div>
-      <div class="kg-fsea" id="kgSea" style="background-image:url(${A('backgrounds/sea-chart')})"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + L * .036).toFixed(2)}"><img class="kg-fogimg" src="${A('map/map-fog')}" alt="">
+      <p>“Set the markers to how far the chart should reach, Your Majesty, and bring the chronicles to study from.”</p>
+      <p>“Win each land in council. It kneels at 60% allegiance and flourishes at 85%.”</p></div>
+    <div class="kg-dchart"><div class="kg-dcart"><b id="kgDl">${L} lands lie in the fog</b><small id="gsN" data-unit="questions charted" data-few="Bring chronicles with at least # questions"></small>
+      <div class="kg-dsizes" role="group" aria-label="Size of the world">${KG_SIZES.map(([k, nm, n]) => `<button class="kg-dsize${k === kgSizeNow() ? ' on' : ''}" data-kgsize="${k}"><b>${nm}</b><small>${n} lands</small></button>`).join('')}</div></div>
+      <div class="kg-fsea" id="kgSea" style="background-image:url(${A('backgrounds/sea-chart')})"><div class="kg-fog-big" id="kgFog" style="--s:${kgFogFor(L)}"><img class="kg-fogimg" src="${A('map/map-fog')}" alt="">
         ${['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'].map((m, i) => `<img class="kg-dmist" src="${A('map/fog-layers/' + m)}" alt="" style="--i:${i}">`).join('')}</div><div class="kg-fwhite" id="kgWhite"></div></div>
       <button class="kg-dseal" data-gsgo><img class="kg-wax kg-wsoft" src="${A('props/wax-soft')}" alt=""><img class="kg-wax kg-wpress" src="${A('props/wax-pressed')}" alt=""><span>Found the realm</span></button></div>
     <div class="kg-drolls" id="gsSrc"><b class="gm-mh"><img src="${A('icons/icon-quiz')}" alt="">Your chronicles</b>${gmMenuSrc(g, {ic: scroll, all: ['Bring every chronicle', 'Roll them all back up']})}</div>
   </div></div>`;
 };
 GM_MENU['kingdom'].skip = g => { const all = store.get('fb.king', {}) || {}, K = all[g.id]; return !!(K && K.lands && K.world); };
-GM_MENU['kingdom'].upd = (st, n) => { const L = n < 4 ? 0 : Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3))), f = st.querySelector('#kgFog'), d = st.querySelector('#kgDl');
-  if (f) f.style.setProperty('--s', (.55 + L * .036).toFixed(2)); if (d) d.textContent = L ? `${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog` : 'The chart is still empty'; };
+// the chronicles only decide the questions now; the markers decide the size
+GM_MENU['kingdom'].upd = (st, n) => { const d = st.querySelector('#kgDl'), L = KG_SIZES.find(x => x[0] === kgSizeNow())[2]; if (d) d.textContent = n < 4 ? 'The chart is still empty' : `${L} lands lie in the fog`; };
 
 GM_PLAYS['kingdom'] = () => GB['kingdom'];
 GM_LEN['kingdom'] = [];
-GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 85%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time. Every land you claim is a province you can visit: a valley of hex tiles, where each place owns the tiles you have mastered to 60%. Your workers farm the best of them. Spend gold and stone with Master Builder Hesta on farms, mines, markets and more, and her crew builds one step for every question you get right. Pick a governor for each province, and end the season from the valley or at council: harvests come in, your people eat, and winter is hard.';
+GM_HOW['kingdom'] = 'Your questions become a realm. Pick how big the world is on the cartographer’s table: 6, 10, 14 or 20 lands. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each a question from your whole deck, and every question comes up once before any repeats. Right answers fill the treasury, win favor and win the land’s allegiance (a question you got wrong before wins it over faster); wrong ones lose a little. A land kneels to the crown at 60% allegiance and flourishes at 85%, and the fog lifts from every land that borders yours. After each council you see how well you know each unit you were asked about. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time. Every land you claim is a province you can visit: a valley of hex tiles, whose towns join you one by one as its allegiance climbs toward 85%. Your workers farm the best tiles. Spend gold and stone with Master Builder Hesta on farms, mines, markets and more, and her crew builds one step for every question you get right. Pick a governor for each province, and end the season from the valley or at council: harvests come in, your people eat, and winter is hard.';
 // What Kingdom is: ruling a medieval realm, riding out to win lands from the fog, and sitting in court to judge petitions.
 // The map, in words: pastoral, rustic, folk, a village fair, a lilting 6/8 jig, D Dorian; recorder over a lute, a drone
 //   like a hurdy-gurdy, frame drum and tambourine. No piano-like bells or synth pads, which the other games use.
