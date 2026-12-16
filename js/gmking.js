@@ -35,7 +35,9 @@ GB['kingdom'] = (() => {
   const SQY = (181 / 258) * 1.5 / SQ3;
   // an <image> standing with its bottom middle at (x, y), h tall (or w wide when h is null)
   const spr = (p, x, y, h, o = {}) => { const [sw, sh] = ASZ(p), H = h != null ? h : o.w * sh / sw, W = H * sw / sh;
-    return `<image href="${ART(p)}" x="${(x - W / 2).toFixed(1)}" y="${(y - H).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}"${o.cls ? ` class="${o.cls}"` : ''}${o.flip ? ` transform="translate(${(2 * x).toFixed(1)} 0) scale(-1 1)"` : ''}${o.st ? ` style="${o.st}"` : ''}${o.id ? ` id="${o.id}"` : ''} preserveAspectRatio="none"/>`; };
+    const img = `<image href="${ART(p)}" x="${(x - W / 2).toFixed(1)}" y="${(y - H).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}"${o.cls ? ` class="${o.cls}"` : ''}${o.st ? ` style="${o.st}"` : ''}${o.id ? ` id="${o.id}"` : ''} preserveAspectRatio="none"/>`;
+    // a mirrored sprite is flipped by a group around it, so the sprite's own animations (which set its transform) don't undo the flip
+    return o.flip ? `<g transform="translate(${(2 * x).toFixed(1)} 0) scale(-1 1)">${img}</g>` : img; };
   // a map tile: its face centred on (x, y), at the scale where one column step is cs
   const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
   const PAL = [['#9ccc6a', 'tree'], ['#c8c27a', 'hill'], ['#a9cc6e', 'field'], ['#8fb59a', 'reed'], ['#cfd58a', 'field'], ['#b8b27a', 'peak'], ['#9ab87a', 'tree'], ['#d6c48a', 'hill']];
@@ -577,6 +579,9 @@ GB['kingdom'] = (() => {
   function next(){
     if (V.leaving) return;
     const adv = S.querySelector('#kgAdv'), more = V.i + 1 < V.qs.length;
+    // the same advisor bringing the next petition too just stays where they are
+    const nq = more && V.qs[V.i + 1], same = more && framing(nq, areaOf(V.L, nq)).who === V.who;
+    if (more && same){ V.ans = null; V.i++; petition(); return; }
     if (more && adv && gbMot()){ V.leaving = 1; adv.classList.remove('kg-enter'); adv.classList.add('kg-exit');
       setTimeout(() => { V.leaving = 0; if (GMR !== R || !S.contains(adv)) return; V.ans = null; V.i++; V.enter = 1; petition(); }, 420); return; }
     V.ans = null; if (++V.i < V.qs.length){ V.enter = 1; petition(); } else endCouncil();
