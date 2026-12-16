@@ -59,6 +59,45 @@
     cough: () => { gsNoise(0, .12, .045, 650, 1.3); gsNoise(.17, .1, .035, 560, 1.3); },
     whisper: () => gsNoise(0, rnd(.6, 1), .018, 2400, 1.5, 'bandpass', 3000),
     steps: (n = 4) => { for (let i = 0; i < n; i++) gsNoise(i * .2, .05, i % 2 ? .07 : .09, 520, 2.2); }};
+  // sound effects for what you do (KG.fx): every button, the seal, the fog, the court, building and events
+  const FX = {
+    tap: () => { gsNoise(0, .04, .09, 1500, 2); },
+    wood: () => { gsNoise(0, .035, .12, 900, 2.5); gsTone(420, 'triangle', 0, .05, .06, 300); },
+    page: () => { gsNoise(0, .18, .08, 3000, .7, 'bandpass', 1500); gsNoise(.06, .12, .05, 5000, .8, 'highpass', 7000); },
+    whoosh: () => gsNoise(0, .5, .09, 300, .7, 'bandpass', 1500),
+    fog: () => { gsNoise(0, 1.7, .16, 200, .6, 'bandpass', 1300); gsNoise(.6, 1.5, .1, 1600, .5, 'lowpass', 280); },
+    wax: () => { gsTone(140, 'sine', 0, .18, .28, 70); gsNoise(0, .12, .16, 700, 1); gsNoise(.05, .22, .06, 2000, .6, 'lowpass', 600); },
+    // a herald's call: ta-ta-taaa on a bright brassy tone
+    fanfare: () => { [[392, 0, .12], [392, .15, .12], [523, .3, .45], [659, .3, .45]].forEach(([f, a, d]) => { gsTone(f, 'sawtooth', a, d, .045); gsTone(f, 'triangle', a, d, .09); }); },
+    coins: () => { for (let i = 0; i < 5; i++){ const f = rnd(2100, 3300); gsTone(f, 'triangle', i * rnd(.045, .07), .08, .05, f * .97); } gsNoise(0, .25, .04, 5000, 1); },
+    cart: () => { gsNoise(0, .9, .06, 260, 1, 'lowpass', 160); gsTone(rnd(300, 340), 'triangle', .2, .5, .012, 420); },
+    chime: () => [784, 988, 1175, 1568].forEach((f, k) => gsTone(f, 'sine', k * .08, .5, .07)),
+    cheer: () => gsPlay('crowd'),
+    murmur: () => { gsNoise(0, 1.3, .07, 480, .8, 'bandpass', 330); gsNoise(.2, .9, .03, 2200, 1.4, 'bandpass', 2900); },
+    stone: () => { gsTone(120, 'sine', 0, .2, .24, 70); gsNoise(0, .12, .15, 800, 1.3); gsNoise(.1, .08, .06, 2400, 2); },
+    crumble: () => { for (let i = 0; i < 7; i++) gsNoise(i * .06 + rnd(0, .03), .08, .07, 1300 - i * 120, 1.2); },
+    lute: () => [196, 247, 294, 392, 494].forEach((f, k) => gsTone(f, 'triangle', k * .05, .9, .07)),
+    comet: () => { for (let i = 0; i < 6; i++){ const f = rnd(2200, 3400); gsTone(f, 'sine', i * .12, .7, .025, f * 1.4); } gsNoise(0, 1.6, .04, 4000, .6, 'highpass', 7000); },
+    toll: () => { gsTone(196, 'sine', 0, 3, .08); gsTone(196 * 2.76, 'sine', 0, 1.6, .02); },
+    door: () => { ONE.steps(3); gsTone(220, 'triangle', .55, .5, .025, 300); gsNoise(.55, .12, .1, 400, 1.4); },
+    no: () => { gsNoise(0, .06, .08, 500, 2); gsTone(160, 'triangle', 0, .1, .05, 130); },
+    flourish: () => { [523, 659, 784, 1046].forEach((f, k) => gsTone(f, 'triangle', k * .1, .4, .08)); gsPlay('crowd'); }};
+  const fx = k => { try { if (FX[k]) FX[k](); } catch(e){} };
+  KG.fx = fx;
+  // the buttons of the game, by what they do
+  const BY = {council: 'fanfare', pvcouncil: 'fanfare', map: 'page', pv: 'door', tile: 'tap', btab: 'page', zin: 'wood', zout: 'wood', zfit: 'wood', fly: 'whoosh', decree: 'wax',
+    build: 'cart', gov: 'chime', yields: 'page', endss: 'coins', site: 'wood', drop: 'crumble', ssok: 'page', evdone: 'page', keep: 'page', anew: 'page', anew2: 'page'};
+  document.addEventListener('click', e => {
+    const live = typeof GMR !== 'undefined' && GMR && GMR === KG.R && KG.S && KG.S.contains(e.target); if (!live) return;
+    const b = e.target.closest('button,[data-kg]'); if (!b) return;
+    if (b.disabled){ fx('no'); return; }
+    const a = b.dataset.kg;
+    if (a === 'tile') return fx(+b.dataset.t < 0 ? 'page' : 'tap');
+    if (a === 'ev'){ const ev = KG.K && KG.K.ev, c = +b.dataset.c; return fx(c === 3 ? 'comet' : c === 0 ? 'page' : ev && ev.kind === 'wedding' && c === 2 ? 'lute' : 'coins'); }
+    if (a && BY[a]) return fx(BY[a]);
+    if (b.hasAttribute('data-gnext')) return fx('page');
+    if (b.matches('.kg-go,.kg-btn,.kg-leave')) fx('wood');
+  }, true);
   KG.snd = ONE;
 
   // what each screen has, and how often things happen (per second)

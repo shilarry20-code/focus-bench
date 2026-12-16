@@ -381,24 +381,19 @@ GB['kingdom'] = (() => {
   }
   // the box actually shown, widened or heightened around its centre to keep the window's shape
   function vbFix(vb, box){ const asp = box.width / Math.max(1, box.height); let w = vb.w, h = vb.h; if (w / h < asp) w = h * asp; else h = w / asp; return {x: vb.x + (vb.w - w) / 2, y: vb.y + (vb.h - h) / 2, w, h}; }
-  // While you zoom or drag, the map's last drawing is just stretched and slid (cheap for the browser); a moment after
-  // you stop, it is drawn again, sharp, at the new view.
+  // the map is one baked picture, so it is simply drawn at the new view once a frame while you zoom or drag; the
+  // labels' size (--k) catches up a moment after you stop, so text isn't re-laid out on every frame
   let viewT = 0, viewQ = 0;
   function applyView(){
-    const svg = S.querySelector('#kgSvg'); if (!svg) return;
-    if (!V.shown){ applyViewNow(); return; }
-    if (!viewQ) viewQ = requestAnimationFrame(() => { viewQ = 0; const box = svg.parentNode.getBoundingClientRect(), a = V.shown, n = vbFix(V.vb, box), sc = a.w / n.w;
-      svg.style.transformOrigin = '0 0'; svg.style.transform = `translate(${((a.x - n.x) * box.width / n.w).toFixed(1)}px,${((a.y - n.y) * box.height / n.h).toFixed(1)}px) scale(${sc.toFixed(4)})`; });
-    clearTimeout(viewT); viewT = setTimeout(applyViewNow, 140);
+    if (!viewQ) viewQ = requestAnimationFrame(() => { viewQ = 0; applyViewNow(true); });
+    clearTimeout(viewT); viewT = setTimeout(() => applyViewNow(), 160);
   }
-  function applyViewNow(){
+  function applyViewNow(moving){
     const svg = S.querySelector('#kgSvg'); if (!svg) return;
-    if (viewQ){ cancelAnimationFrame(viewQ); viewQ = 0; }
-    // take off any stretch in progress before measuring
-    svg.style.transform = '';
+    if (!moving && viewQ){ cancelAnimationFrame(viewQ); viewQ = 0; }
     const box = svg.parentNode.getBoundingClientRect(), bw = box.width, bh = box.height, f = vbFix(V.vb, box);
     svg.setAttribute('viewBox', `${f.x.toFixed(1)} ${f.y.toFixed(1)} ${f.w.toFixed(1)} ${f.h.toFixed(1)}`);
-    V.shown = f;
+    V.shown = f; if (moving) return;
     const k = f.w / Math.max(1, bw); svg.style.setProperty('--k', k.toFixed(3));
     svg.dataset.z = k < 1.05 ? "near" : "far";
   }
@@ -410,11 +405,12 @@ GB['kingdom'] = (() => {
   function bindMap(){
     const svg = S.querySelector('#kgSvg'); if (!svg) return; let drag = null;
     svg.addEventListener('wheel', e => { e.preventDefault(); const b = svg.parentNode.getBoundingClientRect(); zoom(Math.exp(e.deltaY * .0015), (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); }, {passive: false});
-    svg.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, vb: {...V.vb}, moved: false}; svg.setPointerCapture(e.pointerId); });
-    svg.addEventListener('pointermove', e => { if (!drag) return; const b = svg.getBoundingClientRect(), k = parseFloat(svg.style.getPropertyValue('--k')) || 1, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    svg.addEventListener('dragstart', e => e.preventDefault());
+    svg.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); drag = {x: e.clientX, y: e.clientY, vb: {...V.vb}, moved: false}; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', e => { if (!drag) return; const b = svg.parentNode.getBoundingClientRect(), k = V.shown ? V.shown.w / b.width : (parseFloat(svg.style.getPropertyValue('--k')) || 1), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true; if (drag.moved){ V.vb = {...drag.vb, x: drag.vb.x - dx * k, y: drag.vb.y - dy * k}; applyView(); } });
     svg.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d || d.moved) return;
-      const land = e.target.closest('.kg-land'); if (land){ V.sel = +land.dataset.l; drawSel(); panel(); } });
+      const land = e.target.closest('.kg-land'); if (land){ V.sel = +land.dataset.l; drawSel(); panel(); if (KG.fx) KG.fx('tap'); } });
     window.addEventListener('resize', applyView);
   }
 
@@ -437,7 +433,7 @@ GB['kingdom'] = (() => {
     save();
     const fog = S.querySelector('#kgFog'), seal = S.querySelector('.kg-dseal');
     // the wax is pressed into a seal, then the chart flies into the fog
-    if (seal) seal.classList.add('pressed');
+    if (seal) seal.classList.add('pressed'); if (KG.fx) KG.fx('wax');
     if (fog && gbMot()) setTimeout(() => { if (GMR !== R) return; fog.classList.add('go'); flyFog(S.querySelector('#kgSea'), () => { mapScreen(best); arrive(); }); }, 520); else mapScreen(best);
   }
   // Founding: the whole screen flies into the fog. Clouds billow out from the chart until they fill it, then they
@@ -449,7 +445,7 @@ GB['kingdom'] = (() => {
       const x = (col + .5 + (r() - .5) * .6) * W / 5, y = (row + .5 + (r() - .5) * .6) * H / 4, sz = Math.max(W, H) * (.42 + r() * .2);
       puffs.push(`<img src="${ART('map/fog-layers/' + ['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'][(row * 5 + col) % 5])}" alt="" style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${sz.toFixed(0)}px;--dx:${(cx - x).toFixed(0)}px;--dy:${(cy - y).toFixed(0)}px;--ox:${((x - W / 2) * .9).toFixed(0)}px;--oy:${((y - H / 2) * .9).toFixed(0)}px;transition-delay:${(r() * .25).toFixed(2)}s">`); }
     const el = document.createElement('div'); el.className = 'kg-flyfog'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = puffs.join('') + '<b></b>';
-    document.body.appendChild(el);
+    document.body.appendChild(el); if (KG.fx) KG.fx('fog');
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
     setTimeout(() => { if (GMR === R) then(); el.classList.remove('in'); el.classList.add('out'); }, 1650);
     setTimeout(() => el.remove(), 3700);
@@ -600,6 +596,7 @@ GB['kingdom'] = (() => {
     if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     // the court reacts: a cheer for a wise judgement, a murmur for a poor one
+    if (KG.fx) setTimeout(() => KG.fx(ok ? 'cheer' : 'murmur'), 250);
     const hall = S.querySelector('.kg-scene'); if (hall){ hall.classList.remove('kg-cheer', 'kg-gasp'); void hall.offsetWidth; hall.classList.add(ok ? 'kg-cheer' : 'kg-gasp'); }
     // the advisor is pleased or not
     const adv = S.querySelector('#kgAdv'); if (adv && V.who) adv.src = ART('advisors/' + V.who.toLowerCase() + (ok ? '-pleased' : '-displeased'));

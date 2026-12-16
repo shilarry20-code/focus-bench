@@ -450,3 +450,6 @@
 .kg-vnchar{transform-origin:50% 100%}
 .kg-side{background:#3a2616 url(../assets/kingdom/backgrounds/table-wood.webp) center/cover!important}
 .kg-view{overflow:hidden}
+/* dragging the world map moves the map, never picks up its picture */
+.kg-svg{touch-action:none;user-select:none;-webkit-user-select:none}
+.kg-svg image{-webkit-user-drag:none;user-drag:none}
