@@ -251,8 +251,10 @@ GB['kingdom'] = (() => {
     const W = K.world, byLand = K.lands.map(() => []), CS = HR * 1.5, T = terrains();
     W.cells.forEach(([c, rr, k]) => byLand[k].push([c, rr]));
     const [w, h] = hx(W.C, W.R), out = [], land = new Set(W.cells.map(([c, rr]) => c + ',' + rr));
-    // open sea beyond the coast tiles: a plain deep blue that the sea tiles fade into
-    out.push(`<rect x="-2000" y="-2000" width="${w + 4000}" height="${h + 4000}" fill="#8db7d0"/>`);
+    // open sea beyond the coast tiles: your painted ocean, repeated (one copy is about 7 hexes wide)
+    const OT = CS * 10;
+    out.push(`<defs><pattern id="kgOcean" width="${OT}" height="${OT}" patternUnits="userSpaceOnUse"><image href="${ART('backgrounds/ocean-tile')}" width="${OT}" height="${OT}"/></pattern></defs>
+      <rect x="-2000" y="-2000" width="${w + 4000}" height="${h + 4000}" fill="url(#kgOcean)"/>`);
     // the sea near the coast as hex tiles, then the land, top to bottom so each row covers the edge of the one behind
     const near = new Set(); W.cells.forEach(([c, rr]) => nbr(c, rr).forEach(([a, b]) => { nbr(a, b).forEach(([e, f]) => near.add(e + ',' + f)); near.add(a + ',' + b); }));
     const cellsAll = [...near].map(k => k.split(',').map(Number)).filter(([c, rr]) => c >= 0 && rr >= 0 && c < W.C && rr < W.R);
@@ -434,9 +436,9 @@ GB['kingdom'] = (() => {
       ${L.topic ? `<p class="kg-lore">Its scholars keep the lore of <b>${esc(tlabel(L.topic, 60))}</b>.</p>` : ''}
       <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:85%"></em></div>
       <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 85%.' : 'It flourishes.'}</small></div>
-      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 85 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
       ${KG.on.panel.map(f => f(L, st) || '').join('')}
-      <span class="g-bar-sp"></span><button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>`;
+      <button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>
+      <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 85 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>`;
   }
   function flyTo(i){
     const [x, y] = hx(...K.world.places[V.sel][i]), w = V.fit.w * .3, h = w * V.vb.h / V.vb.w;
