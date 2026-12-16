@@ -248,9 +248,8 @@
   const hallArt = L => KG.developed(L) && Object.values(prov(L).t).filter(x => x.b).length >= 4 ? 'townhall-3-palace' : KG.developed(L) ? 'townhall-2-keep' : 'townhall-1-hall';
   const hall = (t, L) => at(A('buildings/' + hallArt(L)), t, 0, 62, .85);
   // workers: one in the fields with a pitchfork on each worked farm, one carrying the harvest on the other worked tiles
-  const worker = (t, k, farm) => `<g class="kg-wk" style="animation-delay:${-k * .37}s">${at(A('overlays/worker-farm-' + (farm ? 'standing' : 'carrying')), t, 78, 84, 125 / KG.ASZ(A('overlays/worker-farm-standing'))[1])}</g>`;
   // a project under way: scaffolding over the tile and Hesta's builders, one with stone and one with planks
-  const scaffold = (t, pr) => at(A('overlays/scaffolding'), t, 0, 66, .78) + `<g class="kg-wk">${at(A('overlays/worker-builder-stone'), t, -86, 86, 120 / 508)}</g><g class="kg-wk" style="animation-delay:-.5s">${at(A('overlays/worker-builder-plank'), t, 92, 90, 120 / 512)}</g>`;
+  const scaffold = (t, pr) => at(A('overlays/scaffolding'), t, 0, 66, .78);
   const deposit = t => t.spec ? at(A('overlays/deposit-' + t.spec), t, 70, 70, .46) : '';
 
   function yieldsSvg(L){
@@ -270,6 +269,89 @@
     V.tile = i < 0 ? null : i; if (!g || !side) return draw();
     g.innerHTML = selGlow(L, V.tile); side.innerHTML = V.tile != null ? tilePanel(L, V.tile) : overview(L); side.scrollTop = 0;
   }
+
+  /* ---- the villagers: people at work on the worked tiles and the buildings, and townsfolk walking about the valley ---- */
+  // frames per villager (files villagers/<n>/<n>-<action>-<k>); the walk loops, the work loops (some hold their last frame)
+  const VIL = {farmer: ['walk', 4, 'fork', 4], carrier: ['walk', 2, 'setdown', 4], builder: ['walk', 2, 'hammer', 4], townsman: ['walk', 4, 'haggle', 4],
+    townswoman: ['walk', 4, null, 0], fisher: ['walk', 4, 'cast', 4], miner: ['walk', 4, 'swing', 4], woodcutter: ['walk', 4, 'chop', 4],
+    friar: ['walk', 4, 'bless', 4], scholar: ['walk', 4, 'study', 4], child: ['walk', 4, 'kick', 4]};
+  const HOLD = {setdown: 1200, chop: 1100, swing: 500, kick: 700};          // a beat longer on the last frame (and hides the woodcutter's stump jump)
+  const FR = (n, act, k) => `villagers/${n}/${n}-${act}-${k}`;
+  const VSC = 64 / 523;                                                      // an adult is 523 px head to feet in the art: 64 units here, about half a tile
+  const workerOf = (t, st) => { const imp = st && st.imp;
+    if (imp === 'mine' || (!imp && (t.ter === 'hills' || t.ter === 'mount'))) return 'miner';
+    if (imp === 'lumber' || (!imp && t.ter === 'forest')) return 'woodcutter';
+    if (imp === 'fish' || (!imp && ['lake', 'sea', 'river', 'marsh'].includes(t.ter))) return 'fisher';
+    return 'farmer'; };
+  const BLDFOLK = {market: 'townsman', chapel: 'friar', library: 'scholar', houses: 'child', granary: 'carrier'};
+  const FOLK = {};                                                           // per land: the actors, kept across redraws
+  let folkRaf = 0;
+  function folk(L){
+    const V = valley(L), P = prov(L), w = worked(L), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sig = [w.join(','), Object.entries(P.t).map(([i, x]) => i + (x.b || x.imp)).join(','), P.proj ? P.proj.t : '', Math.min(5, 1 + Math.floor(P.pop / 10))].join('|');
+    let F = FOLK[L.id];
+    if (!F || F.sig !== sig){
+      const old = F ? F.a : [], r = Math.random, town = V.tiles.find(t => t.ter === 'town'), a = [];
+      const spot = (t, dx, dy) => ({x: t.x + dx, y: t.y + dy});
+      // at work, one on each worked tile and each building that has its own villager
+      w.forEach(i => { const t = V.tiles[i]; a.push({n: workerOf(t, P.t[i]), work: 1, tile: i, ...spot(t, 22, 26), flip: r() < .5}); });
+      Object.entries(P.t).forEach(([i, x]) => { const n = x.b && BLDFOLK[x.b]; if (n && n !== 'carrier') a.push({n, work: 1, tile: +i, ...spot(V.tiles[i], -30, 30), flip: r() < .5}); });
+      if (P.proj){ const t = V.tiles[P.proj.t]; a.push({n: 'builder', work: 1, tile: t.i, ...spot(t, -34, 32), flip: false}); }
+      // walking about: townsfolk and a carrier between the town and the land you own
+      const walkers = ['townswoman', 'carrier', 'townsman', 'child', 'townswoman', has(L, 'chapel') ? 'friar' : 'carrier'].slice(0, Math.min(5, 1 + Math.floor(P.pop / 10)));
+      walkers.forEach((n, k) => a.push({n, walk: 1, tile: town.i, ...spot(town, (r() - .5) * 60, 24 + r() * 14), wait: 300 + k * 700}));
+      // villagers who were already there keep where they are and what they were doing
+      a.forEach(x => { const o = old.find(y => y.n === x.n && y.work === x.work && y.tile === x.tile && !y.taken); if (o){ o.taken = 1; Object.assign(x, {x: o.x, y: o.y, path: o.path, wait: o.wait, act: o.act, f: o.f, ft: o.ft, flip: o.flip}); } });
+      F = FOLK[L.id] = {sig, a}; }
+    F.a.forEach(x => { delete x.el; delete x.taken; x.f = x.f || 0; x.ft = x.ft || 0; });
+    const g = S().querySelector('#kgPvFolk'); if (!g) return;
+    // preload every frame in use, so swapping a frame never flickers
+    new Set(F.a.map(x => x.n)).forEach(n => { const [wa, wn, ac, an] = VIL[n]; for (let k = 1; k <= Math.max(wn, an); k++){ if (k <= wn) new Image().src = KG.ART(FR(n, wa, k)); if (ac && k <= an) new Image().src = KG.ART(FR(n, ac, k)); } });
+    F.L = L; F.still = still; g.innerHTML = ''; F.a.forEach(x => { x.el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); x.el.innerHTML = '<image preserveAspectRatio="none"/>'; g.appendChild(x.el); paint(x); });
+    cancelAnimationFrame(folkRaf); let last = performance.now(), sortT = 0;
+    const tick = now => {
+      if (!g.isConnected || KG.V.screen !== 'prov' || FOLK[L.id] !== F) return;
+      const dt = Math.min(100, now - last); last = now;
+      if (!F.still && !document.hidden){ F.a.forEach(x => step(x, dt, V, L)); sortT -= dt; if (sortT <= 0){ sortT = 400; F.a.slice().sort((p, q) => p.y - q.y).forEach(x => g.appendChild(x.el)); } }
+      folkRaf = requestAnimationFrame(tick); };
+    folkRaf = requestAnimationFrame(tick);
+  }
+  // what a villager shows now: which frame, where, which way they face, and a little bob on the walk's passing steps
+  function paint(x){
+    const [wa, wn, ac, an] = VIL[x.n], working = x.work || x.act, act = working && ac ? ac : wa, k = (working && ac ? x.f % an : x.f % wn) + 1, p = FR(x.n, act, k), sz = KG.ASZ(p) || [400, 530];
+    const w = sz[0] * VSC, h = sz[1] * VSC, bob = !working && k % 2 === 0 ? -3 * VSC * 4 : 0, img = x.el.firstChild, href = KG.ART(p);
+    if (img.getAttribute('href') !== href){ img.setAttribute('href', href); img.setAttribute('width', w.toFixed(1)); img.setAttribute('height', h.toFixed(1)); img.setAttribute('x', (-w / 2).toFixed(1)); img.setAttribute('y', (-h).toFixed(1)); }
+    x.el.setAttribute('transform', `translate(${x.x.toFixed(1)} ${(x.y + bob).toFixed(1)})${x.flip ? ' scale(-1 1)' : ''}`);
+  }
+  // the shortest way over land from one tile to another (no mountains or water), as tile numbers
+  function route(V, from, to){
+    const ok = t => !['mount', 'lake', 'sea'].includes(t.ter), prev = {[from]: -1}, q = [from];
+    while (q.length){ const i = q.shift(); if (i === to) break; V.tiles[i].nb.forEach(j => { if (prev[j] === undefined && ok(V.tiles[j])){ prev[j] = i; q.push(j); } }); }
+    if (prev[to] === undefined) return null; const p = []; for (let i = to; i !== -1; i = prev[i]) p.unshift(i); return p;
+  }
+  function step(x, dt, V, L){
+    const [, wn, ac, an] = VIL[x.n], working = x.work || x.act;
+    // frames: walks step every 150 ms, work every 230 ms, holding the last work frame a beat for some
+    x.ft += dt; const per = working && ac ? 230 + ((x.f % an) === an - 1 ? (HOLD[ac] || 0) : 0) : (wn === 2 ? 240 : 150);
+    if (x.ft >= per){ x.ft = 0; x.f++; if (x.act && ac && x.f >= an * (x.reps || 1)){ x.act = 0; x.f = 0; x.wait = 0; } }
+    if (x.walk && !x.act){
+      if (!x.path || !x.path.length){
+        x.wait -= dt; if (x.wait > 0){ if (x.f % 2) x.f = 0; paint(x); return; }
+        // somewhere new: an owned tile you can walk to, or back to town
+        const town = V.tiles.find(t => t.ter === 'town'), here = V.tiles.reduce((b, t) => Math.hypot(t.x - x.x, t.y - x.y) < Math.hypot(b.x - x.x, b.y - x.y) ? t : b);
+        const land = V.tiles.filter(t => t !== here && t.ring <= 3 && !['mount', 'lake', 'sea', 'river'].includes(t.ter)), go = here === town || Math.random() < .4 ? land[Math.floor(Math.random() * land.length)] : town;
+        const p = go && route(V, here.i, go.i);
+        if (!p){ x.wait = 1500; paint(x); return; }
+        x.path = p.slice(1).map(i => { const t = V.tiles[i]; return {x: t.x + (Math.random() - .5) * 46, y: t.y + 14 + Math.random() * 22}; });
+        if (!x.path.length){ x.wait = 1200; paint(x); return; } }
+      const to = x.path[0], dx = to.x - x.x, dy = to.y - x.y, d = Math.hypot(dx, dy), v = 34 * dt / 1000;
+      if (Math.abs(dx) > 1) x.flip = dx < 0;
+      if (d <= v){ x.x = to.x; x.y = to.y; x.path.shift();
+        if (!x.path.length){ x.wait = 1500 + Math.random() * 3000; if (ac && x.n !== 'townsman' || x.n === 'townsman' && Math.random() < .6){ x.act = 1; x.f = 0; x.reps = x.n === 'carrier' ? 1 : 2; } } }
+      else { x.x += dx / d * v; x.y += dy / d * v; } }
+    paint(x);
+  }
+
   function valleySvg(L, sel){
     const V = valley(L), P = prov(L), w = worked(L);
     // the painted valley rim, centred on the hexes so its quiet meadow sits behind them
@@ -289,10 +371,11 @@
       let g = t.ter === 'town' ? hall(t, L) : st ? piece(t, st) : '';
       if (!st && t.spec) g += deposit(t);
       if (P.proj && P.proj.t === t.i) g += scaffold(t, P.proj.done / P.proj.need);
-      if (wi >= 0) g += worker(t, wi, st && st.imp === 'farm');
       if (g) things.push(`<g pointer-events="none">${g}</g>`); });
     out.push(things.join(''));
     // the selected tile glows (its own layer, so picking a tile doesn't redraw the valley)
+    // the villagers: their own layer, filled and moved by the folk loop below, so a redraw never restarts them
+    out.push('<g id="kgPvFolk" pointer-events="none"></g>');
     out.push(`<g id="kgPvSel" pointer-events="none">${selGlow(L, sel)}</g>`);
     // the yields view: every tile's harvest at once (its own layer, toggled without redrawing the valley)
     out.push(`<g id="kgPvYields" pointer-events="none">${KG.V.yields ? yieldsSvg(L) : ''}</g>`);
@@ -320,7 +403,7 @@
       <div class="kg-pvtabs">${ps.map(x => { const j = K().lands.indexOf(x); return `<button class="kg-pvtab${j === V.sel ? ' on' : ''}" data-kg="pv" data-l="${j}">${esc2(x.name)}</button>`; }).join('')}</div>
       <aside class="kg-pvside">${V.tile != null ? tilePanel(L, V.tile) : overview(L)}</aside>
       <div class="kg-pvfoot">${foot(L)}</div></div></div>`;
-    fit(); if (!draw.bound){ draw.bound = 1; window.addEventListener('resize', () => { if (KG.V && KG.V.screen === 'prov') fit(); }); }
+    fit(); folk(L); if (!draw.bound){ draw.bound = 1; window.addEventListener('resize', () => { if (KG.V && KG.V.screen === 'prov') fit(); }); }
   }
   // the valley fills the screen, centred in the part the panel leaves free
   function fit(){
