@@ -251,8 +251,8 @@ GB['kingdom'] = (() => {
     const W = K.world, byLand = K.lands.map(() => []), CS = HR * 1.5, T = terrains();
     W.cells.forEach(([c, rr, k]) => byLand[k].push([c, rr]));
     const [w, h] = hx(W.C, W.R), out = [], land = new Set(W.cells.map(([c, rr]) => c + ',' + rr));
-    out.push(`<defs><pattern id="kgOcean" width="${CS * 4}" height="${CS * 4}" patternUnits="userSpaceOnUse"><image href="${ART('backgrounds/ocean-deep')}" width="${CS * 4}" height="${CS * 4}"/></pattern></defs>
-      <rect x="-600" y="-600" width="${w + 1200}" height="${h + 1200}" fill="url(#kgOcean)"/>`);
+    // open sea beyond the coast tiles: a plain deep blue that the sea tiles fade into
+    out.push(`<rect x="-2000" y="-2000" width="${w + 4000}" height="${h + 4000}" fill="#8db7d0"/>`);
     // the sea near the coast as hex tiles, then the land, top to bottom so each row covers the edge of the one behind
     const near = new Set(); W.cells.forEach(([c, rr]) => nbr(c, rr).forEach(([a, b]) => { nbr(a, b).forEach(([e, f]) => near.add(e + ',' + f)); near.add(a + ',' + b); }));
     const cellsAll = [...near].map(k => k.split(',').map(Number)).filter(([c, rr]) => c >= 0 && rr >= 0 && c < W.C && rr < W.R);
@@ -668,7 +668,6 @@ GM_MENU['kingdom'] = g => {
   // the table is painted at 2559 x 1438: Ilse's note, the chart and the chronicles sit where the painting leaves room
   return `<div class="kg kg-desk"><div class="kg-dstage">
     <div class="kg-dtop"><button class="kg-leave" data-gx="leave">← Back</button><b>The cartographer’s table</b></div>
-    <img class="kg-dprop kg-dcandle" src="${A('props/obj-candle1')}" alt=""><img class="kg-dprop kg-ddiv" src="${A('props/obj-dividers')}" alt="">
     <div class="kg-dnote"><img class="kg-dpin" src="${A('props/pin')}" alt=""><b>Royal cartographer Ilse</b>
       <p>“Put your chronicles on the table, Your Majesty, and I’ll draw you the land inside them. Each topic gets a town, and a few towns make a land. Bring more and the map gets bigger.”</p>
       <p>“You’ll start in the land you know best. The rest stays under fog until your rule gets there. Sit with your council, hear what each land asks of you, and judge well. A land kneels at 60% mastery and flourishes at 85%.”</p></div>

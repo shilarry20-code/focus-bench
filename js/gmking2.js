@@ -217,7 +217,8 @@
 
   function valleySvg(L, sel){
     const V = valley(L), P = prov(L), w = worked(L);
-    const out = [`<defs><pattern id="kgPvHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 V10" stroke="#2a2018" stroke-width="2.6" opacity=".3"/></pattern></defs>`];
+    // the painted valley rim, centred on the hexes so its quiet meadow sits behind them
+    const out = [`<image href="${KG.ART('map/valley-edge')}" x="-1100" y="-640" width="2200" height="1229" preserveAspectRatio="none"/>`, `<defs><pattern id="kgPvHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 V10" stroke="#2a2018" stroke-width="2.6" opacity=".3"/></pattern></defs>`];
     // the tiles, back to front so each row covers the base of the one behind; on each, what stands there
     const order = V.tiles.slice().sort((a, b) => a.y - b.y || a.x - b.x);
     order.forEach(t => out.push(KG.tile(TILEART[t.ter], t.x, t.y, 1.5 * HS)));

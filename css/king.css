@@ -399,7 +399,7 @@
 .kg-gasp .kg-crowd{animation:kgLean .9s ease-in-out}
 @media (max-width:760px){.kg-scene .kg-hall{padding-top:30vh}}
 /* province art */
-.kg-pvbody{background:#6e9a64 url(../assets/kingdom/map/valley-edge.webp) 32% 50%/cover no-repeat}
+.kg-pvbody{background:#3e5230}
 .kg-hit{cursor:pointer}.kg-hit:hover{fill:rgba(255,240,200,.14)}
 .kg-site-s .kg-scene .kg-hall{padding-top:40vh}
 .kg-evcard{max-width:560px;padding-top:0}
@@ -429,3 +429,9 @@
 .kg-vn .kg-vnscroll{padding-bottom:62px}
 .kg-vnchar{height:min(98%,1100px)}
 @media (max-width:760px){.kg-vnchar{height:80%}.kg-vn .kg-hall{padding-top:0}.kg-vn .kg-hall .kg-vnbox{min-height:50%}}
+
+/* the throne room: a lower, shorter text box so more of the hall and the advisor show */
+.kg-court .kg-vn .kg-hall .kg-vnbox{min-height:36%;max-height:50%;width:min(900px,100%)}
+.kg-court .kg-vnbox .kg-qbox{font-size:15.5px}
+.kg-court .kg-vnbox .kg-c{padding:3px 10px}
+.kg-court .kg-vnchar{height:min(100%,1100px)}
