@@ -739,10 +739,7 @@ $$\\text{Current ratio} = …$$   unit also works: ### Formula sheet inside the 
 > Goal: (put one at the top of each unit: what you should be able to do after it)
 > Tip: / Common mistake: / Example: / Definition: / Exam tip: / Mnemonic: / Remember:
 @ 1914 — what happened          (timeline)
-![caption](https://…image.png)
-\`\`\`svg Caption under the picture
-<svg viewBox="0 0 400 200">…</svg>   (a picture you draw: labeled diagram)
-\`\`\`
+![caption](https://…image.png)  (a picture: the link goes straight to the image file)
 \`\`\`flow
 Step one -> Step two -> Result   (diagram, one row per line)
 \`\`\`
@@ -790,7 +787,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details.
 - If the subject uses formulas, end the guide with a "## Formula sheet" section: every formula from the guide, grouped under ### headings by topic or unit, each written as $$…$$ with a line saying what every letter stands for. It's the sheet I pull up while doing problems, so keep it to formulas and their symbols, no explanations.
 - Every check and practice quiz question (Q: / A:, quick checks, and any quiz at the end) tests the subject itself, the way the exam would. Never ask about the everyday comparisons or stories, and don't build a question or a choice around one.
-- Add pictures wherever one would help me understand faster than words: structures and their parts, cycles and processes, graphs and curves, maps, timelines, layouts, how pieces fit together. Most units should have at least one. Draw each as a labeled diagram in an \`\`\`svg block (with a caption after svg on the first line): a complete <svg> with a viewBox, plain shapes, lines, arrows and readable sans-serif text labels (dark text on a white background), and no scripts, links or outside images. Make sure every label and arrow is correct and matches what the guide says. Use \`\`\`flow for simple step-by-step chains, and only link a photo with ![caption](https://…) when you're sure the link works and points straight at the image file.
+- Add pictures wherever one would help me understand faster than words: structures and their parts, cycles and processes, graphs and curves, maps, timelines, layouts, how pieces fit together. Most units should have at least one. Use real images from the web, written as ![caption](link) on a line of its own, with a caption that says what to look at. Don't draw pictures yourself. Each link must go straight to the image file (ending in .png, .jpg, .jpeg, .gif, .svg or .webp), not to a web page about it. Prefer Wikimedia Commons (links that start with https://upload.wikimedia.org/), because those links last. Only use a link you have checked or are sure exists, since a made-up link shows a broken picture; if you can't find a real image for something, leave the picture out.
 - Be complete without padding: explain, don't repeat.`;
 const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
 
