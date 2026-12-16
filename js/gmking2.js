@@ -197,17 +197,20 @@
     // the People eat, and grow when there is grain to spare and room for them
     let need = 0; provinces().forEach(L => need += eats(L, winter));
     if (k.grain >= need){ k.grain -= need;
-      let grew = 0; if (k.grain >= 10) provinces().forEach(L => { const P = prov(L), g = Math.min(cap(L) - P.pop, 2 + Math.min(2, Math.floor(k.grain / 60)) + (has(L, 'chapel') ? 1 : 0)); if (g > 0){ P.pop += g; grew += g; } });
+      // newcomers settle only while next season's harvest and the stores can feed them too (twice over if winter comes next)
+      let grew = 0; const nextW = was === 2, feeds = () => { let n = 0; provinces().forEach(L => n += eats(L, nextW)); return n <= k.grain + tot.f; };
+      if (k.grain >= 10) provinces().forEach(L => { const P = prov(L), g = Math.min(cap(L) - P.pop, 2 + Math.min(2, Math.floor(k.grain / 60)) + (has(L, 'chapel') ? 1 : 0));
+        for (let n = 0; n < g; n++){ P.pop++; if (!feeds()){ P.pop--; break; } grew++; } });
       lines.push(winter ? `<li class="kg-n-seen"><b>Winter is over.</b> Your people ate ${need} Grain and came through it${grew ? `, and ${grew} more settled in the towns` : ''}.</li>`
         : grew ? `<li class="kg-n-claim"><b>The towns grow.</b> Your people ate ${need} Grain, and ${grew} more People settled in your provinces.</li>` : ''); }
     else { const short = need - k.grain; k.grain = 0; let lost = 0;
-      provinces().forEach(L => { const P = prov(L), share = Math.ceil(short / provinces().length * (k.govs.Vex === L.id ? .5 : 1)), l = Math.min(P.pop - 8, share); if (l > 0){ P.pop -= l; lost += l; } });
+      provinces().forEach(L => { const P = prov(L), share = Math.ceil(short / 2 / provinces().length * (k.govs.Vex === L.id ? .5 : 1)), l = Math.min(P.pop - 8, Math.ceil(P.pop * .12), share); if (l > 0){ P.pop -= l; lost += l; } });
       lines.push(`<li class="kg-n-lost"><b>Famine.</b> The granaries ran ${short} Grain short${winter ? ' this winter' : ''}, and ${lost} People left to find food elsewhere.</li>`); }
     // a chance of something happening somewhere
     const ps = provinces();
     if (ps.length && !k.ev && Math.random() < .4){
-      const L = ps[Math.floor(Math.random() * ps.length)], kinds = ['merchant', 'wedding', 'plague', 'comet'], kind = kinds[Math.floor(Math.random() * kinds.length)];
-      if (kind === 'plague'){ const P = prov(L), cut = Math.floor(P.pop * .25 * (has(L, 'chapel') ? .5 : 1) * (k.govs.Vex === L.id ? .5 : 1)), l = Math.min(cut, P.pop - 8);
+      const L = ps[Math.floor(Math.random() * ps.length)], kinds = ['merchant', 'merchant', 'wedding', 'wedding', 'comet', 'comet', 'plague'], kind = kinds[Math.floor(Math.random() * kinds.length)];
+      if (kind === 'plague'){ const P = prov(L), cut = Math.ceil(P.pop * .1 * (has(L, 'chapel') ? .5 : 1) * (k.govs.Vex === L.id ? .5 : 1)), l = Math.min(cut, P.pop - 8);
         if (l > 0){ P.pop -= l; lines.push(`<li class="kg-n-lost"><b>Plague in ${esc2(L.name)}.</b> ${l} People were lost${has(L, 'chapel') ? ' (the Chapel’s sisters saved many)' : ''}.</li>`); k.ev = {kind, lid: L.id, lost: l}; } }
       else { k.ev = {kind, lid: L.id}; lines.push(`<li class="kg-n-seen"><b>Word from ${esc2(L.name)}.</b> ${{merchant: 'A merchant has come with stone to sell.', wedding: 'A great wedding is to be held.', comet: 'A comet hangs over the valley.'}[kind]} It waits for you on the map.</li>`); }
     }

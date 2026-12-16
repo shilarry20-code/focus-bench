@@ -564,7 +564,7 @@ GB['kingdom'] = (() => {
       {who: 'Coin', pre: q.ch.some(c => /[$%]|\d/.test(gmPlain(c))) ? '“The ledgers will not balance until this is settled, Your Majesty:”' : `“Before I loosen the purse for ${a.name}, Your Majesty, settle this:”`, post: '', kind: 'The treasury asks'},
       {who: 'Vex', pre: `“My spies bring word from ${a.name}, Your Majesty. Judge what they found:”`, post: '', kind: 'The spymaster reports'}];
     const i = V && V.qs ? V.qs.indexOf(q) : -1;
-    return turn[(i < 0 ? 0 : i) % turn.length];
+    const ord = V && V.adv || [0, 1, 2, 3]; return turn[ord[(i < 0 ? 0 : i) % ord.length]];
   }
 
   /* ---- the Council: five petitions from one land ---- */
@@ -572,15 +572,24 @@ GB['kingdom'] = (() => {
     const now = Date.now(), seen = GM.seen[G.id] || {};
     // questions you haven't mastered come first, then ones you haven't seen in a while; missed ones get a push
     const w = q => { const m = qm(q), t = seen[qkey(q)] || 0, age = t ? (now - t) / 864e5 : 30; return (1.2 - m) * 3 + Math.min(age, 30) / 10 + (q.src && inMistakes(q.src) ? 1.5 : 0) + Math.random() * .6; };
-    return L.qs.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).slice(0, PER).map(x => x[0]);
+    // a question asked in the last half hour waits its turn; a land with too few fresh questions of its own takes the rest
+    // from the other lands, so a small quiz doesn't bring the same five petitions every time
+    const fresh = q => now - (seen[qkey(q)] || 0) > 18e5, best = qs => qs.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    let pick = best(L.qs.filter(fresh)).slice(0, PER);
+    if (pick.length < PER){
+      const others = K.lands.filter(o => o !== L).sort((a, b) => (status(b) !== 'fog') - (status(a) !== 'fog')).flatMap(o => o.qs).filter(fresh);
+      pick = pick.concat(best(others).slice(0, PER - pick.length)); }
+    if (pick.length < PER) pick = pick.concat(best(L.qs.filter(q => !pick.includes(q)))).slice(0, PER);
+    if (typeof gmSave === 'function') gmSave();
+    return shuffled(pick, Math.random() * 1e9 | 0);
   }
   function council(){
     const L = K.lands[V.sel]; if (!L.qs.length) return;
     const before = {land: landM(L), areas: L.areas.map(a => mOf(a.qs)), st: status(L), stAll: K.lands.map(status)};
-    V = {...V, screen: 'council', L, qs: pickQs(L), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
+    V = {...V, screen: 'council', L, qs: pickQs(L), adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
     K.greeted = 1; V.enter = 1; petition();
   }
-  function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || L.areas[0]; }
+  function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || K.lands.flatMap(o => o.areas).find(a => a.qs.includes(q)) || L.areas[0]; }
   function petition(){
     const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
     V.who = f.who; const enter = V.enter; V.enter = 0;
