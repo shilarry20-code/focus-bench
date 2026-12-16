@@ -16,7 +16,7 @@
 
 const SYNC_FILE = 'focus-bench-sync.json', SYNC_DESC = 'Focus Desk sync', SYNC_API = 'https://api.github.com';
 const SYNC_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=' + encodeURIComponent('Focus Desk sync');
-const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Dec 16 · 517';
+const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Dec 16 · 518';
 let syncRemoteSum = null;
 const RANKED_LOCAL = new Set(['cur', 'lastSim', 'lastSlice', 'simV', 'rar', 'rv', 'para', 'v', 'bots', 'prev', 'last']);
 let SYNC = store.get('fb.sync', {});                     // {token, gist, login, last, err}
@@ -54,37 +54,6 @@ const SECTIONS = {
     items: () => { const o = {}; Object.keys(R || {}).forEach(k => { if (!RANKED_LOCAL.has(k)) o[k] = R[k]; }); return o; },
     put: o => { Object.keys(o).forEach(k => { if (!RANKED_LOCAL.has(k)) R[k] = o[k]; }); store.set('fb.ranked', R); }
   },
-  chat: {           // the global chat room: messages never change, so it's just the newest CHAT_MAX from every device
-    items: () => { const o = {}; if (typeof CHATS !== 'undefined') CHATS.msgs.forEach(m => { if (m && m.id && chatKeep(m)) o[m.id] = m; }); return o; },
-    put: o => { CHATS.msgs = Object.values(o).filter(chatKeep).sort((a, b) => a.t - b.t).slice(-CHAT_MAX); saveChat(); }
-  },
-  dms: {            // direct messages (a challenge's status can change, so stamps decide) and how far you've read each chat
-    items: () => { const o = {}; if (typeof DMS === 'undefined') return o;
-      DMS.msgs.forEach(m => { if (m && m.id) o[m.id] = m; }); Object.entries(DMS.read || {}).forEach(([w, t]) => { o['r' + w] = {r: t}; });
-      Object.entries(DMS.hide || {}).forEach(([w, t]) => { o['h' + w] = {h: t}; }); return o; },
-    put: o => { const msgs = [], read = {}, hide = {};
-      Object.entries(o).forEach(([k, v]) => { if (/^r\d+$/.test(k) && v && v.r) read[k.slice(1)] = v.r; else if (/^h\d+$/.test(k) && v && v.h) hide[k.slice(1)] = v.h; else if (v && v.id) msgs.push(v); });
-      DMS.msgs = msgs.sort((a, b) => a.t - b.t).slice(-DM_MAX); DMS.read = read; DMS.hide = hide; saveDms(); }
-  },
-  groups: {         // group chats: each group, the newest 300 messages of each, and how far you've read
-    items: () => { const o = {}; if (typeof GC === 'undefined') return o;
-      Object.values(GC.g).forEach(g => { o['g:' + g.id] = g; });
-      const by = {}; GC.msgs.forEach(m => { (by[m.g] = by[m.g] || []).push(m); });
-      Object.values(by).forEach(list => list.slice(-300).forEach(m => { o[m.id] = m; }));
-      Object.entries(GC.read).forEach(([g, t]) => { o['r:' + g] = {r: t}; }); return o; },
-    put: o => { if (typeof GC === 'undefined') return; const g = {}, msgs = [], read = {};
-      Object.entries(o).forEach(([k, v]) => { if (!v) return; if (k.startsWith('g:')) g[k.slice(2)] = v; else if (k.startsWith('r:')) read[k.slice(2)] = v.r; else if (v.id) msgs.push(v); });
-      // messages older than the newest 300 per group stay as they are on this device
-      const have = new Set(msgs.map(m => m.id)); GC.msgs.forEach(m => { if (!have.has(m.id) && g[m.g]) msgs.push(m); });
-      Object.values(g).forEach(x => { const old = GC.g[x.id]; if (old){ x.next = old.next; x.busy = 0; } });
-      GC.g = g; GC.msgs = msgs.sort((a, b) => a.t - b.t); GC.read = read; saveGc(); if (typeof dcRefresh === 'function') dcRefresh(); }
-  },
-  feed: {           // your own posts (with their comments), who you follow and who follows you
-    items: () => { const o = {}; if (typeof FD === 'undefined' || !FD_READY) return o;
-      FD.posts.forEach(p => { if (p.w === -1 && p.id) o['p:' + p.id] = fdSyncPost(p); });
-      o.follows = FD.follows.slice().sort((a, b) => a - b); o.followers = FD.followers.slice().sort((a, b) => a - b); return o; },
-    put: o => { if (typeof FD === 'undefined' || (typeof CL !== 'undefined' && CL.on && CL.ready)) return; if (!FD_READY){ FD_SYNC_PEND = o; return; } fdSyncPut(o, true); }
-  },
   coins: {         // coins: the match ledger (each match once), the highest totals reached, and what's been spent
     items: () => { const o = {}; if (typeof CO === 'undefined') return o;
       Object.entries(CO.led).forEach(([k, x]) => { o['l:' + k] = x; }); Object.entries(CO.hw).forEach(([k, v]) => { o['h:' + k] = v; }); Object.entries(CO.sp).forEach(([k, v]) => { o['s:' + k] = v; }); Object.entries(CO.bets || {}).forEach(([k, v]) => { o['b:' + k] = v; }); return o; },
@@ -108,8 +77,8 @@ const SECTIONS = {
     put: o => { const order = GUIDES.map(g => g.id); GUIDES.length = 0; Object.values(o).sort((a, b) => (order.indexOf(a.id) + 1 || 1e9) - (order.indexOf(b.id) + 1 || 1e9)).forEach(g => GUIDES.push(g)); saveGuidesRaw(); }
   }
 };
-const STORE_SECTION = {'fb.chal': 'chal', 'fb.coins': 'coins', 'fb.log': 'log', 'fb.notes': 'notes', 'fb.settings': 'settings', 'fb.ranked': 'ranked', 'fb.chat': 'chat', 'fb.dms': 'dms', 'fb.groups': 'groups', 'fb.feed': 'feed'};
-let syncFirstDone = false;     // the chat waits for the first sync before filling in a catch-up
+const STORE_SECTION = {'fb.chal': 'chal', 'fb.coins': 'coins', 'fb.log': 'log', 'fb.notes': 'notes', 'fb.settings': 'settings', 'fb.ranked': 'ranked'};
+let syncFirstDone = false;     // Ranked waits for the first sync before bringing the world up to date
 
 // what each section looked like last time, to see which items changed
 function takeSnap(sec){ const m = new Map(); Object.entries(SECTIONS[sec].items()).forEach(([k, v]) => m.set(k, JSON.stringify(v))); return m; }
@@ -117,14 +86,13 @@ function noteChange(sec){
   if (!syncSnap) return;
   if (sec === 'ach'){ markDirty(); return; }
   if (!syncSnap[sec]){ syncSnap[sec] = takeSnap(sec); return; }
-  if (sec === 'feed' && typeof CL !== 'undefined' && CL.on && CL.ready) return;     // the shared feed (Firebase) carries it instead
   const now = Date.now(), before = syncSnap[sec], after = takeSnap(sec);
   syncSnap[sec] = after;
   if (syncApplying) return;
   const st = SMETA.stamps[sec] || (SMETA.stamps[sec] = {}), dd = SMETA.dead[sec] || (SMETA.dead[sec] = {});
   let changed = false;
   after.forEach((v, k) => { if (before.get(k) !== v){ st[k] = now; delete dd[k]; changed = true; } });
-  before.forEach((_, k) => { if (!after.has(k)){ if (sec !== 'chat' && sec !== 'dms' && sec !== 'groups') dd[k] = now; delete st[k]; changed = true; } });
+  before.forEach((_, k) => { if (!after.has(k)){ dd[k] = now; delete st[k]; changed = true; } });
   if (changed){ saveMeta(); markDirty(); }
 }
 // watch every save
@@ -219,11 +187,6 @@ function mergePayload(L, Rm){
       if (dt && dt >= t) return;               // deleted after its last change
       items[k] = v; if (t) st[k] = t; delete dd[k];
     });
-    if (sec === 'chat'){                       // keep the newest messages only, and only Gemini's and yours
-      Object.keys(items).forEach(k => { if (!chatKeep(items[k])){ delete items[k]; delete st[k]; } });
-      const keep = Object.values(items).sort((x, y) => y.t - x.t).slice(0, CHAT_MAX), ids = new Set(keep.map(m => m.id));
-      Object.keys(items).forEach(k => { if (!ids.has(k)){ delete items[k]; delete st[k]; } });
-    }
     out.data[sec] = items; out.stamps[sec] = st; out.dead[sec] = dd;
   });
   out.ach = mergeAch(L.ach, Rm.ach);
@@ -250,7 +213,6 @@ function syncRerender(){
    () => { if ($('#task') && document.activeElement !== $('#task')) $('#task').value = P.task || ''; },
    () => renderGuides(), () => renderGuideSlot(), () => renderMatch(), () => renderRankChip(), () => { if (!$('#page-ranked').hidden) renderRanked(); },
    () => { if (typeof renderAwards === 'function' && !$('#page-awards').hidden) renderAwards(); },
-   () => { renderChat(); chatBadge(); },
    // matches from your other device change your opponents too: bring the shared world up to date
    () => dailySim().then(ch => { if (!ch) return; renderRankChip(); renderMatch(); if (!$('#page-ranked').hidden) renderRanked(); if (!$('#page-leaders').hidden) renderLeaders(); })]
     .forEach(f => { try { f(); } catch(e){} });
@@ -335,7 +297,6 @@ async function syncNow(manual){
 // start once guides have loaded (they come from IndexedDB a moment after the page)
 (function syncStart(){
   if (typeof guidesReady === 'undefined' || !guidesReady){ setTimeout(syncStart, 200); return; }
-  if (typeof CHATS === 'undefined'){ setTimeout(syncStart, 200); return; }
   syncSnap = {}; Object.keys(SECTIONS).forEach(sec => { syncSnap[sec] = takeSnap(sec); });
   renderSyncPanel();
   if (SYNC.token) syncNow();

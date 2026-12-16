@@ -320,7 +320,7 @@ const RC_SCENE = {
     ${flowers(392, 24, 40)}${flowers(152, 20, 26)}
     ${bfly(540, 170, '#ffd34d', 0)}${bfly(1060, 230, '#b9a7ff', -1.5)}${bfly(260, 120, '#ff9ac0', -2.6)}`; },
 };
-/* ---- Group race: a track race at a stadium. Your group lines up in lanes 1 to 4 and sprints for the line. ---- */
+/* ---- Track race: a race at a stadium. Four runners line up in lanes 1 to 4 and sprints for the line. ---- */
 // a sprinter from the side, leaning into the run: a singlet in the lane's colour with a race bib, dark shorts,
 // arms and legs pumping in turn, spikes, and a headband. Skin and hair change from lane to lane.
 RC_SPR.runner = c => {

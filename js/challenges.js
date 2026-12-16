@@ -44,8 +44,7 @@ function chData(t0){
     rplay: rk.length, rwin: rk.filter(h => h.r === 'W').length, rws: bws,
     rclose: rk.filter(h => h.r === 'W' && Math.abs(h.br - (h.m - h.d)) <= 100).length,
     rrival: rk.filter(h => h.r === 'W' && isRival(h.b)).length,
-    elplay: (R.elh || []).filter(h => h.t >= t0).length, eltop3: (R.elh || []).filter(h => h.t >= t0 && h.p <= 3).length, elsd: (R.elh || []).filter(h => h.t >= t0 && h.sd).length, elwin: (R.elh || []).filter(h => h.t >= t0 && h.p === 1).length,
-    posts: typeof FD !== 'undefined' ? FD.posts.filter(p => p.w === -1 && !p.del && p.t >= t0).length : 0
+    elplay: (R.elh || []).filter(h => h.t >= t0).length, eltop3: (R.elh || []).filter(h => h.t >= t0 && h.p <= 3).length, elsd: (R.elh || []).filter(h => h.t >= t0 && h.sd).length, elwin: (R.elh || []).filter(h => h.t >= t0 && h.p === 1).length
   };
 }
 // how much you usually study on a day you study (last two weeks), for sizing the targets
@@ -71,7 +70,6 @@ const CH_POOL = [
   {id: 'd.tags', w: 1, per: 'd', kind: 'study', key: 'tags', n: () => 2, t: () => 'Study 2 different subjects (10+ min each)', ok: () => new Set(LOG.slice(-60).map(x => x.tag || 'General')).size >= 2},
   {id: 'd.rwin', w: 1.2, per: 'd', kind: 'ranked', key: 'rwin', n: () => 1, t: () => 'Win a ranked match'},
   {id: 'd.rplay', w: 0.9, per: 'd', kind: 'ranked', key: 'rplay', n: () => 2, t: () => 'Play 2 ranked matches'},
-  {id: 'd.post', w: 0.8, per: 'd', kind: 'feed', key: 'posts', n: () => 1, t: () => 'Post something to the Feed'},
 
   {id: 'w.min', w: 1.3, per: 'w', kind: 'study', key: 'min', n: u => chR60(u.min * 5 * (.8 + Math.random() * .4)), t: n => `Study ${chHm(n)} this week`, unit: 'min', main: 1},
   {id: 'w.days', w: 1.1, per: 'w', kind: 'study', key: 'days', n: () => 5, t: n => `Study on ${n} different days`, days: 1},
@@ -84,7 +82,6 @@ const CH_POOL = [
   {id: 'w.rws', w: 1.2, per: 'w', kind: 'ranked', key: 'rws', n: () => 2, t: n => `Win ${n} ranked matches in a row`, prog: 'max'},
   {id: 'w.elp', w: 1, per: 'w', kind: 'ranked', key: 'elplay', n: () => 2, t: n => `Play ${n} Elimination lobbies`},
   {id: 'w.el3', w: 1.2, per: 'w', kind: 'ranked', key: 'eltop3', n: () => 1, t: () => 'Finish top 3 in an Elimination lobby'},
-  {id: 'w.post', w: 1, per: 'w', kind: 'feed', key: 'posts', n: () => 3, t: n => `Post to the Feed ${n} times`},
 
   {id: 'm.min', w: 1.3, per: 'm', kind: 'study', key: 'min', n: u => chR60(u.min * 20 * (.8 + Math.random() * .4)), t: n => `Study ${chHm(n)} this month`, unit: 'min', main: 1},
   {id: 'm.days', w: 1.2, per: 'm', kind: 'study', key: 'days', n: () => 20, t: n => `Study on ${n} different days`, days: 1},
@@ -98,7 +95,6 @@ const CH_POOL = [
   {id: 'm.elsd', w: 1.2, per: 'm', kind: 'ranked', key: 'elsd', n: () => 1, t: () => 'Reach sudden death in Elimination'},
   {id: 'm.el3', w: 1.1, per: 'm', kind: 'ranked', key: 'eltop3', n: () => 3, t: n => `Finish top 3 in Elimination ${n} times`},
   {id: 'm.elw', w: 1.3, per: 'm', kind: 'ranked', key: 'elwin', n: () => 1, t: () => 'Win an Elimination lobby'},
-  {id: 'm.post', w: 1, per: 'm', kind: 'feed', key: 'posts', n: () => 8, t: n => `Post to the Feed ${n} times`}
 ];
 const chDef = id => CH_POOL.find(c => c.id === id);
 if (CHL.xp == null || CHL.xpV !== 2){ CHL.xp = Object.keys(CHL.done || {}).reduce((n, k) => { const [sk, id] = k.split('|'); return n + (id === 'all' ? CHX_ALL[sk[0]] : chXp(sk[0], id)); }, 0); CHL.xpV = 2; }
@@ -132,7 +128,6 @@ function chPick(per, keep = []){
   for (const c of rest){
     if (out.length >= CH_N[per]) break;
     if (c.kind === 'ranked' && out.filter(x => chDef(x.id).kind === 'ranked').length >= rmax) continue;
-    if (c.kind === 'feed' && out.some(x => chDef(x.id).kind === 'feed')) continue;
     out.push(chMake(c, per));
   }
   return out;
@@ -140,6 +135,8 @@ function chPick(per, keep = []){
 function chSets(){
   let changed = false;
   ['d', 'w', 'm'].forEach(per => { const k = chKey(per); if (!CHL.sets[per] || CHL.sets[per].k !== k){ CHL.sets[per] = {k, list: chPick(per), at: Date.now(), rv: 0}; changed = true; } });
+  // a challenge that no longer exists (the old Feed ones) is swapped for a new one
+  ['d', 'w', 'm'].forEach(per => { const S = CHL.sets[per]; if (S.list.some(c => !chDef(c.id))){ S.list = chPick(per, S.list.filter(c => chDef(c.id))); changed = true; } });
   if (changed){ const keep = new Set(['d', 'w', 'm'].map(p => CHL.sets[p].k)); Object.keys(CHL.done).forEach(x => { if (!keep.has(x.split('|')[0])) delete CHL.done[x]; }); saveChl(); }
   return CHL.sets;
 }
@@ -167,8 +164,7 @@ function chReroll(per, id){
   const S = CHL.sets[per], i = S.list.findIndex(c => c.id === id); if (i < 0 || CHL.done[S.k + '|' + id]) return;
   const others = S.list.filter(c => c.id !== id), was = chDef(id).kind;
   const pool = CH_POOL.filter(c => c.per === per && c.id !== id && !S.list.some(x => x.id === c.id) && (!c.ok || c.ok())
-    && !(c.kind === 'ranked' && was !== 'ranked' && others.filter(x => chDef(x.id).kind === 'ranked').length >= chRankedMax(per))
-    && !(c.kind === 'feed' && others.some(x => chDef(x.id).kind === 'feed')));
+    && !(c.kind === 'ranked' && was !== 'ranked' && others.filter(x => chDef(x.id).kind === 'ranked').length >= chRankedMax(per)));
   if (!pool.length) return toast('No other challenge to swap in.');
   S.list[i] = chMake(pool[Math.floor(Math.random() * pool.length)], per); S.rv = (S.rv || 0) + 1;
   CHL.rr = {day: today, used: 1}; saveChl(); chCheck();
@@ -195,8 +191,7 @@ const CH_IC = {
   rplay: '<path d="M14.5 4.5 20 4l-.5 5.5L9 20l-5-5zM4 20l3-3M13 6l5 5"/>',
   rclose: '<path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z"/>',
   rws: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
-  rrival: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 11l2 2 4-4"/>',
-  posts: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="16.8" cy="7.2" r=".6"/>'
+  rrival: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 11l2 2 4-4"/>'
 };
 
 function chLeft(per){

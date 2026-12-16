@@ -267,12 +267,10 @@ function elCreate(f){
   const rules = {size: clampN(+f.size || 8, 3, 16), round: +f.round || 25, preset: f.preset, custom: f.custom, rated: f.rated, range: +f.range || 300, privacy: f.privacy, subject: f.subject, name: f.name.trim(), start: f.start, at: f.at, chat: f.chat, spect: f.spect};
   const L = elNewLobby({...rules, center: R.mmr}); L.name = rules.name || `${myName()}'s lobby`; L.host = -1;
   if (rules.privacy === 'invite' && f.inv && f.inv.length){ L.pool = f.inv.concat(elPickPlayers(L.id, L.center, rules.range, rules.size + 4, rules.subject).filter(w => !f.inv.includes(w))); L.invited = f.inv; }
-  else if (rules.privacy === 'followers' && typeof FD !== 'undefined' && FD.follows.length) L.pool = FD.follows.filter(w => Math.abs(botRating(w) - R.mmr) <= rules.range / 2).sort(() => Math.random() - .5).concat(elPickPlayers(L.id, L.center, rules.range, rules.size + 4, rules.subject));
   else L.pool = elPickPlayers(L.id, L.center, rules.range, rules.size + 4, rules.subject);
   L.pool = [...new Set(L.pool)];
   elJoin(L);
   if (rules.start === 'time' && rules.at > Date.now()){ const G = EL.G; G.L.startAt = rules.at; G.L.joinAt = G.L.joinAt.map((t, k) => k ? Math.round(Date.now() + (rules.at - Date.now()) * k / G.L.players.length) : t); G.L.fillEnd = rules.at - 3000; saveEl(); }
-  if (L.invited) L.invited.forEach(w => { try { dmQueue(w, Date.now() + 2000 + Math.random() * 6000, ['in! 🔥'], {}); } catch(e){} });
 }
 function elLeave(){
   const G = EL.G; if (!G) return;
@@ -402,10 +400,10 @@ function elQ(w, text, at, G = EL.G){ if (!G) return; const t = Math.max(at || Da
 function elChatPump(){
   const G = EL.G; if (!G || !G.q.length) return;
   const now = Date.now(); if (G.q[0].t > now || now - (G.lastMsg || 0) < 2200) return;
-  const x = G.q.shift(); G.chat.push({t: now, w: x.w, text: x.text}); G.lastMsg = now; if (typeof acClaim === 'function') acClaim(x.w, x.text);
+  const x = G.q.shift(); G.chat.push({t: now, w: x.w, text: x.text}); G.lastMsg = now;
   if (!$('#page-elim').hidden && EL.view === 'game') elRenderGame();
 }
-async function elChatAI(task, talk, G = EL.G, ac = null){
+async function elChatAI(task, talk, G = EL.G){
   if (!G) return; elChatBusy = true; elAiLast = Date.now();
   try {
     const S = elState(G, Date.now()), me = myName();
@@ -421,7 +419,6 @@ ${G.chat.slice(-10).map(x => x.sys ? `[${x.text}]` : `${x.w === -1 ? me : bot(x.
 ${task} Write 1 to 3 short messages from 1 or 2 of the people who can talk.`;
     const got = await aiCall(sys, user), names = new Map(talk.map(w => [bot(w).name.toLowerCase(), w])); let queued = 0;
     (Array.isArray(got) ? got : []).slice(0, 3).forEach(x => { const w = names.get(String(x && x.from || '').toLowerCase().trim()); if (w == null) return; const text = emotionOnly(stripSegue(String(x.text || '').trim().slice(0, 180))); if (text){ elQ(w, text, 0, G); queued++; } });
-    if (ac && queued) ac.commit(Date.now() + 8000);
   } catch(e){ if (e.kind === 'busy' || e.kind === 'key') GEM.wait = aiBackoff(e); }
   finally { elChatBusy = false; }
 }
@@ -431,8 +428,7 @@ function elSend(text){
   if (G.L.rules.chat === 'break' && focusing() && !G.me.out) return toast('You can only chat on a break.');
   G.chat.push({t: Date.now(), w: -1, text: text.trim().slice(0, 200)}); saveEl(); elRenderGame();
   const S = elState(G, Date.now()), talk = (G.L.rules.chat === 'on' ? S.ps.filter(p => p.w !== -1 && !p.out) : S.ps.filter(p => p.w !== -1 && p.st === 'break')).map(p => p.w);
-  const ac = typeof acPrepMany === 'function' ? acPrepMany(talk, text) : null;
-  if (talk.length && GEM.key && !elChatBusy) setTimeout(() => elChatAI(`${myName()} just said something: answer them.` + (ac ? ac.note : ''), talk, G, ac), 2500);
+  if (talk.length && GEM.key && !elChatBusy) setTimeout(() => elChatAI(`${myName()} just said something: answer them.`, talk, G), 2500);
 }
 
 /* ---- drawing ---- */
@@ -475,7 +471,7 @@ function elRenderCreate(){
   const box = $('#elBody'), f = EL.form || (EL.form = {size: 8, round: 25, preset: 'standard', custom: [10, 5, 2.5, 1, 0], rated: true, range: 300, privacy: 'public', subject: '', name: '', start: 'full', at: '', chat: 'break', spect: true, inv: []});
   const std = f.preset === 'standard' && +f.round === 25;
   const subjects = [...new Set(Array.from({length: 2000}, (_, i) => bot(i).subject).filter(Boolean))].sort();
-  const cands = [...new Set([...(typeof FD !== 'undefined' ? FD.follows : []), ...Object.keys(R.rec || {}).map(Number)])].filter(w => w >= 0).slice(0, 40);
+  const cands = [...new Set(Object.keys(R.rec || {}).map(Number))].filter(w => w >= 0).slice(0, 40);
   const opt = (k, v, t) => `<option value="${v}"${String(f[k]) === String(v) ? ' selected' : ''}>${t}</option>`;
   box.innerHTML = `<div class="card el-form"><div class="h first">Create a lobby</div>
     <label>Name<input id="elfName" maxlength="40" placeholder="${esc(myName())}'s lobby" value="${esc(f.name)}"></label>
@@ -485,8 +481,8 @@ function elRenderCreate(){
     ${f.preset === 'custom' ? `<label>Your allowance per round (minutes, the last one repeats)<input id="elfCustom" value="${f.custom.join(', ')}" placeholder="10, 5, 2.5, 1, 0"></label>` : ''}
     <p class="hint">Custom lobbies are casual: they don’t change your Elo.</p>
     <label>Rating range<select id="elfRange">${opt('range', 100, '±50 (within 100)') + opt('range', 200, '±100 (within 200)') + opt('range', 300, '±150 (within 300)')}</select></label>
-    <label>Who can join<select id="elfPriv">${opt('privacy', 'public', 'Public: shows in the lobby list') + opt('privacy', 'followers', 'Followers only: people you follow') + opt('privacy', 'invite', 'Invite only')}</select></label>
-    ${f.privacy === 'invite' ? `<div class="el-inv">${cands.length ? cands.map(w => `<label class="chip${f.inv.includes(w) ? ' on' : ''}"><input type="checkbox" data-inv="${w}" ${f.inv.includes(w) ? 'checked' : ''} hidden>${esc(bot(w).name)}</label>`).join('') : '<p class="hint">Follow people or play ranked to have people to invite.</p>'}</div>` : ''}
+    <label>Who can join<select id="elfPriv">${opt('privacy', 'public', 'Public: shows in the lobby list') + opt('privacy', 'invite', 'Invite only')}</select></label>
+    ${f.privacy === 'invite' ? `<div class="el-inv">${cands.length ? cands.map(w => `<label class="chip${f.inv.includes(w) ? ' on' : ''}"><input type="checkbox" data-inv="${w}" ${f.inv.includes(w) ? 'checked' : ''} hidden>${esc(bot(w).name)}</label>`).join('') : '<p class="hint">Play ranked to have people to invite.</p>'}</div>` : ''}
     <label>Subject (optional)<input id="elfSubj" list="elfSubjL" value="${esc(f.subject)}" placeholder="Organic chemistry"><datalist id="elfSubjL">${subjects.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
     <label>Start<select id="elfStart">${opt('start', 'full', 'When it’s full') + opt('start', 'time', 'At a set time')}</select></label>
     ${f.start === 'time' ? `<label>Start time<input type="time" id="elfAt" value="${f.at || ''}"></label>` : ''}
@@ -498,7 +494,7 @@ function elFormRead(){
   if (!f) return;
   f.name = v('elfName') || ''; f.size = +v('elfSize') || f.size; f.round = +v('elfRound') || f.round; f.preset = v('elfPre') || f.preset;
   if ($('#elfCustom')){ const c = v('elfCustom').split(/[,\s]+/).map(Number).filter(x => isFinite(x) && x >= 0).slice(0, 12); if (c.length) f.custom = c; }
-  f.rated = !!($('#elfRated') && $('#elfRated').checked); f.range = +v('elfRange') || 300; f.privacy = v('elfPriv') || 'public'; f.subject = (v('elfSubj') || '').trim();
+  f.rated = !!($('#elfRated') && $('#elfRated').checked); f.range = +v('elfRange') || 300; f.privacy = v('elfPriv') === 'invite' ? 'invite' : 'public'; f.subject = (v('elfSubj') || '').trim();
   f.start = v('elfStart') || 'full'; if ($('#elfAt')) f.at = v('elfAt'); f.chat = v('elfChat') || 'break'; f.spect = false;
   f.inv = [...document.querySelectorAll('[data-inv]')].filter(x => x.checked).map(x => +x.dataset.inv);
 }
@@ -527,7 +523,7 @@ function elGameHtml(G, t, opts = {}){
     const left = Math.max(0, S.a - me.used), pct = S.a > 0 ? left / S.a * 100 : 0, studied = elMeStudied(G, now);
     card = `<div class="card el-me ${me.st}"><div><small>${me.st === 'out' ? `Out · ${elOrd(me.place || 0)} of ${L.players.length}` : me.st === 'break' ? 'On a break' : 'Studying'}</small><b>${elClock(studied)}</b>
       ${me.st !== 'out' && !S.over ? (S.a > 0 ? `<div class="el-al"><span>Break left this round</span><b>${elClock(left)}</b></div><div class="el-alb ${pct < 20 ? 'red' : pct < 50 ? 'amb' : ''}"><i style="width:${pct}%"></i></div>` : '<div class="el-al"><span>Sudden death: any break knocks you out</span></div>') : G.result ? `<p class="hint">${G.result.placed ? `Placed: ${esc(G.result.placed)} · ` : G.result.pl ? `Placement ${G.result.pl} of ${PLACE_N} · ` : G.result.rated ? `${G.result.delta > 0 ? '+' : ''}${G.result.delta} Elo · ` : ''}+${G.xp} XP</p>` : ''}</div>
-      ${opts.replay ? '' : me.st === 'out' || S.over ? `<div class="el-btns"><button class="small-btn" data-el="browse">Back to lobbies</button>${G.done || me.st === 'out' ? `<button class="small-btn" data-el="share">Share to Feed</button><button class="small-btn" data-rp="el:${L.id}">View replay</button><button class="small-btn" data-el="close">Close</button>` : ''}</div>` : `<div class="el-btns"><button class="small-btn accent" data-el="brk">${me.st === 'break' ? 'Back to studying' : 'Take a break'}</button><button class="small-btn danger" data-el="stop">Stop (you're out)</button></div>`}</div>`;
+      ${opts.replay ? '' : me.st === 'out' || S.over ? `<div class="el-btns"><button class="small-btn" data-el="browse">Back to lobbies</button>${G.done || me.st === 'out' ? `<button class="small-btn" data-rp="el:${L.id}">View replay</button><button class="small-btn" data-el="close">Close</button>` : ''}</div>` : `<div class="el-btns"><button class="small-btn accent" data-el="brk">${me.st === 'break' ? 'Back to studying' : 'Take a break'}</button><button class="small-btn danger" data-el="stop">Stop (you're out)</button></div>`}</div>`;
   }
   const order = S.ps.slice().sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (b.out || 0) - (a.out || 0) || elR(b.w) - elR(a.w));
   const stand = `<div class="card"><div class="h first">Standings</div><ul class="el-st">${order.map(p => `<li class="${p.st}${(opts.replay ? opts.follow : EL.follow) === p.w ? ' fol' : ''}" data-tile="${p.w}">${elAv(p.w)}<span class="who">${elWho(p.w)}<small>${Math.round(p.w === -1 && L.myR != null ? L.myR : elR(p.w)).toLocaleString()} Elo</small>${L.t0 && now > L.t0 ? elDs(G, p.w, now) : ''}</span><span class="el-ps">${p.st === 'out' ? `Out · ${elOrd(p.place)}` : p.st === 'break' ? `Break · ${elClock(Math.max(0, S.a - p.used))} left` : p.st === 'wait' ? 'Ready' : S.over && S.over.winner === p.w ? 'Winner' : 'Studying'}</span></li>`).join('')}</ul></div>`;
@@ -537,9 +533,8 @@ function elGameHtml(G, t, opts = {}){
     ${mine && !opts.replay ? `<form class="el-send" id="elForm"><input id="elIn" maxlength="200" autocomplete="off" placeholder="${L.rules.chat === 'break' && me && me.st === 'study' ? 'Take a break to chat' : 'Say something…'}"><button class="small-btn accent">Send</button></form>` : ''}</div>`;
   const tabs = `<div class="el-tabs">${[['stand', 'Standings'], ['arena', 'Arena']].map(([k, n]) => `<button class="chip${(opts.tab || EL.tab) === k ? ' on' : ''}" data-el="tab" data-t="${k}">${n}</button>`).join('')}${!opts.replay && !mine ? '<button class="small-btn" data-el="browse">Back to lobbies</button>' : ''}</div>`;
   const tl = opts.replay ? '' : elTimeline(G, now), fc = opts.replay ? '' : elFollowCard(G, now);
-  const vw = !mine && !opts.replay && typeof elViewHtml === 'function' ? elViewHtml(G, now) : '';
-  if ((opts.tab || EL.tab) === 'arena') return top + card + tabs + fc + arena + `<div class="el-main el-below">${vw}${chat}${tl}</div>`;
-  return top + card + tabs + fc + `<div class="el-main">${stand}<div class="el-sidecol">${vw}${chat}${tl}</div></div>`;
+  if ((opts.tab || EL.tab) === 'arena') return top + card + tabs + fc + arena + `<div class="el-main el-below">${chat}${tl}</div>`;
+  return top + card + tabs + fc + `<div class="el-main">${stand}<div class="el-sidecol">${chat}${tl}</div></div>`;
 }
 // when someone studied in this game, as spans: you from your study/break switches, players from their breaks
 function elSpans(G, w, now){
@@ -662,8 +657,6 @@ document.addEventListener('click', e => {
   else if (k === 'unfollow'){ EL.follow = null; elRender(); }
   else if (k === 'brk'){ if (S.running) pause(); else start(); setTimeout(elTick, 50); }
   else if (k === 'stop'){ if (confirm('Stop studying? You’ll be knocked out of the lobby.')){ const G = EL.G; G.me.out = {t: Date.now(), why: 'stopped'}; elFinishMe(G); try { if (P.mode === 'stopwatch') finishStopwatch(); else reset(); } catch(err){} elTick(); } }
-  else if (k === 'share'){ const r = EL.G && EL.G.result; if (!r) return; const cap = r.place === 1 ? `won a ${r.N}-player elimination lobby 🏆` : `${elOrd(r.place)} of ${r.N} in elimination today`;
-    try { showPage('feed'); FDV.composer = {...fdNewComposer(), mode: 'text', cap}; FDV.tab = 'for'; renderFeed(); window.scrollTo(0, 0); toast('Your post is ready: edit it and press Post.'); } catch(err){ toast('Couldn’t open the Feed.'); } }
 });
 // tap a player in a running game to follow them
 document.addEventListener('click', e => {
