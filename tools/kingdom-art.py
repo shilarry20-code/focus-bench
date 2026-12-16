@@ -10,7 +10,7 @@ SIZE = {'advisors': (520, 760), 'court': (420, 640), 'guards': (560, 640), 'even
   'gui/box-text.png': (1000, 300), 'gui/top-bar.png': (1600, 180), 'gui/side-panel.png': (420, 870), 'gui/panel-parchment.png': (900, 456),
   'gui/portrait-frame.png': (320, 320), 'gui/mapbtn-normal.png': (140, 140), 'gui/mapbtn-hover.png': (140, 140), 'gui/seal-decree.png': (300, 346),
   'gui': (760, 130), 'icons': (112, 112), 'props': (320, 320), 'props/wax-pressed.png': (360, 386), 'props/wax-soft.png': (330, 294),
-  'map/valley-edge.png': (1600, 900), 'map/map-fog.png': (1214, 406), 'map/hexgrid-test.png': None, 'map': (480, 600)}
+  'villagers': (420, 300), 'map/valley-edge.png': (1600, 900), 'map/map-fog.png': (1214, 406), 'map/hexgrid-test.png': None, 'map': (480, 600)}
 SKIP = {'map/hexgrid-test.png', 'map/map-castle.png', 'map/map-town.png', 'map/map-village.png'}
 total = 0
 for f in sorted(glob.glob(os.path.join(SRC, '**', '*.png'), recursive=True)):
