@@ -385,7 +385,7 @@ function loadRanked(){
 }
 async function loadBots(){
   let rec = null, ros = null;
-  try { [rec, ros] = await Promise.all([IDB.get('bots'), IDB.get('roster')]); } catch(e){ idbOk = false; }
+  try { [rec, ros] = await Promise.all([IDB.get('bots'), IDB.get('roster')]); rec = await unblobRec(rec); } catch(e){ idbOk = false; }
   if (ros && ros.v === ROSTER_V && ros.n === ROSTER_N){
     T_STY = new Uint8Array(ros.sty); T_PK = new Uint8Array(ros.pk); T_FAV = new Uint8Array(ros.fav);
     T_SIT = new Float32Array(ros.sit); T_PACT = new Float32Array(ros.pact); T_SUF = new Int32Array(ros.suf); T_BASE = new Int16Array(ros.base);
@@ -429,21 +429,57 @@ function saveRanked(now){
   const doSave = () => { store.set('fb.ranked', R); if (botsDirty) saveBots(); };
   clearTimeout(rkSaveT); now ? doSave() : rkSaveT = setTimeout(doSave, 800);
 }
-const markBots = () => { botsDirty = true; };
+const markBots = () => { botsDirty = true; botsEdit++; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && botsDirty) saveBots(true); });
 let botsSavedAt = Date.now();
 function saveBots(force){
   if (!idbOk || !RK_READY || !BS) return;
   clearTimeout(botsSaveT);
   if (!force && !document.hidden && Date.now() - botsSavedAt < 10 * 60000){ botsSaveT = setTimeout(() => saveBots(), 10 * 60000 - (Date.now() - botsSavedAt) + 1000); return; }
-  botsSaveT = setTimeout(() => {
+  const write = () => {
     botsSavedAt = Date.now();
     botsDirty = false;
-    IDB.set('bots', {n: ROSTER_N, w: WORLD_V, ap: [...WAP], ov: OV_R.buffer, bs: BS.buffer, prev: PREV.buffer, lastSlice: R.lastSlice, lastSim: R.lastSim, t: Date.now(),
-      m5: m5Save(), ...rkSave()}).catch(e => { console.error(e); botsDirty = true; });
-  }, 600);
+    IDB.set('bots', botsRecord()).catch(e => { console.error(e); botsDirty = true; });
+  };
+  // when the page is being hidden or closed, write straight away: a timer may never get to run.
+  // Otherwise copy the data out a few megabytes at a time, so saving doesn't freeze the page.
+  if (document.hidden) write(); else botsSaveT = setTimeout(() => saveBotsSoft().catch(e => { console.error(e); botsDirty = true; }), 600);
 }
-addEventListener('pagehide', () => { if (botsDirty && RK_READY && idbOk){ clearTimeout(botsSaveT); botsDirty = false; IDB.set('bots', {n: ROSTER_N, w: WORLD_V, ap: [...WAP], ov: OV_R.buffer, bs: BS.buffer, prev: PREV.buffer, lastSlice: R.lastSlice, lastSim: R.lastSim, t: Date.now(), m5: m5Save(), ...rkSave()}).catch(() => {}); } });
+const botsRecord = () => ({n: ROSTER_N, w: WORLD_V, ap: [...WAP], ov: OV_R.buffer, bs: BS.buffer, prev: PREV.buffer, lastSlice: R.lastSlice, lastSim: R.lastSim, t: Date.now(), m5: m5Save(), ...rkSave()});
+let botsEdit = 0, softSaving = false, softTries = 0;
+async function saveBotsSoft(){
+  if (softSaving){ botsDirty = true; return; }
+  softSaving = true;
+  try {
+    const edit = botsEdit, rec = botsRecord(), CH = 4 << 20;
+    // each big array goes in as a Blob made from 4 MB pieces, one piece per step
+    const blobOf = async v => { const u = new Uint8Array(v instanceof ArrayBuffer ? v : v.buffer, v.byteOffset || 0, v.byteLength), parts = [];
+      for (let a = 0; a < u.length; a += CH){ parts.push(new Blob([u.subarray(a, a + CH)])); await breathe(); if (botsEdit !== edit || simBusy) throw 'changed'; }
+      return new Blob(parts); };
+    const big = v => v && (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) && v.byteLength > 65536;
+    for (const k of Object.keys(rec)){
+      const v = rec[k];
+      if (big(v)) rec[k] = await blobOf(v);
+      else if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof ArrayBuffer) && !ArrayBuffer.isView(v)) for (const j of Object.keys(v)) if (big(v[j])) v[j] = await blobOf(v[j]);
+    }
+    botsSavedAt = Date.now(); botsDirty = false;
+    await IDB.set('bots', rec);
+    softTries = 0;
+  } catch(e){
+    botsDirty = true; if (e !== 'changed') throw e;
+    // the data changed while it was being copied: try again shortly, and after a few tries just write it in one go
+    if (++softTries >= 3){ softTries = 0; softSaving = false; botsSavedAt = Date.now(); botsDirty = false; return IDB.set('bots', botsRecord()); }
+    botsSaveT = setTimeout(() => saveBots(true), 2000);
+  }
+  finally { softSaving = false; }
+}
+// saved bot data may hold Blobs (from saveBotsSoft): turn them back into plain data
+async function unblobRec(rec){
+  if (!rec || typeof rec !== 'object') return rec;
+  const fix = async o => { for (const k of Object.keys(o)){ const v = o[k]; if (v instanceof Blob) o[k] = await v.arrayBuffer(); else if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof ArrayBuffer) && !ArrayBuffer.isView(v)) await fix(v); } };
+  await fix(rec); return rec;
+}
+addEventListener('pagehide', () => { if (botsDirty && RK_READY && idbOk){ clearTimeout(botsSaveT); botsDirty = false; IDB.set('bots', botsRecord()).catch(() => {}); } });
 const botRating = i => BS[i * BF];
 
 /* bots update every 2 hours. Each bot has a plan for each day (study or not, how long), worked out
@@ -462,7 +498,8 @@ PEAK_NAMES.forEach(pk => {
   const sum = w.reduce((x, y) => x + y, 0); let c = 0;
   SLICE_W.push(w.map(x => (c += x / sum)));
 });
-const dayNum = dk => +dk.replace(/-/g, '');
+const DAYNUM_C = new Map();      // called for every player on every update, so each day's number is worked out once
+const dayNum = dk => { let v = DAYNUM_C.get(dk); if (v === undefined){ v = +dk.replace(/-/g, ''); if (DAYNUM_C.size > 400) DAYNUM_C.clear(); DAYNUM_C.set(dk, v); } return v; };
 // A bot's day is fixed by its seed, the date and its long-term base rating, so past days never change
 // and its calendar can be rebuilt exactly at any time. No day tops 23 hours of study.
 const DAY_MAX = 1440, DAY_CAP = 1380;
@@ -528,7 +565,7 @@ function sitTimes(i, dk, xs){      // fills ST_A / ST_B, returns the count and t
 let planDay = null, planM = null, planL = null, SCH_O = null, SCH_A = new Uint16Array(1 << 20), SCH_B = new Uint16Array(1 << 20);
 // the world update can run in small steps (a few milliseconds at a time) so the page stays smooth; the result is identical
 const runGen = g => { let r; while (!(r = g.next()).done); return r.value; };
-async function runGenAsync(g){ let r, t = performance.now(); while (!(r = g.next()).done){ if (performance.now() - t > 10){ await breathe(); t = performance.now(); } } return r.value; }
+async function runGenAsync(g){ let r, t = performance.now(); while (!(r = g.next()).done){ if (performance.now() - t > 8){ await breathe(); t = performance.now(); } } return r.value; }
 function plansFor(dk){ if (planDay !== dk) runGen(plansGen(dk)); }
 function* plansGen(dk){
   planDay = null;
@@ -542,7 +579,7 @@ function* plansGen(dk){
     const {n} = sitTimes(i, dk, SITS);
     if (c + n > SCH_A.length){ const a = new Uint16Array(SCH_A.length * 2), b = new Uint16Array(SCH_B.length * 2); a.set(SCH_A); b.set(SCH_B); SCH_A = a; SCH_B = b; }
     for (let k = 0; k < n; k++){ SCH_A[c] = ST_A[k]; SCH_B[c] = ST_B[k]; c++; }
-    if ((i & 4095) === 4095) yield;
+    if ((i & 1023) === 1023) yield;
   }
   SCH_O[ROSTER_N] = c;
   planDay = dk;
@@ -552,11 +589,13 @@ function windowMin(i, w0, w1){
   let m = 0; for (let k = SCH_O[i], e = SCH_O[i + 1]; k < e; k++){ const a = Math.max(SCH_A[k], w0), b = Math.min(SCH_B[k], w1); if (b > a) m += b - a; }
   return m;
 }
-function rollover(t){
+function rollover(t){ runGen(rolloverGen(t)); }
+function* rolloverGen(t){
   // midnight: close out yesterday, then start today
   const d = new Date(t), yk = dayKey(new Date(t - 12 * 3600e3)), sun = d.getDay() === 0, first = d.getDate() === 1;
   const cached = planDay === yk;
   for (let i = 0; i < ROSTER_N; i++){
+    if ((i & 8191) === 8191) yield;
     const o = i * BF;
     if (cached ? planM[i] > 0 : dayPlan(i, yk, PLAN).active){ BS[o+F.days]++; BS[o+F.cur]++; if (BS[o+F.cur] > BS[o+F.best]) BS[o+F.best] = BS[o+F.cur]; } else BS[o+F.cur] = 0;
     PREV[i] = baseR(i); BS[o+F.today] = 0;
@@ -646,7 +685,8 @@ function m5Init(rec){
 const m5Save = () => ({v: M5_V, opp: M5_OPP.buffer, t: M5_T.buffer, a: M5_A.buffer, b: M5_B.buffer, d: M5_D.buffer, r: M5_R.buffer, o: M5_O.buffer, h: M5_H.buffer});
 // times are kept as (days since 2026-01-01) × 1440 + minute of the day, which survives clock changes
 const M5_EPOCH = new Date(2026, 0, 1);
-const dayIdx = dk => Math.round((new Date(dk + 'T00:00') - M5_EPOCH) / 864e5);   // midnight to midnight; rounding absorbs clock changes
+const DAYIDX_C = new Map();
+const dayIdx = dk => { let v = DAYIDX_C.get(dk); if (v === undefined){ v = Math.round((new Date(dk + 'T00:00') - M5_EPOCH) / 864e5); if (DAYIDX_C.size > 400) DAYIDX_C.clear(); DAYIDX_C.set(dk, v); } return v; };   // midnight to midnight; rounding absorbs clock changes
 const tCode = (dk, min) => dayIdx(dk) * 1440 + min;
 const tFromCode = c => { const d = new Date(M5_EPOCH); d.setDate(d.getDate() + Math.floor(c / 1440)); d.setMinutes(c % 1440); return d.getTime(); };
 function m5Count(i){ let c = 0; for (let k = 0; k < M5; k++) if (M5_OPP[i * M5 + k] >= 0) c++; return c; }
@@ -684,15 +724,20 @@ function pairWindow(w0, dk){ return runGen(pairGen(w0, dk)); }
 function* pairGen(w0, dk){      // sittings that ended during the window starting at minute w0 of day dk
   if (!CAND){ CAND = new Int32Array(ROSTER_N); CSIT = new Int32Array(ROSTER_N); }
   let n = 0;
-  for (let i = 0; i < ROSTER_N; i++){ if ((i & 16383) === 16383) yield; if (!planM[i]) continue; const k = sitEndingIn(i, w0, w0 + 120); if (k >= 0){ CAND[n] = i; CSIT[i] = k; n++; } }
+  for (let i = 0; i < ROSTER_N; i++){ if ((i & 2047) === 2047) yield; if (!planM[i]) continue; const k = sitEndingIn(i, w0, w0 + 120); if (k >= 0){ CAND[n] = i; CSIT[i] = k; n++; } }
   yield;
-  const cand = Array.from(CAND.subarray(0, n)).sort((x, y) => baseR(y) - baseR(x) || x - y);
+  // rating high to low, then id low to high: one number per player (ids are under 2^20), sorted natively
+  const keys = new Float64Array(n);
+  for (let q = 0; q < n; q++){ const i = CAND[q]; keys[q] = (8192 - baseR(i)) * 1048576 + i; }
+  keys.sort();
+  yield;
+  const cand = new Array(n); for (let q = 0; q < n; q++) cand[q] = keys[q] % 1048576;
   const candR = cand.map(i => baseR(i)), rOfK = q => candR[q], ks = Array.from({length: n}, (_, q) => q);
   yield;
   const used = new Uint8Array(n), rnd = mulberry32(ROSTER_SEED ^ (dayIdx(dk) * 1440 + w0) * 2246822519), out = [];
   let step = 0;
   for (const k of shuffledIdx(n, rnd)){
-    if ((++step & 2047) === 0) yield;
+    if ((++step & 511) === 0) yield;
     if (used[k]) continue;
     // someone whose sitting also just ended, usually within ~80 points of their rating
     const target = candR[k] + Math.round(gaussOf(rnd) * MATCH_SPREAD);
@@ -762,7 +807,7 @@ function runWindow(t, addMinutes){ return runGen(windowGen(t, addMinutes)); }
 function* windowGen(t, addMinutes){
   const dk = dayKey(t), w0 = new Date(t).getHours() * 60;
   if (planDay !== dk) yield* plansGen(dk);
-  if (addMinutes) for (let i = 0; i < ROSTER_N; i++){ if ((i & 16383) === 16383) yield; if (!planM[i]) continue; const m = windowMin(i, w0, w0 + 120); if (m > 0) addStudy(i, m, planL[i]); }
+  if (addMinutes) for (let i = 0; i < ROSTER_N; i++){ if ((i & 2047) === 2047) yield; if (!planM[i]) continue; const m = windowMin(i, w0, w0 + 120); if (m > 0) addStudy(i, m, planL[i]); }
   const pairs = yield* pairGen(w0, dk);
   windowMatches(w0, dk, pairs);
 }
@@ -773,7 +818,7 @@ function runSlice(t, addMinutes = true){
 }
 async function runSliceAsync(t){
   await runGenAsync(windowGen(t - SLICE, true));
-  if (new Date(t).getHours() === 0){ await breathe(); rollover(t); }
+  if (new Date(t).getHours() === 0){ await breathe(); await runGenAsync(rolloverGen(t)); }
 }
 // runs one update (or one whole missed day) at a time, letting the page breathe in between;
 // resolves to true if anything changed
@@ -787,20 +832,21 @@ function dailySim(){
     let now = sliceStartOf(worldT(Date.now()));
     if (WORLD_UNTIL) now = Math.min(now, WORLD_UNTIL);
     if (!R.lastSlice || R.lastSlice < WORLD_START) R.lastSlice = WORLD_START;
-    let changed = false;
+    let changed = false, ran = false;
     for (let t = R.lastSlice + SLICE; t <= now; t += SLICE){
-      await runSliceAsync(t); R.lastSlice = t; changed = true;
+      await runSliceAsync(t); R.lastSlice = t; changed = ran = true;
       await new Promise(r => setTimeout(r, 15));          // let the page breathe between updates
     }
     for (const e of pendingEvents()){ applyEvent(e.h); changed = true; }     // real players' matches, in any order
     if (changed){ R.lastSim = dayKey(R.lastSlice); lbPts = null; botsChanged(); markBots(); updateParagon(); saveRanked(true); }
+    if (ran) saveBots(true);       // keep the updated world now, so opening the app again doesn't redo these updates
     return changed;
   })().then(ch => { simBusy = null; res(ch); }, e => { console.error(e); simBusy = null; res(false); });
   return prom;
 }
 /* sorted by rating (counting sort: ratings are whole numbers from 0 to 5,000), ties by bot number */
 let sortedCache = null, posCache = null, botsVer = 0, rankCountCache = null;
-function botsChanged(){ sortedCache = null; posCache = null; rankCountCache = null; botsVer++; badgeCache.clear(); }
+function botsChanged(){ botsEdit++; sortedCache = null; posCache = null; rankCountCache = null; botsVer++; badgeCache.clear(); }
 function sortedBots(){
   if (sortedCache) return sortedCache;
   const MAXR = 5000, cnt = new Int32Array(MAXR + 2), out = new Int32Array(ROSTER_N);
