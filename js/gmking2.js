@@ -277,7 +277,7 @@
     friar: ['walk', 4, 'bless', 4], scholar: ['walk', 4, 'study', 4], child: ['walk', 4, 'kick', 4]};
   const HOLD = {setdown: 1200, chop: 1100, swing: 500, kick: 700};          // a beat longer on the last frame (and hides the woodcutter's stump jump)
   const FR = (n, act, k) => `villagers/${n}/${n}-${act}-${k}`;
-  const VSC = 64 / 523;                                                      // an adult is 523 px head to feet in the art: 64 units here, about half a tile
+  const VSC = 40 / 523;                                                      // an adult is 523 px head to feet in the art: 40 units here, about a third of a tile
   const workerOf = (t, st) => { const imp = st && st.imp;
     if (imp === 'mine' || (!imp && (t.ter === 'hills' || t.ter === 'mount'))) return 'miner';
     if (imp === 'lumber' || (!imp && t.ter === 'forest')) return 'woodcutter';
@@ -294,8 +294,8 @@
       const old = F ? F.a : [], r = Math.random, town = V.tiles.find(t => t.ter === 'town'), a = [];
       const spot = (t, dx, dy) => ({x: t.x + dx, y: t.y + dy});
       // at work, one on each worked tile and each building that has its own villager
-      w.forEach(i => { const t = V.tiles[i]; a.push({n: workerOf(t, P.t[i]), work: 1, tile: i, ...spot(t, 22, 26), flip: r() < .5}); });
-      Object.entries(P.t).forEach(([i, x]) => { const n = x.b && BLDFOLK[x.b]; if (n && n !== 'carrier') a.push({n, work: 1, tile: +i, ...spot(V.tiles[i], -30, 30), flip: r() < .5}); });
+      w.forEach(i => { const t = V.tiles[i]; a.push({n: workerOf(t, P.t[i]), work: 1, tile: i, ...spot(t, 18, 22), flip: r() < .5}); });
+      Object.entries(P.t).forEach(([i, x]) => { const n = x.b && BLDFOLK[x.b]; if (n && n !== 'carrier') a.push({n, work: 1, tile: +i, ...spot(V.tiles[i], -26, 26), flip: r() < .5}); });
       if (P.proj){ const t = V.tiles[P.proj.t]; a.push({n: 'builder', work: 1, tile: t.i, ...spot(t, -34, 32), flip: false}); }
       // walking about: townsfolk and a carrier between the town and the land you own
       const walkers = ['townswoman', 'carrier', 'townsman', 'child', 'townswoman', has(L, 'chapel') ? 'friar' : 'carrier'].slice(0, Math.min(5, 1 + Math.floor(P.pop / 10)));
