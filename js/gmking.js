@@ -402,7 +402,7 @@ GB['kingdom'] = (() => {
     const cx = b.left + b.width / 2, cy = b.top + b.height / 2, W = innerWidth, H = innerHeight, r = rng(Date.now() & 0xffff), puffs = [];
     for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++){
       const x = (col + .5 + (r() - .5) * .6) * W / 5, y = (row + .5 + (r() - .5) * .6) * H / 4, sz = Math.max(W, H) * (.42 + r() * .2);
-      puffs.push(`<i style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${sz.toFixed(0)}px;--dx:${(cx - x).toFixed(0)}px;--dy:${(cy - y).toFixed(0)}px;--ox:${((x - W / 2) * .9).toFixed(0)}px;--oy:${((y - H / 2) * .9).toFixed(0)}px;transition-delay:${(r() * .25).toFixed(2)}s"></i>`); }
+      puffs.push(`<img src="${ART('map/fog-layers/' + ['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'][(row * 5 + col) % 5])}" alt="" style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${sz.toFixed(0)}px;--dx:${(cx - x).toFixed(0)}px;--dy:${(cy - y).toFixed(0)}px;--ox:${((x - W / 2) * .9).toFixed(0)}px;--oy:${((y - H / 2) * .9).toFixed(0)}px;transition-delay:${(r() * .25).toFixed(2)}s">`); }
     const el = document.createElement('div'); el.className = 'kg-flyfog'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = puffs.join('') + '<b></b>';
     document.body.appendChild(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
