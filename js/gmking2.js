@@ -59,23 +59,58 @@
     k.prov = k.prov || {}; k.govs = k.govs || {};
     k.lands.forEach(L => { if (KG.claimed(L)) prov(L); });
   }
-  const prov = L => K().prov[L.id] || (K().prov[L.id] = {pop: 16, t: {}, proj: null});
+  const prov = L => K().prov[L.id] || (K().prov[L.id] = {pop: 16, t: {}, proj: null, v: 2});
   KG.on.start.push(migrate);
   KG.mood = s => s === 'prov' ? 'prov' : s === 'site' ? 'build' : null;
   KG.on.bar.push(() => !K() || K().stone == null ? '' : `<span class="kg-chip"><i class="kg-stone"></i><b>${K().stone}</b> Stone</span><span class="kg-chip"><i class="kg-grain"></i><b>${K().grain}</b> Grain</span>`);
 
-  /* ---- a province's valley: 37 hexes, the town hall in the middle ---- */
+  /* ---- a province's valley: about 60 hexes around the town hall, each valley its own shape ---- */
   const cache = {};
-  const RAD = 4;
+  const RAD = 6, OLD = 4, AIM = 60;
+  // the order tiles were numbered in when every valley was the same hexagon (radius 4): saved buildings used these numbers
+  const oldQR = []; for (let q = -OLD; q <= OLD; q++) for (let rr = Math.max(-OLD, -q - OLD); rr <= Math.min(OLD, -q + OLD); rr++) oldQR.push(q + ',' + rr);
+  // a valley's outline: a wobbling radius around the town (stretched one way, with a few bays and lobes), widened until it
+  // holds about AIM tiles, with no holes and nothing cut off from the town
+  function outline(L, keep){
+    const li = K().lands.indexOf(L), r = KG.rng(K().seed * 13 + li * 7919 + 11), all = [];
+    for (let q = -RAD; q <= RAD; q++) for (let rr = Math.max(-RAD, -q - RAD); rr <= Math.min(RAD, -q + RAD); rr++) all.push([q, rr]);
+    const wav = [[2, .12 + r() * .2, r() * 7], [3, r() * .16, r() * 7], [5, r() * .1, r() * 7], [1, r() * .12, r() * 7]];
+    const shape = ([q, rr]) => { const x = 1.5 * q, y = SQ3 * (rr + q / 2), d = Math.hypot(x, y) / SQ3, th = Math.atan2(y, x);
+      return d / wav.reduce((m, [n, a, p]) => m + a * Math.cos(n * th + p), 1); };
+    const ring = ([q, rr]) => Math.max(Math.abs(q), Math.abs(rr), Math.abs(q + rr));
+    const sizes = all.map(shape), ord = sizes.slice().sort((a, b) => a - b), cut = ord[Math.min(AIM, ord.length) - 1];
+    const inn = new Set(all.filter((c, i) => sizes[i] <= cut || ring(c) <= 1 || keep.has(c.join(','))).map(c => c.join(',')));
+    const N = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]], key = (q, rr) => q + ',' + rr;
+    // fill holes: whatever outside the shape can't reach the grid's rim is a hole
+    const out = new Set(), st = all.filter(c => ring(c) === RAD && !inn.has(c.join(','))).map(c => c.join(','));
+    st.forEach(k => out.add(k));
+    while (st.length){ const [q, rr] = st.pop().split(',').map(Number); N.forEach(([a, b]) => { const k = key(q + a, rr + b); if (!inn.has(k) && !out.has(k) && all.some(c => c[0] === q + a && c[1] === rr + b)){ out.add(k); st.push(k); } }); }
+    all.forEach(c => { const k = c.join(','); if (!out.has(k)) inn.add(k); });
+    // keep only what joins up with the town
+    const seen = new Set(['0,0']), fr = ['0,0'];
+    while (fr.length){ const [q, rr] = fr.pop().split(',').map(Number); N.forEach(([a, b]) => { const k = key(q + a, rr + b); if (inn.has(k) && !seen.has(k)){ seen.add(k); fr.push(k); } }); }
+    return all.filter(c => seen.has(c.join(',')));
+  }
   function valley(L){
     if (cache[L.id]) return cache[L.id];
-    const li = K().lands.indexOf(L), r = KG.rng(K().seed * 7 + li * 977 + 3), tiles = [], at = {};
-    for (let q = -RAD; q <= RAD; q++) for (let rr = Math.max(-RAD, -q - RAD); rr <= Math.min(RAD, -q + RAD); rr++){
+    const li = K().lands.indexOf(L), r = KG.rng(K().seed * 7 + li * 977 + 3), tiles = [], at = {}, P = K().prov && K().prov[L.id];
+    // a province saved when every valley was a hexagon: its buildings move to the same spot of the new valley by position
+    if (P && !P.v){
+      const re = i => oldQR[i] || null, t2 = {};
+      Object.keys(P.t).forEach(i => { const k = re(+i); if (k) t2[k] = P.t[i]; });
+      P.t = t2; if (P.proj) P.proj.t = re(P.proj.t); P.v = 'qr'; }
+    const keep = new Set(P && P.v === 'qr' ? [...Object.keys(P.t), P.proj && P.proj.t].filter(Boolean) : P && P.extra || []);
+    outline(L, keep).forEach(([q, rr]) => {
       const ring = Math.max(Math.abs(q), Math.abs(rr), Math.abs(q + rr)), x = HS * 1.5 * q, y = HS * SQ3 * (rr + q / 2) * KG.SQY;
-      const t = {i: tiles.length, q, r: rr, ring, x, y, ter: 'meadow'}; tiles.push(t); at[q + ',' + rr] = t; }
+      const t = {i: tiles.length, q, r: rr, ring, x, y, ter: 'meadow'}; tiles.push(t); at[q + ',' + rr] = t; });
+    // the saved spots are numbered again by the new valley's tiles; the tiles kept for them are remembered, so it stays the same
+    if (P && P.v === 'qr'){
+      const t2 = {}; Object.keys(P.t).forEach(k => { if (at[k]) t2[at[k].i] = P.t[k]; }); P.t = t2;
+      if (P.proj) P.proj.t = P.proj.t && at[P.proj.t] ? at[P.proj.t].i : null; if (P.proj && P.proj.t == null) P.proj = null;
+      P.extra = [...keep]; P.v = 2; KG.save(); }
     const nb = t => [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].map(([a, b]) => at[(t.q + a) + ',' + (t.r + b)]).filter(Boolean);
-    tiles.forEach(t => { t.nb = nb(t).map(x => x.i); });
-    const edge = tiles.filter(t => t.ring === RAD), pick = a => a[Math.floor(r() * a.length)], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    tiles.forEach(t => { t.nb = nb(t).map(x => x.i); t.edge = t.nb.length < 6; });
+    const edge = tiles.filter(t => t.edge && t.ring >= 2), pick = a => a[Math.floor(r() * a.length)], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     // a mountain spur on one side
     const mt = pick(edge); mt.ter = 'mount';
     nb(mt).forEach(x => { if (x.ring >= 2){ x.ter = r() < .55 ? 'mount' : 'hills'; nb(x).forEach(y => { if (y.ring >= 3 && y.ter === 'meadow' && r() < .4) y.ter = 'hills'; }); } });
@@ -90,7 +125,7 @@
     // the river: from the mountains, past the town, down to the water. Its tiles are water; the land beside it gains
     let cur = nb(mt).find(x => x.ter !== 'mount') || mt, path = [];
     for (let s = 0; s < 18 && cur; s++){
-      path.push(cur); if (s > 2 && (cur.ter === 'lake' || cur.ter === 'sea' || cur.ring === RAD)) break;
+      path.push(cur); if (s > 2 && (cur.ter === 'lake' || cur.ter === 'sea' || cur.edge)) break;
       const goal = s < 3 ? at['0,0'] : wt, opts = nb(cur).filter(x => !path.includes(x) && x.ter !== 'mount' && x.ter !== 'town' && x.ring > 1);
       if (!opts.length) break;
       opts.sort((a, b) => dist(a, goal) - dist(b, goal));
@@ -260,7 +295,7 @@
     out.push(`<g id="kgPvYields" pointer-events="none">${KG.V.yields ? yieldsSvg(L) : ''}</g>`);
     // place names on their wedges, with how far each is mastered
     L.areas.forEach((a, ai) => { const ts = V.tiles.filter(t => t.area === ai); if (!ts.length) return;
-      const outer = ts.filter(t => t.ring === 4), c = (outer.length ? outer : ts), cx = c.reduce((s, t) => s + t.x, 0) / c.length, cy = c.reduce((s, t) => s + t.y, 0) / c.length, m = KG.mOf(a.qs), f = Math.hypot(cx, cy) ? 1.12 : 1;
+      const far = Math.max(...ts.map(t => t.ring)), outer = ts.filter(t => t.ring >= far - 1), c = (outer.length ? outer : ts), cx = c.reduce((s, t) => s + t.x, 0) / c.length, cy = c.reduce((s, t) => s + t.y, 0) / c.length, m = KG.mOf(a.qs), f = Math.hypot(cx, cy) ? 1.12 : 1;
       out.push(`<g class="kg-pvname" pointer-events="none" transform="translate(${(cx * f).toFixed(0)} ${(cy * f).toFixed(0)})"><text class="kg-pvn" text-anchor="middle">${esc2(a.name)}</text><text class="kg-pvm${m >= 60 ? ' ok' : ''}" y="19" text-anchor="middle">${m >= 60 ? 'yours' : m + '% of 60%'}</text></g>`); });
     // what you click: one hex per tile, on top
     out.push(V.tiles.map(t => `<polygon class="kg-hit" points="${poly(corners(t.x, t.y, HS))}" fill="transparent" data-kg="tile" data-t="${t.i}"/>`).join(''));
@@ -288,8 +323,11 @@
   function fit(){
     const svg = S().querySelector('#kgPv'); if (!svg) return; const b = svg.getBoundingClientRect(); if (!b.width) return;
     const phone = b.width < 760, freeW = phone ? b.width : b.width - 400, freeH = phone ? b.height * .58 - 110 : b.height - 80;
-    const k = Math.min(freeW / 920, freeH / 640), w = b.width / k, h = b.height / k;
-    const cx = freeW / 2 / k, cy = (phone ? freeH / 2 + 50 : freeH / 2) / k;
+    // this valley's own size: the box round its tiles, with room for the art standing above the top row
+    const L = K().lands[KG.V.sel], ts = L ? valley(L).tiles : [], xs = ts.map(t => t.x), ys = ts.map(t => t.y);
+    const x0 = Math.min(-400, ...xs) - HS * 1.3, x1 = Math.max(400, ...xs) + HS * 1.3, y0 = Math.min(-260, ...ys) - HS * 1.5, y1 = Math.max(260, ...ys) + HS * 1.9;
+    const k = Math.min(freeW / (x1 - x0), freeH / (y1 - y0)), w = b.width / k, h = b.height / k;
+    const cx = freeW / 2 / k - (x0 + x1) / 2, cy = (phone ? freeH / 2 + 50 : freeH / 2) / k - (y0 + y1) / 2;
     svg.setAttribute('viewBox', `${(-cx).toFixed(0)} ${(-cy).toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
     svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
   }
