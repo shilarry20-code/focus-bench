@@ -38,16 +38,14 @@ setInterval(() => { if (dayKey(Date.now()) !== streakDay){ streakDay = dayKey(Da
 /* ---------- pages & navigation ---------- */
 const PAGE_ALIAS = {log:'stats', cal:'stats', timer:['settings','set-timer'], sound:['settings','set-sound'], look:['settings','set-look'], music:['settings','set-music']};
 // where you were on a page when you opened someone's full profile, so Back returns you to the same spot
-// (on the Feed it's pinned to the post you were looking at, in case new posts came in above it meanwhile)
 const PAGE_POS = {};
 function pageMemo(name){
-  const pos = {y: window.scrollY, anchor: null};
-  if (name === 'feed'){ const el = [...document.querySelectorAll('#fdBody .fd-post[data-pid]')].find(x => x.getBoundingClientRect().bottom > 70); if (el) pos.anchor = {pid: el.dataset.pid, top: el.getBoundingClientRect().top}; }
+  const pos = {y: window.scrollY};
   PAGE_POS[name] = pos;
 }
 function pageRestore(name){
   const pos = PAGE_POS[name]; if (!pos) return window.scrollTo(0, 0);
-  const go = () => { window.scrollTo(0, pos.y); if (pos.anchor){ const el = document.querySelector(`#fdBody .fd-post[data-pid="${pos.anchor.pid}"]`); if (el) window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - pos.anchor.top); } };
+  const go = () => window.scrollTo(0, pos.y);
   go(); requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 120);
 }
 // while you're studying, only the Focus page and your study guides are open (and the Elimination page when you're in a group match)
@@ -70,7 +68,7 @@ function showPage(name, sec){
   });
   document.querySelectorAll('.nav-btn[data-page]').forEach(b => b.dataset.page === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelectorAll('.nav-btn[data-act="profile"]').forEach(b => name === 'profile' && typeof profWho !== 'undefined' && profWho === ME ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#moreBtn').classList.toggle('on', ['guides','notes','settings','whatsnew'].includes(name) || (name === 'chat' && matchMedia('(max-width:760px)').matches) || ((name === 'leaders' || name === 'elim' || name === 'tourney') && matchMedia('(max-width:760px)').matches));
+  $('#moreBtn').classList.toggle('on', ['guides','notes','settings','whatsnew'].includes(name) || ((name === 'leaders' || name === 'elim' || name === 'tourney') && matchMedia('(max-width:760px)').matches));
   $('#nav').classList.remove('more-open');
   $('#pageTitle').textContent = el.dataset.title;
   document.body.dataset.page = name;
@@ -95,10 +93,9 @@ $('#nav').addEventListener('click', e => {
     $('#nav').classList.remove('more-open');
     if (typeof focusing === 'function' && focusing()){ toast('You’re studying. Take a break first.'); return; }
     if (act.dataset.act === 'profile'){ if (typeof RK_READY !== 'undefined' && RK_READY) openFullProfile(ME); else toast('Still loading. Try again in a moment.'); }
-    else if (typeof ccOpen === 'function') ccOpen();
     return;
   }
-  if (b){ if (b.dataset.page === 'feed' && !$('#page-feed').hidden && window.scrollY > 0){ feedToTop(); return; } showPage(b.dataset.page); return; }
+  if (b){ showPage(b.dataset.page); return; }
   if (e.target.closest('#moreBtn')) $('#nav').classList.toggle('more-open');
 });
 document.addEventListener('click', e => {

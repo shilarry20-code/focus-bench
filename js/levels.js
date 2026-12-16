@@ -95,7 +95,6 @@ function lvLevelUp(L, from){
 
 /* ---- badges next to names ---- */
 {
-  const _w = fdWho; fdWho = w => `<span class="lv-nm">${_w(w)}${lvBadge(lvLevelOf(w), 'sm')}</span>`;
   const _r = lbRow2; lbRow2 = function(c, V, k){ const w = V.at(k), html = _r(c, V, k), head = '<span class="who"><b>' + esc(w === ME ? myName() : bot(w).name); return html.replace(head, head + ' ' + lvBadge(lvLevelOf(w), 'sm')); };
 }
 // profiles: a badge by the name, and the level card on your own page

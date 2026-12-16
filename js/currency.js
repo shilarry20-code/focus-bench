@@ -83,7 +83,8 @@ function coTotals(){
   let r1 = 0, el = 0; Object.values(CO.led).forEach(([c, , kind]) => { if (kind === 'e') el += c; else r1 += c; });
   parts.v1 = r1; parts.el = el;
   const earned = parts.study + parts.goal + parts.chal + parts.ach + r1 + el, spent = Object.values(CO.sp).reduce((n, v) => n + (+v || 0), 0);
-  const bet = typeof btNet === 'function' ? btNet() : 0; parts.bet = bet;    // tournament markets: payouts minus what positions cost
+  // the old tournament markets: what settled positions won or lost still counts; positions left open got their coins back
+  let bet = 0; Object.values(CO.bets || {}).forEach(x => { if (x && x.st !== 'open') bet += (x.pay || 0) - (x.cost || 0); }); parts.bet = bet;
   return {parts, earned, spent, balance: earned - spent + bet, days: d.days};
 }
 // today's coins, by source

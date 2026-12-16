@@ -35,7 +35,6 @@
       <button class="side-hide" id="sideHide" aria-label="Hide the side panel" title="Hide the side panel (\)">«</button>
     </div>
     <button class="nav-btn desk-only" data-act="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Profile</span></button>
-    <button class="nav-btn desk-only" data-act="customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.500 8 4z"/></svg><span>Customize</span></button>
     <div class="nav-label desk-only" aria-hidden="true">Study</div>
     <button class="nav-btn" data-page="focus" data-key="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>Focus</span><kbd>1</kbd></button>
     <button class="nav-btn" data-page="stats" data-key="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Stats</span><kbd>2</kbd></button>
@@ -44,32 +43,23 @@
     <button class="nav-btn" data-page="ranked" data-key="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ranked</span><kbd>3</kbd></button>
     <button class="nav-btn desk-only" data-page="elim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.9.7 3 2.6 3 5.2"/></svg><span>Lobbies</span></button>
     <button class="nav-btn desk-only" data-page="tourney"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h4.5v5H3M3 14h4.5v5H3M7.5 7.5h3.5v9H7.5M11 12h3.5"/><path d="M16 8.5h4v2.2a2 2 0 0 1-4 0zM18 12.7V15M16.5 15.5h3"/></svg><span>Tournament</span><i class="tn-dot" hidden></i></button>
-    <button class="nav-btn desk-only" data-page="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Markets</span></button>
     <button class="nav-btn desk-only" data-page="leaders" data-key="4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21V11H3v10zM15 21V4h-6v17zM21 21v-7h-6v7z"/></svg><span>Leaderboards</span><kbd>4</kbd></button>
     <button class="nav-btn desk-only" data-page="awards" data-key="5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 0 1-12 0z"/><path d="M6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3"/></svg><span>Achievements</span><kbd>5</kbd></button>
-    <div class="nav-label desk-only" aria-hidden="true">Social</div>
-    <button class="nav-btn" data-page="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg><span>Feed</span><b class="feed-badge" hidden></b></button>
-    <button class="nav-btn desk-only" data-page="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/><path d="M9.5 12h.01M13 12h.01M16.5 12h.01"/></svg><span>Messages</span><b class="chat-badge" hidden></b></button>
     <button class="nav-btn more-btn" id="moreBtn" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span><b class="chat-badge phone-only" hidden></b><i class="wn-dot wn-more" hidden></i><i class="tn-dot tn-more phone-only" hidden></i></button>
     <div class="nav-extra" id="navExtra">
       <button class="nav-btn phone-only" data-page="elim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 14.8c1.9.7 3 2.6 3 5.2"/></svg><span>Lobbies</span></button>
       <button class="nav-btn phone-only" data-page="tourney"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h4.5v5H3M3 14h4.5v5H3M7.5 7.5h3.5v9H7.5M11 12h3.5"/><path d="M16 8.5h4v2.2a2 2 0 0 1-4 0zM18 12.7V15M16.5 15.5h3"/></svg><span>Tournament</span><i class="tn-dot" hidden></i></button>
-      <button class="nav-btn phone-only" data-page="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Markets</span></button>
       <button class="nav-btn phone-only" data-page="leaders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21V11H3v10zM15 21V4h-6v17zM21 21v-7h-6v7z"/></svg><span>Leaderboards</span></button>
-      <button class="nav-btn phone-only" data-page="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/><path d="M9.5 12h.01M13 12h.01M16.5 12h.01"/></svg><span>Messages</span><b class="chat-badge" hidden></b></button>
       <button class="nav-btn phone-only" data-page="awards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 0 1-12 0z"/><path d="M6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3"/></svg><span>Achievements</span><kbd>5</kbd></button>
       <button class="nav-btn phone-only" data-act="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Profile</span></button>
-      <button class="nav-btn phone-only" data-act="customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 5.500 8 4z"/></svg><span>Customize</span></button>
       <div class="nav-label desk-only" aria-hidden="true">Library</div>
       <button class="nav-btn phone-only" data-page="guides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19v-5"/><path d="M8 7h7M8 11h5"/></svg><span>Guides</span></button>
       <button class="nav-btn" data-page="notes" data-key="8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Notes</span><kbd>8</kbd></button>
       <button class="nav-btn" data-page="whatsnew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>What’s new</span><i class="wn-dot" hidden></i></button>
       <span class="nav-spacer"></span>
-      <button class="nav-live" id="navLive" hidden title="See who’s studying right now"><i aria-hidden="true"></i><b>0</b> studying now</button>
       <button class="nav-btn" data-page="settings" data-key="9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span><kbd>9</kbd></button>
     </div>
   </nav>
-  <button class="chat-pop" id="chatPop" hidden aria-label="Open chat"></button>
 
   <div class="main">
     <header class="strip">
@@ -87,11 +77,6 @@
       <div class="fz" id="fz">
         <div class="fz-top">
           <button class="small-btn fz-czbtn" id="fzCzBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Customize</button>
-        </div>
-        <div class="fz-desk" id="fzDeskWrap" data-fz="desk">
-          <div id="fzDesk"></div>
-          <span class="fz-dtag" id="fzDeskTag"></span>
-          <button class="fz-dtag r" data-go="profile" id="fzDeskEdit">Your desk</button>
         </div>
         <div class="fz-main">
           <section class="timer-card fz-timer" aria-label="Timer">
@@ -221,7 +206,6 @@
 
     <section class="page" id="page-elim" data-title="Lobbies" hidden><div id="elBody"></div></section>
     <section class="page" id="page-tourney" data-title="Tournament" hidden><div id="tnBody" class="tn-page"></div></section>
-    <section class="page" id="page-markets" data-title="Markets" hidden><div id="mkBody" class="mk-page"></div></section>
     <section class="page" id="page-leaders" data-title="Leaderboards" hidden>
       <div class="lb2-cats" id="lbCats" role="group" aria-label="Leaderboard category"></div>
       <div class="lb2-filt" id="lbFilt"></div>
@@ -266,8 +250,6 @@
       </div>
     </section>
 
-    <section class="page" id="page-feed" data-title="Feed" hidden><div class="ch-tabs fd-tabs" id="fdTabs"></div><div class="fd-layout"><div class="fd-maincol"><div id="fdStrip" class="fd-strip"></div><div id="fdBody" class="fd-body"></div></div><aside id="fdSide" class="fd-side" aria-label="Studying now"></aside></div></section>
-    <section class="page" id="page-chat" data-title="Messages" hidden><div class="ch-tabs" id="chatTabs"></div><div id="chatBody"></div></section>
     <section class="page" id="page-guides" data-title="Study guides" hidden><div id="guidesBody"></div></section>
 
     <section class="page" id="page-notes" data-title="Notes" hidden>
@@ -284,7 +266,7 @@
     <section class="page" id="page-whatsnew" data-title="What’s new" hidden><div id="wnBody" class="wn-page"></div></section>
     <section class="page page-settings" id="page-settings" data-title="Settings" hidden>
       <nav class="toc" aria-label="Settings sections">
-        <a href="#set-timer" data-sec="set-timer">Timer</a><a href="#set-activities" data-sec="set-activities">Activities</a><a href="#set-sound" data-sec="set-sound">Sound</a><a href="#set-music" data-sec="set-music">Music</a><a href="#set-look" data-sec="set-look">Look</a><a href="#set-sync" data-sec="set-sync">Sync</a><a href="#set-cloud" data-sec="set-cloud">Shared feed</a><a href="#set-chat" data-sec="set-chat">Chat</a><a href="#set-backup" data-sec="set-backup">Backup</a><a href="#set-keys" data-sec="set-keys">Shortcuts</a>
+        <a href="#set-timer" data-sec="set-timer">Timer</a><a href="#set-activities" data-sec="set-activities">Activities</a><a href="#set-sound" data-sec="set-sound">Sound</a><a href="#set-music" data-sec="set-music">Music</a><a href="#set-look" data-sec="set-look">Look</a><a href="#set-sync" data-sec="set-sync">Sync</a><a href="#set-chat" data-sec="set-chat">Lobby chat</a><a href="#set-backup" data-sec="set-backup">Backup</a><a href="#set-keys" data-sec="set-keys">Shortcuts</a>
       </nav>
       <div class="set-body">
         <section class="card set" id="set-timer"><h2>Timer</h2>
@@ -384,9 +366,7 @@
         <div class="confirm"><button class="small-btn" id="resetLook">Reset look to default</button></div>
         </section>
         <section class="card set" id="set-sync"><h2>Sync across devices</h2><div id="syncBody"><p class="hint">Loading…</p></div></section>
-        <section class="card set" id="set-stories"><h2>Stories</h2><div class="row"><label for="stShow">Show stories on the Feed<span class="sub">The row of rings at the top of the Feed</span></label><input type="checkbox" class="switch" id="stShow"></div></section>
-        <section class="card set" id="set-cloud"><h2>Shared feed</h2><div id="cloudBody"><p class="hint">Loading…</p></div></section>
-        <section class="card set" id="set-chat"><h2>Chat</h2><div id="chatSetBody"></div></section>
+        <section class="card set" id="set-chat"><h2>Lobby chat</h2><div id="chatSetBody"></div></section>
         <section class="card set" id="set-backup"><h2>Back up or move your data</h2>
         <p class="lead">Each copy of Focus Desk (the downloaded file, the website, the page in Claude) keeps its own history in your browser. To move it, make a backup in the copy that has your history, then restore it in the other one.</p>
         <div class="confirm"><button class="small-btn" id="bkCopy">Copy backup</button><button class="small-btn" id="bkDownload">Download backup file</button></div>
@@ -412,9 +392,7 @@
 <div class="toast" id="toast" hidden></div>
 <div class="bdg-tip" id="bdgTip" role="tooltip" hidden></div>
 <div class="modal" id="gImpModal" hidden><div class="modal-card g-imp" role="dialog" aria-modal="true" aria-labelledby="gImpTitle"><button class="x" aria-label="Close">×</button><div id="gImpBody"></div></div></div>
-<div class="modal" id="fdView" hidden><div class="modal-card fv-card" role="dialog" aria-modal="true" aria-label="Post"><button class="x" aria-label="Close">×</button><div id="fdViewBody"></div></div></div>
 <div class="modal" id="rpModal" hidden><div class="modal-card rp-card" role="dialog" aria-modal="true" aria-label="Replay"><button class="x" aria-label="Close">×</button><div class="h first">Replay</div><div id="rpBody"></div></div></div>
-<div class="modal" id="socModal" hidden><div class="modal-card soc-card" role="dialog" aria-modal="true"><button class="x" aria-label="Close">×</button><div id="socBody"></div></div></div>
 <div class="modal" id="botModal" hidden><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bmName"><button class="x" aria-label="Close">×</button><div id="botModalBody"></div></div></div>
 <button class="ach-pop" id="achPop" hidden></button>
 <div class="vtip" id="vtip" role="tooltip" hidden></div>
@@ -427,6 +405,7 @@
 <script src="js/achievements.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/ai.js"></script>
 <script src="js/keys.js"></script>
 <script src="js/names.js"></script>
 <script src="js/names2.js"></script>
@@ -436,11 +415,6 @@
 <script src="js/avatars.js"></script>
 <script src="js/avatars2.js"></script>
 <script src="js/character.js"></script>
-  <script src="js/desk.js"></script>
-<script src="js/scenes.js"></script>
-<script src="js/scenes2.js"></script>
-<script src="js/props2.js"></script>
-<script src="js/scenedesc.js"></script>
 <script src="js/quizzes.js"></script>
 <script src="js/guides.js"></script>
 <script src="js/flashcards.js"></script>
@@ -481,38 +455,18 @@
 <script src="js/gmmenus.js"></script>
 <script src="js/calc.js"></script>
 <script src="js/sync.js"></script>
-<script src="js/cbcore.js"></script>
-<script src="js/chat.js"></script>
 <script src="js/define.js"></script>
-<script src="js/dms.js"></script>
-<script src="js/groups.js"></script>
-<script src="js/dc.js"></script>
-<script src="js/matchchat.js"></script>
 <script src="js/leaderboards.js"></script>
 <script src="js/lb2.js"></script>
-<script src="js/livefeed.js"></script>
-<script src="js/watch.js"></script>
-<script src="js/feed.js"></script>
-<script src="js/totop.js"></script>
-<script src="js/social.js"></script>
-<script src="js/fdbuild.js"></script>
-<script src="js/insights.js"></script>
-<script src="js/share.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/levels.js"></script>
-<script src="js/cloud.js"></script>
 <script src="js/lobbynames.js"></script>
 <script src="js/elim.js"></script>
 <script src="js/tourney.js"></script>
-<script src="js/elwatch.js"></script>
 <script src="js/replay.js"></script>
 <script src="js/rpdl.js"></script>
-<script src="js/stories.js"></script>
 <script src="js/whatsnew.js"></script>
-<script src="js/atlist.js"></script>
-<script src="js/actions.js"></script>
 <script src="js/currency.js"></script>
-<script src="js/bets.js"></script>
 <script src="js/minis.js"></script>
 <script src="js/focuspage.js"></script>
 <script src="js/app.js"></script>

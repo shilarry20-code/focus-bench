@@ -1,11 +1,12 @@
-/* ---------- Focus page: layout, your desk banner, the day bar, Today, tag chips, calm mode and Customize ----------
+/* ---------- Focus page: layout, the day bar, Today, tag chips, calm mode and Customize ----------
    The timer itself (dial, buttons, modes, dock) is the same code as before; this file arranges the page around it.
    Page settings live in P.fz and sync with the rest of your settings. */
 const FZ_CARDS = [['ranked', 'Ranked'], ['today', 'Today'], ['chal', 'Challenges']];
-const FZ_DEF = {layout: 'split', order: ['ranked', 'today', 'chal'], hide: {}, desk: 'short', calm: true, bg: 'plain', glass: false};
+const FZ_DEF = {layout: 'split', order: ['ranked', 'today', 'chal'], hide: {}, calm: true, bg: 'plain', glass: false};
 function fzP(){
   const f = P.fz = Object.assign({}, FZ_DEF, P.fz || {});
   f.hide = Object.assign({}, f.hide || {});
+  if (f.bg === 'desk') f.bg = 'plain';
   f.order = (f.order || []).filter(k => FZ_CARDS.some(c => c[0] === k));
   FZ_CARDS.forEach(([k]) => { if (!f.order.includes(k)) f.order.push(k); });
   return f;
@@ -63,33 +64,14 @@ function daySessionsOf(w, day0 = dayStart()){
 function dsOverlap(A, B){ let t = 0; A.forEach(a => B.forEach(b => { t += Math.max(0, Math.min(a.b, b.b) - Math.max(a.a, b.a)); })); return Math.round(t / 60000); }
 
 /* ---- the page ---- */
-// the banner shows you from the top of your head to the front of the desk; if it has to crop, it keeps your head
-const FZ_VIEW = {short: '-410 -12 980 190', tall: '-410 -40 980 250'}, FZ_PAR = 'xMidYMin slice';
 function fzApply(){
   const f = fzP(), fz = $('#fz'); if (!fz) return;
-  fz.dataset.layout = f.layout; fz.dataset.desk = f.hide.desk ? 'off' : f.desk; fz.dataset.bg = f.bg;
+  fz.dataset.layout = f.layout; fz.dataset.bg = f.bg;
   fz.classList.toggle('glass', !!f.glass); fz.classList.toggle('calm', !!f.calm);
   fz.querySelectorAll('[data-fz]').forEach(el => { el.hidden = !!f.hide[el.dataset.fz] || (f.layout === 'minimal' && ['ranked', 'today', 'chal'].includes(el.dataset.fz)); });
   f.order.forEach((k, i) => { const el = fz.querySelector(`.fz-side [data-fz="${k}"]`); if (el) el.style.order = i + 1; });
   document.body.dataset.fzbg = f.bg;
-  fzBg(); fzDesk(true); fzRender();
-}
-// your desk across the top: you study there when the timer runs
-function fzDesk(force){
-  const w = $('#fzDesk'), f = fzP(); if (!w || typeof dkScene !== 'function') return;
-  const vb = FZ_VIEW[f.desk] || FZ_VIEW.short;
-  if (!f.hide.desk && (force || !w.firstChild)) w.innerHTML = `<div class="dk-scene fz-scene" data-who="me" data-view="${vb}" data-par="${FZ_PAR}">${dkScene(ME, {cls: 'ch-live', view: vb, par: FZ_PAR})}</div>`;
-  const t = $('#fzDeskTag'); if (!t) return;
-  const st = dkStateOf(ME), sub = esc(P.task || P.tag || '');
-  const html = st === 'study' ? `<i class="live"></i>Studying · ${fmtMin(Math.max(0, Math.round((focusElapsed()) / 60000)))} in${sub ? ' · ' + sub : ''}`
-    : st === 'break' ? `<i class="brk"></i>On a break` : `<i></i>At your desk<span class="fz-dh"> · press Start and your ${dkOf(ME).kit === 'laptop' ? 'laptop' : 'notebook'} comes out</span>`;
-  if (t.innerHTML !== html) t.innerHTML = html;
-}
-function fzBg(){
-  let el = $('#fzBg'); const f = fzP();
-  if (f.bg !== 'desk' || typeof dkScene !== 'function'){ if (el) el.remove(); return; }
-  if (!el){ el = document.createElement('div'); el.id = 'fzBg'; el.className = 'fz-bgdesk'; el.setAttribute('aria-hidden', 'true'); $('#page-focus').prepend(el); }
-  el.innerHTML = dkScene(ME, {anim: false});
+  fzRender();
 }
 let fzKey = '';
 function fzRender(){
@@ -104,7 +86,6 @@ function fzRender(){
   if (tg){ const k = P.tags.join('|') + '|' + P.tag; if (tg.dataset.k !== k){ tg.dataset.k = k;
     tg.innerHTML = P.tags.map(t => `<button class="fz-tag${t === P.tag ? ' on' : ''}" data-fztag="${esc(t)}" aria-pressed="${t === P.tag}" style="--c:${actColor(t)}"><i></i>${esc(t)}</button>`).join('') + `<button class="fz-tag add" data-go="settings" data-sec="set-timer" aria-label="Add or edit activities">+</button>`; } }
   fzToday(sess);
-  fzDesk();
 }
 function fzToday(sess){
   const el = $('#fzToday'); if (!el || el.hidden) return;
@@ -177,8 +158,6 @@ function fzPanel(){
     <div class="cz-body">
       <div class="cz-sec"><div class="h first">Layout</div>
         ${seg('layout', [['split', 'Side by side'], ['center', 'Centered'], ['minimal', 'Timer only']], f.layout)}
-        ${row('Your desk', `<input type="checkbox" class="switch" data-czshow="desk" ${f.hide.desk ? '' : 'checked'} aria-label="Show your desk">`, 'Across the top; you study there while the timer runs')}
-        ${f.hide.desk ? '' : row('Desk size', seg('desk', [['short', 'Short'], ['tall', 'Tall']], f.desk))}
         ${row('Day bar', `<input type="checkbox" class="switch" data-czshow="day" ${f.hide.day ? '' : 'checked'} aria-label="Show the day bar">`, 'Your study blocks through the day, under the timer')}
         ${row('Park a thought', `<input type="checkbox" class="switch" data-czshow="park" ${f.hide.park ? '' : 'checked'} aria-label="Show Park a thought">`)}
         ${f.layout === 'minimal' ? '' : `<div class="h">Cards</div><ul class="cz-cards">${f.order.map(card).join('')}</ul>`}
@@ -194,7 +173,7 @@ function fzPanel(){
       </div>
       <div class="cz-sec"><div class="h">Look</div>
         <div class="cz-sw" data-czk="P.accent">${Object.entries(ACCENTS).map(([k, v]) => `<button data-v="${k}" aria-pressed="${P.accent === k}" aria-label="${k}" title="${k}" style="background:${v[isDark() ? 1 : 0]}"></button>`).join('')}</div>
-        ${row('Background', seg('bg', [['plain', 'Plain'], ['desk', 'Your desk'], ['tint', 'Tint']], f.bg))}
+        ${row('Background', seg('bg', [['plain', 'Plain'], ['tint', 'Tint']], f.bg))}
         ${row('Pattern', seg('texture', [['none', 'None'], ['dots', 'Dots'], ['grid', 'Grid'], ['lines', 'Notebook']], P.texture, 'P'))}
         ${row('Cards', seg('glass', [['false', 'Solid'], ['true', 'Glass']], f.glass))}
         <div class="cz-th">${Object.entries(THEMES).map(([k, t]) => `<button data-czth="${k}" aria-pressed="${P.theme === k}"><span style="${t.bg ? `background:${t.bg};border-color:${t.line}` : 'background:linear-gradient(135deg,#eceff4 0 50%,#0e1219 50% 100%)'}"><i style="background:${t.surface || '#8f99ab'}"></i></span>${t.name}</button>`).join('')}</div>

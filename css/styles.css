@@ -3437,15 +3437,12 @@ body.focus-mode .fz-ctrl{width:min(100%,520px)}
   .fz-side{display:flex}
   .fz-top{margin:0}
 }
-#fzDesk{position:absolute;inset:0}
-.fz-top{position:absolute;top:12px;right:14px;z-index:3;margin:0}
-.fz-top .fz-czbtn{background:color-mix(in srgb,var(--surface) 90%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.22)}
-.fz[data-desk="off"] .fz-top,body.focus-mode .fz-top{position:static;display:flex;justify-content:flex-end}
+.fz-top{position:static;display:flex;justify-content:flex-end;margin:0 0 10px}
 .fz-modes .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
 .fz-modes .modes .chip{font-size:12.5px;padding:7px 4px;min-height:34px}
 .fz-ctrl .dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .fz-ctrl .dock-btn{flex-direction:column;gap:3px;height:auto;padding:8px 4px 7px;font-size:12px}
-@media(max-width:760px){.fz-modes .modes{display:flex}.fz-top{top:10px;right:10px}}
+@media(max-width:760px){.fz-modes .modes{display:flex}}
 .fz-ctrl .dock-btn span{white-space:normal;line-height:1.15;text-align:center}
 /* day bar on profiles */
 .pf-ds{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}

@@ -2,7 +2,7 @@
    Classic (points for right and fast, leaderboard after each question), Quiz show (six players, lifelines, a betting
    final) and Battle royale (an island, a closing storm, three lives each); those two are their own modules below. Classic uses the shared round engine:
    everyone gets the same question, the other players answer in their own time, then the round is scored.
-   Also here: Group race (a race against the people in one of your group chats) and the Daily challenge. */
+   Also here: Track race (a stadium race against three players) and the Daily challenge. */
 
 function gzRoundGame(id, cfg){
   let R, S;
@@ -381,25 +381,15 @@ GB['battle-royale'] = (() => {
   return {start, answer, act, next(){ if (R && R.stage === 'next') next(); }};
 })();
 
-/* ---- Group race: a track race at a stadium, against the members of one of your group chats who are online. Each right
+/* ---- Track race: a race at a stadium against three other players. Each right
    answer is a stride; three right in a row puts on a burst of speed (an extra stride). ---- */
 if (typeof RC !== 'undefined' && typeof RC_SCENE !== 'undefined' && RC_SCENE.track){
   RC['group-race'] = {sp: 'runner', scene: 'track', axis: 'x', wind: 0, back: '← Leave the track', board: 'Scoreboard', boost: true, streakName: 'burst of speed',
     tip: 'Every right answer is a stride. Three right in a row puts on a burst of speed for an extra stride. First across the line wins.'};
   GM_LEN['group-race'] = [['200 m', 10], ['300 m', 15], ['500 m', 25]];
   const g = gmRaceGame('group-race');
-  GM_PLAYS['group-race'] = () => ({start(r, st){
-    // who's racing: online members of the group you picked, topped up from anyone you both follow
-    const pick = gmXopt('group-race', 'g'), grp = typeof GC !== 'undefined' && GC.g[pick];
-    const on = grp ? grp.m.filter(w => gcState(w) !== 'off') : [], more = typeof gcMutuals === 'function' ? gcMutuals().filter(w => !on.includes(w)) : [];
-    r.only = [...gmShuffle(on), ...gmShuffle(more)];
-    g.start(r, st);
-  }});
+  GM_PLAYS['group-race'] = () => ({start(r, st){ g.start(r, st); }});
 }
-Object.defineProperty(GM_XOPT, 'group-race', {enumerable: true, get(){
-  const gs = typeof gcList === 'function' ? gcList() : [];
-  return [['g', 'Race with', gs.length ? gs.slice(0, 6).map(g => [gcName(g), g.id, `${gcOnline(g).length} online`]) : [['People you follow', 'any', 'no groups yet']], gs.length ? gs[0].id : 'any']];
-}});
 
 /* ---- Daily challenge: ten questions, the same all day, from everything in this guide. One scored try a day;
    you see how you rank against other players near your rating, and keep a streak going. ---- */
@@ -449,7 +439,7 @@ Object.assign(GM_HOW, {
   'classic': 'Everyone gets the same question. Right and fast scores the most, up to 1,000 points, and the leaderboard shows after every question. Most points at the end wins.',
   'quiz-show': 'Six players, eight rounds and no clock. Every right answer banks the round’s points (100, then 200, then 300). After rounds 3 and 6 the lowest score is eliminated. Use each lifeline once: 50:50 removes two wrong answers, Ask the audience shows what the crowd thinks, and Swap question gives you a new one. In the final you bet some or all of your points on one last question, knowing only its topic. Most points wins.',
   'battle-royale': 'Pick where to land on an island of eight places. There’s no clock. Every round everyone answers, and a wrong answer costs a life. A right answer lets you move to a place next door or search for supplies: a medkit gives a life back and a shield blocks the next hit. The storm closes in from the edge and warns you a round ahead. Anyone in the storm at the end of a round loses a life. Last one standing wins.',
-  'group-race': 'A track race at a stadium against the people in one of your group chats who are online right now (topped up with people you follow, if not enough are around). Every right answer is a stride; three in a row puts on a burst of speed.',
+  'group-race': 'A track race at a stadium against three other players. Every right answer is a stride; three in a row puts on a burst of speed.',
   'daily-challenge': 'Ten questions from everything in this guide, the same all day. Your first try each day counts: see how you rank against 39 other players and keep your streak going. Play again any time for practice.'});
 ['classic', 'quiz-show', 'battle-royale', 'daily-challenge'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
 if (!GM_LEN['group-race']) GM_LEN['group-race'] = GM_LEN['kart-race'] || [];

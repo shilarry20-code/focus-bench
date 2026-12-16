@@ -1257,6 +1257,8 @@ function openClose(){
     try { const c = R && R.cur, live = c && c.state === 'live' && c.plan && c.you > 0 && !c.youDone;
       if (fn === 'pause'){ if (live && wasRunning) toast('Paused. Your ranked match keeps going: resume within 30 minutes or your time locks in.'); }
       else if (!window.MODE_SWITCHING && live) endMatch('stop'); } catch(e){} return r; }; });
+// someone you've played at least 3 times, or your nemesis
+const isRival = w => { const r = R.rec[w]; return w === nemesis() || !!(r && r[0] + r[1] + r[2] >= 3); };
 function nemesis(){ let best = -1, n = 4; Object.entries(R.rec).forEach(([i, r]) => { if (r[1] > n){ n = r[1]; best = +i; } }); return best; }
 function endMatch(why){
   const c = R.cur; if (!c || c.state !== 'live') return;
@@ -1365,9 +1367,6 @@ function renderMatch(fresh){
   }
   const B = BOTS[c.b], brk = rankOf(c.br), s = stakes(c.br), max = Math.max(c.you, c.tapped ? c.target : c.them, 60000) * 1.08;
   const live = c.state === 'live';
-  const lineIdx = Math.min(c.lines.length - 1, Math.floor(c.them / (7 * 60000)));
-  const tired = B.style === 'Steady' && !c.tapped && c.them > c.target * .85;
-  const botLine = c.tapped ? `“${c.tap}”` : tired ? '“starting to slow down…”' : c.them > 60000 ? `“${c.lines[lineIdx]}”` : '“gl hf”';
   const waiting = live && c.you === 0 && !(S.running && S.phase === 'focus');
   const os = c.plan ? oppState(c, Date.now()) : null, gap = Math.abs(c.you - c.them), ahead = c.you >= c.them;
   const them = esc(B.name), osTxt = os === 'studying' ? `${them} is studying` : os === 'break' ? `${them} is on a break` : os === 'starting' ? `${them} is getting started` : `${them} stopped at ${mm(c.target)}`;
@@ -1385,7 +1384,7 @@ function renderMatch(fresh){
     result = `<div class="m-result r-${c.res}"><b>${res}</b><p class="how">${how}</p><span>${c.friendly ? 'Friendly match · no Elo change' : c.placed ? `Placement done: you’re <b>${esc(c.placed)}</b>` : c.pl ? `Placement match ${c.pl} of ${PLACE_N} done` : `${(c.mmr0).toLocaleString()} → ${R.mmr.toLocaleString()} <em>(${c.delta > 0 ? '+' : ''}${c.delta})</em>`}</span>
       ${c.promo && c.promo !== -1 ? `<p class="promo">Promoted to ${esc(c.promo)}!</p>` : c.promo === -1 ? `<p class="demo">Dropped to ${esc(nrk.full)}.</p>` : ''}
       ${nrk.un ? '' : `<div class="m-prog">${emblem(nrk, 'sm')}<span class="bar2"><i style="width:${prog * 100}%;background:${nrk.c}"></i></span><small>${nrk.hi ? `${R.mmr - nrk.lo}/${nrk.hi - nrk.lo} to next` : nrk.i === PARAGON_I ? 'Paragon' : 'Laureate'}</small></div>`}
-      <div class="mi-btns"><button class="small-btn accent" data-act="m-find">Find next match</button><button class="small-btn" data-dm="${c.b}">Message ${esc(BOTS[c.b].name)}</button><button class="small-btn" data-act="m-dismiss">Close</button></div></div>`;
+      <div class="mi-btns"><button class="small-btn accent" data-act="m-find">Find next match</button><button class="small-btn" data-act="m-dismiss">Close</button></div></div>`;
   }
   // while a match is live, only the moving parts change, so badges you're hovering stay put
   const key = `${c.t0}|${c.state}|${c.tapped}|${waiting}|${!!c.won}`;
@@ -1395,13 +1394,11 @@ function renderMatch(fresh){
     bars[1].querySelector('i').style.width = `${(c.tapped ? c.target : c.them) / max * 100}%`;
     if (c.plan){ const tb = bars[1].querySelector('b'); if (tb) tb.textContent = mm(c.tapped ? c.target : c.them); const st = slot.querySelector('.m-status'); if (st && st.innerHTML !== status) st.innerHTML = status; }
     const md = slot.querySelector('.m-days'); if (md){ const h = rkBars(c, Date.now()); if (md.outerHTML !== h) md.outerHTML = h; }
-    if (typeof mcRender === 'function') mcRender();
     return;
   }
   const doneKey = !live ? `done|${c.t0}|${c.res}|${c.promo}|${R.mmr}|${R.hist.some(x => x.open && x.c0 === c.t0)}` : '';
-  if (!fresh && !live && slot.dataset.key === doneKey && slot.querySelector('.m-result')){ if (typeof mcRender === 'function') mcRender(); return; }
+  if (!fresh && !live && slot.dataset.key === doneKey && slot.querySelector('.m-result'))return;
   slot.dataset.key = live ? key : doneKey;
-  const mcVal = $('#mcIn') ? $('#mcIn').value : '', mcFoc = !!(document.activeElement && document.activeElement.id === 'mcIn');
   slot.innerHTML = `<div class="card match${fresh ? ' found' : ''}${live ? '' : ' over'}">
     <div class="m-head"><span class="h first">${c.friendly ? 'Friendly match' : c.pl ? `Placement match ${c.pl} of 5` : 'Ranked match'}</span>${live ? '<span class="live-dot">Live</span>' : ''}</div>
     <div class="m-players">
@@ -1414,10 +1411,9 @@ function renderMatch(fresh){
       <div class="m-bar bot"><span>${esc(B.name)}</span><span class="trk"><i style="width:${(c.tapped ? c.target : c.them) / max * 100}%"></i>${c.tapped ? `<em style="left:${c.target / max * 100}%"></em>` : ''}</span><b>${c.plan && live ? mm(c.tapped ? c.target : c.them) : c.tapped ? mm(c.target) : waiting ? 'ready' : live ? 'going…' : '?'}</b></div>
     </div>
     ${rkBars(c, live ? Date.now() : (c.end || c.last || Date.now()))}
-    ${live ? `${typeof mcBox === 'function' ? mcBox(c) : `<p class="m-chat">${esc(B.name)}: ${esc(botLine)}</p>`}<p class="m-status">${status}</p>
-    <div class="m-foot"><span class="stakes">${c.friendly ? 'Friendly · no Elo change' : `Win <b class="pos">+${s.win}</b> · Loss <b class="neg">−${s.loss}</b>`}</span><span class="m-foot-btns"><button class="small-btn" data-dm="${c.b}">Message</button><button class="small-btn" data-act="m-end">End match</button></span></div>` : result + (typeof mcBox === 'function' ? mcBox(c) : '')}
+    ${live ? `<p class="m-status">${status}</p>
+    <div class="m-foot"><span class="stakes">${c.friendly ? 'Friendly · no Elo change' : `Win <b class="pos">+${s.win}</b> · Loss <b class="neg">−${s.loss}</b>`}</span><span class="m-foot-btns"><button class="small-btn" data-act="m-end">End match</button></span></div>` : result}
   </div>`;
-  if (typeof mcRender === 'function'){ const inp = $('#mcIn'); if (inp){ inp.value = mcVal; if (mcFoc) inp.focus(); } mcRender(); }
 }
 $('#page-ranked').addEventListener('click', e => {
   if (!e.target.closest('[data-rkfind]')) return;
@@ -1617,10 +1613,10 @@ function botLiveNow(i){
 const MODE_NAMES = {pomodoro:'Pomodoro', fifty:'52/17', custom:'Custom', timebox:'Timebox', stopwatch:'Stopwatch', flow:'Flow'};
 
 /* ---------- profiles: a popup for anyone, which opens into a full page ---------- */
-let profTab = 'posts', profTabWho = null;
+let profTab = 'desk', profTabWho = null;
 const fmtCount = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K' : n.toLocaleString();
-// small line icons for the profile tabs (falls back to the Markets set)
-const PF_IC = {flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.8.3 1.7 1.2 2.6 2.3 2.8C11 8.5 11 5.5 12 3z"/>',
+// small line icons for the profile tabs
+const PF_IC = { bars: '<path d="M8 21V11H3v10zM15 21V4h-6v17zM21 21v-7h-6v7z"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', trophy: '<path d="M7 4h10v4.5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4M12 13.5V17M8.5 20h7M10 17h4"/>', shield: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.8.3 1.7 1.2 2.6 2.3 2.8C11 8.5 11 5.5 12 3z"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   calok: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -1628,7 +1624,7 @@ const PF_IC = {flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.
   pct: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>', coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/>',
   medal: '<circle cx="12" cy="15" r="5.5"/><path d="M8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', group: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2c2 .8 3.5 2.8 3.5 5.8"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'};
-const pfIc = (k, cls = '') => PF_IC[k] ? `<svg class="mk-ico pf-ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PF_IC[k]}</svg>` : typeof mkIc === 'function' ? mkIc(k, 'pf-ic ' + cls) : '';
+const pfIc = (k, cls = '') => PF_IC[k] ? `<svg class="mk-ico pf-ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PF_IC[k]}</svg>` : '';
 const PF_LB_IC = {elo: 'shield', rkw: 'trophy', rkp: 'pct', hours: 'clock', week: 'cal', month: 'cal', cur: 'flame', best: 'flame', days: 'calok', sess: 'timer', day: 'sun', count: 'layers', elw: 'elim', el3: 'medal', lvl: 'up', pts: 'star', coins: 'coin'};
 let profRk = 'solo';
 let profPrev = 'ranked', profWho = null, profFilter = 'all', profEditing = false, profMatchN = 15;
@@ -1678,7 +1674,6 @@ function weekStrip(w, weeks){
 function editForm(){
   return `<div class="pf-edit"><label>Display name<input id="pfName" maxlength="20" placeholder="You" value="${esc(P.myName || '')}"></label>
     <div class="pf-hues" role="radiogroup" aria-label="Avatar color">${PROFILE_HUES.map(hh => `<button data-hue="${hh == null ? '' : hh}" role="radio" aria-checked="${(P.myHue ?? null) === hh}" title="${hh == null ? 'Accent color' : ''}" style="${hh == null ? 'background:var(--accent)' : `background:hsl(${hh} 52% 44%)`}"></button>`).join('')}</div>
-    <div class="pf-char"><b>Your character</b>${ccMiniHtml()}</div>
     <label>Bio<textarea id="pfBio" maxlength="150" rows="2" placeholder="what you're studying, your goals, anything">${esc(P.myBio || '')}</textarea></label>
     <div class="pf-edit-btns"><button class="small-btn accent" data-pf="save">Save</button><button class="small-btn" data-pf="cancel">Cancel</button></div></div>`;
 }
@@ -1695,7 +1690,7 @@ function profileHead(w, big){
 }
 // online / studying / offline, next to their name
 function pfPresence(w){
-  let st = 'off'; try { st = typeof elPresence === 'function' && elPresence(w) === 'break' ? 'on' : botLiveNow(w) || (typeof dmStudying === 'function' && dmStudying(w)) ? 'busy' : typeof dmOnline === 'function' && dmOnline(w) ? 'on' : 'off'; } catch(e){}
+  let st = 'off'; try { st = typeof elPresence === 'function' && elPresence(w) === 'break' ? 'on' : botLiveNow(w) ? 'busy' : 'off'; } catch(e){}
   return ` <span class="pf-pres ${st}"><i></i>${st === 'busy' ? 'Studying' : st === 'on' ? 'Online' : 'Offline'}</span>`;
 }
 // the popup
@@ -1712,7 +1707,7 @@ function openProfile(w){
     <div class="bm-grid">${tiles.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div>
     <div class="h">Last 4 weeks <small class="pf-sub">${strip.active} active day${strip.active === 1 ? '' : 's'}</small></div><div class="hm-strip">${strip.h}</div>
     <div class="h">Featured badges</div><div class="bdgs lg">${feat.length ? feat.map(id => badgeHtml(id, 'lg') + `<span class="bdg-name">${esc(achById(id).name)}</span>`).join('') : '<span class="hint">No badges yet.</span>'}</div>
-    <div class="pf-actions"><span class="hint">${st.ach} of ${ACHS.length} achievements · ${st.pts.toLocaleString()} pts</span>${w !== ME && typeof dmButtons === 'function' ? dmButtons(w) : ''}<button class="small-btn accent" data-pf="full">⤢ Open full profile</button></div>`;
+    <div class="pf-actions"><span class="hint">${st.ach} of ${ACHS.length} achievements · ${st.pts.toLocaleString()} pts</span><button class="small-btn accent" data-pf="full">⤢ Open full profile</button></div>`;
   $('#botModal').hidden = false;
   const f = w === ME && profEditing ? $('#pfName') : $('#botModal .x'); f && f.focus();
 }
@@ -1800,19 +1795,15 @@ function renderProfilePage(){
   let got = w === ME ? [...mine] : botBadges(w);
   if (w !== ME && profFilter === 'missing') got = got.filter(id => !mine.has(id));
   const tiers = ['legendary', 'platinum', 'gold', 'silver', 'bronze'].map(tr => { const ids = got.filter(id => achById(id).tier === tr); return ids.length ? `<div class="pf-tier"><span style="color:${TIERS[tr].c}">${TIERS[tr].name} · ${ids.length}</span><div class="bdgs wrap">${rareSort(ids).map(id => badgeHtml(id)).join('')}</div></div>` : ''; }).join('');
-  // header like a social app: picture and counts, who they are, buttons, a few numbers, then tabs
+  // header: picture, who they are, a few numbers, then tabs
   if (profTabWho !== w){ profTabWho = w; profTab = 'desk'; }
-  const soc = typeof socFollowers === 'function', nf = soc ? socFollowers(w) : 0, ng = soc ? socFollowing(w) : 0, posts = typeof fdUserPosts === 'function' ? fdUserPosts(w) : [];
   const rk = rkOf(w), elo = w === ME ? R.mmr : botRating(w), live = B && botLiveNow(w), place = placeOf(w);
-  const fy = w !== ME && typeof FD !== 'undefined' && FD.followers.includes(w);
-  const fb = soc ? socFollowedBy(w) : [], fbTxt = fb.length ? `Followed by ${fb.slice(0, 2).map(a => `<button class="lnk" data-bot="${a}">${esc(bot(a).name)}</button>`).join(', ')}${fb.length > 2 ? ` and ${fb.length - 2} other${fb.length - 2 === 1 ? '' : 's'} you follow` : ''}` : '';
   let wr = '–';
   if (w === ME){ const g = R.w + R.l; if (g) wr = winPct(R.w, g); }
   else { try { rkCounts(); if (rkReconcile(w)) RKA = null; const g = rkGames(w); if (g >= 20) wr = winPct(rkWins(w), g); } catch(e){} }
   const chips = [[st.total >= 60 ? Math.floor(st.total / 60).toLocaleString() + 'h' : st.total + 'm', 'studied'], [`${st.cur}d`, 'streak'], [wr, 'win rate'], ['#' + place.toLocaleString(), 'overall']];
   const bio = w === ME ? (P.myBio || '') : B.bio;
-  const cnt = (n, l, kind) => kind ? `<button class="pf-cnt" data-soc="${kind}" data-soc-w="${w === ME ? 'me' : w}"><b>${fmtCount(n)}</b><small>${l}</small></button>` : `<span class="pf-cnt"><b>${n.toLocaleString()}</b><small>${l}</small></span>`;
-  const TABS = [['desk', 'Desk'], ['posts', 'Posts'], ['stats', 'Stats'], ['ranked', 'Ranked'], ['awards', 'Achievements']];
+  const TABS = [['desk', 'Today'], ['stats', 'Stats'], ['ranked', 'Ranked'], ['awards', 'Achievements']];
   // the Desk tab: today at the desk, and this week day by day
   const liveMin = w === ME ? (typeof tnLiveMin === 'function' ? tnLiveMin() : 0) : 0, todayMin = f(today) + liveMin;
   const todaySubs = w === ME ? [...new Set(LOG.filter(x => dayKey(x.t) === today).map(x => (x.task || '').trim() || x.tag || '').filter(Boolean))].slice(0, 3)
@@ -1821,7 +1812,7 @@ function renderProfilePage(){
   const wkMax = Math.max(60, ...wkDays.map(x => x.m)), avgSit = st.sessions ? Math.round(st.total / st.sessions) : 0;
   const liveSess = B && live ? ((botDay(w, today) || {}).sessions || []).find(x => x.live) : null;
   const tabBody = {
-    desk: () => `<div class="pf-cols"><div class="card pf-today"><b class="pf-ct">At the desk today</b><div class="pf-big">${todayMin ? fmtMin(todayMin) : '0m'}</div>
+    desk: () => `<div class="pf-cols"><div class="card pf-today"><b class="pf-ct">Studied today</b><div class="pf-big">${todayMin ? fmtMin(todayMin) : '0m'}</div>
         <div class="pf-tags">${todaySubs.length ? todaySubs.map(x => `<span>${esc(x)}</span>`).join('') : `<span class="none">${w === ME ? 'Nothing yet today' : 'Hasn’t studied yet today'}</span>`}</div>
         ${typeof dayStrip === 'function' ? (() => { const d0 = dayStart(), them = daySessionsOf(w, d0);
           if (w === ME) return `<div class="pf-ds">${dayStrip(them, {label: 'Today'})}</div>`;
@@ -1830,8 +1821,6 @@ function renderProfilePage(){
         <small>${B ? `Typical sitting about ${fmtMin(st.sit)} · studies in the ${esc(B.peak.toLowerCase())}` : avgSit ? `Your average sitting is ${fmtMin(avgSit)}` : 'Start a session and it shows up here'}</small></div>
       <div class="card pf-week"><b class="pf-ct">This week</b><div class="pf-bars">${wkDays.map(x => `<span class="${x.dk === today ? 'today' : ''}${x.fut ? ' fut' : ''}" title="${x.m ? fmtMin(x.m) : 'no study'}"><i style="height:${x.m ? Math.max(4, Math.round(x.m / wkMax * 100)) : 3}%"></i><small>${x.l}</small></span>`).join('')}</div>
         <small>${fmtMin(wkDays.reduce((a, d) => a + d.m, 0))} so far · best week ${fmtMin(st.maxWeek)}</small></div></div>`,
-    posts: () => posts.length ? `<div class="fd-grid pf-posts">${posts.map(p => `<button class="fd-thumb" data-goto-post="${p.id}" aria-label="Open post">${fdMedia(p)}</button>`).join('')}</div>`
-      : `<p class="hint pf-empty">${w === ME ? 'No posts yet. Make one from the Feed.' : 'No posts yet.'}</p>`,
     stats: () => `<div class="pf-cols pf-stcols"><div class="card"><div class="h first pf-hi">${pfIc('bars')}Study stats</div><div class="pf-stats">${stats.map(([v, l, i]) => `<span>${pfIc(i, 'sti')}<b>${v}</b><small>${l}</small></span>`).join('')}</div></div>
       <div class="card"><div class="h first pf-hi">${pfIc('grid')}Activity · last 6 months</div>
         <div class="hm-cal"><div class="hm-months">${months}</div><div class="hm-days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div><div class="hm-grid">${cells}</div></div>
@@ -1846,23 +1835,20 @@ function renderProfilePage(){
     awards: () => `<div class="card"><div class="h first">Featured</div><div class="bdgs lg">${(w === ME ? myFeatured() : botFeatured(w)).map(id => badgeHtml(id, 'lg') + `<span class="bdg-name">${esc(achById(id).name)}</span>`).join('') || '<span class="hint">Nothing featured yet.</span>'}</div></div>
       <div class="card"><div class="h first pf-ach-h"><span>Achievements · ${(w === ME ? mine.size : botBadges(w).length)}/${ACHS.length}</span>${w === ME ? '' : `<span class="seg sm" id="pfFilter"><button data-v="all" aria-pressed="${profFilter === 'all'}">All</button><button data-v="missing" aria-pressed="${profFilter === 'missing'}">They have, you don't</button></span>`}</div>${tiers || '<p class="hint">Nothing here.</p>'}</div>`
   };
-  const dk = typeof dkOf === 'function' ? dkOf(w) : null;
   const liveTag = live || (w === ME && typeof focusing === 'function' && focusing()) ? `<span class="pf-dtag l"><i></i>Studying now${liveSess ? ` · ${fmtMin(liveSess.min)}${liveSess.subj ? ` · ${esc(liveSess.subj)}` : ''}` : w === ME && liveMin ? ` · ${fmtMin(liveMin)}${P.task ? ` · ${esc(P.task)}` : ''}` : ''}</span>` : '';
   $('#profBody').innerHTML = `<div class="pf-bar"><button class="small-btn" data-pf="back">← Back</button></div>
     <div class="pf-wrap">
-    ${dk ? `<div class="pf-desk">${dkSceneHtml(w)}${liveTag}<span class="pf-dtag r">${esc(DK_ITEMS[dk.room].name)} · ${dkRarity(dk.room)}</span></div>` : ''}
     <div class="card pf-head">
       <div class="pf-top">
         <span class="pf-pic">${chFlip(w, 'xl')}${live ? '<i class="pf-livedot" title="Studying now"></i>' : ''}</span>
         <div class="pf-who">
-          <div class="pf-id"><b id="bmName">${esc(pName(w))}</b>${fy ? '<i class="soc-fy">Follows you</i>' : ''}</div>
+          <div class="pf-id"><b id="bmName">${esc(pName(w))}</b>${liveTag}</div>
           <div class="pf-meta">${emblem(rk, 'xs')} ${esc(rk.full)} · ${elo.toLocaleString()} Elo${B && B.subject ? ` · ${esc(B.subject)}` : ''}</div>
           ${bio && !(w === ME && profEditing) ? `<p class="pf-bio">${esc(bio)}</p>` : ''}
           ${B ? `<small class="pf-cls">${esc(B.style)} · this semester: ${botClasses(w).map(esc).join(', ')}</small>` : ''}
-          ${paraLine(w)}${fbTxt ? `<small class="pf-fb">${fbTxt}</small>` : ''}
+          ${paraLine(w)}
         </div>
-        <div class="pf-cnts">${cnt(posts.length, posts.length === 1 ? 'post' : 'posts')}${cnt(nf, nf === 1 ? 'follower' : 'followers', 'followers')}${cnt(ng, 'following', 'following')}</div>
-        ${w === ME ? (profEditing ? '' : '<div class="pf-btns"><button class="small-btn" data-pf="edit">Edit profile</button></div>') : `<div class="pf-btns">${typeof dmButtons === 'function' ? dmButtons(w) : ''}</div>`}
+        ${w === ME && !profEditing ? '<div class="pf-btns"><button class="small-btn" data-pf="edit">Edit profile</button></div>' : ''}
       </div>
       ${w === ME && profEditing ? editForm() : ''}
       <div class="pf-chips">${chips.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div>

@@ -24,7 +24,7 @@ const LB = [
   {id:'el3',   name:'Elimination top 3',      desc:'Elimination lobbies finished in the top 3', u:'n', f:null, g:() => elArrs().t, me:t => (R.el && R.el.top3) || 0},
   {id:'lvl',   name:'Highest level',          desc:'Level from XP: studying, daily goals, ranked wins, challenges and achievements', u:'xp', f:null, g:() => lvArrs().xp, me:t => myXp()},
   {id:'pts',   name:'Achievement points',     desc:'Points from unlocked achievements',     u:'pts', f:null,       me:t => t.pts},
-  {id:'coins', name:'Most coins',             desc:'Coins on hand: earned from studying, goals, challenges, achievements, matches and markets, minus what was spent', u:'co', f:null, g:() => coArrs().c, me:t => Math.max(0, coTotals().balance)}
+  {id:'coins', name:'Most coins',             desc:'Coins on hand: earned from studying, goals, challenges, achievements and matches, minus what was spent', u:'co', f:null, g:() => coArrs().c, me:t => Math.max(0, coTotals().balance)}
 ];
 const lbFmt = (u, v) => u === 'min' ? (v >= 60 ? `${Math.floor(v / 60).toLocaleString()}h ${v % 60}m` : `${v}m`) : u === 'd' ? `${v.toLocaleString()} day${v === 1 ? '' : 's'}` : u === 'pts' ? `${v.toLocaleString()} pts` : u === 'pct' ? (v ? (v / 10).toFixed(1) + '%' : '–') : u === 'xp' ? `Lv ${lvOf(v)} · ${v.toLocaleString()} XP` : u === 'co' ? `${v.toLocaleString()} coins` : v.toLocaleString();
 const botVal = (c, i) => c.g ? c.g()[i] : c.f == null ? (lbPts ? lbPts[i] : 0) : BS[i * BF + c.f];
