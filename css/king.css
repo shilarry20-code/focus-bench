@@ -439,3 +439,4 @@
 .kg-dnote{min-height:0;max-height:27.7%;height:27.7%;font-size:.8em;padding:1.6em 1.2em .6em;overflow:hidden}
 .kg-dnote p{margin-top:.45em}
 @media (max-width:860px){.kg-dnote{height:auto;max-height:none;font-size:14px}}
+.kg-side{padding-bottom:80px!important}
