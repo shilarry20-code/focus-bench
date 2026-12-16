@@ -463,8 +463,11 @@
 
 /* the brass survey markers on the chart: how big the world is */
 .kg-dsizes{display:flex;justify-content:center;gap:.5em;margin-top:.45em}
-.kg-dsize{display:flex;flex-direction:column;align-items:center;padding:.25em .8em .3em;border-radius:5px;border:1.5px solid #6a4a10;cursor:pointer;
-  background:linear-gradient(#e8c870,#b88a30 55%,#9a7020);color:#2b1e0a;box-shadow:inset 0 1px 0 rgba(255,240,200,.7),0 2px 3px rgba(40,25,5,.35);font:inherit;transition:transform .12s}
-.kg-dsize b{font:800 .95em Fraunces,serif}.kg-dsize small{font-size:.72em;font-weight:700;color:#4a3410}
-.kg-dsize:hover{transform:translateY(-1px)}
-.kg-dsize.on{background:linear-gradient(#fff0b8,#e8c060 55%,#c8962e);border-color:#3a2a08;box-shadow:0 0 0 2px #8a1e18,inset 0 1px 0 #fff8d8}
+.kg-dsize{display:flex;flex-direction:column;align-items:center;justify-content:center;width:7.4em;aspect-ratio:1306/658;padding:0 .9em;box-sizing:border-box;border:0;cursor:pointer;
+  background:url(../assets/kingdom/gui/plaque-normal.webp) center/100% 100% no-repeat;color:#2b1e0a;font:inherit;filter:drop-shadow(0 2px 2px rgba(40,25,5,.4));transition:transform .1s,filter .1s}
+.kg-dsize b{font:800 .95em/1.1 Fraunces,serif}.kg-dsize small{font-size:.72em;font-weight:700;color:#4a3410}
+.kg-dsize:hover{transform:translateY(-1px);filter:drop-shadow(0 3px 3px rgba(40,25,5,.45)) brightness(1.04)}
+/* chosen: the lit plaque; a click presses it down a little */
+.kg-dsize.on{background-image:url(../assets/kingdom/gui/plaque-on.webp);color:#3a1208}
+.kg-dsize.on small{color:#6a2a14}
+.kg-dsize:active{transform:translateY(2px);filter:drop-shadow(0 0 1px rgba(40,25,5,.5))}
