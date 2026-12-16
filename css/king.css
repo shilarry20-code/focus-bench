@@ -440,3 +440,10 @@
 .kg-dnote p{margin-top:.45em}
 @media (max-width:860px){.kg-dnote{height:auto;max-height:none;font-size:14px}}
 .kg-side{padding-bottom:80px!important}
+/* advisors walking off (to the left, smaller, fading) and the next one walking in to the centre */
+.kg-vnchar.kg-exit{animation:kgVnOut .42s ease-in forwards}
+.kg-vnchar.kg-enter{animation:kgVnIn .5s ease-out both}
+@keyframes kgVnOut{to{transform:translateX(-120%) scale(.82);opacity:0}}
+@keyframes kgVnIn{from{transform:translateX(-10%) scale(.82);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.kg-vnchar.kg-exit,.kg-vnchar.kg-enter{animation:none}}
+.kg-vnchar{transform-origin:50% 100%}

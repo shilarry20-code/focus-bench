@@ -525,15 +525,15 @@ GB['kingdom'] = (() => {
     const L = K.lands[V.sel]; if (!L.qs.length) return;
     const before = {land: landM(L), areas: L.areas.map(a => mOf(a.qs)), st: status(L), stAll: K.lands.map(status)};
     V = {...V, screen: 'council', L, qs: pickQs(L), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
-    K.greeted = 1; petition();
+    K.greeted = 1; V.enter = 1; petition();
   }
   function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || L.areas[0]; }
   function petition(){
     const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
-    V.who = f.who;
+    V.who = f.who; const enter = V.enter; V.enter = 0;
     // like a visual novel: the hall blurs behind, the advisor stands full height over the text box at the bottom
     S.innerHTML = `<div class="kg kg-court">${bar()}<div class="kg-scene kg-vn">${court(L, f.who, V.i)}
-      <img class="kg-vnchar" id="kgAdv" src="${ART('advisors/' + f.who.toLowerCase() + '-neutral')}" alt="${TITLE[f.who]}">
+      <img class="kg-vnchar${enter ? ' kg-enter' : ''}" id="kgAdv" src="${ART('advisors/' + f.who.toLowerCase() + '-neutral')}" alt="${TITLE[f.who]}">
       <div class="kg-hall">
       <div class="kg-pet kg-vnbox">
         <div class="kg-vnname"><b>${TITLE[f.who]}</b><small>${f.kind} · ${esc(a.name)}</small></div><small class="kg-pn">Petition ${V.i + 1} of ${V.qs.length}</small><div class="kg-vnscroll">
@@ -573,7 +573,14 @@ GB['kingdom'] = (() => {
     const sc = S.querySelector('.kg-vnscroll'), rs = S.querySelector('#kgRes'); if (sc && rs) sc.scrollTop = rs.offsetTop - sc.offsetTop - 8;
     save();
   }
-  function next(){ V.ans = null; if (++V.i < V.qs.length) petition(); else endCouncil(); }
+  // the advisor who spoke walks off to the left; the next one walks in to the centre
+  function next(){
+    if (V.leaving) return;
+    const adv = S.querySelector('#kgAdv'), more = V.i + 1 < V.qs.length;
+    if (more && adv && gbMot()){ V.leaving = 1; adv.classList.remove('kg-enter'); adv.classList.add('kg-exit');
+      setTimeout(() => { V.leaving = 0; if (GMR !== R || !S.contains(adv)) return; V.ans = null; V.i++; V.enter = 1; petition(); }, 420); return; }
+    V.ans = null; if (++V.i < V.qs.length){ V.enter = 1; petition(); } else endCouncil();
+  }
   function endCouncil(){
     const L = V.L, B = V.before;
     const {dues, news, extra} = endSeason(B.stAll);
