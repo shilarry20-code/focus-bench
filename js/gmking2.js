@@ -42,7 +42,21 @@
     granary: {name: 'Granary', cost: [40, 25], say: '+1 Grain for each Farm beside it. The province eats 30% less grain in winter.'},
     houses: {name: 'Houses', cost: [30, 20], say: 'Room for 8 more People, and 2 more for each Market beside them.'},
     library: {name: 'Library', cost: [70, 40], say: 'In this land’s questions, one wrong choice is struck out. +1 Gold for each House beside it.'},
-    chapel: {name: 'Chapel', cost: [50, 35], say: '+2% Favor each season, +1% for each House beside it. A plague here takes half as many.'}};
+    chapel: {name: 'Chapel', cost: [50, 35], say: '+2% Favor each season, +1% for each House beside it. A plague here takes half as many. Its friars march with your army.'},
+    barracks: {name: 'Barracks', cost: [60, 40], war: 1, up: 3, say: 'Trains foot soldiers: Spearmen, and drills for every foot troop. Each level adds a slot to your battle lineup and lets drills go higher.'},
+    range: {name: 'Archery Range', cost: [50, 30], war: 1, say: 'Trains Crossbowmen, and drills for every bow.'},
+    stables: {name: 'Stables', cost: [80, 40], war: 1, say: 'Trains Knights.'},
+    watchtower: {name: 'Watchtower', cost: [40, 40], war: 1, say: 'Sees raiders coming: you start a raid on this province with 40 more orders, 60 if it stands on the hills.'},
+    siege: {name: 'Siege Workshop', cost: [90, 60], war: 1, say: 'Builds the Ballista. It must stand beside a Lumber camp or a Mine, and needs a Watchtower somewhere in the kingdom.'}};
+  // a building that can't go on this tile says why
+  function cant(L, kind, t){
+    const P = prov(L);
+    if (kind === 'watchtower' && !['hills', 'meadow', 'plains', 'forest', 'marsh'].includes(t.ter)) return 'Not on this ground.';
+    if (kind === 'siege'){ if (!t.nb.some(j => P.t[j] && (P.t[j].imp === 'lumber' || P.t[j].imp === 'mine'))) return 'Needs a Lumber camp or a Mine beside it.';
+      if (!K().lands.some(x => K().prov[x.id] && Object.values(K().prov[x.id].t).some(v => v.b === 'watchtower'))) return 'Needs a Watchtower somewhere in the kingdom first.'; }
+    if (BLD[kind].war && kind !== 'watchtower' && Object.values(P.t).some(v => v.b === kind)) return 'This province already has one.';
+    return '';
+  }
   const GOV = {Aldric: '+3% Favor every season.', Coin: '+25% Gold from the province.',
     Maren: 'Strikes out one more wrong choice in this land’s questions.',
     Vex: 'Sees trouble coming: plague and famine take half as many here.', Hesta: 'Every project here needs one step less labor.'};
@@ -147,6 +161,7 @@
   const owned = (L, t) => t.area < 0 || KG.mOf(L.areas[t.area].qs) >= 60;
   const sumY = (a, b, k = 1) => { a.g += (b.g || 0) * k; a.s += (b.s || 0) * k; a.f += (b.f || 0) * k; return a; };
   function tileY(t, st){
+    if (st && st.ruin) return {g: 0, s: 0, f: 0};                         // burned: nothing grows until it's rebuilt
     const y = sumY({g: 0, s: 0, f: 0}, TER[t.ter]);
     if (st && st.imp){ const I = IMP[st.imp]; sumY(y, (I.addOn && I.addOn[t.ter]) || I.add, st.lv);
       if (st.imp === 'farm' && t.byRiver) y.f += 1; if (st.imp === 'mine' && t.spec) sumY(y, SPEC[t.spec].add); }
@@ -169,7 +184,7 @@
   // the tiles your workers farm: the best ones you own, buildings and the town hall aside
   function worked(L){
     const V = valley(L), P = prov(L), val = t => { const y = tileY(t, P.t[t.i]); return y.g * 1.1 + y.s + y.f * (K().grain < 40 ? 1.6 : 1); };
-    return V.tiles.filter(t => t.ring > 0 && owned(L, t) && !(P.t[t.i] && P.t[t.i].b) && !(P.proj && P.proj.t === t.i && P.proj.b))
+    return V.tiles.filter(t => t.ring > 0 && owned(L, t) && !(P.t[t.i] && (P.t[t.i].b || P.t[t.i].ruin)) && !(P.proj && P.proj.t === t.i && P.proj.b))
       .sort((a, b) => val(b) - val(a)).slice(0, workers(L)).map(t => t.i);
   }
   // a province's harvest for one season
@@ -238,10 +253,24 @@
   // one scale for every level of an improvement, so level 3 is the biggest and still fits its tile
   const IMPART = {farm: ['farm', .68], mine: ['mine', .8], lumber: ['lumber', .69], fish: ['fishery', .72]};
   const at = (p, t, dx, dy, k, o) => KG.spr(p, t.x + dx * PX, t.y + dy * PX, null, {...(o || {}), w: KG.ASZ(p)[0] * k * PX});
+  // a painted building if its file is in, otherwise the drawn stand-in (Part 3's war buildings and ruins wait for their art)
+  const HASART = p => typeof KGA !== 'undefined' && !!KGA.size[p];
+  const bArt = st => st.ruin ? 'buildings/ruins' : st.b === 'barracks' ? 'buildings/barracks-' + Math.min(3, st.lv || 1) : 'buildings/' + st.b;
   function piece(t, st, ghost){
     const o = ghost ? {st: 'opacity:.55'} : {};
     if (st.imp){ const [n, k] = IMPART[st.imp]; return at(A(`improvements/${n}-${st.lv}`), t, 0, 62, k, o); }
-    if (st.b && KG.ASZ(A('buildings/' + st.b))[0] !== 100) return at(A('buildings/' + st.b), t, 0, 60, Math.min(1, 290 / KG.ASZ(A('buildings/' + st.b))[0]), o);
+    if (st.b || st.ruin){ const p = A(bArt(st)); if (HASART(p)) return at(p, t, 0, 60, Math.min(1, 290 / KG.ASZ(p)[0]), o);
+      return `<g transform="translate(${t.x} ${t.y}) scale(1.5) translate(${-t.x} ${-t.y})">${standIn(t, st, ghost)}</g>`; }
+    return '';
+  }
+  function standIn(t, st, ghost){
+    const x = t.x, y = t.y + 6, op = ghost ? ' opacity=".55"' : '', wall = '#ead9b0', ol = '#4a3a24';
+    if (st.ruin) return `<g${op}><path d="M${x - 26} ${y + 10} l8 -14 l10 6 l8 -12 l12 10 l12 -4 l4 14z" fill="#4a3e36" stroke="#2a2018" stroke-width="1.6"/><path d="M${x - 14} ${y - 2} l10 -22 M${x + 6} ${y - 4} l-4 -20 M${x + 16} ${y} l6 -16" stroke="#2a1e16" stroke-width="3.5" stroke-linecap="round"/><path d="M${x - 2} ${y - 30} q-8 -10 2 -18 q8 -8 0 -16" fill="none" stroke="#8a8a8a" stroke-width="3" opacity=".55" stroke-linecap="round"/></g>`;
+    if (st.b === 'barracks') return `<g${op}><rect x="${x - 28}" y="${y - 12}" width="56" height="22" fill="#b89a6a" stroke="${ol}" stroke-width="1.8"/><path d="M${x - 32} ${y - 12} L${x - 22} ${y - 26} H${x + 22} L${x + 32} ${y - 12}Z" fill="#6a4a2a" stroke="${ol}" stroke-width="1.8" stroke-linejoin="round"/><path d="M${x - 6} ${y + 10} v-12 h12 v12" fill="#3a2a1a"/><path d="M${x + 18} ${y - 26} v-16" stroke="${ol}" stroke-width="2"/><path d="M${x + 19} ${y - 42} h12 l-3 4 l3 4 h-12z" fill="#a8322d" stroke="${ol}" stroke-width="1.2"/>${(st.lv || 1) > 1 ? `<path d="M${x - 22} ${y + 10} v-14 M${x - 16} ${y + 10} v-14" stroke="#8a8f9a" stroke-width="2"/>` : ''}${(st.lv || 1) > 2 ? `<rect x="${x - 40}" y="${y - 20}" width="10" height="30" fill="#c8b48a" stroke="${ol}" stroke-width="1.6"/>` : ''}</g>`;
+    if (st.b === 'range') return `<g${op}><path d="M${x - 28} ${y + 8} h40" stroke="#8a6a3a" stroke-width="3"/><circle cx="${x + 20}" cy="${y - 6}" r="12" fill="#f3e7c9" stroke="${ol}" stroke-width="1.8"/><circle cx="${x + 20}" cy="${y - 6}" r="7" fill="#c2543a"/><circle cx="${x + 20}" cy="${y - 6}" r="2.5" fill="#f3e7c9"/><path d="M${x + 20} ${y + 6} v8" stroke="#6a4a2a" stroke-width="3"/><path d="M${x - 24} ${y - 2} l30 -4" stroke="#5a3a1a" stroke-width="1.6"/><path d="M${x - 28} ${y - 20} q-8 12 0 24" fill="none" stroke="#6a4a2a" stroke-width="2.4"/></g>`;
+    if (st.b === 'stables') return `<g${op}><rect x="${x - 28}" y="${y - 10}" width="56" height="20" fill="#c89a62" stroke="${ol}" stroke-width="1.8"/><path d="M${x - 32} ${y - 10} Q${x} ${y - 30} ${x + 32} ${y - 10}Z" fill="#8a5a2a" stroke="${ol}" stroke-width="1.8"/>${[-16, 0, 16].map(a => `<path d="M${x + a - 5} ${y + 10} v-10 h10 v10" fill="#4a3018"/>`).join('')}<path d="M${x + 30} ${y + 10} h10 M${x + 30} ${y + 3} h10" stroke="#8a6a3a" stroke-width="2"/></g>`;
+    if (st.b === 'watchtower') return `<g${op}><path d="M${x - 10} ${y + 10} L${x - 7} ${y - 34} H${x + 7} L${x + 10} ${y + 10}Z" fill="#c8bca0" stroke="${ol}" stroke-width="1.8"/><path d="M${x - 14} ${y - 34} h28 v-8 h-28z" fill="#d6cab0" stroke="${ol}" stroke-width="1.8"/>${[-14, -4, 6].map(a => `<rect x="${x + a}" y="${y - 48}" width="6" height="6" fill="#d6cab0" stroke="${ol}" stroke-width="1.4"/>`).join('')}<rect x="${x - 3}" y="${y - 24}" width="6" height="8" fill="#3a2a1a"/></g>`;
+    if (st.b === 'siege') return `<g${op}><rect x="${x - 26}" y="${y - 8}" width="40" height="18" fill="#a8743f" stroke="${ol}" stroke-width="1.8"/><path d="M${x - 30} ${y - 8} l8 -12 h32 l8 12z" fill="#6a4a2a" stroke="${ol}" stroke-width="1.8"/><path d="M${x + 8} ${y + 10} L${x + 28} ${y - 22}" stroke="#5a3a1a" stroke-width="3"/><circle cx="${x + 18}" cy="${y + 12}" r="5" fill="#6a4a2a" stroke="${ol}" stroke-width="1.4"/><circle cx="${x + 30}" cy="${y + 12}" r="5" fill="#6a4a2a" stroke="${ol}" stroke-width="1.4"/></g>`;
     return '';
   }
   // the town hall grows with the province: a hall, a stone keep once the land flourishes, a palace once it is built up
@@ -423,7 +452,7 @@
     provinces().forEach(x => { const y = harvest(x, winter); sumY(tot, y); tot.fav += y.fav; need += eats(x, winter); grow += Math.max(0, Math.min(cap(x) - prov(x).pop, 2)); });
     const net = tot.f - need;
     return `<div class="kg-pvnext"><small>${KG.SEASONS[K().season]}’s harvest, kingdom-wide</small><div><span><i class="kg-gold"></i>+${tot.g}</span><span><i class="kg-stone"></i>+${tot.s}</span><span class="${net < 0 && K().grain + net < 0 ? 'kg-short' : ''}"><i class="kg-grain"></i>${net >= 0 ? '+' : ''}${net}<em> after ${need} eaten${winter ? ' (winter)' : ''}</em></span>${tot.fav ? `<span><i class="kg-fav"></i>+${tot.fav}%</span>` : ''}${grow && K().grain + net >= 10 ? `<span>+${grow} People</span>` : ''}</div></div>
-      <span class="g-bar-sp"></span><button class="kg-btn${KG.V.yields ? ' on' : ''}" data-kg="yields">Yields</button><button class="kg-btn" data-kg="map">Back to the map</button><button class="kg-go" data-kg="endss">End the season</button>`;
+      <span class="g-bar-sp"></span>${(KG.on.foot || []).map(f => f(L) || '').join('')}<button class="kg-btn${KG.V.yields ? ' on' : ''}" data-kg="yields">Yields</button><button class="kg-btn" data-kg="map">Back to the map</button><button class="kg-go" data-kg="endss">End the season</button>`;
   }
   const yTxt = y => [y.g && `+${y.g} Gold`, y.s && `+${y.s} Stone`, y.f && `+${y.f} Grain`, y.cap && `room for ${y.cap} People`, y.fav && `+${y.fav}% Favor`].filter(Boolean).join(', ') || 'nothing yet';
   const yIc = y => [y.g && `<span><i class="kg-gold"></i>${y.g}</span>`, y.s && `<span><i class="kg-stone"></i>${y.s}</span>`, y.f && `<span><i class="kg-grain"></i>${y.f}</span>`].filter(Boolean).join('') || '<span>—</span>';
@@ -443,7 +472,7 @@
   }
   // an advisor from the waist up: their full figure from the throne room, cut off about halfway down
   const bust = n => `<span class="kg-bust"><img src="${KG.ART('advisors/' + n.toLowerCase() + '-neutral')}" alt=""></span>`;
-  const projName = pr => pr.b ? BLD[pr.b].name : `${IMP[pr.imp].name}${pr.lv > 1 ? ' (level ' + pr.lv + ')' : ''}`;
+  const projName = pr => pr.b ? BLD[pr.b].name + (pr.lv ? ' (level ' + pr.lv + ')' : '') : `${IMP[pr.imp].name}${pr.lv > 1 ? ' (level ' + pr.lv + ')' : ''}`;
   const costOf = (L, c, lv = 1) => [c[0] * lv, c[1] * lv];
   // steps of labor: 2 for an improvement, 3 plus the buildings already standing for a building; Hesta as governor saves one
   const labor = (L, kind) => Math.max(1, (kind === 'imp' ? 2 : 3 + Object.values(prov(L).t).filter(x => x.b).length) - (K().govs.Hesta === L.id ? 1 : 0));
@@ -451,7 +480,7 @@
   const costTxt = c => `<span class="kg-cost${afford(c) ? '' : ' no'}"><i class="kg-gold"></i>${c[0]}${c[1] ? ` <i class="kg-stone"></i>${c[1]}` : ''}</span>`;
   function tilePanel(L, i){
     const V = valley(L), t = V.tiles[i], P = prov(L), st = P.t[i], T = TER[t.ter], li = K().lands.indexOf(L);
-    const head = `<button class="kg-x" data-kg="tile" data-t="-1" aria-label="Close">×</button><small class="kg-kick">${t.area >= 0 ? esc2(L.areas[t.area].name) : 'The town’s own fields'}</small><h2>${t.ter === 'town' ? 'Town hall' : st && st.b ? BLD[st.b].name : T.name}${t.byRiver ? '<em class="kg-riv"> by the river</em>' : ''}</h2>${t.spec ? `<p class="kg-spec"><b>${SPEC[t.spec].name}</b> in these hills: a Mine here also gives ${yTxt(SPEC[t.spec].add)}.</p>` : ''}`;
+    const head = `<button class="kg-x" data-kg="tile" data-t="-1" aria-label="Close">×</button><small class="kg-kick">${t.area >= 0 ? esc2(L.areas[t.area].name) : 'The town’s own fields'}</small><h2>${t.ter === 'town' ? 'Town hall' : st && st.b ? BLD[st.b].name : st && st.ruin ? 'Ruins' : T.name}${t.byRiver ? '<em class="kg-riv"> by the river</em>' : ''}</h2>${t.spec ? `<p class="kg-spec"><b>${SPEC[t.spec].name}</b> in these hills: a Mine here also gives ${yTxt(SPEC[t.spec].add)}.</p>` : ''}`;
     if (t.ter === 'town') return head + `<p class="kg-txt">The seat of the province. It gives ${yTxt(TER.town)} every season, worked or not.</p><div class="kg-btns"><button class="kg-btn" data-kg="tile" data-t="-1">Back</button></div>`;
     if (!owned(L, t)){ const a = L.areas[t.area], m = KG.mOf(a.qs);
       return head + `<p class="kg-txt">These tiles belong to ${esc2(a.name)}, whose people keep the lore of <b>${esc2(KG.tlabel(a.topic, 60))}</b>. They’re yours once you’ve mastered it to 60%.</p>
@@ -460,19 +489,26 @@
     const busy = P.proj, here = busy && busy.t === i;
     const w = worked(L).includes(i);
     let body = '';
-    if (st && st.b){ body = `<p class="kg-txt">${BLD[st.b].say}</p><div class="kg-prev"><small>Here it gives</small><div>${esc2(yTxt(bldY(L, st.b, t)))}</div></div>`; }
+    if (st && st.b){ const B = BLD[st.b], lv = st.lv || 1;
+      body = `<p class="kg-txt">${B.say}</p>${B.war ? '' : `<div class="kg-prev"><small>Here it gives</small><div>${esc2(yTxt(bldY(L, st.b, t)))}</div></div>`}`;
+      if (B.up){ body += `<p class="kg-txt"><b>Level ${lv} of ${B.up}.</b></p>`;
+        if (lv < B.up && !here){ const c = costOf(L, B.cost, lv + 1); body += `<div class="kg-blist"><button class="kg-bopt" data-kg="build" data-k="up:${st.b}" ${busy || !afford(c) ? 'disabled' : ''}><b>Raise it to level ${lv + 1}</b><small>${labor(L, 'b')} steps of labor.</small>${costTxt(c)}</button></div>`; } }
+      if (here) body += `<p class="kg-txt">Hesta’s crew is working here: ${projName(busy)}, ${busy.done} of ${busy.need} steps.</p><div class="kg-btns"><button class="kg-go" data-kg="site">Work the site</button></div>`;
+      body += (KG.on.bpanel || []).map(f => f(L, t, st) || '').join(''); }
     else {
-      body += `<div class="kg-prev"><small>${w ? 'Worked this season, it gives' : 'If worked, it would give'}</small><div>${yIc(tileY(t, st))}</div></div>`;
-      if (!w) body += `<p class="kg-note">Your ${workers(L)} worker${workers(L) > 1 ? 's are' : ' is'} busy on better tiles. One more worker comes with every 4 People.</p>`;
+      const ruin = st && st.ruin;
+      if (ruin) body += `<p class="kg-txt">Raiders burned the ${esc2(BLD[ruin] ? BLD[ruin].name : 'building')} that stood here. Nothing grows in the ashes and no one works it until you build here again.</p>`;
+      else body += `<div class="kg-prev"><small>${w ? 'Worked this season, it gives' : 'If worked, it would give'}</small><div>${yIc(tileY(t, st))}</div></div>`;
+      if (!w && !ruin) body += `<p class="kg-note">Your ${workers(L)} worker${workers(L) > 1 ? 's are' : ' is'} busy on better tiles. One more worker comes with every 4 People.</p>`;
       if (here) body += `<p class="kg-txt">Hesta’s crew is working here: ${projName(busy)}, ${busy.done} of ${busy.need} steps.</p><div class="kg-btns"><button class="kg-go" data-kg="site">Work the site</button><button class="kg-btn" data-kg="drop">Abandon it</button></div>`;
       else {
         const opts = [];
         Object.entries(IMP).forEach(([k, I]) => { if (!I.on.includes(t.ter)) return; const lv = st && st.imp === k ? st.lv + 1 : st && st.imp ? 0 : 1; if (!lv || lv > 3) return;
           const c = costOf(L, I.cost, lv), after = tileY(t, {imp: k, lv}), now = tileY(t, st);
           opts.push(`<button class="kg-bopt" data-kg="build" data-k="imp:${k}" ${busy || !afford(c) ? 'disabled' : ''}><b>${I.name}${lv > 1 ? ' · level ' + lv : ''}</b><small>${I.say} Here: ${yTxt({g: after.g - now.g, s: after.s - now.s, f: after.f - now.f})} a season. ${labor(L, 'imp')} steps of labor.</small>${costTxt(c)}</button>`); });
-        if (!st && !NOBUILD.includes(t.ter)){
-          Object.entries(BLD).forEach(([k, B]) => { const c = costOf(L, B.cost), y = bldY(L, k, t), lose = tileY(t, null);
-            opts.push(`<button class="kg-bopt kg-bb" data-kg="build" data-k="b:${k}" ${busy || !afford(c) ? 'disabled' : ''}><b>${B.name}</b><small>${B.say} <u>On this tile: ${esc2(yTxt(y))}${w ? `, and it is no longer farmed (${yTxt(lose)})` : ''}.</u> ${labor(L, 'b')} steps of labor.</small>${costTxt(c)}</button>`); });
+        if ((!st || ruin) && !NOBUILD.includes(t.ter)){
+          Object.entries(BLD).forEach(([k, B]) => { const c = costOf(L, B.cost), y = bldY(L, k, t), lose = tileY(t, null), no = cant(L, k, t);
+            opts.push(`<button class="kg-bopt kg-bb${B.war ? ' kg-bwar' : ''}" data-kg="build" data-k="b:${k}" ${busy || no || !afford(c) ? 'disabled' : ''}><b>${B.name}</b><small>${B.say} ${no ? `<u class="kg-why2">${no}</u>` : `<u>On this tile: ${esc2(yTxt(y))}${w ? `, and it is no longer farmed (${yTxt(lose)})` : ''}.</u>`} ${labor(L, 'b')} steps of labor.</small>${costTxt(c)}</button>`); });
         }
         body += busy ? `<p class="kg-note">Hesta’s crew is busy on ${esc2(projName(busy))}. One project at a time in each province.</p>` : '';
         body += opts.length ? `<small class="kg-kick">Build here</small><div class="kg-blist">${opts.join('')}</div>` : (st && st.imp && st.lv >= 3 ? `<p class="kg-note">The ${IMP[st.imp].name} is as big as it gets.</p>` : '');
@@ -486,11 +522,13 @@
     const P = prov(L), [kind, k] = spec.split(':'); if (P.proj) return;
     if (kind === 'imp'){ const st = P.t[i], lv = st && st.imp === k ? st.lv + 1 : 1, c = costOf(L, IMP[k].cost, lv); if (!afford(c)) return;
       K().gold -= c[0]; K().stone -= c[1]; P.proj = {t: i, imp: k, lv, need: labor(L, 'imp'), done: 0, c}; }
-    else { const c = costOf(L, BLD[k].cost); if (!afford(c)) return; K().gold -= c[0]; K().stone -= c[1];
+    else if (kind === 'up'){ const lv = (P.t[i].lv || 1) + 1, c = costOf(L, BLD[k].cost, lv); if (!afford(c)) return; K().gold -= c[0]; K().stone -= c[1];
+      P.proj = {t: i, b: k, lv, need: labor(L, 'b'), done: 0, c}; }
+    else { const c = costOf(L, BLD[k].cost); if (!afford(c) || cant(L, k, valley(L).tiles[i])) return; K().gold -= c[0]; K().stone -= c[1];
       P.proj = {t: i, b: k, need: labor(L, 'b'), done: 0, c}; }
     KG.save(); site();
   }
-  function finish(L){ const P = prov(L), pr = P.proj; if (pr.b) P.t[pr.t] = {b: pr.b}; else P.t[pr.t] = {imp: pr.imp, lv: pr.lv}; P.proj = null; KG.save(); }
+  function finish(L){ const P = prov(L), pr = P.proj; if (pr.b) P.t[pr.t] = pr.lv ? {b: pr.b, lv: pr.lv} : {b: pr.b}; else P.t[pr.t] = {imp: pr.imp, lv: pr.lv}; P.proj = null; KG.save(); }
   const HSAY = {start: ['“Right. Gold’s paid, stone’s on the cart. Now I need answers, and they’d better be good ones.”', '“My crew works when you think straight. Ready?”', '“We dig when you get it right. Let’s go.”'],
     ok: ['“That’s it. Next stone.”', '“Good. Keep that up.”', '“Right. The wall goes up.”', '“That’ll hold.”'],
     no: ['“No. We’ll have to pull that course out.”', '“Wrong. Have a look at why, then we go again.”', '“That one cracked. Read this.”']};
@@ -626,5 +664,8 @@
     else if (a === 'ssok'){ const m = S().querySelector('.kg-modal'); if (m) m.remove(); if (K().ev) eventModal(); }
     else if (a === 'evdone'){ const m = S().querySelector('.kg-modal'); if (m) m.remove(); refresh(); }
   });
-  Object.assign(KG, {prov, valley, harvest, provinces, openProvince: open, has});
+  KG.on.bpanel = KG.on.bpanel || []; KG.on.foot = KG.on.foot || [];
+  Object.assign(KG, {prov, valley, harvest, provinces, openProvince: open, has, BLD, drawProvince: () => draw(), eventModal, qhtml, record: (q, k) => { const ok = gmRecord(q, k);
+    if (!q.src){ const o = KG.own()[KG.qkey(q)] || (KG.own()[KG.qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
+    return ok; }, strike});
 })();

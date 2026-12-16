@@ -9,7 +9,7 @@
    the words that describe its music (mood, era, instruments, rhythm); then write the track from those words, using
    instruments, modes, meters and drums that set it apart from the other games' tracks. Each track's comment keeps its words.
    No two games share an instrument. Who owns what (give a new game new ones, adding voices below if needed):
-     Kingdom: recorder, lute, harp, reed drone, hammered dulcimer, hurdy-gurdy, frame drum (f), tambourine (j), mason's hammer (a)
+     Kingdom: recorder, lute, harp, reed drone, hammered dulcimer, hurdy-gurdy, shawm, frame drum (f), tambourine (j), mason's hammer (a), nakers (n)
      Balloon race: kalimba, choir pad, whistle, ukulele, breeze
      Monster battle: brass, marimba, pluck, bell, organ, square, flute, strings pad, kick/snare/hat/tom/shaker (k s h t m)
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
@@ -101,6 +101,8 @@ const GMUS = (() => {
     pizz: (f, t, d, v, o) => { osc('triangle', f, t, .32, v * .9, o, {lp: 1500, lp2: 300, f2: f * .995, glide: .3}); osc('sine', f / 2, t, .25, v * .35, o); },
     // Kingdom's provinces: a hammered dulcimer (two bright struck strings that ring) and a hurdy-gurdy (a buzzing bowed drone-reed)
     dulcimer: (f, t, d, v, o) => { const L = Math.min(d, .7) + .6; osc('triangle', f, t, L, v * .8, o, {a: .002, lp: 5200, lp2: 1400}); osc('sine', f * 1.003, t, L * .8, v * .4, o, {a: .002}); osc('sine', f * 3, t, .09, v * .12, o); },
+    // Kingdom's army: a shawm, the loud double-reed of medieval bands, nasal and bright
+    shawm: (f, t, d, v, o) => { osc('sawtooth', f, t, d, v * .3, o, {a: .03, sus: 1, lp: 2400, q: 3.2}); osc('square', f, t, d, v * .12, o, {a: .03, sus: 1, lp: 1600, det: 4}); osc('sine', f * 2, t, d, v * .08, o, {a: .04, sus: 1}); },
     hurdy: (f, t, d, v, o) => { osc('sawtooth', f, t, d, v * .32, o, {a: .05, sus: 1, lp: 1700, q: 2.2, vib: 1, vibD: .003, vibR: 6.5}); osc('square', f / 2, t, d, v * .08, o, {a: .06, sus: 1, lp: 700}); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
@@ -132,6 +134,7 @@ const GMUS = (() => {
     else if (k === 'D') osc('sine', 1800, t, .09, .12 * v, o, {f2: 820, glide: .07});                                        // a water drip
     else if (k === 'f'){ osc('sine', 96, t, .32, .7 * v, o, {f2: 62, glide: .2}); hit(t, .12, .2 * v, o, 'lowpass', 600); }   // frame drum
     else if (k === 'a'){ osc('sine', 1350, t, .16, .14 * v, o, {a: .001}); osc('sine', 2210, t, .1, .08 * v, o, {a: .001}); hit(t, .03, .16 * v, o, 'bandpass', 3200, 2); } // a mason's hammer on stone
+    else if (k === 'n'){ osc('sine', 150, t, .22, .55 * v, o, {f2: 110, glide: .16}); hit(t, .05, .14 * v, o, 'bandpass', 1500, 1.4); } // nakers: small kettle drums, tight and dry
     else if (k === 'j'){ hit(t, .22, .1 * v, o, 'bandpass', 8800, 3); hit(t + .025, .16, .07 * v, o, 'bandpass', 10500, 3); } // tambourine jingle
   }
 
