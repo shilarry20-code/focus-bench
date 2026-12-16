@@ -215,6 +215,23 @@
   const scaffold = (t, pr) => at(A('overlays/scaffolding'), t, 0, 66, .78) + `<g class="kg-wk">${at(A('overlays/worker-builder-stone'), t, -86, 86, 120 / 508)}</g><g class="kg-wk" style="animation-delay:-.5s">${at(A('overlays/worker-builder-plank'), t, 92, 90, 120 / 512)}</g>`;
   const deposit = t => t.spec ? at(A('overlays/deposit-' + t.spec), t, 70, 70, .46) : '';
 
+  function yieldsSvg(L){
+    const V = valley(L), P = prov(L), o = [];
+    V.tiles.forEach(t => { if (t.ter === 'town') return; const st = P.t[t.i], y = st && st.b ? bldY(L, st.b, t) : tileY(t, st), bits = [['g', 'gold'], ['s', 'stone'], ['f', 'grain']].filter(([k]) => y[k]);
+      o.push(`<g pointer-events="none" class="kg-yv"><rect x="${t.x - 9 - bits.length * 13}" y="${t.y - 13}" width="${18 + bits.length * 26}" height="26" rx="13" fill="#fbf3dc" stroke="#8a6512" stroke-width="1.6" opacity=".95"/>${bits.map(([k, ic], j) => `${KG.spr('icons/icon-' + ic, t.x - bits.length * 13 + 4 + j * 26, t.y + 7, 14)}<text x="${t.x - bits.length * 13 + 13 + j * 26}" y="${t.y + 5}" class="kg-yt">${y[k]}</text>`).join('')}${!bits.length ? `<text x="${t.x}" y="${t.y + 5}" text-anchor="middle" class="kg-yt">${y.cap ? '+' + y.cap : y.fav ? y.fav + '%' : '—'}</text>` : ''}</g>`); });
+    return o.join('');
+  }
+  const selGlow = (L, sel) => { if (sel == null) return ''; const t = valley(L).tiles[sel], pts = poly(corners(t.x, t.y, HS - 2));
+    return `<polygon points="${pts}" fill="#ffe08a" opacity=".22"/><polygon points="${pts}" fill="none" stroke="#fff3c4" stroke-width="4"/>`; };
+  // the side panel and the footer, redrawn without touching the valley
+  function soft(){ const V = KG.V, L = K().lands[V.sel], side = S().querySelector('.kg-pvside'), ft = S().querySelector('.kg-pvfoot'); if (!side || !ft) return draw();
+    side.innerHTML = V.tile != null ? tilePanel(L, V.tile) : overview(L); ft.innerHTML = foot(L); }
+  // picking a tile only changes the glow and the side panel: the valley (and everyone working in it) carries on
+  function pick(i){
+    const V = KG.V, L = K().lands[V.sel], g = S().querySelector('#kgPvSel'), side = S().querySelector('.kg-pvside');
+    V.tile = i < 0 ? null : i; if (i >= 0) gsNoise(0, .04, .08, 1500, 2); if (!g || !side) return draw();
+    g.innerHTML = selGlow(L, V.tile); side.innerHTML = V.tile != null ? tilePanel(L, V.tile) : overview(L); side.scrollTop = 0;
+  }
   function valleySvg(L, sel){
     const V = valley(L), P = prov(L), w = worked(L);
     // the painted valley rim, centred on the hexes so its quiet meadow sits behind them
@@ -237,11 +254,10 @@
       if (wi >= 0) g += worker(t, wi, st && st.imp === 'farm');
       if (g) things.push(`<g pointer-events="none">${g}</g>`); });
     out.push(things.join(''));
-    // the selected tile glows
-    if (sel != null){ const t = V.tiles[sel]; out.push(`<polygon points="${poly(corners(t.x, t.y, HS - 2))}" fill="#ffe08a" opacity=".22" pointer-events="none"/><polygon points="${poly(corners(t.x, t.y, HS - 2))}" fill="none" stroke="#fff3c4" stroke-width="4" pointer-events="none"/>`); }
-    // the yields view: every tile's harvest at once
-    if (KG.V.yields) V.tiles.forEach(t => { if (t.ter === 'town') return; const st = P.t[t.i], y = st && st.b ? bldY(L, st.b, t) : tileY(t, st), bits = [['g', 'gold'], ['s', 'stone'], ['f', 'grain']].filter(([k]) => y[k]);
-      out.push(`<g pointer-events="none" class="kg-yv"><rect x="${t.x - 9 - bits.length * 13}" y="${t.y - 13}" width="${18 + bits.length * 26}" height="26" rx="13" fill="#fbf3dc" stroke="#8a6512" stroke-width="1.6" opacity=".95"/>${bits.map(([k, ic], j) => `${KG.spr('icons/icon-' + ic, t.x - bits.length * 13 + 4 + j * 26, t.y + 7, 14)}<text x="${t.x - bits.length * 13 + 13 + j * 26}" y="${t.y + 5}" class="kg-yt">${y[k]}</text>`).join('')}${!bits.length ? `<text x="${t.x}" y="${t.y + 5}" text-anchor="middle" class="kg-yt">${y.cap ? '+' + y.cap : y.fav ? y.fav + '%' : '—'}</text>` : ''}</g>`); });
+    // the selected tile glows (its own layer, so picking a tile doesn't redraw the valley)
+    out.push(`<g id="kgPvSel" pointer-events="none">${selGlow(L, sel)}</g>`);
+    // the yields view: every tile's harvest at once (its own layer, toggled without redrawing the valley)
+    out.push(`<g id="kgPvYields" pointer-events="none">${KG.V.yields ? yieldsSvg(L) : ''}</g>`);
     // place names on their wedges, with how far each is mastered
     L.areas.forEach((a, ai) => { const ts = V.tiles.filter(t => t.area === ai); if (!ts.length) return;
       const outer = ts.filter(t => t.ring === 4), c = (outer.length ? outer : ts), cx = c.reduce((s, t) => s + t.x, 0) / c.length, cy = c.reduce((s, t) => s + t.y, 0) / c.length, m = KG.mOf(a.qs), f = Math.hypot(cx, cy) ? 1.12 : 1;
@@ -411,7 +427,7 @@
     const why = q.why ? `<div class="kg-why"><small>Why</small>${qhtml(q.why)}</div>` : '';
     const rev = !ok && (q.review || (q.src && q.src.review)) ? `<p class="kg-note">Hesta chalks it on a beam to look at later: ${esc(gmPlain(q.review || q.src.review))}</p>` : '';
     const done = pr.done >= pr.need;
-    if (done){ const nm = projName(pr); finish(L); line += ` <b class="kg-good">The ${esc2(nm)} is finished!</b>`; }
+    if (done){ const nm = projName(pr); finish(L); gsTone(110, 'sine', 0, .3, .3, 60); gsNoise(0, .2, .2, 500, 1); gsTone(1318, 'sine', .25, .6, .12); line += ` <b class="kg-good">The ${esc2(nm)} is finished!</b>`; }
     KG.save();
     S().querySelector('.kg-pips').innerHTML = done ? '' : Array.from({length: pr.need}, (_, i) => `<i class="${i < pr.done ? 'on' : ''}"></i>`).join('');
     S().querySelector('#kgRes').innerHTML = `<div class="kg-result ${ok ? 'good' : 'bad'}"><p>${line} ${done ? '' : `${pr.done} of ${pr.need} steps.`}</p>
@@ -473,14 +489,14 @@
   KG.on.act.push((a, b) => {
     const V = KG.V;
     if (a === 'pv'){ open(+b.dataset.l, b.dataset.t != null ? +b.dataset.t : null); }
-    else if (a === 'tile'){ const i = +b.dataset.t; V.tile = i < 0 ? null : i; draw(); }
+    else if (a === 'tile') pick(+b.dataset.t);
     else if (a === 'build'){ build(K().lands[V.sel], V.tile, b.dataset.k); }
     else if (a === 'site'){ site(); }
     else if (a === 'sans'){ siteAnswer(+b.dataset.k); }
     else if (a === 'drop'){ const P = prov(K().lands[V.sel]); P.proj = null; KG.save(); draw(); }
-    else if (a === 'gov'){ const n = b.dataset.n, L = K().lands[V.sel]; if (K().govs[n] === L.id) delete K().govs[n]; else { Object.keys(K().govs).forEach(x => { if (K().govs[x] === L.id) delete K().govs[x]; }); K().govs[n] = L.id; } KG.save(); draw(); }
+    else if (a === 'gov'){ const n = b.dataset.n, L = K().lands[V.sel]; if (K().govs[n] === L.id) delete K().govs[n]; else { Object.keys(K().govs).forEach(x => { if (K().govs[x] === L.id) delete K().govs[x]; }); K().govs[n] = L.id; } KG.save(); soft(); }
     else if (a === 'pvcouncil'){ KG.mapScreen(+b.dataset.l); const c = S().querySelector('[data-kg="council"]'); if (c && !c.disabled) c.click(); }
-    else if (a === 'yields'){ V.yields = !V.yields; draw(); }
+    else if (a === 'yields'){ V.yields = !V.yields; const g = S().querySelector('#kgPvYields'); if (!g) return draw(); g.innerHTML = V.yields ? yieldsSvg(K().lands[V.sel]) : ''; soft(); }
     else if (a === 'endss'){ endSs(); }
     else if (a === 'ev'){ evChoose(+b.dataset.c); }
     else if (a === 'omen'){ omen(+b.dataset.k); }
