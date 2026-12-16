@@ -410,7 +410,8 @@ GB['kingdom'] = (() => {
     svg.addEventListener('pointermove', e => { if (!drag) return; const b = svg.parentNode.getBoundingClientRect(), k = V.shown ? V.shown.w / b.width : (parseFloat(svg.style.getPropertyValue('--k')) || 1), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true; if (drag.moved){ V.vb = {...drag.vb, x: drag.vb.x - dx * k, y: drag.vb.y - dy * k}; applyView(); } });
     svg.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d || d.moved) return;
-      const land = e.target.closest('.kg-land'); if (land){ V.sel = +land.dataset.l; drawSel(); panel(); if (KG.fx) KG.fx('tap'); } });
+      // the pointer is captured for dragging, so the event's target is the map itself: find what lies under the pointer
+      const under = document.elementFromPoint(e.clientX, e.clientY), land = under && under.closest('.kg-land'); if (land){ V.sel = +land.dataset.l; drawSel(); panel(); if (KG.fx) KG.fx('tap'); } });
     window.addEventListener('resize', applyView);
   }
 
@@ -556,8 +557,14 @@ GB['kingdom'] = (() => {
     const t = gmPlain(q.q), isTF = q.ch.length === 2 && q.ch.every(c => /^(true|false)$/i.test(gmPlain(c)));
     if (isTF) return {who: 'Aldric', pre: '“Your Majesty, the guild insists that…”', post: '“They beg you to make it law.”', kind: 'The guild petitions'};
     if (/\b(not|except|false|least likely|incorrect)\b/i.test(t)) return {who: 'Vex', pre: '“My spies bring word, Your Majesty, but one report rings false. Judge it:”', post: '', kind: 'The spymaster reports'};
-    if (q.ch.some(c => /[$%]|\d/.test(gmPlain(c)))) return {who: 'Coin', pre: '“The ledgers will not balance until this is settled, Your Majesty:”', post: '', kind: 'The treasury asks'};
-    return {who: 'Maren', pre: `“The scholars of ${a.name} put a question to the throne:”`, post: '', kind: 'The scholars ask'};
+    // a plain question: the council takes turns bringing them, each in their own voice
+    const turn = [
+      {who: 'Maren', pre: `“The scholars of ${a.name} put a question to the throne:”`, post: '', kind: 'The scholars ask'},
+      {who: 'Aldric', pre: `“A matter from ${a.name} awaits your judgment, Your Majesty:”`, post: '', kind: 'The chancellor brings'},
+      {who: 'Coin', pre: q.ch.some(c => /[$%]|\d/.test(gmPlain(c))) ? '“The ledgers will not balance until this is settled, Your Majesty:”' : `“Before I loosen the purse for ${a.name}, Your Majesty, settle this:”`, post: '', kind: 'The treasury asks'},
+      {who: 'Vex', pre: `“My spies bring word from ${a.name}, Your Majesty. Judge what they found:”`, post: '', kind: 'The spymaster reports'}];
+    const i = V && V.qs ? V.qs.indexOf(q) : -1;
+    return turn[(i < 0 ? 0 : i) % turn.length];
   }
 
   /* ---- the Council: five petitions from one land ---- */
@@ -599,7 +606,6 @@ GB['kingdom'] = (() => {
     if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     // the court reacts: a cheer for a wise judgement, a murmur for a poor one
-    if (KG.fx) setTimeout(() => KG.fx(ok ? 'cheer' : 'murmur'), 250);
     const hall = S.querySelector('.kg-scene'); if (hall){ hall.classList.remove('kg-cheer', 'kg-gasp'); void hall.offsetWidth; hall.classList.add(ok ? 'kg-cheer' : 'kg-gasp'); }
     // the advisor is pleased or not
     const adv = S.querySelector('#kgAdv'); if (adv && V.who) adv.src = ART('advisors/' + V.who.toLowerCase() + (ok ? '-pleased' : '-displeased'));
