@@ -1,5 +1,5 @@
 /* ---------- Kingdom: a realm built from your questions ----------
-   Part 1: founding, the world map and the Council. Part 2 (js/gmking2.js): the provinces.
+   Part 1: founding, the world map and the Council. Part 2 (js/gmking2.js): the provinces. Part 3 (js/gmking3.js, js/gmkingbt.js): the Barracks and battles.
    - Founding: the questions you bring become lands. About 5 lands at 100 questions, 9 at 200, 12 at 400, 16 at 700 and
      20 at 1,000. Questions are grouped by what they ask you to review (or by quiz), and each group of topics becomes a
      land; inside a land, each topic is a place (an area) with its own name.
@@ -689,7 +689,7 @@ GM_MENU['kingdom'].upd = (st, n) => { const L = n < 4 ? 0 : Math.min(kgLandsFor(
 
 GM_PLAYS['kingdom'] = () => GB['kingdom'];
 GM_LEN['kingdom'] = [];
-GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 85%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time. Every land you claim is a province you can visit: a valley of hex tiles, where each place owns the tiles you have mastered to 60%. Your workers farm the best of them. Spend gold and stone with Master Builder Hesta on farms, mines, markets and more, and her crew builds one step for every question you get right. Pick a governor for each province, and end the season from the valley or at council: harvests come in, your people eat, and winter is hard.';
+GM_HOW['kingdom'] = 'Your questions become a realm. Each group of topics is a land, and each topic a place within it; the more questions you bring, the bigger the world. You start with your seat, and the other lands lie in fog. Pick a land on the map and hold council there: your advisors bring petitions, each one a question from that land. Right answers fill the treasury and win favor, and the mastery you build is your own, the same as anywhere in the app. A land kneels to the crown at 60% mastery and flourishes at 85%, and the fog lifts from every land that borders yours. Seal a royal decree to stake three times as much on one petition. Each council is a season, and your provinces pay their dues when it ends. Your realm is saved, so you can stop any time. Every land you claim is a province you can visit: a valley of hex tiles, where each place owns the tiles you have mastered to 60%. Your workers farm the best of them. Spend gold and stone with Master Builder Hesta on farms, mines, markets and more, and her crew builds one step for every question you get right. Pick a governor for each province, and end the season from the valley or at council: harvests come in, your people eat, and winter is hard. Build a Barracks and Captain Rhea drills your troops with questions, and you pick your battle lineup there. In summer and winter raiders come out of the fog carrying the questions you got wrong: meet them at the walls before the season ends. Right answers bring orders to send troops down the road; wrong ones bring more raiders. Lose, or ignore them, and they burn a building.';
 // What Kingdom is: ruling a medieval realm, riding out to win lands from the fog, and sitting in court to judge petitions.
 // The map, in words: pastoral, rustic, folk, a village fair, a lilting 6/8 jig, D Dorian; recorder over a lute, a drone
 //   like a hurdy-gurdy, frame drum and tambourine. No piano-like bells or synth pads, which the other games use.
@@ -738,6 +738,29 @@ GM_MUSIC['kingdom'] = {
       'F4:4 A4:2 C5:2 D5:4 C5:4', 'B4:4 G4:4 D4:6 E4:2', 'G4:4 C5:4 E5:4 D5:2 C5:2', 'D5:8 A4:4 D4:4'],
     bass: [[0, 0, 8], [8, 7, 8]], bassType: 'tri',
     drums: {a: 'x...x...x...x...', f: 'x.......x.......'}, drumVol: .45,
+  },
+  // The Barracks, in words: discipline, sweat, a captain's count, sturdy and plain; a shawm call over a hurdy-gurdy drone
+  // in A Aeolian, a marching 2/4 on the nakers, the mason's hammer gone and a drill's left-right in its place.
+  drill: {
+    bpm: 100, lead: 'shawm', leadVol: .6, vol: .8,
+    drone: {notes: ['A2', 'E3'], v: .022, lp: 460},
+    chords: ['Am', 'G', 'Am', 'E', 'Am', 'C', 'G', 'Am'],
+    mel: ['A4:4 A4:2 B4:2 C5:4 A4:4', 'B4:4 G4:4 D5:6 B4:2', 'C5:4 E5:4 D5:2 C5:2 B4:4', 'E5:8 B4:8',
+      'A4:4 C5:2 D5:2 E5:4 A5:4', 'G5:4 E5:4 C5:6 D5:2', 'B4:4 D5:4 G5:4 F5:2 D5:2', 'E5:4 C5:4 A4:8'],
+    bass: [[0, 0, 8], [8, 7, 8]], bassType: 'tri',
+    drums: {n: 'x...x...x...x...', f: 'x.......x.......'}, drumVol: .4,
+  },
+  // A raid, in words: danger at the gate, steady nerves, a herald's call to hold the line; shawm and lute in D Phrygian
+  // (the dark flat second), a slow war march at 84 so there's room to think, nakers and frame drum, no rush.
+  battle: {
+    bpm: 84, lead: 'shawm', leadVol: .55, vol: .8,
+    drone: {notes: ['D2', 'A2'], v: .03, lp: 420},
+    arp: {at: [0, 4, 8, 12], lo: 50, v: .04, voice: 'lute'},
+    chords: ['Dm', 'Eb', 'Dm', 'C', 'Bb', 'C', 'Dm', 'A'],
+    mel: ['D5:6 Eb5:2 D5:8', 'C5:4 Bb4:4 G4:8', 'A4:4 D5:4 F5:6 E5:2', 'E5:8 C5:8',
+      'F5:6 G5:2 F5:4 D5:4', 'E5:4 G5:4 C5:8', 'D5:4 F5:4 A5:6 G5:2', 'E5:8 C#5:8'],
+    bass: [[0, 0, 16]], bassType: 'bow',
+    drums: {n: 'x...x...x.x.x...', f: 'x.......x.......'}, drumVol: .45,
   },
   council: {
     bpm: 62, lead: 'lute', leadVol: 1.1, vol: .8,
