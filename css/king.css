@@ -463,9 +463,10 @@
 
 /* the brass survey markers on the chart: how big the world is */
 .kg-dsizes{display:flex;justify-content:center;gap:.5em;margin-top:.45em}
-.kg-dsize{display:flex;flex-direction:column;align-items:center;justify-content:center;width:7.4em;aspect-ratio:1306/658;padding:0 .9em;box-sizing:border-box;border:0;cursor:pointer;
+.kg-dsize{display:flex;flex-direction:column;align-items:center;justify-content:center;width:7.4em;aspect-ratio:1306/658;padding:0 1.18em .6em .6em;box-sizing:border-box;line-height:1;border:0;cursor:pointer;
   background:url(../assets/kingdom/gui/plaque-normal.webp) center/100% 100% no-repeat;color:#2b1e0a;font:inherit;filter:drop-shadow(0 2px 2px rgba(40,25,5,.4));transition:transform .1s,filter .1s}
-.kg-dsize b{font:800 .95em/1.1 Fraunces,serif}.kg-dsize small{font-size:.72em;font-weight:700;color:#4a3410}
+/* the painted face sits a little left of and above the plaque's middle, so the words are moved onto it */
+.kg-dsize b{font:800 .9em/1.05 Fraunces,serif}.kg-dsize small{font-size:.68em;line-height:1.1;font-weight:700;color:#4a3410}
 .kg-dsize:hover{transform:translateY(-1px);filter:drop-shadow(0 3px 3px rgba(40,25,5,.45)) brightness(1.04)}
 /* chosen: the lit plaque; a click presses it down a little */
 .kg-dsize.on{background-image:url(../assets/kingdom/gui/plaque-on.webp);color:#3a1208}
