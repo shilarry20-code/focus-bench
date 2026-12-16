@@ -435,3 +435,7 @@
 .kg-court .kg-vnbox .kg-qbox{font-size:15.5px}
 .kg-court .kg-vnbox .kg-c{padding:3px 10px}
 .kg-court .kg-vnchar{height:min(100%,1100px)}
+/* Ilse's note stays in its slot on the table so the painted compass below it shows */
+.kg-dnote{min-height:0;max-height:27.7%;height:27.7%;font-size:.8em;padding:1.6em 1.2em .6em;overflow:hidden}
+.kg-dnote p{margin-top:.45em}
+@media (max-width:860px){.kg-dnote{height:auto;max-height:none;font-size:14px}}

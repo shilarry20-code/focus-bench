@@ -669,8 +669,8 @@ GM_MENU['kingdom'] = g => {
   return `<div class="kg kg-desk"><div class="kg-dstage">
     <div class="kg-dtop"><button class="kg-leave" data-gx="leave">← Back</button><b>The cartographer’s table</b></div>
     <div class="kg-dnote"><img class="kg-dpin" src="${A('props/pin')}" alt=""><b>Royal cartographer Ilse</b>
-      <p>“Put your chronicles on the table, Your Majesty, and I’ll draw you the land inside them. Each topic gets a town, and a few towns make a land. Bring more and the map gets bigger.”</p>
-      <p>“You’ll start in the land you know best. The rest stays under fog until your rule gets there. Sit with your council, hear what each land asks of you, and judge well. A land kneels at 60% mastery and flourishes at 85%.”</p></div>
+      <p>“Put your chronicles on the table, Your Majesty, and I’ll draw the land inside them. Each topic becomes a town, and a few towns make a land.”</p>
+      <p>“You start in the land you know best. The rest is fog until you rule it. A land kneels at 60% mastery and flourishes at 85%.”</p></div>
     <div class="kg-dchart"><div class="kg-dcart"><b id="kgDl">${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog</b><small id="gsN" data-unit="questions charted" data-few="Bring chronicles with at least # questions"></small></div>
       <div class="kg-fsea" id="kgSea" style="background-image:url(${A('backgrounds/sea-chart')})"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + L * .036).toFixed(2)}"><img class="kg-fogimg" src="${A('map/map-fog')}" alt="">
         ${['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'].map((m, i) => `<img class="kg-dmist" src="${A('map/fog-layers/' + m)}" alt="" style="--i:${i}">`).join('')}</div><div class="kg-fwhite" id="kgWhite"></div></div>
