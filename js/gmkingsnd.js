@@ -2,7 +2,7 @@
    Each screen has a quiet bed of sound under the music, and things that happen now and then, all made in the browser
    (filtered noise and tones, through the games' sound-effects volume, js/gmsfx.js):
    - The world map: the sea washing on the coast, wind over the land, gulls, and now and then the bell of your capital.
-   - A province: wind in the trees, the river if the valley has one, birdsong, and the work you've set going: hoes in
+   - A province: no wind (it was too much), the river if the valley has one, birdsong, and the work you've set going: hoes in
      the fields, axes at the lumber camps, picks at the mines, hammers and chisels when Hesta has a project, cows
      where there are farms, the Chapel's bell.
    - The throne room: the murmur of the court, rustling and the odd cough; footsteps when an advisor walks off or on.
@@ -108,7 +108,7 @@
     if (V.screen === 'site') return [['hammer', .2], ['chisel', .1], ['creak', .04], ['gust', .02]];
     if (V.screen === 'prov'){
       const L = K.lands[V.sel]; if (!L || !KG.prov) return [];
-      const P = KG.prov(L), has = f => Object.values(P.t).some(f), out = [['bird', .14], ['gust', .02]];
+      const P = KG.prov(L), has = f => Object.values(P.t).some(f), out = [['bird', .14]];
       if (has(x => x.imp === 'farm')) out.push(['hoe', .05], ['moo', .012]);
       if (has(x => x.imp === 'lumber')) out.push(['axe', .05]);
       if (has(x => x.imp === 'mine')) out.push(['pick', .04]);
@@ -119,7 +119,7 @@
     return [];
   }
   const bedFor = () => { const V = KG.V; if (!V) return null;
-    if (V.screen === 'prov'){ const L = KG.K.lands[V.sel], river = L && KG.valley && KG.valley(L).tiles.some(t => t.ter === 'river'); return river ? ['prov', 'river'] : ['prov']; }
+    if (V.screen === 'prov'){ const L = KG.K.lands[V.sel], river = L && KG.valley && KG.valley(L).tiles.some(t => t.ter === 'river'); return river ? ['river'] : null; }
     return {map: ['map'], council: ['council'], site: ['site']}[V.screen] || null; };
   // every half second: is the game on, which screen, start or swap the bed, roll for the things that happen
   setInterval(() => {

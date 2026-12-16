@@ -441,13 +441,16 @@ GB['kingdom'] = (() => {
   function flyFog(from, then){
     const b = from ? from.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0};
     const cx = b.left + b.width / 2, cy = b.top + b.height / 2, W = innerWidth, H = innerHeight, r = rng(Date.now() & 0xffff), puffs = [];
-    for (let row = 0; row < 4; row++) for (let col = 0; col < 5; col++){
-      const x = (col + .5 + (r() - .5) * .6) * W / 5, y = (row + .5 + (r() - .5) * .6) * H / 4, sz = Math.max(W, H) * (.42 + r() * .2);
-      puffs.push(`<img src="${ART('map/fog-layers/' + ['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'][(row * 5 + col) % 5])}" alt="" style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${sz.toFixed(0)}px;--dx:${(cx - x).toFixed(0)}px;--dy:${(cy - y).toFixed(0)}px;--ox:${((x - W / 2) * .9).toFixed(0)}px;--oy:${((y - H / 2) * .9).toFixed(0)}px;transition-delay:${(r() * .25).toFixed(2)}s">`); }
-    const el = document.createElement('div'); el.className = 'kg-flyfog'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = puffs.join('') + '<b></b>';
+    // mist closes in from every edge until the screen is all fog, holds while the map is drawn underneath, then parts from
+    // the middle outward and rushes past, as if you flew through it
+    for (let row = 0; row < 5; row++) for (let col = 0; col < 6; col++){
+      const x = (col + .5 + (r() - .5) * .5) * W / 6, y = (row + .5 + (r() - .5) * .5) * H / 5, sz = Math.max(W, H) * (.5 + r() * .25), ex = x - W / 2, ey = y - H / 2;
+      puffs.push(`<img src="${ART('map/fog-layers/' + ['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'][(row * 6 + col + row) % 5])}" alt="" style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${sz.toFixed(0)}px;--ix:${(ex * .9).toFixed(0)}px;--iy:${(ey * .9).toFixed(0)}px;--ox:${(ex * 1.4).toFixed(0)}px;--oy:${(ey * 1.4).toFixed(0)}px;transition-delay:${(r() * .2).toFixed(2)}s">`); }
+    const el = document.createElement('div'); el.className = 'kg-flyfog'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<b></b>' + puffs.join('');
     document.body.appendChild(el); if (KG.fx) KG.fx('fog');
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
-    setTimeout(() => { if (GMR === R) then(); el.classList.remove('in'); el.classList.add('out'); }, 1650);
+    setTimeout(() => { if (GMR === R) then(); }, 1250);
+    setTimeout(() => { el.classList.remove('in'); el.classList.add('out'); }, 1450);
     setTimeout(() => el.remove(), 3700);
   }
   // coming out of the fog: the view starts far above the continent and settles on the whole realm
