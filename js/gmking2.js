@@ -229,7 +229,7 @@
   // picking a tile only changes the glow and the side panel: the valley (and everyone working in it) carries on
   function pick(i){
     const V = KG.V, L = K().lands[V.sel], g = S().querySelector('#kgPvSel'), side = S().querySelector('.kg-pvside');
-    V.tile = i < 0 ? null : i; if (i >= 0) gsNoise(0, .04, .08, 1500, 2); if (!g || !side) return draw();
+    V.tile = i < 0 ? null : i; if (!g || !side) return draw();
     g.innerHTML = selGlow(L, V.tile); side.innerHTML = V.tile != null ? tilePanel(L, V.tile) : overview(L); side.scrollTop = 0;
   }
   function valleySvg(L, sel){
@@ -419,9 +419,9 @@
     if (!q.src){ const o = KG.own()[KG.qkey(q)] || (KG.own()[KG.qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     let line;
-    if (ok){ V.streak++; pr.done = Math.min(pr.need, pr.done + 1);
+    if (ok){ V.streak++; pr.done = Math.min(pr.need, pr.done + 1); if (KG.fx) KG.fx('stone');
       line = `<b class="kg-good">One step of labor.</b>`; V.line = say('ok'); }
-    else { V.streak = 0; const was = pr.done; pr.done = Math.max(0, pr.done - 1); line = `<b class="kg-bad">${was ? 'A step knocked down.' : 'The crew stands idle.'}</b>`; V.line = say('no'); }
+    else { if (KG.fx) KG.fx('crumble'); V.streak = 0; const was = pr.done; pr.done = Math.max(0, pr.done - 1); line = `<b class="kg-bad">${was ? 'A step knocked down.' : 'The crew stands idle.'}</b>`; V.line = say('no'); }
     S().querySelectorAll('.kg-c').forEach((b, j) => { b.disabled = true; if (j === q.ok) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
     const fr = S().querySelector('.kg-sitecard .kg-frame'); if (fr) fr.textContent = V.line;
     const why = q.why ? `<div class="kg-why"><small>Why</small>${qhtml(q.why)}</div>` : '';
@@ -459,6 +459,7 @@
       btns = `<button class="kg-go" data-kg="ev" data-c="0">Mourn them, and carry on</button>`; }
     else { who = 'Maren'; title = `A comet over ${esc2(L.name)}`; text = '“The farmers are scared of it. I told them we’d read it properly. Help me, Your Majesty: if we get this right, they’ll take it as a good sign.”';
       btns = `<button class="kg-btn" data-kg="ev" data-c="0">Let it pass</button><button class="kg-go" data-kg="ev" data-c="3" ${L.qs.length ? '' : 'disabled'}>Read the comet with Maren</button>`; }
+    if (KG.fx) KG.fx({merchant: 'coins', wedding: 'lute', plague: 'toll', comet: 'comet'}[ev.kind]);
     Sx.insertAdjacentHTML('beforeend', `<div class="kg-modal" role="dialog" aria-label="${title}"><div class="kg-mcard kg-evcard"><img class="kg-evart" src="${KG.ART('events/event-' + {merchant: 'merchant-barge', wedding: 'wedding-feast', plague: 'plague', comet: 'comet'}[ev.kind])}" alt="">${KG.face(who, 56)}<small class="kg-kick">${KG.TITLE[who]}</small><h2>${title}</h2><p>${text}</p><div id="kgEv"></div><div class="kg-mbtns">${btns}</div></div></div>`);
   }
   function evChoose(c){
