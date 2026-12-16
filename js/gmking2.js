@@ -3,7 +3,7 @@
    - Tiles: meadow, forest, hills, mountain, lake and marsh, with a river running through. Each place (area) of the land
      owns a wedge of the valley, and its tiles are yours once that place's topic is 60% mastered; the ring around the
      town hall is always yours.
-   - People and workers: one worker for every 8 People. Workers farm the best tiles you own on their own.
+   - People and workers: one worker for every 4 People. Workers farm the best tiles you own on their own.
    - Improvements (Farm, Mine, Lumber camp, Fishery) go up to level 3. Buildings (Market, Granary, Houses, Library,
      Chapel) take a tile and give more for what stands beside them. The build list shows what a building would give on
      the exact tile you picked.
@@ -165,7 +165,7 @@
   }
   const has = (L, kind) => Object.values(prov(L).t).some(x => x.b === kind);
   const cap = L => 24 + valley(L).tiles.reduce((s, t) => s + (bAt(0, prov(L), t.i) === 'houses' ? bldY(L, 'houses', t).cap : 0), 0);
-  const workers = L => Math.max(1, Math.floor(prov(L).pop / 8));
+  const workers = L => Math.max(1, Math.floor(prov(L).pop / 4));
   // the tiles your workers farm: the best ones you own, buildings and the town hall aside
   function worked(L){
     const V = valley(L), P = prov(L), val = t => { const y = tileY(t, P.t[t.i]); return y.g * 1.1 + y.s + y.f * (K().grain < 40 ? 1.6 : 1); };
@@ -380,7 +380,7 @@
     if (st && st.b){ body = `<p class="kg-txt">${BLD[st.b].say}</p><div class="kg-prev"><small>Here it gives</small><div>${esc2(yTxt(bldY(L, st.b, t)))}</div></div>`; }
     else {
       body += `<div class="kg-prev"><small>${w ? 'Worked this season, it gives' : 'If worked, it would give'}</small><div>${yIc(tileY(t, st))}</div></div>`;
-      if (!w) body += `<p class="kg-note">Your ${workers(L)} worker${workers(L) > 1 ? 's are' : ' is'} busy on better tiles. One more worker comes with every 8 People.</p>`;
+      if (!w) body += `<p class="kg-note">Your ${workers(L)} worker${workers(L) > 1 ? 's are' : ' is'} busy on better tiles. One more worker comes with every 4 People.</p>`;
       if (here) body += `<p class="kg-txt">Hesta’s crew is working here: ${projName(busy)}, ${busy.done} of ${busy.need} steps.</p><div class="kg-btns"><button class="kg-go" data-kg="site">Work the site</button><button class="kg-btn" data-kg="drop">Abandon it</button></div>`;
       else {
         const opts = [];
@@ -414,9 +414,7 @@
   const say = k => HSAY[k][Math.floor(Math.random() * HSAY[k].length)];
   function pickQ(L){
     const V = KG.V, used = V.used || (V.used = []);
-    let qs = KG.pickQs(L).filter(q => !used.includes(KG.qkey(q)));
-    if (!qs.length){ V.used = []; qs = KG.pickQs(L); }
-    const q = qs[0]; V.used.push(KG.qkey(q)); return q;
+    const q = KG.pickQs(1)[0]; used.push(KG.qkey(q)); return q;
   }
   function site(){
     const V0 = KG.V, L = K().lands[V0.sel], P = prov(L); if (!P.proj) return draw();
@@ -456,7 +454,7 @@
   }
   function siteAnswer(k){
     const V = KG.V; if (V.ans != null) return; const L = K().lands[V.sel], P = prov(L), pr = P.proj, q = V.q;
-    const ok = gmRecord(q, k);
+    const ok = gmRecord(q, k); if (!ok) KG.reDeal(q);
     if (!q.src){ const o = KG.own()[KG.qkey(q)] || (KG.own()[KG.qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     let line;
@@ -505,7 +503,7 @@
   }
   function evChoose(c){
     const ev = K().ev, L = K().lands.find(x => x.id === ev.lid), m = S().querySelector('.kg-modal'); if (!ev) return;
-    if (c === 3){ const q = KG.pickQs(L)[0]; KG.V.omen = q; gmSeen(q);
+    if (c === 3){ const q = KG.pickQs(1)[0]; KG.V.omen = q; gmSeen(q);
       m.querySelector('.kg-mbtns').remove();
       m.querySelector('#kgEv').innerHTML = `<div class="kg-qbox">${qhtml(q.q)}</div><div class="kg-ch">${q.ch.map((x, k) => `<button class="kg-c" data-kg="omen" data-k="${k}">${qhtml(x)}</button>`).join('')}</div><div id="kgOm"></div>`;
       strike(q, L, m); return; }
@@ -516,7 +514,7 @@
   }
   function omen(k){
     const q = KG.V.omen, m = S().querySelector('.kg-modal'); if (!q || !m || m.dataset.done) return; m.dataset.done = 1;
-    const ok = gmRecord(q, k);
+    const ok = gmRecord(q, k); if (!ok) KG.reDeal(q);
     if (!q.src){ const o = KG.own()[KG.qkey(q)] || (KG.own()[KG.qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     m.querySelectorAll('.kg-c').forEach((b, j) => { b.disabled = true; if (j === q.ok) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
     if (ok){ K().gold += 25; K().stone += 15; }

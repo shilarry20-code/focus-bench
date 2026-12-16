@@ -484,7 +484,7 @@ GB['kingdom'] = (() => {
       <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:85%"></em></div>
       <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 85%.' : 'It flourishes.'}</small></div>
       ${KG.on.panel.map(f => f(L, st) || '').join('')}
-      <button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>
+      <button class="kg-go kg-council" data-kg="council" ${K.lands.some(o => o.qs.length) ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>
       <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 85 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>`;
   }
   function flyTo(i){
@@ -568,25 +568,22 @@ GB['kingdom'] = (() => {
   }
 
   /* ---- the Council: five petitions from one land ---- */
-  function pickQs(L){
-    const now = Date.now(), seen = GM.seen[G.id] || {};
-    // questions you haven't mastered come first, then ones you haven't seen in a while; missed ones get a push
-    const w = q => { const m = qm(q), t = seen[qkey(q)] || 0, age = t ? (now - t) / 864e5 : 30; return (1.2 - m) * 3 + Math.min(age, 30) / 10 + (q.src && inMistakes(q.src) ? 1.5 : 0) + Math.random() * .6; };
-    // a question asked in the last half hour waits its turn; a land with too few fresh questions of its own takes the rest
-    // from the other lands, so a small quiz doesn't bring the same five petitions every time
-    const fresh = q => now - (seen[qkey(q)] || 0) > 18e5, best = qs => qs.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    let pick = best(L.qs.filter(fresh)).slice(0, PER);
-    if (pick.length < PER){
-      const others = K.lands.filter(o => o !== L).sort((a, b) => (status(b) !== 'fog') - (status(a) !== 'fog')).flatMap(o => o.qs).filter(fresh);
-      pick = pick.concat(best(others).slice(0, PER - pick.length)); }
-    if (pick.length < PER) pick = pick.concat(best(L.qs.filter(q => !pick.includes(q)))).slice(0, PER);
-    if (typeof gmSave === 'function') gmSave();
-    return shuffled(pick, Math.random() * 1e9 | 0);
+  // every council draws from one deck holding all the realm's questions, shuffled; the whole deck is asked before any
+  // question comes round again, then it is shuffled anew. A missed question goes back in a dozen petitions on.
+  function pickQs(n = PER){
+    const by = new Map(K.lands.flatMap(o => o.qs).map(q => [qkey(q), q])), out = [];
+    K.deck = (K.deck || []).filter(k => by.has(k));
+    while (out.length < Math.min(n, by.size)){
+      if (!K.deck.length) K.deck = shuffled([...by.keys()], Math.random() * 1e9 | 0).filter(k => !out.some(q => qkey(q) === k));
+      if (!K.deck.length) break;
+      const k = K.deck.shift(); if (!out.some(q => qkey(q) === k)) out.push(by.get(k)); }
+    save(); return out;
   }
+  function reDeal(q){ const k = qkey(q); K.deck = (K.deck || []).filter(x => x !== k); K.deck.splice(Math.min(12, K.deck.length), 0, k); save(); }
   function council(){
-    const L = K.lands[V.sel]; if (!L.qs.length) return;
+    const L = K.lands[V.sel]; if (!K.lands.some(o => o.qs.length)) return;
     const before = {land: landM(L), areas: L.areas.map(a => mOf(a.qs)), st: status(L), stAll: K.lands.map(status)};
-    V = {...V, screen: 'council', L, qs: pickQs(L), adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
+    V = {...V, screen: 'council', L, qs: pickQs(), adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
     K.greeted = 1; V.enter = 1; petition();
   }
   function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || K.lands.flatMap(o => o.areas).find(a => a.qs.includes(q)) || L.areas[0]; }
@@ -611,7 +608,7 @@ GB['kingdom'] = (() => {
   }
   const gain = (q, d) => { const base = 8 + Math.min(4, V.right) * 2; return d ? {gold: base * 3, favor: 6} : {gold: base, favor: 2}; };
   function answer(k){
-    if (V.ans != null) return; const q = V.qs[V.i], ok = gmRecord(q, k), d = V.decree, a = areaOf(V.L, q), before = mOf(a.qs);
+    if (V.ans != null) return; const q = V.qs[V.i], ok = gmRecord(q, k); if (!ok) reDeal(q); const d = V.decree, a = areaOf(V.L, q), before = mOf(a.qs);
     if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     // the court reacts: a cheer for a wise judgement, a murmur for a poor one
@@ -726,7 +723,7 @@ GB['kingdom'] = (() => {
     else KG.on.act.forEach(f => f(a, b, e));
   }
   document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) act(e); });
-  Object.assign(KG, {ART, ASZ, spr, tile, SQY, SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
+  Object.assign(KG, {reDeal: q => reDeal(q), ART, ASZ, spr, tile, SQY, SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
   // live views of the game's state (Object.assign would copy them once, so they are defined as getters)
   Object.defineProperties(KG, {K: {get: () => K, configurable: true}, R: {get: () => R, configurable: true}, S: {get: () => S, configurable: true},
     G: {get: () => G, configurable: true}, V: {get: () => V, set: v => { V = v; }, configurable: true}});
