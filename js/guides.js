@@ -24,7 +24,7 @@ const guideById = id => GUIDES.find(g => g.id === id);
    Beyond ordinary Markdown, guides understand:
    {{blank}} fill-in-the-blank · $$ math $$ · ![caption](https://…) images · Term :: definition (glossary)
    > Goal: / Tip: / Warning: / Example: / Definition: / Exam tip: / Mnemonic: … callouts · @ 1914 — event (timeline)
-   ```flow  A -> B -> C  ``` diagrams · +++ Title … +++ folds · +++ steps: Title (one step at a time)
+   ```flow  A -> B -> C  ``` diagrams · ```svg Caption <svg…> ``` drawn pictures · +++ Title … +++ folds · +++ steps: Title (one step at a time)
    +++ match: Title (left = right lines) · +++ order: Title (lines in the right order)
    Blanks and glossary terms become flashcards too. */
 const MATH_SYM = {alpha: 'α', beta: 'β', gamma: 'γ', Gamma: 'Γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', Pi: 'Π', sigma: 'σ', Sigma: 'Σ', phi: 'φ', Phi: 'Φ', omega: 'ω', Omega: 'Ω', rho: 'ρ', tau: 'τ', eta: 'η', chi: 'χ', psi: 'ψ',
@@ -137,6 +137,15 @@ function mdRender(src, opts){
       const line = L[i];
       if (/^\s*$/.test(line)){ i++; continue; }
       let m;
+      if ((m = line.match(/^\s*```\s*svg\b\s*(.*)$/i))){                              // a drawn picture: ```svg Caption … ```
+        const cap = m[1].trim(), buf = []; i++;
+        while (i < end && !/^\s*```\s*$/.test(L[i])) buf.push(L[i++]);
+        i++;
+        // shown as an image, so the drawing can't run scripts or load anything; xmlns is added if it was left out
+        let svg = buf.join('\n').trim(); if (/^<svg\b/i.test(svg) && !/xmlns=/.test(svg.slice(0, 300))) svg = svg.replace(/^<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+        out.push(`<figure class="g-fig g-svg"><img src="data:image/svg+xml;charset=utf-8,${esc(encodeURIComponent(svg))}" alt="${esc(cap || 'Diagram')}" loading="lazy" onerror="this.parentNode.classList.add('g-broken')">${cap ? `<figcaption>${mdInline(cap)}</figcaption>` : ''}</figure>`);
+        continue;
+      }
       if ((m = line.match(/^\s*```\s*(\w*)\s*$/)) || /^\s*```/.test(line)){            // code block, or a flow diagram
         const lang = m ? m[1].toLowerCase() : '', buf = []; i++;
         while (i < end && !/^\s*```\s*$/.test(L[i])) buf.push(L[i++]);
@@ -458,6 +467,7 @@ const GE_INSERT = [
   ['flow', 'Diagram', '```flow\nStart -> Middle step -> Result\n```'],
   ['fold', 'Fold (click to open)', '+++ Title shown when folded\nWhat shows when it opens.\n+++'],
   ['img', 'Image', '![Caption](https://example.com/picture.png)'],
+  ['svg', 'Drawn picture', '```svg Caption\n<svg viewBox="0 0 400 200">\n<rect x="20" y="20" width="160" height="90" fill="#dbeafe" stroke="#1e3a8a"/>\n<text x="40" y="70" font-family="sans-serif" font-size="16">Label</text>\n</svg>\n```'],
 ];
 function geWrap(kind){
   const ta = $('#geBody'), a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, sel = v.slice(a, b);
@@ -730,6 +740,9 @@ $$\\text{Current ratio} = …$$   unit also works: ### Formula sheet inside the 
 > Tip: / Common mistake: / Example: / Definition: / Exam tip: / Mnemonic: / Remember:
 @ 1914 — what happened          (timeline)
 ![caption](https://…image.png)
+\`\`\`svg Caption under the picture
+<svg viewBox="0 0 400 200">…</svg>   (a picture you draw: labeled diagram)
+\`\`\`
 \`\`\`flow
 Step one -> Step two -> Result   (diagram, one row per line)
 \`\`\`
@@ -777,6 +790,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details.
 - If the subject uses formulas, end the guide with a "## Formula sheet" section: every formula from the guide, grouped under ### headings by topic or unit, each written as $$…$$ with a line saying what every letter stands for. It's the sheet I pull up while doing problems, so keep it to formulas and their symbols, no explanations.
 - Every check and practice quiz question (Q: / A:, quick checks, and any quiz at the end) tests the subject itself, the way the exam would. Never ask about the everyday comparisons or stories, and don't build a question or a choice around one.
+- Add pictures wherever one would help me understand faster than words: structures and their parts, cycles and processes, graphs and curves, maps, timelines, layouts, how pieces fit together. Most units should have at least one. Draw each as a labeled diagram in an \`\`\`svg block (with a caption after svg on the first line): a complete <svg> with a viewBox, plain shapes, lines, arrows and readable sans-serif text labels (dark text on a white background), and no scripts, links or outside images. Make sure every label and arrow is correct and matches what the guide says. Use \`\`\`flow for simple step-by-step chains, and only link a photo with ![caption](https://…) when you're sure the link works and points straight at the image file.
 - Be complete without padding: explain, don't repeat.`;
 const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
 
