@@ -764,18 +764,19 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - Give every unit this shape:
   1. A "> Goal:" line: what I'll be able to do after it, in plain words.
   2. The big idea in plain language: what this is and what problem it solves or why it exists, in a few sentences, before any rule, formula or table.
-  3. An everyday comparison or a concrete little story that makes it click.
+  3. An everyday comparison or a concrete little story that makes it click. It's only there to help me understand: never put it in a Q: / A: check, a quick check or a practice quiz.
   4. Every new term explained in plain words before it is used, with a quick example (also list it under "## Key terms" as Term :: meaning). Assume I don't know any word specific to the subject.
      Every key term gets a hover definition wherever that word appears, matched by spelling, so a hover can show the wrong meaning. When a key-term word is used in a different sense (like "credit" meaning a company's reputation for paying, when Credit is defined as the right side of a journal entry), write that use as [[credit|-]] so it has no hover. If the subject really uses a word in two meanings, give each its own key term with the meaning in brackets (Credit (journal entry) :: … and Credit (borrowing) :: …) and write every use of the word as [[credit|Credit (journal entry)]] or [[credit|Credit (borrowing)]].
   5. Then the rules, formulas and tables. Each one gets a sentence saying what it means and when to use it; a table or formula never stands alone.
   6. A worked example ("+++ steps:") where every step says why, not just what.
   7. A "> Common mistake:" for the misunderstanding people really have, and how to avoid it.
-  8. Two or three Q: / A: checks that test understanding, not just memory.
+  8. Two or three Q: / A: checks that test understanding, not just memory, using the subject's own terms and examples.
 - Explain the reasoning behind each rule, so I could work it out instead of memorizing it. If you give a shortcut or mnemonic, say why it works.
 - Write like a patient tutor talking to me: short sentences, "you", no unexplained jargon, no bare lists of facts. A short paragraph that explains beats a bullet that only states.
 - Say how each new idea connects to ones already taught.
 - If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details.
 - If the subject uses formulas, end the guide with a "## Formula sheet" section: every formula from the guide, grouped under ### headings by topic or unit, each written as $$…$$ with a line saying what every letter stands for. It's the sheet I pull up while doing problems, so keep it to formulas and their symbols, no explanations.
+- Every check and practice quiz question (Q: / A:, quick checks, and any quiz at the end) tests the subject itself, the way the exam would. Never ask about the everyday comparisons or stories, and don't build a question or a choice around one.
 - Be complete without padding: explain, don't repeat.`;
 const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
 
