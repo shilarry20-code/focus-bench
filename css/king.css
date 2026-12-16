@@ -1,5 +1,5 @@
 /* Kingdom (js/gmking.js) */
-.gm-kingdom.kg-scene{background:#1f2a22;color:#2b2418;font-family:Figtree,Inter,system-ui,sans-serif;overflow:hidden}
+.gm-kingdom.kg-stage{background:#1f2a22;color:#2b2418;font-family:Figtree,Inter,system-ui,sans-serif;overflow:hidden}
 .kg{position:absolute;inset:0;display:flex;flex-direction:column}
 .kg h2{font-family:Fraunces,serif;font-weight:800;margin:0;font-size:22px;line-height:1.2}
 .kg-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#2c3a2e;color:#f3e7c9;border-bottom:3px solid #c9a24a;flex:none}
@@ -199,7 +199,8 @@
   .kg-dcandle{display:none}.kg-dseal{bottom:-30px;width:120px;height:110px}
 }
 /* beginning anew */
-.kg-modal{position:absolute;inset:0;z-index:20;background:rgba(20,16,10,.55);display:grid;place-items:center;padding:20px}
+.kg-modal{position:absolute;inset:0;z-index:20;background:rgba(20,16,10,.55);display:flex;overflow:auto;padding:20px}
+.kg-modal>.kg-mcard{margin:auto}
 .kg-mcard{background:#f3e7c9;color:#2b2418;border:3px solid #c9a24a;border-radius:16px;padding:22px;max-width:460px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
 .kg-mcard h2{font-family:Fraunces,serif;margin:4px 0 10px}.kg-mcard p{font-size:14.5px;line-height:1.5;margin:0 0 10px}
 .kg-mbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}.kg-keep{color:#2b2418;border-color:#8a6512;background:transparent}
@@ -207,13 +208,13 @@
 
 /* flying into the fog when a realm is founded (over the whole screen) */
 .kg-flyfog{position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden}
-.kg-flyfog i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);border-radius:50%;
-  background:radial-gradient(circle at 42% 40%,#fff 0%,#eef0f3 40%,rgba(226,230,236,.92) 58%,rgba(226,230,236,0) 72%);
+/* the painted mist rushing in from every side as you fly into the fog, then the painted fog filling the view */
+.kg-flyfog img{position:absolute;left:var(--x);top:var(--y);width:calc(var(--s) * 1.9);height:auto;margin:calc(var(--s) * -.45) 0 0 calc(var(--s) * -.95);
   transform:translate(var(--dx),var(--dy)) scale(.12);opacity:0;transition:transform 1.35s cubic-bezier(.5,0,.25,1),opacity .45s ease-out}
-.kg-flyfog.in i{transform:translate(0,0) scale(1);opacity:1}
-.kg-flyfog b{position:absolute;inset:0;background:#f3f5f8;opacity:0;transition:opacity .55s ease-in .85s}
+.kg-flyfog.in img{transform:translate(0,0) scale(1);opacity:1}
+.kg-flyfog b{position:absolute;inset:-6%;background:#eef0f2 url(../assets/kingdom/map/map-fog.webp) center/cover;opacity:0;transition:opacity .55s ease-in .85s}
 .kg-flyfog.in b{opacity:1}
-.kg-flyfog.out i{transform:translate(var(--ox),var(--oy)) scale(1.5);opacity:0;transition:transform 1.9s cubic-bezier(.2,.6,.3,1),opacity 1.5s ease-in .2s}
+.kg-flyfog.out img{transform:translate(var(--ox),var(--oy)) scale(1.5);opacity:0;transition:transform 1.9s cubic-bezier(.2,.6,.3,1),opacity 1.5s ease-in .2s}
 .kg-flyfog.out b{opacity:0;transition:opacity .8s ease-out}
 
 /* the throne room: the court seen from your throne, with the petition on a parchment below it */
@@ -447,3 +448,4 @@
 @keyframes kgVnIn{from{transform:translateX(-10%) scale(.82);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.kg-vnchar.kg-exit,.kg-vnchar.kg-enter{animation:none}}
 .kg-vnchar{transform-origin:50% 100%}
+.kg-side{background:#3a2616 url(../assets/kingdom/backgrounds/table-wood.webp) center/cover!important}
