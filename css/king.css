@@ -1,5 +1,5 @@
 /* Kingdom (js/gmking.js) */
-.gm-kingdom.kg-stage{background:#1f2a22;color:#2b2418;font-family:Figtree,Inter,system-ui,sans-serif;overflow:hidden}
+.gm-kingdom.kg-scene{background:#1f2a22;color:#2b2418;font-family:Figtree,Inter,system-ui,sans-serif;overflow:hidden}
 .kg{position:absolute;inset:0;display:flex;flex-direction:column}
 .kg h2{font-family:Fraunces,serif;font-weight:800;margin:0;font-size:22px;line-height:1.2}
 .kg-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#2c3a2e;color:#f3e7c9;border-bottom:3px solid #c9a24a;flex:none}
@@ -158,28 +158,46 @@
 
 /* the cartographer's table: the start scene, seen from above. The chart in the middle, Ilse's note pinned at the top
    left, the chronicles rolled up along the bottom edge, a candle and a compass on the wood */
-.kg-desk{background:#5a3a22;background-image:repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 3px,transparent 3px 22px),repeating-linear-gradient(88deg,rgba(255,220,170,.05) 0 2px,transparent 2px 37px),radial-gradient(ellipse at 50% 40%,#7a5232,#3f2614 80%);
-  display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 22px;padding:12px 24px 18px;overflow:hidden}
-.kg-dtop{grid-column:1/-1;display:flex;align-items:center;gap:14px;color:#f3e7c9}.kg-dtop b{font-family:Fraunces,serif;font-size:20px}
-.kg-dnote{grid-column:1;grid-row:2;align-self:start;background:#f6ecd0;color:#3a2e20;border-radius:4px;padding:22px 18px 16px;box-shadow:0 10px 22px rgba(0,0,0,.4);position:relative;margin-top:10px}
-.kg-dnote::before{content:'';position:absolute;left:50%;top:-8px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#a8322d;border:3px solid #5a1a16}
-.kg-dnote b{font-family:Fraunces,serif;color:#8a6512;font-size:15px}.kg-dnote p{margin:8px 0 0;font-size:14px;line-height:1.5;font-style:italic}
-.kg-dchart{grid-column:2;grid-row:2;position:relative;display:flex;flex-direction:column;background:#f3e3b5;border-radius:6px;padding:14px 14px 40px;box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 40px rgba(138,101,18,.35);min-height:0}
-.kg-dchart .kg-fsea{border:3px solid #8a6512;border-radius:4px}
-.kg-dcart{text-align:center;margin-bottom:10px}.kg-dcart b{display:block;font-family:Fraunces,serif;font-size:22px;color:#2b2418}.kg-dcart small{color:#6a5a3a;font-size:13px;font-weight:600}
-.kg-dseal{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);width:118px;height:118px;border-radius:50%;border:0;background:radial-gradient(circle at 38% 34%,#d2504a,#a8322d 55%,#6e1c18);color:#fbe9c8;font-family:Fraunces,serif;font-weight:800;font-size:15px;line-height:1.15;box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 6px rgba(0,0,0,.12);transition:transform .15s;z-index:2}
-.kg-dseal span{display:block;padding:0 14px}
+.kg-desk{background:#2a1a10 url(../assets/kingdom/backgrounds/table-wood.webp) center/cover;display:grid;place-items:center;overflow:hidden;container-type:size}
+/* the painted table (2559 x 1438): everything sits where the painting leaves room for it */
+.kg-dstage{position:relative;width:min(100cqw,100cqh * 1.7796);aspect-ratio:2559/1438;background:url(../assets/kingdom/backgrounds/start-screen-bg.webp) center/100% 100% no-repeat;font-size:min(1.1cqw,1.95cqh)}
+.kg-dtop{position:absolute;left:1.4%;top:1.2%;display:flex;align-items:center;gap:14px;color:#f3e7c9;z-index:3}.kg-dtop b{font-family:Fraunces,serif;font-size:1.5em;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.kg-dnote{position:absolute;left:1.4%;top:8%;width:19.9%;min-height:27.7%;max-height:64%;overflow:auto;box-sizing:border-box;color:#3a2e20;padding:2.2em 1.4em 1.2em;
+  background:url(../assets/kingdom/gui/panel-parchment.webp) center/100% 100% no-repeat;z-index:2}
+.kg-dpin{position:absolute;left:50%;top:-1.2em;width:2.6em;transform:translateX(-50%)}
+.kg-dnote b{font-family:Fraunces,serif;color:#8a6512;font-size:1.15em}.kg-dnote p{margin:.6em 0 0;font-size:1em;line-height:1.45;font-style:italic}
+.kg-dchart{position:absolute;left:22.7%;top:7%;width:76%;height:63.1%;display:flex;flex-direction:column;padding:2.2% 3% 4.5%;box-sizing:border-box}
+.kg-dcart{text-align:center;margin-bottom:.6em}.kg-dcart b{display:block;font-family:Fraunces,serif;font-size:1.7em;color:#2b2418}.kg-dcart small{color:#6a5a3a;font-size:1em;font-weight:600}
+.kg-dchart .kg-fsea{flex:1;position:relative;overflow:hidden;background:#7fb3d6 center/100% 100% no-repeat;border:3px solid #8a6512;border-radius:3px}
+/* the fog: opaque, hard against the top of the chart, soft at its other edges, with mist drifting at its front */
+.kg-fog-big{position:absolute;left:50%;top:0;width:calc(var(--s) * 70%);transform:translateX(-50%);transform-origin:50% 35%;transition:width .8s ease,transform 1.6s cubic-bezier(.5,0,.8,.4)}
+.kg-fog-big.go{transform:translateX(-50%) scale(7)}
+.kg-fogimg{display:block;width:100%}
+.kg-dmist{position:absolute;left:-12%;width:124%;top:calc(58% + var(--i) * 7%);opacity:.85;animation:kgmist calc(18s + var(--i) * 5s) ease-in-out infinite alternate;animation-delay:calc(var(--i) * -4s);pointer-events:none}
+@keyframes kgmist{from{transform:translateX(-5%)}to{transform:translateX(5%)}}
+.kg-dseal{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);width:9.5em;height:8.6em;border:0;background:none;padding:0;color:#fbe9c8;font-family:Fraunces,serif;font-weight:800;font-size:1em;line-height:1.15;z-index:2;transition:transform .15s}
+.kg-wax{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .35s,transform .35s}
+.kg-wpress{opacity:0;transform:scale(1.15)}
+.kg-dseal span{position:relative;display:block;padding:0 1.4em;font:800 1.15em Fraunces,serif;text-shadow:0 1px 2px rgba(60,10,8,.8);transition:opacity .2s}
+.kg-dseal.pressed .kg-wsoft{opacity:0;transform:scale(.85)}.kg-dseal.pressed .kg-wpress{opacity:1;transform:scale(1)}.kg-dseal.pressed span{opacity:0}
 .kg-dseal:hover:not(:disabled){transform:translateX(-50%) scale(1.06)}.kg-dseal:disabled{filter:grayscale(.7);opacity:.7;cursor:not-allowed}
-.kg-drolls{grid-column:1/-1;grid-row:3;padding-right:200px;color:#f3e7c9;margin-top:20px}
-.kg-drolls .gm-mh{color:#e8cf9a;letter-spacing:.09em;display:inline-block;margin-right:14px}.kg-drolls .gm-mall{color:#e8cf9a;float:none;margin:0}
-.kg-drolls .gm-msrcs{flex-direction:row;flex-wrap:wrap;max-height:22vh;overflow:auto}
-.kg-drolls .gm-msrc{background:#f3e3b5;color:#3a2e20;border:2px solid #8a6512;border-radius:8px;flex:0 1 270px}
+.kg-drolls{position:absolute;left:1.4%;top:76.5%;width:81%;height:22%;color:#f3e7c9;overflow:auto;box-sizing:border-box;padding:0 .5em}
+.kg-drolls .gm-mh{color:#e8cf9a;letter-spacing:.09em;display:inline-flex;align-items:center;gap:.4em;margin-right:14px;text-shadow:0 1px 3px rgba(0,0,0,.6)}.kg-drolls .gm-mh img{width:1.8em}
+.kg-drolls .gm-mall{color:#e8cf9a;float:none;margin:0}
+.kg-drolls .gm-msrcs{flex-direction:row;flex-wrap:wrap}
+.kg-drolls .gm-msrc{background:url(../assets/kingdom/gui/box-text.webp) center/100% 100% no-repeat;color:#3a2e20;border:0;border-radius:0;flex:0 1 270px;padding:.7em 1em}
+.kg-drolls .gm-mic img{width:2.4em;display:block}
 .kg-drolls .gm-msrc input{accent-color:#a8322d}
-.kg-dcandle{position:absolute;right:30px;top:60px;width:48px;pointer-events:none;z-index:1}.kg-dcompass{position:absolute;left:120px;top:440px;width:110px;opacity:.9;pointer-events:none}
-.kg-dflame{animation:kgFl .4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}@keyframes kgFl{to{transform:scaleY(1.15) scaleX(.9)}}
-@media (prefers-reduced-motion:reduce){.kg-dflame{animation:none}}
-@media (max-width:860px){.kg-desk{grid-template-columns:1fr;grid-template-rows:auto auto minmax(320px,1fr) auto;overflow:auto;position:relative;min-height:100vh}
-  .kg-dnote{grid-column:1;grid-row:2;transform:none}.kg-dchart{grid-column:1;grid-row:3}.kg-drolls{grid-row:4;padding-right:0;padding-bottom:90px}.kg-dcandle,.kg-dcompass{display:none}}
+.kg-dprop{position:absolute;pointer-events:none}
+.kg-dcandle{left:85%;top:68%;width:7%;z-index:1}.kg-ddiv{display:none}
+@media (prefers-reduced-motion:reduce){.kg-dmist{animation:none}}
+@media (max-width:860px){
+  .kg-desk{display:block;overflow:auto;container-type:normal}
+  .kg-dstage{width:auto;aspect-ratio:auto;background:none;font-size:14px;display:flex;flex-direction:column;gap:14px;padding:12px 12px 100px}
+  .kg-dtop,.kg-dnote,.kg-dchart,.kg-drolls{position:relative;left:auto;top:auto;width:auto;height:auto;max-height:none}
+  .kg-dnote{margin-top:16px}.kg-dchart{min-height:340px;background:url(../assets/kingdom/gui/panel-parchment.webp) center/100% 100% no-repeat;padding:16px 16px 60px}
+  .kg-dcandle{display:none}.kg-dseal{bottom:-30px;width:120px;height:110px}
+}
 /* beginning anew */
 .kg-modal{position:absolute;inset:0;z-index:20;background:rgba(20,16,10,.55);display:grid;place-items:center;padding:20px}
 .kg-mcard{background:#f3e7c9;color:#2b2418;border:3px solid #c9a24a;border-radius:16px;padding:22px;max-width:460px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
@@ -326,3 +344,88 @@
   .kg-pvfoot .kg-btn,.kg-pvfoot .kg-go{flex:none;padding:6px 10px;font-size:12.5px}
   .kg-pvfoot .kg-btn{padding-left:14px;padding-right:14px}
 }
+/* governors from the waist up (their throne-room figures, cut about halfway) */
+.kg-bust{display:block;position:relative;overflow:hidden;width:100%;height:78px;border-radius:6px 6px 0 0;background:linear-gradient(#5a4a3a,#3a2e24)}
+.kg-bust img{position:absolute;left:50%;top:5%;height:190%;transform:translateX(-50%);max-width:none}
+.kg-gov{padding:0 0 4px;overflow:hidden}
+.kg-gov .kg-bust{border-radius:0}
+.kg-govnow{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:start;background:#fff8e6;border:2px solid #3f6aa8;border-radius:10px;overflow:hidden}
+.kg-govnow .kg-bust{height:150px;border-radius:0}
+.kg-govnow div{padding:8px 8px 8px 0;display:flex;flex-direction:column;gap:3px}
+.kg-govnow b{font:800 16px Fraunces,serif}.kg-govnow i{font-style:normal;font-weight:700;color:#3f6aa8;font-size:13px}
+.kg-govnow p{margin:0;font-size:13px;line-height:1.4;font-style:italic;color:#4a3d2a}
+
+/* ---- the painted art (assets/kingdom): bar, icons, buttons, panels ---- */
+.kg-bar{background:none;border:14px solid transparent;border-image:url(../assets/kingdom/gui/top-bar.webp) 44 fill / 14px stretch;padding:2px 6px;margin:0}
+.kg-title small{display:inline-flex;align-items:center;gap:5px}.kg-sea{width:18px;height:18px}
+.kg-chip{background:rgba(20,26,40,.45);border-color:rgba(201,162,74,.55)}
+.kg-chip i{width:22px!important;height:22px!important;border:0!important;border-radius:0!important;background-color:transparent!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important}
+.kg-gold{background-image:url(../assets/kingdom/icons/icon-gold.webp)!important}
+.kg-fav{background-image:url(../assets/kingdom/icons/icon-favor.webp)!important}
+.kg-stone{background-image:url(../assets/kingdom/icons/icon-stone.webp)!important}
+.kg-grain{background-image:url(../assets/kingdom/icons/icon-grain.webp)!important}
+.kg-flag{background-image:url(../assets/kingdom/icons/icon-land-claimed.webp)!important}
+.kg-prev i,.kg-cost i,.kg-harv i,.kg-pvnext i{width:16px!important;height:16px!important;border:0!important;border-radius:0!important;background-color:transparent!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important}
+/* answer buttons: a wooden plank, green when right, red when wrong */
+.kg-c{border:10px solid transparent;border-radius:0;border-image:url(../assets/kingdom/gui/button-normal.webp) 28 fill / 10px stretch;background:none;padding:6px 12px;color:#2b2418;font-weight:600}
+.kg-c:hover:not(:disabled){background:none;border-image-source:url(../assets/kingdom/gui/button-hover.webp)}
+.kg-c.ok{background:none;border-image-source:url(../assets/kingdom/gui/button-correct.webp);color:#14240c}
+.kg-c.no{background:none;border-image-source:url(../assets/kingdom/gui/button-wrong.webp);color:#fff3e8}
+.kg-c.kg-struck{opacity:.4}
+/* parchment panels and the text box */
+.kg-pet,.kg-mcard,.kg-sumcard,.kg-pvside,.kg-side,.kg-drills,.kg-btq{border:18px solid transparent!important;border-image:url(../assets/kingdom/gui/panel-parchment.webp) 46 fill / 18px stretch!important;background:none!important;box-shadow:0 10px 26px rgba(0,0,0,.28)!important;border-radius:0!important}
+.kg-court .kg-pet::before,.kg-court .kg-pet::after{display:none}
+.kg-side{box-shadow:none!important}
+.kg-qbox{border:12px solid transparent;border-image:url(../assets/kingdom/gui/box-text.webp) 34 fill / 12px stretch;background:none;border-radius:0;padding:4px 10px}
+.kg-face{border:0;border-radius:4px;background:none}
+/* mastery bars */
+.kg-bar2{height:14px;background:url(../assets/kingdom/gui/progress-empty.webp) center/100% 100%;border-radius:0}
+.kg-bar2 i{background:url(../assets/kingdom/gui/progress-fill.webp) left center/auto 100% repeat-x;border-radius:7px;top:3px;bottom:3px;left:3px}
+/* round wooden map buttons */
+.kg-mapbtn{width:50px!important;height:50px!important;border:0!important;border-radius:50%!important;background:url(../assets/kingdom/gui/mapbtn-normal.webp) center/contain no-repeat!important;color:#f3e7c9!important;font:800 21px Figtree,sans-serif;text-shadow:0 1px 2px #000}
+.kg-mapbtn:hover{background-image:url(../assets/kingdom/gui/mapbtn-hover.webp)!important}
+.kg-council img{width:24px;height:24px;vertical-align:-6px;margin-right:6px}
+.kg-decree{display:inline-flex;align-items:center;gap:6px}.kg-decree img{width:26px;height:30px}
+.kg-lsi{width:20px;height:20px;vertical-align:-5px;margin-right:5px}
+.kg-mist{animation:kgmistw 30s ease-in-out infinite alternate;transform-box:fill-box}
+@keyframes kgmistw{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+@media (prefers-reduced-motion:reduce){.kg-mist{animation:none}}
+/* the great hall: the painting fills the screen and the petition sits on it */
+.kg-scene{flex:1;position:relative;min-height:0;overflow:hidden;background:#2a1e18}
+.kg-scene .kg-courtsc{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.kg-scene .kg-hall{position:absolute;inset:0;background:none;padding:38vh 16px 90px;overflow:auto}
+.kg-crowd,.kg-guard,.kg-adv{transform-box:fill-box;transform-origin:bottom}
+.kg-cheer .kg-crowd,.kg-cheer .kg-guard{animation:kgHop .45s ease-out 2 alternate}
+.kg-gasp .kg-crowd{animation:kgLean .9s ease-in-out}
+@media (max-width:760px){.kg-scene .kg-hall{padding-top:30vh}}
+/* province art */
+.kg-pvbody{background:#6e9a64 url(../assets/kingdom/map/valley-edge.webp) 32% 50%/cover no-repeat}
+.kg-hit{cursor:pointer}.kg-hit:hover{fill:rgba(255,240,200,.14)}
+.kg-site-s .kg-scene .kg-hall{padding-top:40vh}
+.kg-evcard{max-width:560px;padding-top:0}
+.kg-evart{display:block;width:calc(100% + 0px);aspect-ratio:1376/768;object-fit:cover;margin:0 0 12px;border:3px solid #8a6512}
+.kg-evcard .kg-face{float:left;margin:0 10px 4px 0}
+
+.kg-pet,.kg-mcard,.kg-sumcard,.kg-pvside,.kg-side,.kg-drills,.kg-btq,.kg-dnote{color:#2b2418}
+.kg-side h2,.kg-pvside h2,.kg-mcard h2,.kg-sumcard h2{color:#2b2418}
+
+/* the council as a visual novel: hall blurred, the advisor standing over the text box at the bottom */
+.kg-vn .kg-courtsc{filter:blur(4px) brightness(.78);transform:scale(1.05)}
+.kg-vnchar{position:absolute;left:50%;bottom:0;height:min(96%,1000px);transform:translateX(-50%);z-index:1;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.kg-vn .kg-hall{z-index:2;padding:0 16px 84px;display:flex;flex-direction:column;align-items:center}
+.kg-vn .kg-hall .kg-vnbox{margin-top:auto;width:min(980px,100%);position:relative;padding-top:36px;max-height:58%;overflow:visible}
+.kg-vnbox>.kg-vnscroll{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.kg-vnname{position:absolute;left:22px;top:-26px;background:#2c3a2e;color:#f3e7c9;border:2px solid #c9a24a;padding:5px 16px 6px;display:flex;flex-direction:column;line-height:1.15}
+.kg-vnname b{font:800 18px Fraunces,serif}.kg-vnname small{font-size:12px;color:#e8cf9a;font-weight:600}
+.kg-vnbox .kg-pn{position:absolute;right:20px;top:4px;color:#8a6512;font-weight:700}
+@media (max-width:760px){.kg-vnchar{height:72%}.kg-vn .kg-hall{padding-top:30vh}}
+.kg-scene .kg-sitesc{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.kg-vnsite .kg-sitesc{filter:blur(2px) brightness(.9);transform:scale(1.03)}
+.kg-vnpips{position:absolute;right:20px;top:6px}
+.kg-site-s .kg-scene .kg-hall{padding-top:0}
+/* the text box sits on the bottom edge, tall enough to hide the speaker from the waist down */
+.kg-vn .kg-hall{padding:0 16px 0}
+.kg-vn .kg-hall .kg-vnbox{min-height:47%;max-height:62%;border-bottom-width:0!important;margin-bottom:0}
+.kg-vn .kg-vnscroll{padding-bottom:62px}
+.kg-vnchar{height:min(98%,1100px)}
+@media (max-width:760px){.kg-vnchar{height:80%}.kg-vn .kg-hall{padding-top:0}.kg-vn .kg-hall .kg-vnbox{min-height:50%}}

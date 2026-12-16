@@ -29,6 +29,14 @@ function kgQM(q, own){
 
 GB['kingdom'] = (() => {
   const KEY = 'fb.king', PER = 5, HR = 34, SQ3 = Math.sqrt(3);
+  // the painted art (assets/kingdom, sizes in js/gmkingart.js). The map art is drawn in a raised view, so the hex grid is
+  // squashed: rows sit 181 px apart for every 258 px between columns (SQY), and a tile's face is 192 of its 231 px.
+  const ART = p => KGA.base + p + '.webp', ASZ = p => KGA.size[p] || [100, 100];
+  const SQY = (181 / 258) * 1.5 / SQ3;
+  // an <image> standing with its bottom middle at (x, y), h tall (or w wide when h is null)
+  const spr = (p, x, y, h, o = {}) => { const [sw, sh] = ASZ(p), H = h != null ? h : o.w * sh / sw, W = H * sw / sh;
+    return `<image href="${ART(p)}" x="${(x - W / 2).toFixed(1)}" y="${(y - H).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}"${o.cls ? ` class="${o.cls}"` : ''}${o.flip ? ` transform="translate(${(2 * x).toFixed(1)} 0) scale(-1 1)"` : ''}${o.st ? ` style="${o.st}"` : ''}${o.id ? ` id="${o.id}"` : ''} preserveAspectRatio="none"/>`; };
+  // a map tile: its face centred on (x, y), at the scale where one column step is cs
   const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
   const PAL = [['#9ccc6a', 'tree'], ['#c8c27a', 'hill'], ['#a9cc6e', 'field'], ['#8fb59a', 'reed'], ['#cfd58a', 'field'], ['#b8b27a', 'peak'], ['#9ab87a', 'tree'], ['#d6c48a', 'hill']];
   const PRE = ['Tally', 'Ledger', 'Coin', 'Quill', 'Stone', 'Ash', 'Mill', 'Brook', 'Thorn', 'Gold', 'Iron', 'Elder', 'Wren', 'Fen', 'Oak', 'Raven', 'Marrow', 'Salt', 'Copper', 'Amber', 'Briar', 'Hollow', 'Crown', 'Silver', 'Moss', 'Lark'];
@@ -122,7 +130,8 @@ GB['kingdom'] = (() => {
   const status = L => !known(L) ? 'fog' : developed(L) ? 'dev' : claimed(L) ? 'claim' : 'seen';
 
   /* ---- the world: a hex map that grows with the number of lands ---- */
-  const hx = (c, r) => [c * HR * 1.5, (r + (c & 1) / 2) * HR * SQ3];
+  const hx = (c, r) => [c * HR * 1.5, (r + (c & 1) / 2) * HR * SQ3 * SQY];
+  const tile = (name, x, y, cs) => { const k = cs / 258; return `<image href="${ART('map/tiles/tile-' + name)}" x="${(x - 169.5 * k).toFixed(1)}" y="${(y - 122 * k).toFixed(1)}" width="${(339 * k).toFixed(1)}" height="${(231 * k).toFixed(1)}" preserveAspectRatio="none"/>`; };
   const nbr = (c, r) => (c & 1 ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).map(([a, b]) => [c + a, r + b]);
   // One continent: a noisy, roughly oval landmass with as many cells as the lands need, its coast smoothed, with no
   // stray islands or lakes. It is then shared out between the lands, each grown from a seed so they come out about the
@@ -212,67 +221,79 @@ GB['kingdom'] = (() => {
   }
 
   /* ---- drawing ---- */
-  const poly = (x, y, s) => [0, 1, 2, 3, 4, 5].map(i => `${(x + s * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(y + s * Math.sin(Math.PI / 3 * i)).toFixed(1)}`).join(' ');
+  const poly = (x, y, s) => [0, 1, 2, 3, 4, 5].map(i => `${(x + s * Math.cos(Math.PI / 3 * i)).toFixed(1)},${(y + s * Math.sin(Math.PI / 3 * i) * SQY).toFixed(1)}`).join(' ');
   const OL = '#3a2e20';
-  function icon(kind, x, y){
-    x = Math.round(x); y = Math.round(y);
-    if (kind === 'seat') return `<g stroke="${OL}" stroke-width="2.4"><rect x="${x - 22}" y="${y - 22}" width="44" height="28" fill="#efe4c8"/><rect x="${x - 32}" y="${y - 34}" width="14" height="40" fill="#efe4c8"/><rect x="${x + 18}" y="${y - 34}" width="14" height="40" fill="#efe4c8"/><path d="M${x - 35} ${y - 34} l10 -15 l10 15z M${x + 15} ${y - 34} l10 -15 l10 15z" fill="#b8453a"/><rect x="${x - 8}" y="${y - 40}" width="16" height="18" fill="#efe4c8"/><path d="M${x - 10} ${y - 40} l10 -14 l10 14z" fill="#b8453a"/><path d="M${x} ${y - 54} v-16"/><path d="M${x} ${y - 70} h16 l-4 5 l4 5 h-16z" fill="#3f6aa8"/><path d="M${x - 6} ${y + 6} v-12 q6 -8 12 0 v12z" fill="#5a4030"/></g>`;
-    if (kind === 'town') return [[-16, 4, '#b8453a'], [8, -3, '#3f6aa8'], [20, 10, '#c9a24a']].map(([dx, dy, c]) => `<g stroke="${OL}" stroke-width="2"><rect x="${x + dx - 9}" y="${y + dy - 9}" width="18" height="14" fill="#efe4c8"/><path d="M${x + dx - 12} ${y + dy - 9} l12 -11 l12 11z" fill="${c}"/></g>`).join('');
-    if (kind === 'tower') return `<g stroke="${OL}" stroke-width="2.2"><rect x="${x - 8}" y="${y - 28}" width="16" height="36" fill="#d8d0c0"/><path d="M${x - 11} ${y - 28} h22 v-6 h-4 v3 h-4 v-3 h-6 v3 h-4 v-3 h-4z" fill="#d8d0c0"/><rect x="${x - 3}" y="${y - 18}" width="6" height="8" rx="3" fill="#3a3040"/></g>`;
-    if (kind === 'mine') return `<g stroke="${OL}" stroke-width="2.2"><path d="M${x - 30} ${y + 10} l20 -34 l12 13 l8 -9 l20 30z" fill="#9a948a"/><path d="M${x - 7} ${y + 10} v-9 q7 -8 14 0 v9z" fill="#2a2420"/></g>`;
-    return [[-12, 0], [12, 7]].map(([dx, dy]) => `<g stroke="${OL}" stroke-width="2"><rect x="${x + dx - 8}" y="${y + dy - 7}" width="16" height="12" fill="#e8d6a8"/><path d="M${x + dx - 11} ${y + dy - 7} l11 -10 l11 10z" fill="#c9a24a"/></g>`).join('');
+  // what each cell of the continent looks like: smooth noise for height and wetness, the same every time for a realm
+  function terrains(){
+    const W = K.world, h = (a, b, o) => { let v = (a * 374761393 + b * 668265263 + (K.seed + o) * 1442695041) | 0; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
+    const vn = (x, y, o) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = h(i, j, o), b = h(i + 1, j, o), c = h(i, j + 1, o), d = h(i + 1, j + 1, o); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+    const land = new Set(W.cells.map(([c, rr]) => c + ',' + rr)), T = new Map();
+    W.cells.forEach(([c, rr]) => {
+      const coast = nbr(c, rr).some(([a, b]) => !land.has(a + ',' + b)), e = vn(c / 4.2, rr / 3.4, 1) * .7 + vn(c / 1.7, rr / 1.4, 2) * .3, m = vn(c / 3.6 + 40, rr / 3 + 40, 3) * .75 + vn(c / 1.5, rr / 1.3, 4) * .25;
+      T.set(c + ',' + rr, !coast && e > .7 ? 'mountain' : e > .6 ? 'hills' : !coast && e < .2 && m > .55 ? 'lake' : m > .6 ? 'forest' : m < .27 ? 'marsh' : m < .42 ? 'plains' : 'grassland'); });
+    // a settlement sits on open ground: the capital on its own paved tile
+    K.lands.forEach((L, k) => W.places[k].forEach(([c, rr], i) => T.set(c + ',' + rr, L.seat && i === 0 ? 'townhall' : 'grassland')));
+    return T;
   }
-  function deco(kind, x, y, r){
-    if (r() > .55) return '';
-    x += (r() - .5) * 20; y += (r() - .5) * 16;
-    if (kind === 'tree') return `<path d="M${x.toFixed(0)} ${(y + 8).toFixed(0)} l-7 0 l7 -14 l7 14z" fill="#3f7a34" stroke="${OL}" stroke-width="1"/>`;
-    if (kind === 'hill') return `<path d="M${(x - 12).toFixed(0)} ${(y + 5).toFixed(0)} q12 -14 24 0" fill="#a09a62" stroke="${OL}" stroke-width="1.2"/>`;
-    if (kind === 'peak') return `<path d="M${(x - 12).toFixed(0)} ${(y + 7).toFixed(0)} l12 -20 l12 20z" fill="#8a8278" stroke="${OL}" stroke-width="1.2"/><path d="M${(x - 4).toFixed(0)} ${(y - 6).toFixed(0)} l4 -7 l4 7z" fill="#fff"/>`;
-    if (kind === 'reed') return `<path d="M${x.toFixed(0)} ${(y + 6).toFixed(0)} v-10 M${(x + 4).toFixed(0)} ${(y + 6).toFixed(0)} v-7" stroke="#3a5a2a" stroke-width="1.8"/>`;
-    return `<path d="M${(x - 10).toFixed(0)} ${y.toFixed(0)} h20 M${(x - 6).toFixed(0)} ${(y + 5).toFixed(0)} h18" stroke="#c8b85a" stroke-width="2.2"/>`;
+  // the settlement drawn on a place: your capital, a town on a land's first place, villages and landmarks on the rest
+  const VILL = ['village-barn', 'village-fishing', 'village-garden', 'village-hall', 'village-hamlet', 'village-stone', 'village-thatch', 'village-walled', 'village-well', 'village-windmill'];
+  const TOWN = ['town-church', 'town-churches', 'town-clock', 'town-guild', 'town-market', 'town-timber', 'town-tower'];
+  const MARK = ['landmark-chapel', 'landmark-forge', 'landmark-gatehouse', 'landmark-smalltower', 'landmark-watchtower'];
+  function settle(L, k, i){
+    const v = (k * 7 + i * 13 + K.seed) >>> 0;
+    if (L.seat && i === 0) return 'castle-capital';
+    if (i === 0) return developed(L) ? TOWN[v % TOWN.length] : VILL[v % VILL.length];
+    return i % 3 === 2 ? MARK[v % MARK.length] : developed(L) && i === 1 ? TOWN[(v + 3) % TOWN.length] : VILL[(v + i) % VILL.length];
   }
+  const LSTATE = {dev: 'flourishing', claim: 'claimed', seen: 'unclaimed', fog: 'unclaimed'};
   function worldSvg(){
-    const W = K.world, r = rng(K.seed + 11), byLand = K.lands.map(() => []);
+    const W = K.world, byLand = K.lands.map(() => []), CS = HR * 1.5, T = terrains();
     W.cells.forEach(([c, rr, k]) => byLand[k].push([c, rr]));
-    const [w, h] = hx(W.C, W.R), out = [];
-    out.push(`<rect x="-400" y="-400" width="${w + 800}" height="${h + 800}" fill="#5f9cc6"/>`);
-    for (let i = 0; i < 26; i++){ const x = r() * w, y = r() * h; out.push(`<path d="M${x.toFixed(0)} ${y.toFixed(0)} q15 -8 30 0 t30 0" fill="none" stroke="#8cc0e4" stroke-width="3" opacity=".7"/>`); }
-    // coast, then land, then the borders between lands (never inside one)
-    out.push(`<g fill="#e8d6a0">${W.cells.map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + 9)}"/>`; }).join('')}</g>`);
+    const [w, h] = hx(W.C, W.R), out = [], land = new Set(W.cells.map(([c, rr]) => c + ',' + rr));
+    out.push(`<defs><pattern id="kgOcean" width="${CS * 4}" height="${CS * 4}" patternUnits="userSpaceOnUse"><image href="${ART('backgrounds/ocean-deep')}" width="${CS * 4}" height="${CS * 4}"/></pattern></defs>
+      <rect x="-600" y="-600" width="${w + 1200}" height="${h + 1200}" fill="url(#kgOcean)"/>`);
+    // the sea near the coast as hex tiles, then the land, top to bottom so each row covers the edge of the one behind
+    const near = new Set(); W.cells.forEach(([c, rr]) => nbr(c, rr).forEach(([a, b]) => { nbr(a, b).forEach(([e, f]) => near.add(e + ',' + f)); near.add(a + ',' + b); }));
+    const cellsAll = [...near].map(k => k.split(',').map(Number)).filter(([c, rr]) => c >= 0 && rr >= 0 && c < W.C && rr < W.R);
+    cellsAll.forEach(([c, rr]) => { if (!land.has(c + ',' + rr)) T.set(c + ',' + rr, 'sea'); });
+    cellsAll.map(([c, rr]) => [c, rr, ...hx(c, rr)]).sort((a, b) => a[3] - b[3] || a[2] - b[2]).forEach(([c, rr, x, y]) => out.push(tile(T.get(c + ',' + rr), x, y, CS)));
+    // each land in its own colour, faintly, so you can tell them apart; the hit areas for clicking
     K.lands.forEach((L, k) => {
-      const st = status(L), [col, dk] = PAL[L.col];
-      out.push(`<g class="kg-land" data-l="${k}">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="${col}"/>`; }).join('')}`);
-      if (st !== 'fog') out.push(byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return deco(dk, x, y, r); }).join(''));
-      out.push('</g>');
+      const [col] = PAL[L.col], st = status(L);
+      out.push(`<g class="kg-land" data-l="${k}">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="${col}" opacity="${st === 'fog' ? 0 : .16}"/>`; }).join('')}</g>`);
     });
     const cell = new Map(W.cells.map(([c, rr, k]) => [c + ',' + rr, k]));
     const edges = {in: [], own: []};
     W.cells.forEach(([c, rr, k]) => { const [x, y] = hx(c, rr);
       nbr(c, rr).forEach(([a, b], i) => { const o = cell.get(a + ',' + b); if (o === k) return;
         // the shared edge of the two hexes
-        const ang = [-90, 90, -150, 150, -30, 30][i] * Math.PI / 180, mx = x + Math.cos(ang) * HR * SQ3 / 2, my = y + Math.sin(ang) * HR * SQ3 / 2, px = -Math.sin(ang) * HR / 2, py = Math.cos(ang) * HR / 2;
+        const ang = [-90, 90, -150, 150, -30, 30][i] * Math.PI / 180, mx = x + Math.cos(ang) * HR * SQ3 / 2, my = y + Math.sin(ang) * HR * SQ3 / 2 * SQY, px = -Math.sin(ang) * HR / 2, py = Math.cos(ang) * HR / 2 * SQY;
         const seg = `M${(mx - px).toFixed(1)} ${(my - py).toFixed(1)}L${(mx + px).toFixed(1)} ${(my + py).toFixed(1)}`;
         const mine = claimed(K.lands[k]);
-        if (mine && (o == null || !claimed(K.lands[o]))) edges.own.push(seg); else if (o != null && status(K.lands[k]) === 'fog' && status(K.lands[o]) === 'fog') return; else if (o == null || k < o) edges.in.push(seg); }); });
-    out.push(`<path d="${edges.in.join('')}" fill="none" stroke="${OL}" stroke-width="4" stroke-linecap="round"/>`);
-    out.push(`<path d="${edges.own.join('')}" fill="none" stroke="#e8b93a" stroke-width="6" stroke-linecap="round"/><path d="${edges.own.join('')}" fill="none" stroke="#7a4a10" stroke-width="1.6" stroke-linecap="round"/>`);
-    // places, fog, and selection
+        if (mine && (o == null || !claimed(K.lands[o]))) edges.own.push(seg); else if (o == null) return; else if (status(K.lands[k]) === 'fog' && status(K.lands[o]) === 'fog') return; else if (k < o) edges.in.push(seg); }); });
+    out.push(`<path d="${edges.in.join('')}" fill="none" stroke="#4a3a24" stroke-width="2.6" stroke-dasharray="7 5" stroke-linecap="round" opacity=".8" pointer-events="none"/>`);
+    out.push(`<path d="${edges.own.join('')}" fill="none" stroke="#e8b93a" stroke-width="4.5" stroke-linecap="round" pointer-events="none"/><path d="${edges.own.join('')}" fill="none" stroke="#7a4a10" stroke-width="1.2" stroke-linecap="round" pointer-events="none"/>`);
+    // settlements on the places, a pale veil over lands only discovered
+    const sets = [];
     K.lands.forEach((L, k) => {
       const st = status(L);
       if (st === 'fog') return;
-      if (st === 'seen') out.push(`<g opacity=".42">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="#eef0f2"/>`; }).join('')}</g>`);
-      W.places[k].forEach(([c, rr], i) => { const [x, y] = hx(c, rr); out.push(icon(L.seat && i === 0 ? 'seat' : i === 0 ? 'town' : ['village', 'tower', 'mine', 'village'][i - 1] || 'village', x, y)); });
+      if (st === 'seen') out.push(`<g opacity=".3" pointer-events="none">${byLand[k].map(([c, rr]) => { const [x, y] = hx(c, rr); return `<polygon points="${poly(x, y, HR + .6)}" fill="#eef0f2"/>`; }).join('')}</g>`);
+      W.places[k].forEach(([c, rr], i) => { const [x, y] = hx(c, rr), n = settle(L, k, i), [sw] = ASZ('map/settlements/' + n);
+        sets.push([y, `<g pointer-events="none"${st === 'seen' ? ' opacity=".75"' : ''}>${spr('map/settlements/' + n, x, y + CS * .3, null, {w: Math.min(sw, 340) / 258 * CS * (n === 'castle-capital' ? 1 : .9)})}</g>`]); });
     });
+    out.push(sets.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(''));
     out.push(mist(byLand));
-    out.push(`<g id="kgSel"></g>`);
+    out.push(`<g id="kgSel" pointer-events="none"></g>`);
     // labels: lands, and (closer in) their places and topics
     const lab = [];
     K.lands.forEach((L, k) => {
       const st = status(L), pl = W.places[k], [x, y] = hx(...pl[0]);
-      if (st === 'fog'){ lab.push(`<g class="kg-q"><circle cx="${x}" cy="${y}" r="15" fill="#fbf3dc" stroke="#8a6512" stroke-width="2.5" class="kg-sc"/><text x="${x}" y="${y + 6}" text-anchor="middle" class="kg-qt">?</text></g>`); return; }
-      const tag = {dev: 'Developed', claim: 'Claimed', seen: 'Discovered · ' + landM(L) + '%'}[st] + (L.seat ? ' · your seat' : '');
-      lab.push(`<g class="kg-ll"><text x="${x}" y="${y - 58}" text-anchor="middle" class="kg-lt">${esc(L.name)}</text><text x="${x}" y="${y - 40}" text-anchor="middle" class="kg-ls">${tag}</text></g>`);
-      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 40}" text-anchor="middle" class="kg-ps">${esc(tlabel(a.topic, 26))} · ${mOf(a.qs)}%</text></g>`); });
+      if (st === 'fog'){ lab.push(`<g class="kg-q">${spr('icons/icon-land-unclaimed', x, y + 16, 32)}<text x="${x}" y="${y + 6}" text-anchor="middle" class="kg-qt">?</text></g>`); return; }
+      const tag = {dev: 'Flourishing', claim: 'Claimed', seen: 'Discovered · ' + landM(L) + '%'}[st] + (L.seat ? ' · your seat' : '');
+      lab.push(`<g class="kg-ll"><text x="${x}" y="${y - 52}" text-anchor="middle" class="kg-lt">${esc(L.name)}</text><text x="${x}" y="${y - 36}" text-anchor="middle" class="kg-ls">${tag}</text></g>`);
+      L.areas.forEach((a, i) => { const [px, py] = hx(...pl[i]); lab.push(`<g class="kg-pl"><text x="${px}" y="${py + 26}" text-anchor="middle" class="kg-pt">${esc(a.name)}</text><text x="${px}" y="${py + 38}" text-anchor="middle" class="kg-ps">${esc(tlabel(a.topic, 26))} · ${mOf(a.qs)}%</text></g>`); });
     });
     return `<svg id="kgSvg" class="kg-svg" xmlns="http://www.w3.org/2000/svg" aria-label="Map of the realm" data-n="${K.lands.length > 10 ? 'many' : 'few'}">${out.join('')}${lab.join('')}</svg>`;
   }
@@ -301,7 +322,11 @@ GB['kingdom'] = (() => {
     });
     const wisp = paint(ctx => { cells.forEach(([x, y]) => { if (r() < .3) puff(ctx, x + (r() - .5) * HR * 2, y + (r() - .5) * HR, HR * (1.4 + r()), .32, '255,255,255'); }); });
     const at = `x="${x0.toFixed(0)}" y="${y0.toFixed(0)}" width="${(x1 - x0).toFixed(0)}" height="${(y1 - y0).toFixed(0)}" preserveAspectRatio="none"`;
-    const svgStr = base ? `<g class="kg-fog" pointer-events="none"><image href="${base}" ${at}/>${wisp ? `<image class="kg-wisp" href="${wisp}" ${at}/>` : ''}</g>` : '';
+    // painted mist drifting over each fogged land
+    const drift = fk.map((k, j) => { const cs = byLand[k].map(([c, rr]) => hx(c, rr)), mx = cs.reduce((a, p) => a + p[0], 0) / cs.length, my = cs.reduce((a, p) => a + p[1], 0) / cs.length;
+      return [1, 2, 3].map(i => { const n = ['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'][(j + i) % 5];
+        return spr('map/fog-layers/' + n, mx + (i - 2) * HR * 1.4, my + (i - 2) * HR * .8, null, {w: HR * 9, cls: 'kg-mist', st: `animation-delay:${-(j * 5 + i * 7)}s`}); }).join(''); }).join('');
+    const svgStr = base ? `<g class="kg-fog" pointer-events="none"><image href="${base}" ${at}/>${wisp ? `<image class="kg-wisp" href="${wisp}" ${at}/>` : ''}${drift}</g>` : '';
     mistCache = {id, svg: svgStr};
     return svgStr;
   }
@@ -348,7 +373,7 @@ GB['kingdom'] = (() => {
   function bar(){
     const n = K.lands.filter(claimed).length;
     return `<div class="kg-bar"><button class="kg-leave" data-gx="leave">← Save and leave</button>${V && V.screen === 'map' ? '<button class="kg-leave kg-anew" data-kg="anew">Begin anew</button>' : ''}
-      <div class="kg-title"><b>${esc(K.realm)}</b><small>${SEASONS[K.season]} · Year ${K.year} of your reign</small></div><span class="g-bar-sp"></span>
+      <div class="kg-title"><b>${esc(K.realm)}</b><small><img class="kg-sea" src="${ART('icons/icon-season-' + SEASONS[K.season].toLowerCase())}" alt="">${SEASONS[K.season]} · Year ${K.year} of your reign</small></div><span class="g-bar-sp"></span>
       <div class="kg-res"><span class="kg-chip"><i class="kg-gold"></i><b>${K.gold}</b> Gold</span><span class="kg-chip"><i class="kg-fav"></i><b>${K.favor}%</b> Favor</span>${KG.on.bar.map(f => f() || '').join('')}<span class="kg-chip"><i class="kg-flag"></i><b>${n} of ${K.lands.length}</b> lands</span></div></div>`;
   }
 
@@ -361,8 +386,10 @@ GB['kingdom'] = (() => {
     index(); const best = K.lands.map((L, i) => [i, landM(L)]).sort((a, b) => b[1] - a[1])[0][0]; K.lands[best].seat = true; V = {sel: best};
     KG.on.start.forEach(f => f());
     save();
-    const fog = S.querySelector('#kgFog');
-    if (fog && gbMot()){ fog.classList.add('go'); flyFog(S.querySelector('#kgSea'), () => { mapScreen(best); arrive(); }); } else mapScreen(best);
+    const fog = S.querySelector('#kgFog'), seal = S.querySelector('.kg-dseal');
+    // the wax is pressed into a seal, then the chart flies into the fog
+    if (seal) seal.classList.add('pressed');
+    if (fog && gbMot()) setTimeout(() => { if (GMR !== R) return; fog.classList.add('go'); flyFog(S.querySelector('#kgSea'), () => { mapScreen(best); arrive(); }); }, 520); else mapScreen(best);
   }
   // Founding: the whole screen flies into the fog. Clouds billow out from the chart until they fill it, then they
   // thin and part, drifting away to the edges, while the continent comes up from far below.
@@ -391,7 +418,7 @@ GB['kingdom'] = (() => {
     index();
     V = {screen: 'map', sel: sel != null ? sel : (V && V.sel != null ? V.sel : K.lands.findIndex(L => L.seat))};
     S.innerHTML = `<div class="kg kg-map">${bar()}<div class="kg-body"><div class="kg-view" id="kgView">${worldSvg()}
-      <div class="kg-zoom"><button data-kg="zin" aria-label="Zoom in">+</button><button data-kg="zout" aria-label="Zoom out">−</button><button data-kg="zfit" aria-label="The whole realm">⤢</button></div></div>
+      <div class="kg-zoom"><button class="kg-mapbtn" data-kg="zin" aria-label="Zoom in">+</button><button class="kg-mapbtn" data-kg="zout" aria-label="Zoom out">−</button><button class="kg-mapbtn" data-kg="zfit" aria-label="The whole realm">⤢</button></div></div>
       <aside class="kg-side" id="kgSide"></aside></div></div>`;
     V.fit = fitView(); V.vb = {x: V.fit.x, y: V.fit.y, w: V.fit.w, h: V.fit.h};
     applyView(); bindMap(); drawSel(); panel();
@@ -403,13 +430,13 @@ GB['kingdom'] = (() => {
     const greet = !K.greeted ? `<div class="kg-advice">${face('Aldric', 44)}<p>“Welcome home, Your Majesty. This is ${esc(K.lands.find(x => x.seat).name)}, your seat. Past our borders it’s all fog for now. Rule well and our riders will push it back.” <i>Chancellor Aldric</i></p></div>` : '';
     if (st === 'fog'){ side.innerHTML = `${greet}<small class="kg-kick">Under fog</small><h2>Uncharted land</h2>
       <div class="kg-advice">${face('Vex', 44)}<p>“Nothing my riders send into that fog comes back with a map, Your Majesty. Not yet.” <i>Spymaster Vex</i></p></div>`; return; }
-    side.innerHTML = `${greet}<small class="kg-kick">${{dev: 'Developed province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
+    side.innerHTML = `${greet}<small class="kg-kick"><img class="kg-lsi" src="${ART(L.seat ? 'icons/icon-capital' : 'icons/icon-land-' + LSTATE[st])}" alt="">${{dev: 'Flourishing province', claim: 'Province', seen: 'Discovered'}[st]}${L.seat ? ' · your seat' : ''}</small><h2>${esc(L.name)}</h2>
       ${L.topic ? `<p class="kg-lore">Its scholars keep the lore of <b>${esc(tlabel(L.topic, 60))}</b>.</p>` : ''}
       <div class="kg-mb"><div><span>Mastery</span><b>${m}%</b></div><div class="kg-bar2"><i style="width:${m}%"></i><em style="left:60%"></em><em style="left:85%"></em></div>
       <small>${st === 'seen' ? 'Its people kneel at 60%.' : st === 'claim' ? 'It flourishes at 85%.' : 'It flourishes.'}</small></div>
       <small class="kg-kick">Places</small><div class="kg-places">${L.areas.map((a, i) => { const am = mOf(a.qs); return `<button class="kg-place" data-kg="fly" data-i="${i}"><span><b>${esc(a.name)}</b><em>${am}%</em></span><small title="${esc(tfull(a.topic))}">${esc(tlabel(a.topic, 40))} · ${a.qs.length} question${a.qs.length === 1 ? '' : 's'}</small><i><u style="width:${am}%;background:${am >= 85 ? '#c9a24a' : am >= 60 ? '#6f9a45' : '#b8a070'}"></u></i></button>`; }).join('')}</div>
       ${KG.on.panel.map(f => f(L, st) || '').join('')}
-      <span class="g-bar-sp"></span><button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}>Hold council on ${esc(L.name)}</button>`;
+      <span class="g-bar-sp"></span><button class="kg-go kg-council" data-kg="council" ${L.qs.length ? '' : 'disabled'}><img src="${ART('icons/icon-council')}" alt="">Hold council on ${esc(L.name)}</button>`;
   }
   function flyTo(i){
     const [x, y] = hx(...K.world.places[V.sel][i]), w = V.fit.w * .3, h = w * V.vb.h / V.vb.w;
@@ -425,7 +452,7 @@ GB['kingdom'] = (() => {
     Aldric: `<rect width="40" height="40" fill="#c8d4e8"/><path d="M4 40 q0 -10 16 -12 q16 2 16 12z" fill="#3f6aa8" stroke="${OL}" stroke-width="1.5"/><path d="M14 30 q6 3 12 0" stroke="#c9a24a" stroke-width="2" fill="none"/><circle cx="20" cy="17" r="9" fill="#f0cfa8" stroke="${OL}" stroke-width="1.5"/><path d="M11 15 q1 -8 9 -8 q8 0 9 8 q-4 -4 -9 -4 q-5 0 -9 4z" fill="#a8a8a8" stroke="#6a6a6a" stroke-width="1.2"/><path d="M13 21 q7 12 14 0 q-3 3 -7 3 q-4 0 -7 -3z" fill="#d8d8d8" stroke="#8a8a8a" stroke-width="1.2"/><circle cx="16.5" cy="17" r="1.2" fill="${OL}"/><circle cx="23.5" cy="17" r="1.2" fill="${OL}"/>`,
   };
   const TITLE = {Aldric: 'Chancellor Aldric', Coin: 'Treasurer Coin', Maren: 'Scholar Maren', Vex: 'Spymaster Vex', Hesta: 'Master Builder Hesta'};
-  const face = (n, s) => `<svg class="kg-face" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true">${FACES[n]}</svg>`;
+  const face = (n, s) => `<img class="kg-face" src="${ART('portrait-' + n.toLowerCase())}" width="${s}" height="${s}" alt="" aria-hidden="true">`;
   /* ---- the throne room: the court seen from your throne ---- */
   // a person, standing, feet at (x, y), drawn at scale k: a long robe, arms, a head with hair, and what they hold
   function pp(x, y, k, o){
@@ -460,58 +487,21 @@ GB['kingdom'] = (() => {
     Maren: {robe: '#5a8f3c', hood: '#4a7a30', item: 'book'},
     Vex: {robe: '#2a2234', hood: '#4a3a5c', skin: '#c8a888', item: 'letter'},
     Hesta: {robe: '#a8693f', hair: '#8a3a2a', item: 'scroll'}};
-  function court(L, who){
-    const r = rng(K.seed + 77), VP = 640, HZ = 236, W = 1280, H = 460;
-    const depth = t => ({y: HZ + (H - HZ) * t, k: .32 + .9 * t});    // t: 0 at the back wall, 1 at your throne
-    const out = [];
-    // the hall: back wall of stone blocks, stained glass with light falling across the floor, a doorway at the end
-    out.push(`<defs><linearGradient id="kgCtW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3c32"/><stop offset="1" stop-color="#6a5646"/></linearGradient>
-      <linearGradient id="kgCtF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a3c"/><stop offset="1" stop-color="#3a2e24"/></linearGradient>
-      <linearGradient id="kgCtB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c0" stop-opacity=".38"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></linearGradient>
-      <linearGradient id="kgCtC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a2a24"/><stop offset="1" stop-color="#a8322d"/></linearGradient></defs>
-      <rect width="${W}" height="${H}" fill="url(#kgCtW)"/>`);
-    out.push(`<g stroke="#3a2e24" stroke-width="2" opacity=".55">${[50, 100, 150, 200].map(y => `<path d="M0 ${y} H${W}"/>`).join('')}${Array.from({length: 26}, (_, i) => { const row = i % 4, x = (Math.floor(i / 4) * 210 + (row % 2) * 105) % W; return `<path d="M${x} ${50 * row} v50"/>`; }).join('')}</g>`);
-    const win = (x, c1, c2) => `<g transform="translate(${x} 34)"><path d="M-34 150 V30 Q0 -14 34 30 V150Z" fill="#2a2230" stroke="#c9a24a" stroke-width="5"/>
-      <path d="M-28 146 V32 Q0 -6 28 32 V146Z" fill="${c1}"/><path d="M0 -2 V146 M-28 70 H28 M-28 108 H28" stroke="#2a2230" stroke-width="4"/><path d="M-28 32 Q0 -6 28 32 L0 70Z" fill="${c2}" opacity=".9"/><circle cy="40" r="9" fill="#ffe08a" stroke="#2a2230" stroke-width="3"/></g>`;
-    out.push(win(300, '#3f6aa8', '#a8322d') + win(980, '#5a8f3c', '#c9a24a'));
-    out.push(`<path d="M590 ${HZ} V120 Q640 76 690 120 V${HZ}Z" fill="#2a1e18" stroke="#c9a24a" stroke-width="5"/><path d="M600 ${HZ} V126 Q640 90 680 126 V${HZ}Z" fill="#f6dfa0" opacity=".55"/>`);
-    // banners: the realm's own, and one for the land holding council
-    const [lc] = PAL[L.col];
-    out.push([[440, '#3f6aa8'], [840, lc]].map(([x, c]) => `<g transform="translate(${x} 0)"><path d="M-6 0 H6" stroke="#8a6512" stroke-width="6"/><path d="M-30 0 H30 V150 L0 130 L-30 150Z" fill="${c}" stroke="#2b2418" stroke-width="3"/><path d="M0 40 l14 26 l-14 26 l-14 -26z" fill="#e8b93a" stroke="#8a6512" stroke-width="2"/></g>`).join(''));
-    // floor and the carpet up the middle
-    out.push(`<path d="M0 ${HZ} H${W} V${H} H0Z" fill="url(#kgCtF)"/>`);
-    out.push(`<g stroke="#2a2018" stroke-width="1.5" opacity=".5">${Array.from({length: 15}, (_, i) => { const x = -400 + i * 150; return `<path d="M${VP + (x - VP) * .18} ${HZ} L${x} ${H}"/>`; }).join('')}${[.12, .28, .48, .74].map(t => `<path d="M0 ${depth(t).y} H${W}"/>`).join('')}</g>`);
-    out.push(`<path d="M612 ${HZ} H668 L860 ${H} H420Z" fill="url(#kgCtC)" stroke="#c9a24a" stroke-width="4"/><path d="M626 ${HZ} H654 L800 ${H} H480Z" fill="none" stroke="#e8b93a" stroke-width="2" stroke-dasharray="10 8" opacity=".6"/>`);
-    // light from the windows across the floor
-    out.push(`<path d="M276 180 L324 180 L520 ${H} L360 ${H}Z" fill="url(#kgCtB)"/><path d="M956 180 L1004 180 L920 ${H} L760 ${H}Z" fill="url(#kgCtB)"/>`);
-    // pillars with torches, three a side, nearer ones bigger
-    const pillar = (x, t) => { const d = depth(t), w = 34 * d.k + 10, bot = d.y, ty = bot * .42, tk = d.k + .25;
-      return `<g><rect x="${x - w / 2}" y="0" width="${w}" height="${bot}" fill="#8a7a66" stroke="#4a3c30" stroke-width="3"/><rect x="${x - w / 2 - 6}" y="${bot - 16 * d.k - 6}" width="${w + 12}" height="${16 * d.k + 6}" fill="#7a6a58" stroke="#4a3c30" stroke-width="3"/>
-        <path d="M${x - w / 2 + w * .3} 0 V${bot - 16 * d.k - 6}" stroke="#a89880" stroke-width="${3 * d.k + 1}" opacity=".6"/>
-        <g transform="translate(${x} ${ty}) scale(${tk})"><circle cy="-10" r="30" fill="#ffcf7a" opacity=".14"/><rect x="-7" y="-2" width="14" height="22" rx="2" fill="#3a2e24"/><path d="M-9 -4 H9 L6 8 H-6Z" fill="#4a3c30" stroke="#2a2018" stroke-width="1.5"/><path class="kg-torch" d="M0 -26 C8 -14 7 -6 0 -4 C-7 -6 -8 -14 0 -26Z" fill="#ffb347"/><path d="M0 -17 C3 -11 3 -7 0 -6 C-3 -7 -3 -11 0 -17Z" fill="#fff0b0"/></g></g>`; };
-    const pillars = [];
-    [[.18, 470], [.48, 330], [.86, 120]].forEach(([t, dx]) => { const y = depth(t).y + .5; pillars.push([y, pillar(VP - dx - 30 * t * 6, t)], [y, pillar(VP + dx + 30 * t * 6, t)]); });
-    // the court: nobles and guards along both sides of the carpet, petitioners from the land waiting by the door
-    const NOB = ['#7a2a5a', '#2a5a7a', '#5a3a7a', '#7a5a2a', '#2a6a4a', '#8a4a2a'], SK = ['#f0cfa8', '#d9a878', '#a8704a', '#e8bf98', '#8a5a3a'], HR = ['#3a2a1a', '#6a4a2a', '#a8a8a8', '#1a1410', '#8a3a2a', '#c9a24a'];
-    const crowd = [];
-    [[.22, -1], [.22, 1], [.36, -1], [.36, 1], [.55, -1], [.55, 1]].forEach(([t, side], i) => {
-      const d = depth(t), base = VP + side * (90 + 260 * t);
-      [0, 1].forEach(j => { const x = base + side * (j * 54 * d.k + r() * 10), d2 = {...d, y: d.y + j * 6};
-        crowd.push([d2.y, pp(x, d2.y, d2.k * .9, {robe: NOB[(i * 2 + j) % NOB.length], trim: r() < .5 ? '#c9a24a' : null, skin: SK[Math.floor(r() * SK.length)], hair: HR[Math.floor(r() * HR.length)], circlet: r() < .25, cls: 'kg-crowd', d: -r() * 2})]); }); });
-    [[.7, -1], [.7, 1]].forEach(([t, side]) => { const d = depth(t); crowd.push([d.y, pp(VP + side * 215, d.y, d.k, {robe: '#4a4e58', trim: '#a8322d', helm: 1, item: 'spear', cls: 'kg-guard'})]); });
-    // the scribe at a writing desk, front left
-    const sd = depth(.8);
-    crowd.push([sd.y, `<g transform="translate(250 ${sd.y})">${pp(0, 0, sd.k * .95, {robe: '#6a5a4a', hair: '#3a2a1a', item: 'quill', cls: 'kg-scribe'})}<g transform="translate(46 -20) scale(${sd.k})"><rect x="-38" y="-40" width="76" height="12" fill="#7a5232" stroke="#3a2614" stroke-width="2.5"/><path d="M-32 -28 V0 M32 -28 V0" stroke="#3a2614" stroke-width="5"/><rect x="-26" y="-50" width="40" height="12" fill="#f6ecd0" stroke="#8a6512" stroke-width="1.5" transform="rotate(-6)"/></g></g>`]);
-    const pc = PAL[L.col][0];
-    [0, 1, 2].forEach(i => { const d = depth(.02 + i * .03); crowd.push([d.y, pp(VP - 30 + i * 30, d.y, d.k * .9, {robe: i === 1 ? pc : ['#8a6a4a', '#6a7a5a', '#7a5a4a'][i], skin: SK[(i * 2) % SK.length], hair: HR[(i + 1) % HR.length], cls: 'kg-crowd kg-peti', d: -i * .7})]); });
-    // the advisor bringing this petition, on the carpet before you
-    const ad = depth(.56);
-    crowd.push([ad.y, pp(VP, ad.y, ad.k * 1.12, {...BODY[who], cls: 'kg-adv'})]);
-    out.push(crowd.concat(pillars).sort((a, b) => a[0] - b[0]).map(c => c[1]).join(''));
-    // your throne: its arms at the edges of your sight
-    out.push(`<path d="M0 ${H} V372 Q0 352 22 350 H96 Q118 352 120 374 L134 ${H}Z" fill="#8a2a24" stroke="#2b2418" stroke-width="4"/><path d="M0 362 Q50 342 118 362" stroke="#e8b93a" stroke-width="8" fill="none"/><circle cx="118" cy="364" r="12" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>
-      <path d="M${W} ${H} V372 Q${W} 352 ${W - 22} 350 H${W - 96} Q${W - 118} 352 ${W - 120} 374 L${W - 134} ${H}Z" fill="#8a2a24" stroke="#2b2418" stroke-width="4"/><path d="M${W} 362 Q${W - 50} 342 ${W - 118} 362" stroke="#e8b93a" stroke-width="8" fill="none"/><circle cx="${W - 118}" cy="364" r="12" fill="#e8b93a" stroke="#8a6512" stroke-width="3"/>`);
-    return `<svg class="kg-courtsc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The throne room: your court gathered on both sides of the carpet, ${TITLE[who]} before the throne, and petitioners from ${esc(L.name)} waiting by the door">${out.join('')}</svg>`;
+  // the great hall, seen from your throne: the advisor bringing this petition on the carpet before you, two nobles at a
+  // time along the sides, guards flanking them, petitioners from the land waiting front right, the scribe front left
+  function court(L, who, i = 0){
+    const W = 1376, H = 768, n = who.toLowerCase(), r = rng(K.seed + 77 + i), out = [];
+    out.push(`<image href="${ART('backgrounds/great-hall')}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`);
+    // a banner in the colour of the land holding council
+    out.push(`<g transform="translate(688 66)"><path d="M-26 0 H26 V110 L0 94 L-26 110Z" fill="${PAL[L.col][0]}" stroke="#2b2418" stroke-width="3"/><path d="M0 30 l12 22 l-12 22 l-12 -22z" fill="#e8b93a" stroke="#8a6512" stroke-width="2"/></g>`);
+    // the court around the carpet (the advisor speaking stands in front of all this, over the text box)
+    const at = [], nob = [(i * 2) % 4, (i * 2 + 1) % 4], pet = [(i + 1) % 3, (i + 2) % 3];
+    at.push([540, spr('court/noble-' + (nob[0] + 1), 520, 540, 260, {cls: 'kg-crowd'})], [540, spr('court/noble-' + (nob[1] + 1), 856, 540, 260, {cls: 'kg-crowd', flip: 1})]);
+    at.push([600, spr('guards/guard-' + (i % 3 + 1), 360, 600, 340, {cls: 'kg-guard'})], [600, spr('guards/guard-' + ((i + 1) % 3 + 1), 1016, 600, 340, {cls: 'kg-guard', flip: 1})]);
+    at.push([680, spr('court/petitioner-' + (pet[0] + 1), 1150, 700, 440, {cls: 'kg-crowd kg-peti', flip: 1})], [690, spr('court/petitioner-' + (pet[1] + 1), 1275, 712, 460, {cls: 'kg-crowd kg-peti', flip: 1})]);
+    at.push([700, spr('court/scribe', 170, 720, 460, {cls: 'kg-scribe'})]);
+    out.push(at.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(''));
+    return `<svg class="kg-courtsc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The great hall: your court gathered along the carpet, ${TITLE[who]} before the throne, and petitioners from ${esc(L.name)} waiting">${out.join('')}</svg>`;
   }
   // who brings a question, and how they frame it (the question itself is never changed)
   function framing(q, a){
@@ -538,18 +528,21 @@ GB['kingdom'] = (() => {
   function areaOf(L, q){ return L.areas.find(a => a.qs.includes(q)) || L.areas[0]; }
   function petition(){
     const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
-    S.innerHTML = `<div class="kg kg-court">${bar()}<div class="kg-hall">
-      ${court(L, f.who)}
-      <div class="kg-pet">
-        <div class="kg-who">${face(f.who, 64)}<div><b>${TITLE[f.who]}</b><small>${f.kind} · ${esc(a.name)}</small></div><span class="g-bar-sp"></span><small class="kg-pn">Petition ${V.i + 1} of ${V.qs.length}</small></div>
+    V.who = f.who;
+    // like a visual novel: the hall blurs behind, the advisor stands full height over the text box at the bottom
+    S.innerHTML = `<div class="kg kg-court">${bar()}<div class="kg-scene kg-vn">${court(L, f.who, V.i)}
+      <img class="kg-vnchar" id="kgAdv" src="${ART('advisors/' + f.who.toLowerCase() + '-neutral')}" alt="${TITLE[f.who]}">
+      <div class="kg-hall">
+      <div class="kg-pet kg-vnbox">
+        <div class="kg-vnname"><b>${TITLE[f.who]}</b><small>${f.kind} · ${esc(a.name)}</small></div><small class="kg-pn">Petition ${V.i + 1} of ${V.qs.length}</small><div class="kg-vnscroll">
         <p class="kg-frame">${f.pre}</p>
         <div class="kg-qbox">${typeof qInline === 'function' ? qInline(q.q) : esc(gmPlain(q.q))}</div>
         ${f.post ? `<p class="kg-frame">${f.post}</p>` : ''}
         <div class="kg-ch" id="kgCh">${q.ch.map((c, k) => `<button class="kg-c" data-kg="ans" data-k="${k}">${typeof qInline === 'function' ? qInline(c) : esc(gmPlain(c))}</button>`).join('')}</div>
-        <div class="kg-pfoot"><button class="kg-decree${V.decree ? ' on' : ''}" data-kg="decree" ${V.decreeUsed && !V.decree ? 'disabled' : ''}>${V.decree ? 'Decree sealed: triple stakes' : V.decreeUsed ? 'Decree spent this council' : 'Seal a royal decree'}</button>
+        <div class="kg-pfoot"><button class="kg-decree${V.decree ? ' on' : ''}" data-kg="decree" ${V.decreeUsed && !V.decree ? 'disabled' : ''}><img src="${ART('gui/seal-decree')}" alt="">${V.decree ? 'Decree sealed: triple stakes' : V.decreeUsed ? 'Decree spent this council' : 'Seal a royal decree'}</button>
           <span class="g-bar-sp"></span><small class="kg-stake">${V.decree ? 'Right: +' + gain(q, true).gold + ' Gold, +' + gain(q, true).favor + '% Favor · Wrong: −20 Gold, −12% Favor' : 'Right: +' + gain(q).gold + ' Gold, +' + gain(q).favor + '% Favor · Wrong: −3% Favor'}</small></div>
         <div id="kgRes"></div>
-      </div></div></div>`;
+      </div></div></div></div></div>`;
     KG.on.petition.forEach(f => f(q, L));
   }
   const gain = (q, d) => { const base = 8 + Math.min(4, V.right) * 2; return d ? {gold: base * 3, favor: 6} : {gold: base, favor: 2}; };
@@ -558,7 +551,9 @@ GB['kingdom'] = (() => {
     if (!q.src){ const o = own()[qkey(q)] || (own()[qkey(q)] = {seen: 0, right: 0, streak: 0, lastOk: null}); o.seen++; o.lastOk = ok; if (ok){ o.right++; o.streak++; } else o.streak = 0; }
     V.ans = k;
     // the court reacts: a cheer for a wise judgement, a murmur for a poor one
-    const hall = S.querySelector('.kg-hall'); if (hall){ hall.classList.remove('kg-cheer', 'kg-gasp'); void hall.offsetWidth; hall.classList.add(ok ? 'kg-cheer' : 'kg-gasp'); }
+    const hall = S.querySelector('.kg-scene'); if (hall){ hall.classList.remove('kg-cheer', 'kg-gasp'); void hall.offsetWidth; hall.classList.add(ok ? 'kg-cheer' : 'kg-gasp'); }
+    // the advisor is pleased or not
+    const adv = S.querySelector('#kgAdv'); if (adv && V.who) adv.src = ART('advisors/' + V.who.toLowerCase() + (ok ? '-pleased' : '-displeased'));
     let line;
     if (ok){ const g = gain(q, d); V.right++; K.gold += g.gold; K.favor = Math.min(100, K.favor + g.favor); V.got.gold += g.gold; V.got.favor += g.favor;
       line = `<b class="kg-good">${d ? 'The decree is proclaimed!' : 'Wisely judged.'}</b> +${g.gold} Gold, +${g.favor}% Favor.`; }
@@ -573,6 +568,7 @@ GB['kingdom'] = (() => {
       ${ok ? '' : `<div class="kg-ansbox"><small>The answer</small>${typeof qInline === 'function' ? qInline(q.ch[q.ok]) : esc(gmPlain(q.ch[q.ok]))}</div>`}${why}${rev}
       <div class="kg-btns"><button class="kg-go" data-gnext>${V.i + 1 < V.qs.length ? 'Next petition' : 'Close the council'}</button></div></div>`;
     S.querySelector('.kg-decree').disabled = true;
+    const sc = S.querySelector('.kg-vnscroll'), rs = S.querySelector('#kgRes'); if (sc && rs) sc.scrollTop = rs.offsetTop - sc.offsetTop - 8;
     save();
   }
   function next(){ V.ans = null; if (++V.i < V.qs.length) petition(); else endCouncil(); }
@@ -655,7 +651,7 @@ GB['kingdom'] = (() => {
     else KG.on.act.forEach(f => f(a, b, e));
   }
   document.addEventListener('click', e => { if (R && GMR === R && S && S.contains(e.target)) act(e); });
-  Object.assign(KG, {SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
+  Object.assign(KG, {ART, ASZ, spr, tile, SQY, SEASONS, OL, PAL, pp, BODY, FACES, TITLE, face, rng, shuffled, qkey, qm, own, mOf, landM, claimed, developed, known, status, index, save, bar, mapScreen, panel, pickQs, endSeason, tlabel, tfull, hx, nbr});
   // live views of the game's state (Object.assign would copy them once, so they are defined as getters)
   Object.defineProperties(KG, {K: {get: () => K, configurable: true}, R: {get: () => R, configurable: true}, S: {get: () => S, configurable: true},
     G: {get: () => G, configurable: true}, V: {get: () => V, set: v => { V = v; }, configurable: true}});
@@ -667,21 +663,21 @@ GB['kingdom'] = (() => {
 // Ilse the cartographer's note pinned to the corner, and a wax seal that founds the realm. The fog on the chart grows
 // with the chronicles you bring. A realm already founded skips the table and opens on the map.
 GM_MENU['kingdom'] = g => {
-  const pool = gmPool(g, gmSel(g)), n = pool.length, L = Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3)));
-  const scroll = '<svg viewBox="0 0 32 32"><rect x="6" y="9" width="20" height="14" fill="#f3e3b5" stroke="#7a5a2a" stroke-width="2"/><rect x="3" y="7" width="5" height="18" rx="2.5" fill="#d9b98a" stroke="#7a5a2a" stroke-width="2"/><rect x="24" y="7" width="5" height="18" rx="2.5" fill="#d9b98a" stroke="#7a5a2a" stroke-width="2"/><path d="M11 13h10M11 17h7" stroke="#8a6512" stroke-width="1.8" stroke-linecap="round"/><circle cx="21" cy="21" r="3" fill="#a8322d"/></svg>';
-  const candle = '<svg viewBox="0 0 60 120" aria-hidden="true"><ellipse cx="30" cy="112" rx="26" ry="7" fill="#7a5a2a"/><rect x="18" y="44" width="24" height="68" rx="3" fill="#f4ead2" stroke="#a89060" stroke-width="2"/><path d="M30 44 V36" stroke="#2a2230" stroke-width="2"/><path class="kg-dflame" d="M30 8 C40 22 38 34 30 38 C22 34 20 22 30 8Z" fill="#ffb347"/><path d="M30 20 C34 28 33 34 30 36 C27 34 26 28 30 20Z" fill="#fff3b0"/></svg>';
-  const compass = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#d9b98a" stroke="#6a4522" stroke-width="4"/><circle cx="50" cy="50" r="34" fill="#f3e3b5" stroke="#8a6512" stroke-width="2"/><path d="M50 18 L58 50 L50 82 L42 50Z" fill="#a8322d"/><path d="M50 50 L58 50 L50 82Z" fill="#2c3a2e"/><path d="M18 50 L50 44 L82 50 L50 56Z" fill="#8a6512" opacity=".55"/><circle cx="50" cy="50" r="4" fill="#2b2418"/></svg>';
-  return `<div class="kg kg-desk">
+  const pool = gmPool(g, gmSel(g)), n = pool.length, L = Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3))), A = p => KGA.base + p + '.webp';
+  const scroll = `<img src="${A('props/obj-scroll')}" alt="">`;
+  // the table is painted at 2559 x 1438: Ilse's note, the chart and the chronicles sit where the painting leaves room
+  return `<div class="kg kg-desk"><div class="kg-dstage">
     <div class="kg-dtop"><button class="kg-leave" data-gx="leave">← Back</button><b>The cartographer’s table</b></div>
-    <span class="kg-dcandle">${candle}</span><span class="kg-dcompass">${compass}</span>
-    <div class="kg-dnote"><b>Royal cartographer Ilse</b>
+    <img class="kg-dprop kg-dcandle" src="${A('props/obj-candle1')}" alt=""><img class="kg-dprop kg-ddiv" src="${A('props/obj-dividers')}" alt="">
+    <div class="kg-dnote"><img class="kg-dpin" src="${A('props/pin')}" alt=""><b>Royal cartographer Ilse</b>
       <p>“Put your chronicles on the table, Your Majesty, and I’ll draw you the land inside them. Each topic gets a town, and a few towns make a land. Bring more and the map gets bigger.”</p>
       <p>“You’ll start in the land you know best. The rest stays under fog until your rule gets there. Sit with your council, hear what each land asks of you, and judge well. A land kneels at 60% mastery and flourishes at 85%.”</p></div>
     <div class="kg-dchart"><div class="kg-dcart"><b id="kgDl">${L} ${L === 1 ? 'land lies' : 'lands lie'} in the fog</b><small id="gsN" data-unit="questions charted" data-few="Bring chronicles with at least # questions"></small></div>
-      <div class="kg-fsea" id="kgSea"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + L * .036).toFixed(2)}">${[...Array(11)].map((_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="kg-fwhite" id="kgWhite"></div></div>
-      <button class="kg-dseal" data-gsgo><span>Found the realm</span></button></div>
-    <div class="kg-drolls" id="gsSrc"><b class="gm-mh">Your chronicles</b>${gmMenuSrc(g, {ic: scroll, all: ['Bring every chronicle', 'Roll them all back up']})}</div>
-  </div>`;
+      <div class="kg-fsea" id="kgSea" style="background-image:url(${A('backgrounds/sea-chart')})"><div class="kg-fog-big" id="kgFog" style="--s:${(.55 + L * .036).toFixed(2)}"><img class="kg-fogimg" src="${A('map/map-fog')}" alt="">
+        ${['mist-1-thin', 'mist-2-puffy', 'mist-3-broken', 'mist-4-low-left', 'mist-5-low-right'].map((m, i) => `<img class="kg-dmist" src="${A('map/fog-layers/' + m)}" alt="" style="--i:${i}">`).join('')}</div><div class="kg-fwhite" id="kgWhite"></div></div>
+      <button class="kg-dseal" data-gsgo><img class="kg-wax kg-wsoft" src="${A('props/wax-soft')}" alt=""><img class="kg-wax kg-wpress" src="${A('props/wax-pressed')}" alt=""><span>Found the realm</span></button></div>
+    <div class="kg-drolls" id="gsSrc"><b class="gm-mh"><img src="${A('icons/icon-quiz')}" alt="">Your chronicles</b>${gmMenuSrc(g, {ic: scroll, all: ['Bring every chronicle', 'Roll them all back up']})}</div>
+  </div></div>`;
 };
 GM_MENU['kingdom'].skip = g => { const all = store.get('fb.king', {}) || {}, K = all[g.id]; return !!(K && K.lands && K.world); };
 GM_MENU['kingdom'].upd = (st, n) => { const L = n < 4 ? 0 : Math.min(kgLandsFor(n), Math.max(1, Math.floor(n / 3))), f = st.querySelector('#kgFog'), d = st.querySelector('#kgDl');
