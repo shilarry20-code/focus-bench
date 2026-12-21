@@ -570,19 +570,77 @@ GB['kingdom'] = (() => {
     out.push(at.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(''));
     return `<svg class="kg-courtsc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="The great hall: your court gathered along the carpet, ${TITLE[who]} before the throne, and petitioners from ${esc(L.name)} waiting">${out.join('')}</svg>`;
   }
+  // what the advisors say when they bring a petition, a set of lines for each advisor and kind of petition (n is the
+  // town that sends it). Lines are dealt like the questions: from a shuffled deck kept in the save, so the same words
+  // only come back once the others have all been said, and never twice in a row.
+  const SAY = {
+    tf: [[n => '“Your Majesty, the guild insists that…”', n => '“They beg you to make it law.”'],
+      [n => `“The elders of ${n} hold this to be true:”`, n => '“Shall it stand, Your Majesty?”'],
+      [n => `“A crier in ${n} has been shouting this in the square all week:”`, n => '“Is he right?”'],
+      [n => `“The guild of ${n} wants this written into the town charter:”`, n => '“Is it true, or do I tear it up?”'],
+      [n => `“Someone nailed this to every door in ${n}:”`, n => '“Do we let it stay up, Your Majesty?”'],
+      [n => `“Two magistrates of ${n} have argued over this for a month:”`, n => '“True or false? Your word ends it.”'],
+      [n => `“The town council of ${n} would like it made law that…”`, n => '“I said I’d ask you first.”']],
+    vexOdd: [n => '“My spies bring word, Your Majesty, but one report rings false. Judge it:”',
+      n => `“Most of what came back from ${n} is true. Not all of it. Judge:”`,
+      n => `“Someone in ${n} is feeding my people bad news. Which part doesn’t hold?”`,
+      n => `“A forger in ${n} slipped something in with the honest reports. Pick it out:”`,
+      n => `“My people in ${n} can’t tell which of these is wrong, Your Majesty. Can you?”`,
+      n => '“One of my informants is lying to me. I’d like to know which story is his:”'],
+    maren: [n => `“The scholars of ${n} put a question to the throne:”`,
+      n => `“The school at ${n} has argued over this all winter, Your Majesty. They want your answer:”`,
+      n => `“A letter from the library at ${n}. They’ve asked the crown to settle it:”`,
+      n => `“Your Majesty, the students of ${n} can’t agree on this, and neither can their masters:”`,
+      n => `“I found this in the margin of a manuscript from ${n}. I’d like your reading of it:”`,
+      n => `“The tutors of ${n} sent this under seal. They’ll teach whatever you rule:”`,
+      n => `“The archive keepers at ${n} have a gap in their records, Your Majesty. Help me fill it:”`,
+      n => `“I’ll admit I want to hear you answer this one myself. It came from ${n}:”`],
+    aldric: [n => `“A matter from ${n} awaits your judgment, Your Majesty:”`,
+      n => `“The elders of ${n} have come to the hall. They’ll wait as long as it takes:”`,
+      n => `“Your Majesty, the magistrates of ${n} have passed this one up to the throne:”`,
+      n => `“${n} asks for a ruling. I told them you’d hear it today:”`,
+      n => `“One more from ${n}, Your Majesty. The reeve rode two days to bring it:”`,
+      n => `“The court has heard both sides from ${n}. Now they want yours:”`,
+      n => `“I’ve read this petition from ${n} twice, Your Majesty. Better you hear it plainly:”`,
+      n => `“${n} has been patient about this one. Let’s not make them wait longer:”`],
+    coinSum: [n => '“The ledgers will not balance until this is settled, Your Majesty:”',
+      n => `“I’ve run the sums from ${n} three times and got three answers. Your Majesty?”`,
+      n => `“The counting house of ${n} needs a figure, and they need it right:”`,
+      n => `“Numbers from ${n}, Your Majesty. Get these wrong and someone pays twice:”`,
+      n => `“The tax rolls of ${n} are waiting on this one figure:”`,
+      n => `“A merchant from ${n} swears by his numbers. I don’t. Check them for me:”`],
+    coin: [n => `“Before I loosen the purse for ${n}, Your Majesty, settle this:”`,
+      n => `“${n} wants silver for this. I want an answer first:”`,
+      n => `“Every coin I send to ${n} should buy something wise. Rule on this:”`,
+      n => `“The guildmasters of ${n} have their hands out again, Your Majesty. Answer them:”`,
+      n => `“I’ll open the strongbox for ${n} once this is decided:”`,
+      n => `“${n} keeps asking the treasury this. Perhaps they’ll take it better from you:”`,
+      n => `“It costs less to rule well now than to fix it later, Your Majesty. From ${n}:”`],
+    vex: [n => `“My spies bring word from ${n}, Your Majesty. Judge what they found:”`,
+      n => `“Someone in ${n} has been asking questions. Here’s one of them:”`,
+      n => `“I had a man listening in a tavern in ${n}. He came back with this:”`,
+      n => `“Quietly, Your Majesty. This came out of ${n} sewn into a boot:”`,
+      n => `“My people in ${n} want to know which way to lean. Tell them:”`,
+      n => `“A letter from ${n} we weren’t meant to read. It asks this:”`,
+      n => `“${n} is whispering about this. I’d rather they heard the truth from you:”`],
+    good: ['Wisely judged.', 'The hall applauds.', 'A sound ruling.', 'The scribe writes it down with a flourish.', 'The court nods along.', 'Well ruled, Your Majesty.'],
+    bad: ['The court murmurs.', 'Someone at the back of the hall coughs.', 'The scribe hesitates before writing it down.', 'A few nobles trade a look.', 'The hall goes quiet.', 'That will be talked about.']
+  };
+  function sayPick(key){
+    const n = SAY[key].length, D = K.say || (K.say = {}), d = D[key] = (D[key] || []).filter(i => i < n);
+    if (!d.length){ d.push(...shuffled([...Array(n).keys()], Math.random() * 1e9 | 0)); if (n > 1 && d[0] === D['l' + key]) d.push(d.shift()); }
+    return D['l' + key] = d.shift();
+  }
+  // a petition's words are picked once, so going back to it (or checking who brings the next one) keeps them
+  function said(key, slot){ const M = V.said || (V.said = {}), k = slot + '|' + key; if (M[k] == null) M[k] = sayPick(key); return SAY[key][M[k]]; }
   // who brings a question, and how they frame it (the question itself is never changed)
-  function framing(q, a){
+  function framing(q, a, i = V && V.qs ? V.qs.indexOf(q) : -1){
     const t = gmPlain(q.q), isTF = q.ch.length === 2 && q.ch.every(c => /^(true|false)$/i.test(gmPlain(c)));
-    if (isTF) return {who: 'Aldric', pre: '“Your Majesty, the guild insists that…”', post: '“They beg you to make it law.”', kind: 'The guild petitions'};
-    if (/\b(not|except|false|least likely|incorrect)\b/i.test(t)) return {who: 'Vex', pre: '“My spies bring word, Your Majesty, but one report rings false. Judge it:”', post: '', kind: 'The spymaster reports'};
-    // a plain question: the council takes turns bringing them, each in their own voice
-    const turn = [
-      {who: 'Maren', pre: `“The scholars of ${a.name} put a question to the throne:”`, post: '', kind: 'The scholars ask'},
-      {who: 'Aldric', pre: `“A matter from ${a.name} awaits your judgment, Your Majesty:”`, post: '', kind: 'The chancellor brings'},
-      {who: 'Coin', pre: q.ch.some(c => /[$%]|\d/.test(gmPlain(c))) ? '“The ledgers will not balance until this is settled, Your Majesty:”' : `“Before I loosen the purse for ${a.name}, Your Majesty, settle this:”`, post: '', kind: 'The treasury asks'},
-      {who: 'Vex', pre: `“My spies bring word from ${a.name}, Your Majesty. Judge what they found:”`, post: '', kind: 'The spymaster reports'}];
-    const i = V && V.qs ? V.qs.indexOf(q) : -1;
-    const ord = V && V.adv || [0, 1, 2, 3]; return turn[ord[(i < 0 ? 0 : i) % ord.length]];
+    const plan = isTF ? ['Aldric', 'tf', 'The guild petitions'] : /\b(not|except|false|least likely|incorrect)\b/i.test(t) ? ['Vex', 'vexOdd', 'The spymaster reports']
+      : [['Maren', 'maren', 'The scholars ask'], ['Aldric', 'aldric', 'The chancellor brings'], ['Coin', q.ch.some(c => /[$%]|\d/.test(gmPlain(c))) ? 'coinSum' : 'coin', 'The treasury asks'],
+        ['Vex', 'vex', 'The spymaster reports']][(V && V.adv || [0, 1, 2, 3])[(i < 0 ? 0 : i) % 4]];
+    const [who, key, kind] = plan;
+    return {who, kind, key, words: () => { const w = said(key, i); return Array.isArray(w) ? {pre: w[0](a.name), post: w[1](a.name)} : {pre: w(a.name), post: ''}; }};
   }
 
   /* ---- the Council: five petitions from one land ---- */
@@ -602,13 +660,13 @@ GB['kingdom'] = (() => {
     const L = K.lands[V.sel]; if (!R.pool.length) return;
     const qs = pickQs(), units = [...new Set(qs.map(topicOf))];
     const before = {land: alg(L), joined: L.areas.map((a, j) => joined(L, j)), units: units.map(t => [t, unitM(t)]), st: status(L), stAll: K.lands.map(status)};
-    V = {...V, screen: 'council', L, qs, adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
+    V = {...V, screen: 'council', said: {}, L, qs, adv: shuffled([0, 1, 2, 3], Math.random() * 1e9 | 0), i: 0, decree: false, decreeUsed: false, got: {gold: 0, favor: 0}, right: 0, before, ans: null};
     K.greeted = 1; V.enter = 1; petition();
   }
   // which of the land's towns sends a petition: the same town for the same question, so it reads the same each time
   function areaOf(L, q){ const k = qkey(q); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return L.areas[Math.abs(h) % L.areas.length]; }
   function petition(){
-    const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a); gmSeen(q);
+    const L = V.L, q = V.qs[V.i], a = areaOf(L, q), f = framing(q, a, V.i); Object.assign(f, f.words()); gmSeen(q);
     V.who = f.who; const enter = V.enter; V.enter = 0;
     // like a visual novel: the hall blurs behind, the advisor stands full height over the text box at the bottom
     S.innerHTML = `<div class="kg kg-court">${bar()}<div class="kg-scene kg-vn">${court(L, f.who, V.i)}
@@ -641,9 +699,9 @@ GB['kingdom'] = (() => {
     const adv = S.querySelector('#kgAdv'); if (adv && V.who) adv.src = ART('advisors/' + V.who.toLowerCase() + (ok ? '-pleased' : '-displeased'));
     let line;
     if (ok){ const g = gain(q, d); V.right++; K.gold += g.gold; K.favor = Math.min(100, K.favor + g.favor); V.got.gold += g.gold; V.got.favor += g.favor;
-      line = `<b class="kg-good">${d ? 'The decree is proclaimed!' : 'Wisely judged.'}</b> +${g.gold} Gold, +${g.favor}% Favor.`; }
+      line = `<b class="kg-good">${d ? 'The decree is proclaimed!' : said('good', V.i)}</b> +${g.gold} Gold, +${g.favor}% Favor.`; }
     else { const lg = d ? 20 : 0, lf = d ? 12 : 3; K.gold = Math.max(0, K.gold - lg); K.favor = Math.max(0, K.favor - lf); V.got.gold -= lg; V.got.favor -= lf;
-      line = `<b class="kg-bad">${d ? 'The decree is struck down.' : 'The court murmurs.'}</b> ${lg ? `−${lg} Gold, ` : ''}−${lf}% Favor.`; }
+      line = `<b class="kg-bad">${d ? 'The decree is struck down.' : said('bad', V.i)}</b> ${lg ? `−${lg} Gold, ` : ''}−${lf}% Favor.`; }
     if (d){ V.decree = false; V.decreeUsed = true; }
     const aA = alg(V.L), uA = unitM(t);
     S.querySelectorAll('.kg-c').forEach((b, j) => { b.disabled = true; if (j === q.ok) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
@@ -661,7 +719,7 @@ GB['kingdom'] = (() => {
     if (V.leaving) return;
     const adv = S.querySelector('#kgAdv'), more = V.i + 1 < V.qs.length;
     // the same advisor bringing the next petition too just stays where they are
-    const nq = more && V.qs[V.i + 1], same = more && framing(nq, areaOf(V.L, nq)).who === V.who;
+    const nq = more && V.qs[V.i + 1], same = more && framing(nq, areaOf(V.L, nq), V.i + 1).who === V.who;
     if (more && same){ V.ans = null; V.i++; petition(); return; }
     if (more && adv && gbMot()){ V.leaving = 1; adv.classList.remove('kg-enter'); adv.classList.add('kg-exit'); if (KG.snd) KG.snd.steps(5);
       setTimeout(() => { V.leaving = 0; if (GMR !== R || !S.contains(adv)) return; V.ans = null; V.i++; V.enter = 1; petition(); }, 420); return; }
