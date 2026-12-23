@@ -151,16 +151,18 @@ GM_TITLE['kingdom'] = (() => {
   const of = g => { const K = all()[g.id]; return K && K.lands && K.world ? K : null; };
   const others = g => Object.entries(all()).filter(([k, K]) => !k.startsWith('line:') && k !== g.id && K && K.lands && K.world && guideById(k)).map(([k, K]) => ({gid: k, t: K.realm, s: `${guideById(k).title} · ${line(K)}`}));
   const aldric = (mood, h) => `<div class="gtk-vn"><img src="${A('advisors/aldric-' + mood)}" alt="Chancellor Aldric"><div>${h}</div></div>`;
+  // pennants on the painted tower tips (in the painting's own pixels)
+  const FLAGS = [[783, 74, 1.15, '#a02c2c'], [664, 171, .85, '#2f4a7d'], [597, 271, .7, '#a02c2c'], [877, 266, .75, '#2f4a7d']];
   const CLOTH = [['#8c2a2a', '#6b1c20'], ['#2f4a7d', '#213660']];
   return {
-    // the painting, with the mist drifting between the castle and the wall
-    scene: () => `<div class="gtk-bg" aria-hidden="true"><div class="gtk-paint"></div>${[1, 3, 5].map((n, i) => `<img class="gtk-mist m${i}" src="${A('map/fog-layers/' + ['mist-1-thin', '', 'mist-3-broken', '', 'mist-5-low-right'][n - 1])}" alt="">`).join('')}<div class="gtk-wall"></div>
+    // the painting, with pennants flying from its towers and mist drifting over the valley
+    scene: () => `<div class="gtk-bg" aria-hidden="true"><div class="gtk-paint"></div>${[1, 3, 5].map((n, i) => `<img class="gtk-mist m${i}" src="${A('map/fog-layers/' + ['mist-1-thin', '', 'mist-3-broken', '', 'mist-5-low-right'][n - 1])}" alt="">`).join('')}<svg class="gtk-flags" viewBox="0 0 1376 768" preserveAspectRatio="xMidYMax slice">${FLAGS.map(([x, y, k, c], i) => `<g transform="translate(${x} ${y}) scale(${k})"><path style="--d:${i}" d="M0 0 Q9 -3 17 1 T34 5 Q25 8 17 11 T0 13Z" fill="${c}" stroke="#3a2015" stroke-width="1.3" stroke-linejoin="round"/></g>`).join('')}</svg>
       <svg class="gtk-birds" viewBox="0 0 200 60">${[[20, 30, 1], [44, 20, .8], [62, 36, .7], [90, 14, .6]].map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="b${i}" d="M-9 -4 Q-4 -7 0 0 Q4 -7 9 -4" fill="none" stroke="#3a3030" stroke-width="1.8" stroke-linecap="round"/></g>`).join('')}</svg></div>`,
     logo: `<h1 class="gtk-logo"><img src="${'assets/kingdom/'}relics/crown.webp" alt=""><span>Kingdom</span></h1>`,
     saved: g => { const K = of(g); return K && line(K); }, others,
     wipe: g => { const a = all(); delete a[g.id]; store.set('fb.king', a); },
     items: g => { const K = of(g), o = others(g); return [
-      K && {k: 'continue', t: 'Continue', s: `${K.realm} · ${line(K)}`, ic: 'icons/icon-capital'}, {k: 'new', t: 'New realm', ic: 'icons/icon-land-claimed'}, o.length && {k: 'load', t: 'Other realms', ic: 'icons/icon-land-unclaimed'},
+      K && {k: 'continue', t: 'Continue', s: `${K.realm} · ${line(K)}`, ic: 'icons/icon-capital'}, {k: 'new', t: 'New realm', ic: 'icons/icon-land-claimed'}, o.length && {k: 'load', t: 'Realms', ic: 'icons/icon-land-unclaimed'},
       {k: 'records', t: 'Annals', ic: 'icons/icon-lore'}, {k: 'how', t: 'Ask Aldric', ic: 'icons/icon-council'}, {k: 'set', t: 'Settings', ic: 'icons/icon-lane-smith'}, {k: 'quit', t: 'Leave', ic: 'gui/util-horn'}].filter(Boolean); },
     item: (x, i) => { const c = CLOTH[i % 2]; return `<button class="gtk-ban${x.k === 'continue' ? ' big' : ''}" data-gt="${x.k}" style="--i:${i}"><svg viewBox="0 0 100 160" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0 H97 V146 L50 158 L3 146Z" fill="${c[0]}" stroke="#3a2015" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M3 0 H20 V149 L3 146Z M80 0 H97 V146 L80 149Z" fill="${c[1]}" opacity=".55"/><path d="M9 0 V141.500 L50 151.500 L91 141.500 V0" fill="none" stroke="#d9b45a" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
       <img src="${A(x.ic)}" alt=""><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>`; },
