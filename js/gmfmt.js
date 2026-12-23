@@ -20,12 +20,15 @@ const GF_FAST = {pick: 6, tf: 3.5, match: 11, order: 11, build: 11, spot: 7};
 function gfPairs(){
   const r = GMR, out = [], seen = new Set();
   (r.pool || []).forEach(q => {
-    let l, rt, h = '';
+    let l, rt, h = '', decoys = [];
     if (q.card && q.pairL && q.pairR){ l = gmPlain(q.pairL); rt = gmPlain(q.pairR); h = q.card.h ? gmPlain(q.card.h) : ''; }
-    else if (q.ch && q.ok != null){ l = gmPlain(q.q); rt = gmPlain(q.ch[q.ok]); }
+    else if (q.ch && q.ok != null){
+      l = gmPlain(q.q); rt = gmPlain(q.ch[q.ok]);
+      decoys = q.ch.filter((_, i) => i !== q.ok).map(c => gmPlain(c)).filter(c => c && c.length <= 110 && !/^(true|false|yes|no)$/i.test(c));
+    }
     if (!l || !rt || l.length > 120 || rt.length > 110 || /^(true|false|yes|no)$/i.test(rt)) return;
     const k = normAns(rt); if (!k || seen.has(k)) return; seen.add(k);
-    out.push({l, r: rt, h, review: q.review || '', tag: q.tag || 'Terms', term: !!q.card});
+    out.push({l, r: rt, h, decoys, review: q.review || '', tag: q.tag || 'Terms', term: !!q.card, num: !!gfNum(rt)});
   });
   return out;
 }
@@ -52,12 +55,33 @@ function gfBuild(fmt){
     return {fmt, q, text, plain, truth: say === right, right, say};
   }
   if (fmt === 'match'){
-    const p = gmShuffle(pairs()).slice(0, 3); if (p.length < 3) return null;
-    return {fmt, pairs: p, rights: gmShuffle(p.map((_, i) => i))};
+    const all = pairs(); if (all.length < 3) return null;
+    // group by same section/quiz & answer shape (number vs text) so pairs aren't obvious by elimination
+    const byKey = new Map();
+    all.forEach(x => { const k = (x.term ? 't:' + x.h : 'q:' + x.tag) + ':' + (x.num ? 'n' : 's'); (byKey.get(k) || byKey.set(k, []).get(k)).push(x); });
+    const groups = [...byKey.values()].filter(g => g.length >= 3);
+    const src = groups.length ? groups[Math.floor(Math.random() * groups.length)] : all;
+    const p = gmShuffle(src).slice(0, 3);
+    // add up to 2 plausible decoys on the right so the last pair isn't a freebie
+    const used = new Set(p.map(x => normAns(x.r))), decoys = [];
+    const cand = gmShuffle(p.flatMap(x => x.decoys || []).concat(src.filter(x => !p.includes(x)).map(x => x.r)).concat(all.filter(x => !p.includes(x) && x.num === p[0].num).map(x => x.r)));
+    for (const d of cand){ const k = normAns(d); if (k && !used.has(k)){ used.add(k); decoys.push(d); if (decoys.length >= 2) break; } }
+    const rights = gmShuffle(p.map((x, i) => ({idx: i, text: x.r})).concat(decoys.map(text => ({idx: -1, text}))));
+    return {fmt, pairs: p, rights};
   }
   if (fmt === 'spot'){
-    const p = gmShuffle(pairs()).slice(0, 4); if (p.length < 4) return null;
-    const bad = Math.floor(Math.random() * 3), st = p.slice(0, 3).map((x, i) => ({l: x.l, r: i === bad ? p[3].r : x.r, real: x.r, review: x.review, h: x.h}));
+    const all = pairs(); if (all.length < 4) return null;
+    // group by same section/quiz & answer shape, and prefer the false item's own wrong choice (decoy) so it's believable
+    const byKey = new Map();
+    all.forEach(x => { const k = (x.term ? 't:' + x.h : 'q:' + x.tag) + ':' + (x.num ? 'n' : 's'); (byKey.get(k) || byKey.set(k, []).get(k)).push(x); });
+    const groups = [...byKey.values()].filter(g => g.length >= 4);
+    const src = groups.length ? groups[Math.floor(Math.random() * groups.length)] : all;
+    const p = gmShuffle(src).slice(0, 4), bad = Math.floor(Math.random() * 3);
+    const st = p.slice(0, 3).map((x, i) => {
+      let fake = p[3].r;
+      if (i === bad && x.decoys && x.decoys.length) fake = x.decoys[Math.floor(Math.random() * x.decoys.length)];
+      return {l: x.l, r: i === bad ? fake : x.r, real: x.r, review: x.review, h: x.h};
+    });
     return {fmt, st, bad};
   }
   if (fmt === 'order'){
@@ -69,10 +93,12 @@ function gfBuild(fmt){
   }
   if (fmt === 'build'){
     // a number answer gets the keypad; a short term gets letter tiles
-    const qs = (r.pool || []).filter(q => q.ch && q.ok != null && gfNum(q.ch[q.ok]));
+    const g = typeof guideById === 'function' ? guideById(r.gid) : null;
+    const shorts = g && typeof gmShortPool === 'function' ? gmShortPool(g, gmSel(g)).filter(q => gfNum(q.answer)) : [];
+    const qs = (r.pool || []).filter(q => q.ch && q.ok != null && gfNum(q.ch[q.ok])).concat(shorts);
     const terms = (r.pool || []).filter(q => q.card && q.card.kind === 'term' && q.pairL && q.pairR && /^[A-Za-z][A-Za-z '\-]{1,15}$/.test(gmPlain(q.pairL)) && gmPlain(q.pairL).replace(/[^A-Za-z]/g, '').length >= 3);
     const useNum = qs.length && (!terms.length || Math.random() < .5);
-    if (useNum){ const q = qs[Math.floor(Math.random() * qs.length)]; return {fmt, kind: 'num', q, prompt: q.q, ans: gmPlain(q.ch[q.ok]), typed: ''}; }
+    if (useNum){ const q = qs[Math.floor(Math.random() * qs.length)]; return {fmt, kind: 'num', q, prompt: q.q, ans: gmPlain(q.short ? q.answer : q.ch[q.ok]), typed: ''}; }
     if (terms.length){
       const q = terms[Math.floor(Math.random() * terms.length)], word = gmPlain(q.pairL), letters = word.toUpperCase().replace(/[^A-Z]/g, '').split('');
       const abc = 'ABCDEFGHIKLMNOPRSTUWY', extra = Array.from({length: Math.min(3, Math.max(2, 10 - letters.length))}, () => abc[Math.floor(Math.random() * abc.length)]);
@@ -116,10 +142,10 @@ function gfShow(host, it, done, opts){
   if (it.fmt === 'match'){
     let pickL = null, miss = 0, got = 0;
     const L = it.pairs, R = it.rights;
-    host.innerHTML = `<div class="gf gf-box">${head(L[0].term ? 'Match each term to its meaning.' : 'Match each question to its answer.')}<div class="gf-mt"><div class="gf-col">${L.map((p, i) => `<button class="gf-m l" data-gml="${i}">${qInline(p.l)}</button>`).join('')}</div><div class="gf-col">${R.map(i => `<button class="gf-m r" data-gmr="${i}">${qInline(L[i].r)}</button>`).join('')}</div></div><p class="gf-note" id="gfNote">Tap one on the left, then its match on the right.</p></div>`;
+    host.innerHTML = `<div class="gf gf-box">${head(L[0].term ? 'Match each term to its meaning.' : 'Match each question to its answer.')}<div class="gf-mt"><div class="gf-col">${L.map((p, i) => `<button class="gf-m l" data-gml="${i}">${qInline(p.l)}</button>`).join('')}</div><div class="gf-col">${R.map((x, k) => `<button class="gf-m r" data-gmr="${k}">${qInline(x.text)}</button>`).join('')}</div></div><p class="gf-note" id="gfNote">Tap one on the left, then its match on the right.</p></div>`;
     const note = h => { const e = host.querySelector('#gfNote'); if (e) e.innerHTML = h; };
     host.querySelectorAll('[data-gml]').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; host.querySelectorAll('[data-gml]').forEach(x => x.classList.remove('on')); b.classList.add('on'); pickL = +b.dataset.gml; });
-    host.querySelectorAll('[data-gmr]').forEach(b => b.onclick = () => { if (pickL == null || b.classList.contains('done')) return; const j = +b.dataset.gmr, lb = host.querySelector(`[data-gml="${pickL}"]`);
+    host.querySelectorAll('[data-gmr]').forEach(b => b.onclick = () => { if (pickL == null || b.classList.contains('done')) return; const k = +b.dataset.gmr, j = R[k].idx, lb = host.querySelector(`[data-gml="${pickL}"]`);
       if (j === pickL){ lb.classList.remove('on'); lb.classList.add('done'); b.classList.add('done'); b.style.order = -1; got++; pickL = null;
         if (got === L.length){ const ok = miss <= 1, q = miss === 0 ? 1 : miss === 1 ? .5 : 0;
           gfLog({q: `Match: ${L.map(p => gmPlain(p.l)).join(' · ')}`, ch: [L.map(p => `${gmPlain(p.l)} → ${gmPlain(p.r)}`).join('; '), `${miss} wrong pair${miss === 1 ? '' : 's'}`], ok: 0, review: L.map(p => p.review).filter(Boolean)[0] || '', tag: L[0].tag}, miss === 0);
@@ -160,7 +186,12 @@ function gfShow(host, it, done, opts){
       host.querySelectorAll('[data-gk]').forEach(b => b.onclick = () => { if (it.over) return; const k = b.dataset.gk;
         if (k === 'del'){ it.typed = it.typed.slice(0, -1); draw(); return; }
         if (k === 'ok'){ if (!it.typed) return; const want = gfNumVal(it.ans), got = gfNumVal(it.typed), ok = Math.abs(want - got) <= Math.max(.011, Math.abs(want) * .0005);
-          gmRecord(it.q, ok ? it.q.ok : (it.q.ok === 0 ? 1 : 0));   // counts toward the quiz question like any answer
+          if (it.q.short){
+            gfLog({q: it.prompt, ch: [it.ans, it.typed || '(blank)'], ok: 0, review: it.q.review || '', tag: it.q.tag || 'Build it', why: it.q.why || ''}, ok);
+            if (it.q.src) try { recordAnswer(it.q.src, ok); } catch(e){}
+          } else {
+            gmRecord(it.q, ok ? it.q.ok : (it.q.ok === 0 ? 1 : 0));   // counts toward the quiz question like any answer
+          }
           const sc = host.querySelector('.gf-screen'); sc.classList.add(ok ? 'right' : 'wrong'); host.querySelectorAll('.gf-key').forEach(x => x.disabled = true);
           fin(ok, null, ok ? `<b class="gm-ok">Exactly right!</b> ${esc(it.ans)}.` : `<b class="gm-no">Not quite.</b> You typed ${esc(it.typed)}; the answer is <b>${esc(it.ans)}</b>.${it.q.why ? ' ' + qInline(it.q.why) : ''}${it.q.review ? ` Review: ${esc(gmPlain(it.q.review))}.` : ''}`); return; }
         if (it.typed.length < 14 && !(k === '-' && it.typed) && !(k === '.' && it.typed.includes('.'))){ it.typed += k; draw(); } });
