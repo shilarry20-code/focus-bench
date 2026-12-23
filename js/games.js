@@ -308,7 +308,7 @@ addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(g
 
 /* ---- the stage every game plays on ---- */
 let GMR = null;      // the game being played
-function gmStart(g, id, replay){
+function gmStart(g, id, replay, menu){
   if (gmNoDevice({id})){ toast(`${gmGame(id).name} doesn’t play on phones. Open it on a computer or a tablet.`); return; }
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
@@ -318,13 +318,16 @@ function gmStart(g, id, replay){
   if (typeof calcToggle === 'function' && !$('#gmCalc')) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn" id="gmCalc" title="Calculator (Alt+C)" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M8.5 18h1M12 18h1M15.5 14.5V18"/></svg></button>');
   GMR = {id, gid: g.id, pool: [], next: 0, log: [], timers: [], t0: Date.now(), done: false, len: 0};
   // every game opens on its own start screen (chess has its own); Play again goes straight in
-  if (!replay && id !== 'chess') gmSetup(g, id, st); else gmPlay(g, id, st, replay);
+  if (!replay && typeof GM_TITLE === 'object' && GM_TITLE[id]) gmTitle(g, id, st, menu);   // a title and main menu first (js/gmtitle.js)
+  else if (!replay && id !== 'chess') gmSetup(g, id, st); else gmPlay(g, id, st, replay);
 }
 function gmPlay(g, id, st, replay){
   const pool = gmPool(g, gmSel(g));
   if (pool.length < 4 && id !== 'chess' && id !== 'fill-the-timeline'){ gmSetup(g, id, st); return; }
   Object.assign(GMR, {pool, next: 0, log: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)});
   GMR.replay = !!replay;
+  if (GMR.fresh && GM_TITLE[id]) GM_TITLE[id].wipe(g);   // a new game replaces the saved one only now that it starts
+  GMR.fresh = false; GMR.at = 'play'; if (typeof gtChrome === 'function') gtChrome();
   delete GMR.mood;   // the start scene's song ends; the game says which of its songs fits from here
   if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); gsPlay('start'); }
   GM_PLAYS[id]().start(GMR, st);
@@ -371,8 +374,9 @@ function gmMenuSrc(g, o = {}){
 }
 function gmSetup(g, id, st){
   // a game with a saved game in progress can go straight back to it (m.skip), if there are enough questions
+  if (GMR){ GMR.at = 'setup'; if (typeof gtChrome === 'function') gtChrome(); }
   if (GM_MENU[id]){ const m = GM_MENU[id];
-    if (m.skip && m.skip(g) && gmPool(g, gmSel(g)).length >= gmNeed(id)){ gmPlay(g, id, st); return; }
+    if (m.skip && !(GMR && GMR.fresh) && m.skip(g) && gmPool(g, gmSel(g)).length >= gmNeed(id)){ gmPlay(g, id, st); return; }
     st.innerHTML = m(g); gmSetupCount();
     // the scene has its own song (the game's 'menu' track), playing until the game starts
     if (GMR && GM_MUSIC[id] && GM_MUSIC[id].menu && typeof GMUS === 'object'){ GMR.mood = () => 'menu'; if (GMUS.playing() !== 'menu') GMUS.start(id); }
@@ -434,7 +438,7 @@ function gmRecord(q, pick){
 }
 function gmEnd(silent){
   const r = GMR; if (!r) return;
-  gmSave();
+  gmSave(); if (typeof gtClean === 'function') gtClean();
   r.timers.forEach(f => f()); GMR = null;
   if (typeof GMUS === 'object') GMUS.stop();
   if (r.log.some(l => l.q.src)) try { saveGuides(); } catch(e){}
@@ -455,7 +459,9 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#gmStage')) return;
   const b = e.target.closest('[data-gx]'); if (!b) return;
   const a = b.dataset.gx;
-  if (a === 'leave' || a === 'done') gmEnd();
+  // the setup scene's back button returns to the title, in a game that has one
+  if (a === 'leave' && GMR.at === 'setup' && typeof GM_TITLE === 'object' && GM_TITLE[GMR.id]) gtFade(() => gmStart(guideById(GMR.gid), GMR.id, false, true));
+  else if (a === 'leave' || a === 'done') gmEnd();
   else if (a === 'again'){ const g = guideById(GMR.gid), id = GMR.id; gmStart(g, id, true); }
   else if (a === 'copy') gmCopyResults(b);
 });

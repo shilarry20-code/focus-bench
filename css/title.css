@@ -1,0 +1,85 @@
+/* Title screens, main menus and the pause menu (js/gmtitle.js) */
+.gt-fade{position:fixed;inset:0;z-index:1000;background:#0b0806;opacity:0;transition:opacity .34s ease;pointer-events:all}.gt-fade.on{opacity:1}
+body.gt-title .gm-calcbtn{display:none}
+.gm-menub{right:190px}
+.gt{position:absolute;inset:0;overflow:clip;container-type:size;user-select:none}
+.gt button{font:inherit;cursor:pointer}
+.gt [hidden],.gt-pause [hidden]{display:none!important}
+.gt-logo,.gt-press,.gt-menu,.gt-page{position:absolute}
+.gt-press{left:0;right:0;border:0;background:none}
+.gt[data-at=press] .gt-menu,.gt:not([data-at=press]) .gt-press{display:none}
+.gt[data-at=page] .gt-logo,.gt[data-at=page] .gt-menu{opacity:0;pointer-events:none}
+.gt-page{inset:0;display:grid;place-items:center;padding:2vh 16px;overflow:auto;z-index:5}
+.gt-pause{position:fixed;inset:0;z-index:960;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(14,9,5,.62)}
+.gt-plist,.gt-saves{display:flex;flex-direction:column;gap:10px}
+.gt-row{display:grid;grid-template-columns:9.5em 1fr 2.6em;align-items:center;gap:14px;min-height:42px}
+.gt-row>button{grid-column:2/4;justify-self:end}
+.gt-row b{text-align:right;font-variant-numeric:tabular-nums}
+.gt-still *,.gt-still{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+
+/* ---- Kingdom ---- */
+.gt-kingdom{background:#cfc3ae;font-family:Figtree,Inter,sans-serif;color:#2b2418}
+/* --ph: how tall the painting is drawn (it covers the screen from the bottom up), so the pole and the logo stay on their spots */
+.gt-kingdom>*{--ph:max(100cqh,55.814cqw)}
+.gtk-bg,.gtk-paint{position:absolute;inset:0}
+.gtk-flags{position:absolute;inset:0;width:100%;height:100%}
+.gtk-flags path{transform-box:fill-box;transform-origin:0 50%;animation:gtkWave 1.7s ease-in-out infinite alternate;animation-delay:calc(var(--d)*-.45s)}
+@keyframes gtkWave{0%{transform:scaleX(1) skewY(5deg)}50%{transform:scaleX(.86) skewY(-3deg)}100%{transform:scaleX(1.04) skewY(-7deg)}}
+.gtk-bg{overflow:clip}
+.gtk-paint{background:url(../assets/kingdom/backgrounds/title.webp) 50% 100%/cover}
+.gtk-mist{position:absolute;width:70cqw;top:49cqh;opacity:.42;animation:gtkMist 70s linear infinite alternate}
+.gtk-mist.m1{top:53cqh;left:35cqw;opacity:.34;animation-duration:95s;animation-direction:alternate-reverse}.gtk-mist.m2{top:46cqh;left:10cqw;width:90cqw;opacity:.22;animation-duration:120s}
+@keyframes gtkMist{from{transform:translateX(-22cqw)}to{transform:translateX(26cqw)}}
+.gtk-birds{position:absolute;width:13cqw;left:0;top:30cqh;opacity:.75;animation:gtkFly 48s linear infinite}
+@keyframes gtkFly{from{transform:translate(-16cqw,4cqh)}to{transform:translate(104cqw,-12cqh)}}
+.gtk-birds path{animation:gtkFlap .9s ease-in-out infinite alternate}.gtk-birds .b1{animation-delay:-.3s}.gtk-birds .b2{animation-delay:-.6s}.gtk-birds .b3{animation-delay:-.15s}
+@keyframes gtkFlap{from{transform:scaleY(1)}to{transform:scaleY(-.35)}}
+.gt-kingdom .gt-logo{left:2.5cqw;width:calc(47.5cqw - var(--ph)*.075);bottom:calc(var(--ph)*.64);text-align:center;transition:opacity .25s}
+.gtk-logo{margin:0;line-height:0;animation:gtkIn 1.3s cubic-bezier(.2,.7,.2,1) both}
+/* on a wide, short window the top of the painting is cut off, so the logo shrinks to the sky that's left */
+.gtk-logo img{width:100%;max-width:min(calc(var(--ph)*.78),calc((97cqh - var(--ph)*.64)/.386));filter:drop-shadow(0 .5cqh .7cqh rgba(70,45,25,.35))}
+@keyframes gtkIn{from{opacity:0;transform:translateY(-3cqh)}}
+.gt-kingdom .gt-press{bottom:calc(var(--ph)*.075);font:800 max(20px,3.4cqh)/1.2 Fraunces,serif;color:#fff3d4;text-shadow:0 2px 0 #3a2415,0 0 10px rgba(40,22,8,.75);animation:gtkPulse 2.2s ease-in-out infinite;outline:0}
+@keyframes gtkPulse{50%{opacity:.45}}
+/* the painted banners hang over the wall by their loops from one long pole. --w is a narrow banner's width; the loops and
+   the point keep their painted shape (border-image slices) and only the cloth between them changes length */
+.gt-kingdom .gt-menu{--pw:min(96cqw,calc(var(--ph)*1.46));--gap:min(1cqw,14px);--un:var(--n);left:0;right:0;margin:0 auto;width:var(--pw);box-sizing:border-box;bottom:0;height:calc(var(--ph)*.287);display:flex;justify-content:center;align-items:flex-start;gap:var(--gap);transition:opacity .2s}
+.gt-kingdom .gt-menu:has(.big){--un:calc(var(--n) + .42)}
+.gt-kingdom .gt-menu:before{content:"";position:absolute;left:0;right:0;top:.35cqh;height:1.9cqh;border-radius:1cqh;background:linear-gradient(#c08a4c,#8f5d2c 45%,#5a3616);border:2px solid #2f1a10;box-shadow:0 .6cqh .8cqh rgba(25,14,8,.35)}
+.gtk-ban{--w:min(19cqh,calc((var(--pw) - 3cqw - (var(--n) - 1)*var(--gap))/var(--un)));position:relative;flex:none;width:var(--w);height:calc(var(--ph)*.262);border:0;background:none;padding:calc(var(--w)*.36) calc(var(--w)*.08) 0;display:flex;flex-direction:column;align-items:center;gap:.5cqh;color:#fbf0d2;outline:0;
+  transition:height .22s cubic-bezier(.2,.8,.3,1),filter .2s;animation:gtkDrop .7s cubic-bezier(.2,.85,.3,1.1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes gtkDrop{from{clip-path:inset(0 0 90% 0)}to{clip-path:inset(0 0 -20% 0)}}
+.gtk-ban.big{width:calc(var(--w)*1.42)}
+.gtk-ban i{position:absolute;inset:0;z-index:-1;border-style:solid;border-color:transparent;border-width:calc(var(--w)*.33) 0 calc(var(--w)*.4);border-image:var(--cloth) 111 0 135 0 fill/calc(var(--w)*.33) 0 calc(var(--w)*.4) stretch;filter:drop-shadow(0 .7cqh .5cqh rgba(20,10,6,.4))}
+.gtk-ban{--cloth:url(../assets/kingdom/gui/banner-red.webp)}.gtk-ban.blue{--cloth:url(../assets/kingdom/gui/banner-blue.webp)}.gtk-ban.big{--cloth:url(../assets/kingdom/gui/banner-wide.webp)}
+.gtk-ban.big{padding-top:calc(var(--w)*.3);gap:.3cqh}
+.gtk-ban .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.gtk-ban img{height:6.4cqh;max-width:62%;object-fit:contain}
+.gtk-ban b{font:800 clamp(14px,min(2.7cqh,1.5cqw),27px)/1.1 Fraunces,serif;text-shadow:0 1px 0 #2a1208,0 0 6px rgba(30,8,8,.45)}
+.gtk-ban small{font-size:clamp(12px,min(1.8cqh,1.05cqw),17px);line-height:1.25;color:#fbe7b8;text-wrap:balance;padding:0 4%}
+.gtk-ban:focus{height:calc(var(--ph)*.28);filter:brightness(1.2) saturate(1.08)}
+.gtk-ban:focus b{color:#ffe08a}
+.gtk-ban:active{height:calc(var(--ph)*.268)}
+.gt-kingdom[data-at=page] .gtk-bg:after{content:"";position:absolute;inset:0;background:rgba(28,17,8,.5)}
+/* a sheet of parchment for the pages and the pause menu */
+.gtk-page{position:relative;width:min(760px,100%);box-sizing:border-box;padding:34px 44px 30px;color:#2b2418;font:500 17px/1.5 Figtree,Inter,sans-serif;background:url(../assets/kingdom/gui/panel-parchment.webp) center/100% 100%;animation:gtkSheet .3s ease both}
+@keyframes gtkSheet{from{opacity:0;transform:translateY(14px)}}
+.gtk-page h2{margin:0 0 14px;text-align:center;font:800 30px/1.15 Fraunces,serif;color:#6b1c20}
+.gtk-page p{margin:0 0 11px}.gt-ps{text-align:center;color:#5d4f37}
+.gtk-pause{width:min(430px,100%);padding:36px 48px 34px}
+.gt-risk{margin:16px 0 0!important;text-align:center;font-weight:600;color:#8c2a1a}
+.gtk-page .gt-btn,.gtk-page .gt-sw{border:9px solid transparent;border-image:url(../assets/kingdom/gui/button-normal.webp) 28 fill/9px;background:none;color:#2b1a0c;font:700 17px/1.2 Fraunces,serif;padding:5px 14px;min-height:46px;cursor:pointer;outline:0}
+.gtk-page .gt-btn:focus,.gtk-page .gt-sw:focus-visible,.gtk-page .gt-sw:hover{border-image-source:url(../assets/kingdom/gui/button-hover.webp);filter:brightness(1.07);color:#7a1c1c}
+.gtk-page .gt-sw{min-width:92px;min-height:42px}.gtk-page .gt-sw.on{border-image-source:url(../assets/kingdom/gui/button-correct.webp)}
+.gt-backb{display:block;margin:20px auto 0;min-width:150px}
+.gt-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.gt-save{display:flex;flex-direction:column;gap:3px;text-align:left}.gt-save small{font:500 14px/1.3 Figtree,sans-serif;color:#4a3820}
+.gtk-page input[type=range]{appearance:none;width:100%;height:14px;border-radius:8px;border:2px solid #4a2c14;background:linear-gradient(90deg,#d9a02c var(--v),#26324f var(--v));cursor:pointer}
+.gtk-page input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;border:2px solid #3a2015;background:radial-gradient(circle at 35% 30%,#f3cf74,#a8701f)}
+.gtk-page input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:2px solid #3a2015;background:#d9a02c}
+.gtk-page input[type=range]:focus-visible{outline:3px solid #8c2a2a;outline-offset:3px}
+.gt-row span{font-weight:600}
+.gtk-vn{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:end}.gtk-vn img{width:100%;max-height:390px;object-fit:contain;object-position:50% 100%}.gtk-vn>div{align-self:center}
+.gtk-tally{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;margin-bottom:16px}.gtk-tally b{display:block;font:800 34px/1.1 Fraunces,serif;color:#6b1c20}
+.gtk-past{list-style:none;margin:0;padding:0;max-height:34vh;overflow:auto}.gtk-past li{padding:9px 4px;border-top:1px solid #b99a62}.gtk-past b{font-family:Fraunces,serif;display:block}.gtk-past small{font-size:14px;color:#5d4f37}
+@media (max-width:760px){.gtk-vn{grid-template-columns:120px 1fr}.gtk-page{padding:28px 26px}.gt-row{grid-template-columns:7.5em 1fr 2.4em}}
