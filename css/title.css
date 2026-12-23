@@ -34,11 +34,10 @@ body.gt-title .gm-calcbtn{display:none}
 @keyframes gtkFly{from{transform:translate(-16cqw,4cqh)}to{transform:translate(104cqw,-12cqh)}}
 .gtk-birds path{animation:gtkFlap .9s ease-in-out infinite alternate}.gtk-birds .b1{animation-delay:-.3s}.gtk-birds .b2{animation-delay:-.6s}.gtk-birds .b3{animation-delay:-.15s}
 @keyframes gtkFlap{from{transform:scaleY(1)}to{transform:scaleY(-.35)}}
-.gt-kingdom .gt-logo{left:2.5cqw;width:calc(47.5cqw - var(--ph)*.075);bottom:calc(var(--ph)*.655);text-align:center;transition:opacity .25s}
-.gtk-logo{margin:0;display:inline-flex;flex-direction:column;align-items:center;line-height:.9;animation:gtkIn 1.3s cubic-bezier(.2,.7,.2,1) both}
-.gtk-logo{font-size:calc((47.5cqw - var(--ph)*.075)/4.7)}
-.gtk-logo img{height:.56em;margin-bottom:-.02em}
-.gtk-logo span{font:800 1em/.95 Fraunces,serif;letter-spacing:.01em;color:#8c2a2a;-webkit-text-stroke:.1em #f7ecd0;paint-order:stroke fill;filter:drop-shadow(0 .35cqh 0 #5a3418)}
+.gt-kingdom .gt-logo{left:2.5cqw;width:calc(47.5cqw - var(--ph)*.075);bottom:calc(var(--ph)*.64);text-align:center;transition:opacity .25s}
+.gtk-logo{margin:0;line-height:0;animation:gtkIn 1.3s cubic-bezier(.2,.7,.2,1) both}
+/* on a wide, short window the top of the painting is cut off, so the logo shrinks to the sky that's left */
+.gtk-logo img{width:100%;max-width:min(calc(var(--ph)*.78),calc((97cqh - var(--ph)*.64)/.386));filter:drop-shadow(0 .5cqh .7cqh rgba(70,45,25,.35))}
 @keyframes gtkIn{from{opacity:0;transform:translateY(-3cqh)}}
 .gt-kingdom .gt-press{bottom:calc(var(--ph)*.075);font:800 max(20px,3.4cqh)/1.2 Fraunces,serif;color:#fff3d4;text-shadow:0 2px 0 #3a2415,0 0 10px rgba(40,22,8,.75);animation:gtkPulse 2.2s ease-in-out infinite;outline:0}
 @keyframes gtkPulse{50%{opacity:.45}}

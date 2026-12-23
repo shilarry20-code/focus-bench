@@ -16,6 +16,8 @@
    instead of the shared start card. Its options (length, extra options, which quizzes and terms) become things in that
    scene, and a character from the game explains how to play. Design it from what the game is trying to be. Only do this
    as part of a rework: games aren't redone just for their menu.
+   Kingdom and Monster battle also get a real title screen, main menu and pause menu in front of that scene: add the game
+   to `GM_TITLE` in `js/gmtitle.js` (styles in `css/title.css`). The setup scene is then what "new game" opens.
 6. Never paste secrets (keys, tokens). The Firebase service-account JSON lives only in the GitHub secret `FIREBASE_SA`.
 
 ## Where things are

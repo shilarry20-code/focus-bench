@@ -158,7 +158,7 @@ GM_TITLE['kingdom'] = (() => {
     // the painting, with pennants flying from its towers and mist drifting over the valley
     scene: () => `<div class="gtk-bg" aria-hidden="true"><div class="gtk-paint"></div>${[1, 3, 5].map((n, i) => `<img class="gtk-mist m${i}" src="${A('map/fog-layers/' + ['mist-1-thin', '', 'mist-3-broken', '', 'mist-5-low-right'][n - 1])}" alt="">`).join('')}<svg class="gtk-flags" viewBox="0 0 1376 768" preserveAspectRatio="xMidYMax slice">${FLAGS.map(([x, y, k, c], i) => `<g transform="translate(${x} ${y}) scale(${k})"><path style="--d:${i}" d="M0 0 Q9 -3 17 1 T34 5 Q25 8 17 11 T0 13Z" fill="${c}" stroke="#3a2015" stroke-width="1.3" stroke-linejoin="round"/></g>`).join('')}</svg>
       <svg class="gtk-birds" viewBox="0 0 200 60">${[[20, 30, 1], [44, 20, .8], [62, 36, .7], [90, 14, .6]].map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="b${i}" d="M-9 -4 Q-4 -7 0 0 Q4 -7 9 -4" fill="none" stroke="#3a3030" stroke-width="1.8" stroke-linecap="round"/></g>`).join('')}</svg></div>`,
-    logo: `<h1 class="gtk-logo"><img src="${'assets/kingdom/'}relics/crown.webp" alt=""><span>Kingdom</span></h1>`,
+    logo: '<h1 class="gtk-logo"><img src="assets/kingdom/gui/logo.webp" alt="Kingdom"></h1>',
     saved: g => { const K = of(g); return K && line(K); }, others,
     wipe: g => { const a = all(); delete a[g.id]; store.set('fb.king', a); },
     items: g => { const K = of(g), o = others(g); return [
