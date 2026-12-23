@@ -466,3 +466,14 @@ div.kg4-alert { cursor: default; } div.kg4-alert:hover { filter: none; }
 .kg-bar:has(.kg3-devbar[open]) { position: relative; z-index: 50; }
 /* Ilse's note: never smaller than you can read; on a small laptop the paper grows a little instead */
 @media (min-width: 861px) { .kg-dnote { font-size: max(.8em, 12.5px); height: auto; min-height: 27.7%; max-height: 37%; padding: 1.7em 1.1em .9em; overflow: auto; scrollbar-width: none; } .kg-dnote p { line-height: 1.34; } }
+
+/* the round buttons (menu, sound, calculator, formula sheet) sit in Kingdom's top bar, where they cover nothing */
+body.gt-kingbar .gm-calcbtn { top: 9px; bottom: auto; width: 38px; height: 38px; background: #f3e7c9; color: #3a2a14; box-shadow: 0 1px 4px rgba(0,0,0,.4); border: 1px solid #c9a24a; }
+body.gt-kingbar .gm-calcbtn svg { width: 20px; height: 20px; }
+body.gt-kingbar #gmMenuB { right: 12px; } body.gt-kingbar #gmSfx { right: 56px; } body.gt-kingbar #gmCalc { right: 100px; } body.gt-kingbar #gmFs { right: 144px; }
+body.gt-kingbar .kg-bar { padding-right: 150px; } body.gt-kingbar:has(#gmFs) .kg-bar { padding-right: 194px; }
+body.gt-kingbar .gm-snd { top: 60px; bottom: auto; }
+.kg-chip.kg-short b { color: #ff9a7a; }
+.kg3-rhea { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; } .kg3-rhea p { margin: 0; font-style: italic; color: #2b2013; line-height: 1.35; } .kg3-rhea > * { flex: none; } .kg3-rhea > p { flex: 1; }
+.kg3-rface { width: 44px; height: 44px; border-radius: 8px; border: 2px solid #c9a24a; background: #3b4a55 no-repeat 50% 2%; background-size: 230% auto; }
+body.gt-kingbar .kg-pvfoot { padding-right: 16px; } body.gt-kingbar .kg-side { padding-bottom: 24px !important; } body.gt-kingbar .kg-bscroll { padding-bottom: 20px !important; } body.gt-kingbar .kg-hall, body.gt-kingbar .kg-scene .kg-hall { padding-bottom: 24px; }

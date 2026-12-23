@@ -453,7 +453,7 @@ GB['kingdom'] = (() => {
   /* ---- the top bar ---- */
   function bar(){
     const n = K.lands.filter(claimed).length;
-    return `<div class="kg-bar"><button class="kg-leave" data-gx="leave">← Save and leave</button>${V && V.screen === 'map' ? '<button class="kg-leave kg-anew" data-kg="anew">Begin anew</button>' : ''}
+    return `<div class="kg-bar">
       <div class="kg-title"><b>${esc(K.realm)}</b><small><img class="kg-sea" src="${ART('icons/icon-season-' + SEASONS[K.season].toLowerCase())}" alt="">Year ${K.year} · Month ${K.month} · ${SEASONS[K.season]}${K.golden ? ' · ' + esc(K.golden.title) : ''}</small></div><span class="g-bar-sp"></span>
       <div class="kg-res"><span class="kg-chip"><i class="kg-gold"></i><b>${K.gold}</b> Gold</span><span class="kg-chip"><i class="kg-fav"></i><b>${K.favor}%</b> Favor</span>${KG.on.bar.map(f => f() || '').join('')}<span class="kg-chip"><i class="kg-flag"></i><b>${n} of ${K.lands.length}</b> lands${KG.swornN && KG.swornN() ? ` · ${KG.swornN()} sworn` : ''}</span></div></div>`;
   }

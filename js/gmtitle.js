@@ -29,12 +29,12 @@ function gtFade(fn){
 }
 // what the page around the game shows: nothing on the title, the menu button while playing
 function gtChrome(){
-  const T = gtNow(), at = GMR && GMR.at; document.body.classList.toggle('gt-title', !!(T && at === 'title'));
+  const T = gtNow(), at = GMR && GMR.at; document.body.classList.toggle('gt-title', !!(T && at === 'title')); document.body.classList.toggle('gt-kingbar', !!(T && at === 'play' && GMR.id === 'kingdom'));
   const st = $('#gmStage'); if (st) st.classList.toggle('gt-still', GT.still);
   let b = $('#gmMenuB'); if (!(T && at === 'play')){ if (b) b.remove(); return; }
   if (!b) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn gm-menub" id="gmMenuB" title="Menu (Esc)" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>');
 }
-function gtClean(){ const p = $('#gtPause'); if (p) p.remove(); const b = $('#gmMenuB'); if (b) b.remove(); document.body.classList.remove('gt-title'); if (document.fullscreenElement && GT.full){ GT.full = 0; document.exitFullscreen().catch(() => {}); } }
+function gtClean(){ const p = $('#gtPause'); if (p) p.remove(); const b = $('#gmMenuB'); if (b) b.remove(); document.body.classList.remove('gt-title', 'gt-kingbar'); if (document.fullscreenElement && GT.full){ GT.full = 0; document.exitFullscreen().catch(() => {}); } }
 
 /* ---- the title and the main menu ---- */
 function gmTitle(g, id, st, menu){
@@ -175,7 +175,7 @@ GM_TITLE['kingdom'] = (() => {
       <p>“Watch your borders. The rival realms push, and a land you never visit will drift to them. Answer their envoys, or let Rhea march.”</p>
       <p>“When every land answers to you, call the Grand Council. Get through that and they’ll call it a Golden Age.”</p>`),
     page: (t, h, k) => `<div class="gtk-page gtk-${k}"><h2>${esc(t)}</h2><div class="gtk-in">${h}</div>${k === 'pause' || k === 'new' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
-    pause: {t: 'Court is in recess', risk: () => { const V = window.KG && KG.V; return V && V.screen === 'skirmish' ? 'If you go now, this battle ends unfinished.' : V && V.screen === 'grand' ? 'If you go now, the Grand Council breaks up.' : ''; }},
+    pause: {t: 'Court is in recess', risk: () => { const V = window.KG && KG.V; return V && KG.inFight && KG.inFight() ? 'If you go now, the field is lost.' : ''; }},
     word: {resume: 'Return to court', leave: 'Leave the realm', fresh: 'Found a new realm?', load: 'Other realms', records: 'The royal annals', how: 'Ask Aldric'},
     fx: {move: () => gsNoise(0, .09, .05, 1900, .8, 'bandpass', 1100), pick: () => KG.fx('wood'), open: () => KG.fx('page'), back: () => KG.fx('page')},
   };
