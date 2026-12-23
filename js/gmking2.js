@@ -75,7 +75,7 @@
   const prov = L => K().prov[L.id] || (K().prov[L.id] = {pop: 16, t: {}, proj: null, v: 2});
   KG.on.start.push(migrate);
   KG.mood = s => s === 'prov' ? 'prov' : s === 'site' ? 'build' : null;
-  KG.on.bar.push(() => !K() || K().stone == null ? '' : `<span class="kg-chip"><i class="kg-stone"></i><b>${K().stone}</b> Stone</span><span class="kg-chip"><i class="kg-grain"></i><b>${K().grain}</b> Grain</span>`);
+  KG.on.bar.push(() => !K() || K().stone == null ? '' : `<span class="kg-chip"><i class="kg-stone"></i><b>${K().stone}</b> Stone</span><span class="kg-chip${K().grain < 15 && KG.provinces().length ? ' kg-short' : ''}"><i class="kg-grain"></i><b>${K().grain}</b> Grain</span>`);
 
   /* ---- a province's valley: about 60 hexes around the town hall, each valley its own shape ---- */
   const cache = {};
@@ -244,6 +244,8 @@
     else { const short = need - k.grain; k.grain = 0; let lost = 0;
       provinces().forEach(L => { const P = prov(L), share = Math.ceil(short / 2 / provinces().length * (k.govs.Vex === L.id ? .5 : 1)), l = Math.min(P.pop - 8, Math.ceil(P.pop * .12), share); if (l > 0){ P.pop -= l; lost += l; } });
       lines.push(`<li class="kg-n-lost"><b>Famine.</b> The granaries ran ${short} Grain short${winter ? ' this winter' : ''}, and ${lost} People left to find food elsewhere.</li>`); }
+    // said once as the stores run down, and every third month while they stay empty
+    if (k.grain < 15 && (!k.bare || k.t - k.bare >= 3)){ k.bare = k.t; lines.push(`<li class="kg-n-lost"><b>The granaries are nearly bare.</b> Captain Rhea says no army marches on ${k.grain} Grain.</li>`); } else if (k.grain >= 15) k.bare = 0;
     const gap = k.season === 2 || k.season === 3 ? stores() : 0;
     if (gap < 0) lines.push(`<li class="kg-n-lost"><b>The stores won’t last the winter.</b> At this rate you’ll be ${-gap} Grain short.</li>`);
     // a chance of something happening somewhere

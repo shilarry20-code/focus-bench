@@ -669,7 +669,7 @@
     SK = {li, L, base, war, isRaid, COLS, ROWS, map, weather, turn: 1, foeBuff: 1, allyBuff: 1,
       watchtower: KG.bldLv(base, 'watchtower') >= 2, tower: KG.bldLv(base, 'watchtower'), chapelLv,
       cam: {x: 0, y: 0, z: 1, auto: 1}, drag: 0,
-      utils, activeUtil: null, barricades: [], units: [...allies, ...foes], sel: allies[0].k, log: [`Turn 1 (${COLS}×${ROWS}): Move squads on blue hexes; click an enemy, ally (to heal), or Brace to answer and act.`], over: false};
+      utils, activeUtil: null, barricades: [], units: [...allies, ...foes], sel: allies[0].k, log: [war ? `The army reaches ${L.name}.` : isRaid ? `Raiders are sighted near ${L.name}.` : 'The drill begins.'], over: false};
     KG.V = {screen: 'skirmish', sel: li};
     drawSkirmish();
   }
@@ -696,6 +696,17 @@
   }
   window.addEventListener('resize', () => { if (KG.V && KG.V.screen === 'skirmish') drawFrame(); });
 
+  // Captain Rhea on the field: what she sees, never how to play
+  function fieldSay(){
+    const us = SK.units.filter(u => u.side === 'ally' && u.hp > 0), them = SK.units.filter(u => u.side === 'foe' && u.hp > 0), seen = them.filter(u => skSeen(u, SK)), hurt = us.find(u => u.hp <= u.maxHp * .4), lost = SK.units.some(u => u.side === 'ally' && u.hp <= 0);
+    const near = seen.length && Math.min(...us.flatMap(u => seen.map(f => hexDist(u.c, u.r, f.c, f.r))));
+    if (them.length === 1 && seen.length) return '“One left, Your Majesty. Let’s finish it.”';
+    if (hurt) return `“${hurt.who || hurt.name} can’t take much more of this.”`;
+    if (lost && us.length < them.length) return '“We’re losing this. I’ll hold as long as you ask me to.”';
+    if (!seen.length) return SK.turn === 1 ? {rain: '“Wet strings and mud. I’ve had better mornings.”', fog: '“I can’t see past my own horse in this.”', snow: '“Snow’s deep. It’ll slow them as much as us.”'}[SK.weather] || '“They’re out there somewhere. It’s too quiet.”' : '“I don’t like not seeing them.”';
+    if (near <= 2) return '“Here they are. Shields up!”';
+    return seen.length < them.length ? '“That’s some of them. Where are the rest?”' : '“I can see all of them now.”';
+  }
   function drawSkirmish(){
     if (!SK || !KG.V || KG.V.screen !== 'skirmish') return;
     const {L, COLS, ROWS, map, units, sel, turn, watchtower, barricades, utils, activeUtil, log, over} = SK;
@@ -789,13 +800,13 @@
       <aside class="kg-pvside">
         <div class="kg3-pills"><span class="kg-chip">Turn <b>${turn}</b></span><span class="kg-chip">Enemy <b>${seenF.length}</b> in sight${hidF.length ? ` · <b class="c-hid">${hidF.length}</b> hidden` : ''}</span>${SK.allyBuff > 1 ? '<span class="kg-chip">📯 +25% Atk</span>' : ''}${SK.foeBuff > 1 ? `<span class="kg-chip">${IC('tag-foe', '⚠')} Foe +10%</span>` : ''}</div>
         <small class="kg-kick">Your Squad</small>
-        ${selU ? `<p class="kg-note"><b>${selU.who || selU.name}</b> (${selU.name})<br>HP ${selU.hp}/${selU.maxHp} · ${selU.heal ? 'Heal' : 'Atk'} ${selU.atk} · Move ${skMove(selU, SK)} · Rng ${effRng(selU)}<br>${selU.moved ? '<span class="c-dim">Moved</span>' : '<span class="c-move">Can move</span>'} · ${selU.acted ? '<span class="c-dim">Acted</span>' : '<span class="c-heal">Can act</span>'}</p>` : '<p class="kg-note">Select a <span class="c-move">blue</span> squad on the field.</p>'}
-        <p class="kg-note">Move once per turn on <span class="c-move">blue hexes</span>. Click an <span class="c-foe">enemy (red)</span>, a <span class="c-heal">wounded ally (green)</span>, or <span class="c-brace">Brace</span> to answer a question and act.</p>
+        ${selU ? `<p class="kg-note"><b>${selU.who || selU.name}</b> (${selU.name})<br>HP ${selU.hp}/${selU.maxHp} · ${selU.heal ? 'Heal' : 'Atk'} ${selU.atk} · Move ${skMove(selU, SK)} · Rng ${effRng(selU)}<br>${selU.moved ? '<span class="c-dim">Moved</span>' : '<span class="c-move">Can move</span>'} · ${selU.acted ? '<span class="c-dim">Acted</span>' : '<span class="c-heal">Can act</span>'}</p>` : '<p class="kg-note">Waiting for orders.</p>'}
+        ${over ? '' : `<div class="kg3-rhea"><i class="kg3-rface" style="background-image:url(${KG.ART('advisors/rhea-neutral')})" aria-hidden="true"></i><p>${esc2(fieldSay())}</p></div>`}
         <small class="kg-kick">Battle Log</small>
         <ul class="kg3-log">${log.slice(0, 10).map(l => `<li class="${skLogCls(l)}">${esc2(l.replace(/^F\|/, ''))}</li>`).join('')}</ul>
       </aside>
       <div class="kg-pvfoot">
-        <div class="kg3-footinfo">${selU ? `<b>${selU.ic} ${selU.who || selU.name}</b> · ${selU.moved ? 'Moved' : 'Can move'} · ${selU.acted ? 'Acted' : 'Can act'}` : 'Select a blue squad.'}</div>
+        <div class="kg3-footinfo">${selU ? `<b>${selU.ic} ${selU.who || selU.name}</b> · ${selU.moved ? 'Moved' : 'Can move'} · ${selU.acted ? 'Acted' : 'Can act'}` : 'Your squads are waiting for orders.'}</div>
         ${utilBtns ? `<div class="kg3-utils">${utilBtns}</div>` : ''}
         <span class="g-bar-sp"></span>
         <button class="kg-btn" data-kg="skBrace" ${!over && selU && selU.side === 'ally' && !selU.acted ? '' : 'disabled'}>${IC('tag-brace', '')}Brace</button>
@@ -1039,7 +1050,7 @@
       sel.moved = true; sel.went = hexDist(c0, r0, c, r); sel.c = c; sel.r = r;
       animGlide(sel.k, c0, r0, c, r, () => drawSkirmish());
     }
-    else { SK.log.unshift(`${sel.name} can’t reach that hex (Move ${skMove(sel, SK)}; mountains block the way).`); drawSkirmish(); }
+    else { SK.log.unshift(`${sel.name} ${hexDist(sel.c, sel.r, c, r) > skMove(sel, SK) ? 'can’t march that far in one turn' : /river|lake/.test(SK.map[r][c]) ? 'can’t cross the water there' : 'can’t find a way through to there'}.`); drawSkirmish(); }
   }
 
   function endSkTurn(){
@@ -1102,14 +1113,16 @@
   function quitAsk(leave){
     if (S().querySelector('.kg-modal')) return;
     const cost = SK.war ? (SK.war.kind === 'take' ? 'You lose 5% Favor, and the Grain is already eaten.' : `You lose 5% Favor, and ${SK.L.name}’s Hold slips by 10%.`) : `The raiders reach ${SK.L.name}, and they burn or steal what they can.`;
-    S().insertAdjacentHTML('beforeend', `<div class="kg-modal" role="dialog" aria-label="Retreat"><div class="kg-mcard">${KG.face('Aldric', 56)}<small class="kg-kick">${leave ? 'Save and leave' : 'Retreat'}</small><h2>Leave the field?</h2>
+    S().insertAdjacentHTML('beforeend', `<div class="kg-modal" role="dialog" aria-label="Retreat"><div class="kg-mcard">${KG.face('Aldric', 56)}<small class="kg-kick">Retreat</small><h2>Leave the field?</h2>
       <p>${leave ? 'A battle can’t be saved halfway, so leaving now counts as a retreat. ' : ''}Retreating counts as a defeat. ${esc2(cost)}</p>
       <div class="kg-mbtns"><button class="kg-btn" data-q="1">${leave ? 'Retreat and leave' : 'Sound the retreat'}</button><button class="kg-go" data-q="0">Keep fighting</button></div></div></div>`);
     const m = S().querySelector('.kg-modal:last-child'); m.querySelectorAll('[data-q]').forEach(x => x.onclick = e => { e.stopPropagation(); m.remove(); if (x.dataset.q === '0' || !SK || SK.over) return;
-      SK.fled = 1; const vn = S().querySelector('.kg3-vnov'); if (vn) vn.remove(); finishSk(false, leave); if (leave){ const l = S().querySelector('.kg-leave'); if (l) l.click(); } else drawSkirmish(); });
+      SK.fled = 1; const vn = S().querySelector('.kg3-vnov'); if (vn) vn.remove(); finishSk(false, leave); const g = guideById(GMR.gid); if (leave === 'title') gtFade(() => gmStart(g, 'kingdom', false, true)); else if (leave) gtFade(() => gmEnd()); else drawSkirmish(); });
     m.querySelector('.kg-go').focus({preventScroll: true});
   }
-  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.kg-leave[data-gx=leave]'); if (l && S() && S().contains(l) && inFight()){ e.preventDefault(); e.stopPropagation(); quitAsk(1); } }, true);
+  // leaving from the pause menu in the middle of a raid or a war is a retreat too
+  KG.inFight = () => !!inFight();
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('#gtPause [data-gt=leave], #gtPause [data-gt=title]'); if (l && S() && inFight()){ e.preventDefault(); e.stopPropagation(); const k = l.dataset.gt; gtResume(); quitAsk(k); } }, true);
   function checkSkEnd(){
     if (!SK || SK.over) return;
     const foes = SK.units.some(u => u.side === 'foe' && u.hp > 0), allies = SK.units.some(u => u.side === 'ally' && u.hp > 0);
