@@ -906,7 +906,19 @@ GM_HOW['kingdom'] = 'Your questions become a realm. Pick how big the world is on
 // The Golden Age, in words: every bell and window open, a feast day at first light; a hammered dulcimer over a harp in
 //   D major, a broad 6/8, frame drum and tambourine dancing.
 // The fallen realm, in words: snow falling indoors, nobody there; a single recorder over a far-off drone, long silences.
+// The title, in words: first light on the castle, banners going up, a long view and a proud but unhurried walk toward it;
+//   a hammered dulcimer over harp in G Mixolydian (the flat seventh keeps it old rather than grand), a deep open drone,
+//   and a frame drum pacing like a slow procession.
 GM_MUSIC['kingdom'] = {
+  title: {
+    bpm: 72, lead: 'dulcimer', leadVol: .9, vol: .9,
+    drone: {notes: ['G2', 'D3'], v: .022, lp: 480},
+    arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 48, v: .042, voice: 'harp', up: 1},
+    chords: ['G', 'G', 'F', 'C', 'G', 'Dm', 'F', 'G', 'C', 'G', 'F', 'Dm', 'C', 'F', 'G', 'G'],
+    mel: ['D4:4 G4:6 A4:2 B4:4', 'D5:10 B4:2 A4:4', 'C5:6 A4:2 F4:8', 'G4:4 E4:4 G4:8', 'D4:4 G4:4 B4:4 D5:4', 'F5:8 E5:4 D5:4', 'C5:6 D5:2 A4:8', 'G4:12 r:4',
+      'E5:6 D5:2 C5:4 G4:4', 'B4:4 D5:4 G5:8', 'F5:6 E5:2 C5:4 A4:4', 'D5:8 A4:8', 'E5:4 G5:4 E5:4 C5:4', 'A4:6 C5:2 F5:8', 'D5:4 B4:4 A4:4 G4:4', 'G4:12 r:4'],
+    drums: {f: 'X.......x...x...'}, drumVol: .4,
+  },
   war: {
     bpm: 126, lead: 'hurdy', leadVol: .85, vol: .85,
     drone: {notes: ['D2', 'A2'], v: .03, lp: 460},
