@@ -61,37 +61,14 @@ function gmSel(g){
   // an empty choice stays empty (you unselected everything); only a guide you've never picked for gets the default
   return Array.isArray(saved) ? keys : all.filter(s => s.kind !== 'miss').map(s => s.key);
 }
-// wrong choices for a short-answer question: never the right answer or the same choice twice; for a number, nearby
-// numbers (from other answers, or ones like double, half and one off), so the choices look like real contenders
-const gmIsNum = a => /^[-−]?\$?\d[\d,]*(\.\d+)?%?$/.test(gmPlain(a).replace(/\s/g, ''));
-const gmNumOf = a => parseFloat(gmPlain(a).replace(/[,$%\s]/g, '').replace('−', '-'));
-function gmShortOthers(ans, pool){
-  const seen = new Set([normAns(ans)]), uniq = [];
-  pool.forEach(a => { const k = normAns(a); if (k && !seen.has(k)){ seen.add(k); uniq.push(a); } });
-  if (!gmIsNum(ans)) return gmShuffle(uniq.filter(a => !gmIsNum(a))).concat(gmShuffle(uniq.filter(gmIsNum))).slice(0, 3);
-  const n = gmNumOf(ans), txt = String(gmPlain(ans)), pre = txt.includes('$') ? '$' : '', post = txt.endsWith('%') ? '%' : '', whole = Number.isInteger(n);
-  const show = v => pre + (Math.abs(v) >= 10000 || txt.includes(',') ? v.toLocaleString('en-US') : String(v)) + post;
-  const vals = new Map();   // value -> how it's written
-  uniq.filter(gmIsNum).forEach(a => { const v = gmNumOf(a); if (v !== n && !vals.has(v)) vals.set(v, a); });
-  [n * 2, n / 2, n - 1, n + 1, n * 4, n / 4, n + 2, n - 2, n * 10, n / 10].forEach(v => { v = +v.toFixed(4);
-    if (v !== n && (!whole || Number.isInteger(v)) && (n < 0 || v >= 0) && !vals.has(v)) vals.set(v, show(v)); });
-  const far = v => n > 0 && v > 0 ? Math.abs(Math.log(v / n)) : Math.abs(v - n);
-  const near = [...vals.entries()].sort((a, b) => far(a[0]) - far(b[0])).slice(0, 6).map(e => e[1]);
-  return gmShuffle(near).slice(0, 3);
-}
 // turn a quiz question into a game question (four choices or true/false)
-function gmFromQuiz(x, qz, shortPool){
+// short-answer and select-all questions don't get faked into multiple-choice
+function gmFromQuiz(x, qz){
   if (x.type === 'mc' || x.type === 'tf'){
     const idx = x.choices.map((_, i) => i), order = x.type === 'tf' ? idx : gmShuffle(idx);
     return {q: x.q, ch: order.map(i => x.choices[i]), ok: order.indexOf(x.correct[0]), why: x.why || '', wn: x.wn ? order.map(i => x.wn[i] || '') : null, review: x.review || '', src: x, tag: qz.title};
   }
-  if (x.type === 'short'){
-    const others = gmShortOthers(x.answer, shortPool);
-    if (others.length < 3) return null;
-    const ch = gmShuffle([x.answer, ...others]);
-    return {q: x.q, ch, ok: ch.indexOf(x.answer), why: x.why || '', wn: null, review: x.review || '', src: x, tag: qz.title};
-  }
-  return null;     // select-all questions don't fit a one-tap answer
+  return null;
 }
 function gmFromCards(cards){
   const out = [];
@@ -107,11 +84,11 @@ function gmFromCards(cards){
   return out;
 }
 function gmPool(g, keys){
-  const quizzes = guideQuizzes(g), shortPool = quizzes.flatMap(qz => qz.questions.filter(x => x.type === 'short').map(x => x.answer));
+  const quizzes = guideQuizzes(g);
   const seen = new Set(), out = [], add = q => { if (!q) return; const k = normAns(q.q); if (seen.has(k)) return; seen.add(k); out.push(q); };
   keys.forEach(k => {
-    if (k.startsWith('q:')){ const qz = quizzes.find(z => z.id === k.slice(2)); if (qz) qz.questions.forEach(x => add(gmFromQuiz(x, qz, shortPool))); }
-    else if (k === 'miss') mistakePool(g).forEach(it => { const qz = quizzes.find(z => z.id === it.q); if (qz) add(gmFromQuiz(it.x, qz, shortPool)); });
+    if (k.startsWith('q:')){ const qz = quizzes.find(z => z.id === k.slice(2)); if (qz) qz.questions.forEach(x => add(gmFromQuiz(x, qz))); }
+    else if (k === 'miss') mistakePool(g).forEach(it => { const qz = quizzes.find(z => z.id === it.q); if (qz) add(gmFromQuiz(it.x, qz)); });
     else if (k === 'terms') gmFromCards(gmTerms(g)).forEach(add);
   });
   // the order: questions you haven't had in a while come first (never-seen ones first of all), so a big bank gets
@@ -120,6 +97,21 @@ function gmPool(g, keys){
   const shown = GM.seen[g.id] || {}, now = Date.now();
   const w = q => { const t = shown[gmQKey(q)] || 0, age = t ? now - t : 1e12; return age * (q.src && inMistakes(q.src) ? 1.6 : 1) * (.75 + Math.random() * .5); };
   return out.map(q => [q, w(q)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+// real short-answer questions (never faked into MC) for games/formats that use a keypad
+function gmShortPool(g, keys){
+  if (!g) return [];
+  const quizzes = guideQuizzes(g), seen = new Set(), out = [];
+  const add = (x, qz) => {
+    if (!x || x.type !== 'short') return;
+    const k = normAns(x.q); if (seen.has(k)) return; seen.add(k);
+    out.push({q: x.q, answer: x.answer, why: x.why || '', review: x.review || '', src: x, tag: qz.title, short: true});
+  };
+  keys.forEach(k => {
+    if (k.startsWith('q:')){ const qz = quizzes.find(z => z.id === k.slice(2)); if (qz) qz.questions.forEach(x => add(x, qz)); }
+    else if (k === 'miss') mistakePool(g).forEach(it => { const qz = quizzes.find(z => z.id === it.q); if (qz) add(it.x, qz); });
+  });
+  return out;
 }
 const gmQKey = q => normAns(gmPlainKey(q.q)).slice(0, 90);   // keys stay as they always were, so saved progress still matches
 // remember when each question was shown (per guide), so the next game starts with ones you haven't seen lately
@@ -192,8 +184,20 @@ function gmBadge(x){
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
-const gmCardHtml = x => `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}" ${gmCan(x.id) ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}">
-        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`;
+// Games that don't fit every screen list the devices they play on (shown as small icons on the card); on a phone those cards are greyed out
+const GM_DEV = {kingdom: ['computer', 'tablet']};
+// a game listed in GM_DEV shows what it plays on, as icons on its card; games that play on everything show none
+const GM_DEVICON = {
+  computer: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+  tablet: '<rect x="2" y="4.5" width="20" height="15" rx="2.2"/><path d="M9.5 16.8h5"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.8 18.4h2.4"/>'};
+const gmDevRow = x => { const d = GM_DEV[x.id]; return d ? `<span class="gm-dev" role="img" title="Plays on ${d.join(' and ')}" aria-label="Plays on ${d.join(' and ')}" style="display:flex;gap:7px;margin-top:4px;color:var(--muted)">${d.map(k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GM_DEVICON[k]}</svg>`).join('')}</span>` : ''; };
+// a phone, held either way: a touch screen whose short side is under 600 px (small tablets are 744 and up, and a narrow
+// window on a computer is still a computer). To keep another game off phones, list it in GM_DEV without 'phone'.
+const gmPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
+const gmNoDevice = x => { const d = GM_DEV[x.id]; return !!(d && !d.includes('phone') && gmPhone()); };
+const gmCardHtml = x => { const off = !gmCan(x.id) || gmNoDevice(x); return `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}${gmNoDevice(x) ? ' soon' : ''}" ${!off ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}${gmNoDevice(x) ? ' (not on phones)' : ''}">
+        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${gmNoDevice(x) ? 'This one needs a bigger screen. Open it on a computer or a tablet.' : esc(x.blurb)}</span>${gmDevRow(x)}</span></button>`; };
 // See all: a box with just that section's games
 function gmSecOpen(id){
   const sec = GM_SECS.find(x => x.id === id); if (!sec) return;
@@ -286,7 +290,7 @@ $('#page-guides').addEventListener('click', e => {
   if (a === 'pick') gmOpenPick(null);
   else if (a === 'more') gmSecOpen(b.dataset.s);
   else if (a === 'daily'){ const g = guideById(gView); if (g) gmStart(g, 'daily-challenge', true); }
-  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge'), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
+  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge' && !gmNoDevice({id: x})), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
 $('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
 $('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
@@ -305,6 +309,7 @@ addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(g
 /* ---- the stage every game plays on ---- */
 let GMR = null;      // the game being played
 function gmStart(g, id, replay){
+  if (gmNoDevice({id})){ toast(`${gmGame(id).name} doesn’t play on phones. Open it on a computer or a tablet.`); return; }
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
@@ -408,8 +413,14 @@ document.addEventListener('click', e => {
 });
 // a start that's part of the picture (a gate, a door) works from the keyboard too
 document.addEventListener('keydown', e => { const go = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#gmStage [data-gsgo][role=button]'); if (go && go.tagName !== 'BUTTON'){ e.preventDefault(); go.dispatchEvent(new MouseEvent('click', {bubbles: true})); } });
+// shuffle a question's choices (skipping True/False) so the right answer doesn't stay in the same slot
+function gmShuffleQ(q){
+  if (!q || !q.ch || q.ch.length <= 2 || q.ch.every(c => /^(true|false)$/i.test(gmPlain(c)))) return q;
+  const ord = gmShuffle(q.ch.map((_, i) => i));
+  return {...q, ch: ord.map(i => q.ch[i]), ok: ord.indexOf(q.ok), wn: q.wn ? ord.map(i => q.wn[i] || '') : null};
+}
 // the next question from the pool (it goes round again when it runs out)
-function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } const q = r.pool[r.next++]; gmSeen(q); return q; }
+function gmNextQ(){ const r = GMR; if (r.next >= r.pool.length){ r.pool = gmShuffle(r.pool); r.next = 0; } const q = r.pool[r.next++]; gmSeen(q); return gmShuffleQ(q); }
 function gmEvery(fn, ms){ const t = setInterval(fn, ms); GMR.timers.push(() => clearInterval(t)); }
 function gmLater(fn, ms){ const r = GMR, t = setTimeout(() => { if (GMR === r) fn(); }, ms); r.timers.push(() => clearTimeout(t)); }
 // you answered: keep a log for the results and count it toward the quiz question

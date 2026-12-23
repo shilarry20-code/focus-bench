@@ -68,7 +68,7 @@ function showPage(name, sec){
   });
   document.querySelectorAll('.nav-btn[data-page]').forEach(b => b.dataset.page === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelectorAll('.nav-btn[data-act="profile"]').forEach(b => name === 'profile' && typeof profWho !== 'undefined' && profWho === ME ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#moreBtn').classList.toggle('on', ['guides','notes','settings','whatsnew'].includes(name) || ((name === 'leaders' || name === 'elim' || name === 'tourney') && matchMedia('(max-width:760px)').matches));
+  $('#moreBtn').classList.toggle('on', ['guides','notes','settings'].includes(name) || ((name === 'leaders' || name === 'elim' || name === 'tourney') && matchMedia('(max-width:760px)').matches));
   $('#nav').classList.remove('more-open');
   $('#pageTitle').textContent = el.dataset.title;
   document.body.dataset.page = name;

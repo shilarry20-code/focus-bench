@@ -3,7 +3,7 @@
 ## How changes ship
 1. New branch from the latest `main` → commit → PR → merge to `main` (the owner wants finished changes merged to
    `main` so they go live; a squash-merged PR can be reverted if the old version is needed).
-2. Every shipped change gets a line in `js/whatsnew.js` and a `SYNC_VER` bump in `js/sync.js`.
+2. Every shipped change gets a `SYNC_VER` bump in `js/sync.js`. (The "What's new" page was removed; don't add one back.)
 3. Small changes (including small visual ones) don't need approval first; only big or complex updates do.
 4. Every game that gets reworked also gets its own music track in `GM_MUSIC` (`js/gmmusic.js`). Write it in this order so
    no two games sound alike: say what the game is trying to be, pick words that describe its music, then write the track
