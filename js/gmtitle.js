@@ -5,7 +5,7 @@
    A game's title:
      scene(g)      the moving scene behind everything
      logo          the game's name as drawn on the title
-     items(g)      the main menu: [{k, t, s, ic}] (k: continue, new, load, records, how, set, quit)
+     items(g)      the main menu: [{k, t, s, s2, ic}] (k: continue, new, load, records, how, set, quit)
      item(x)       draws one menu item (a <button data-gt="k"> with whatever shape the game uses)
      saved(g)      the guide's saved game in a line, or null; others(g): the same for the other guides [{gid, t, s}]
      wipe(g)       forget the saved game (only runs when the new game really starts, not when "new" is picked)
@@ -49,7 +49,8 @@ const gtRoot = () => document.querySelector('#gmStage .gt');
 function gtMenu(focus){
   const r = gtRoot(), T = gtNow(); if (!r) return; const g = guideById(GMR.gid), nav = r.querySelector('.gt-menu');
   r.dataset.at = 'menu'; r.querySelector('.gt-page').hidden = true; nav.inert = false;
-  nav.innerHTML = T.items(g).map((x, i) => T.item(x, i)).join('');
+  const its = T.items(g); nav.style.setProperty('--n', its.length);
+  nav.innerHTML = its.map((x, i) => T.item(x, i)).join('');
   const b = nav.querySelector(focus ? `[data-gt="${focus}"]` : 'button') || nav.querySelector('button'); if (b) b.focus({preventScroll: true});
 }
 function gtPage(k, t, h, from){
@@ -153,7 +154,6 @@ GM_TITLE['kingdom'] = (() => {
   const aldric = (mood, h) => `<div class="gtk-vn"><img src="${A('advisors/aldric-' + mood)}" alt="Chancellor Aldric"><div>${h}</div></div>`;
   // pennants on the painted tower tips (in the painting's own pixels)
   const FLAGS = [[783, 74, 1.15, '#a02c2c'], [664, 171, .85, '#2f4a7d'], [597, 271, .7, '#a02c2c'], [877, 266, .75, '#2f4a7d']];
-  const CLOTH = [['#8c2a2a', '#6b1c20'], ['#2f4a7d', '#213660']];
   return {
     // the painting, with pennants flying from its towers and mist drifting over the valley
     scene: () => `<div class="gtk-bg" aria-hidden="true"><div class="gtk-paint"></div>${[1, 3, 5].map((n, i) => `<img class="gtk-mist m${i}" src="${A('map/fog-layers/' + ['mist-1-thin', '', 'mist-3-broken', '', 'mist-5-low-right'][n - 1])}" alt="">`).join('')}<svg class="gtk-flags" viewBox="0 0 1376 768" preserveAspectRatio="xMidYMax slice">${FLAGS.map(([x, y, k, c], i) => `<g transform="translate(${x} ${y}) scale(${k})"><path style="--d:${i}" d="M0 0 Q9 -3 17 1 T34 5 Q25 8 17 11 T0 13Z" fill="${c}" stroke="#3a2015" stroke-width="1.3" stroke-linejoin="round"/></g>`).join('')}</svg>
@@ -162,10 +162,9 @@ GM_TITLE['kingdom'] = (() => {
     saved: g => { const K = of(g); return K && line(K); }, others,
     wipe: g => { const a = all(); delete a[g.id]; store.set('fb.king', a); },
     items: g => { const K = of(g), o = others(g); return [
-      K && {k: 'continue', t: 'Continue', s: `${K.realm} · ${line(K)}`, ic: 'icons/icon-capital'}, {k: 'new', t: 'New realm', ic: 'icons/icon-land-claimed'}, o.length && {k: 'load', t: 'Realms', ic: 'icons/icon-land-unclaimed'},
+      K && {k: 'continue', t: 'Continue', s: K.realm, s2: line(K), ic: 'icons/icon-capital'}, {k: 'new', t: 'New realm', ic: 'icons/icon-land-claimed'}, o.length && {k: 'load', t: 'Realms', ic: 'icons/icon-land-unclaimed'},
       {k: 'records', t: 'Annals', ic: 'icons/icon-lore'}, {k: 'how', t: 'Ask Aldric', ic: 'icons/icon-council'}, {k: 'set', t: 'Settings', ic: 'icons/icon-lane-smith'}, {k: 'quit', t: 'Leave', ic: 'gui/util-horn'}].filter(Boolean); },
-    item: (x, i) => { const c = CLOTH[i % 2]; return `<button class="gtk-ban${x.k === 'continue' ? ' big' : ''}" data-gt="${x.k}" style="--i:${i}"><svg viewBox="0 0 100 160" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0 H97 V146 L50 158 L3 146Z" fill="${c[0]}" stroke="#3a2015" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M3 0 H20 V149 L3 146Z M80 0 H97 V146 L80 149Z" fill="${c[1]}" opacity=".55"/><path d="M9 0 V141.500 L50 151.500 L91 141.500 V0" fill="none" stroke="#d9b45a" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
-      <img src="${A(x.ic)}" alt=""><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>`; },
+    item: (x, i) => `<button class="gtk-ban${x.k === 'continue' ? ' big' : i % 2 ? ' blue' : ''}" data-gt="${x.k}" style="--i:${i}"><i aria-hidden="true"></i><img src="${A(x.ic)}" alt=""><b>${esc(x.t)}</b>${x.s ? `<small class="nm">${esc(x.s)}</small>` : ''}${x.s2 ? `<small>${esc(x.s2)}</small>` : ''}</button>`,
     fresh: g => { const K = of(g); return aldric('displeased', `<p>“A new realm? Then ${esc(K.realm)} ends, Your Majesty${held(K) > 1 ? `, and all ${held(K)} of its lands with it` : ''}.”</p><p>“Nothing is lost until you press the seal on Ilse’s table. Look at her chart first if you like.”</p>
       <div class="gt-btns"><button class="gt-btn" data-gt="back" data-auto>Keep my realm</button><button class="gt-btn" data-gt="new2">See Ilse’s table</button></div>`); },
     records: g => { const r = GM.rec['kingdom'] || {}, past = ((all()['line:' + g.id] || {}).past || []).slice().reverse();

@@ -42,20 +42,25 @@ body.gt-title .gm-calcbtn{display:none}
 @keyframes gtkIn{from{opacity:0;transform:translateY(-3cqh)}}
 .gt-kingdom .gt-press{bottom:calc(var(--ph)*.075);font:800 max(20px,3.4cqh)/1.2 Fraunces,serif;color:#fff3d4;text-shadow:0 2px 0 #3a2415,0 0 10px rgba(40,22,8,.75);animation:gtkPulse 2.2s ease-in-out infinite;outline:0}
 @keyframes gtkPulse{50%{opacity:.45}}
-/* the banners hang over the wall from one long pole */
-.gt-kingdom .gt-menu{left:0;right:0;margin:0 auto;width:min(96cqw,calc(var(--ph)*1.46));box-sizing:border-box;bottom:0;height:calc(var(--ph)*.285);display:flex;justify-content:center;align-items:flex-start;gap:min(1cqw,14px);padding:0 1.4cqw;transition:opacity .2s}
-.gt-kingdom .gt-menu:before{content:"";position:absolute;left:0;right:0;top:-.7cqh;height:1.7cqh;border-radius:1cqh;background:linear-gradient(#a8743c,#6b431f);border:2px solid #3a2015;z-index:1}
-.gtk-ban{position:relative;flex:1 1 0;max-width:22cqh;height:calc(var(--ph)*.235);border:0;background:none;padding:2.4cqh 8px 0;display:flex;flex-direction:column;align-items:center;gap:.6cqh;color:#fbf0d2;outline:0;transform-origin:50% 0;
+/* the painted banners hang over the wall by their loops from one long pole. --w is a narrow banner's width; the loops and
+   the point keep their painted shape (border-image slices) and only the cloth between them changes length */
+.gt-kingdom .gt-menu{--pw:min(96cqw,calc(var(--ph)*1.46));--gap:min(1cqw,14px);--un:var(--n);left:0;right:0;margin:0 auto;width:var(--pw);box-sizing:border-box;bottom:0;height:calc(var(--ph)*.287);display:flex;justify-content:center;align-items:flex-start;gap:var(--gap);transition:opacity .2s}
+.gt-kingdom .gt-menu:has(.big){--un:calc(var(--n) + .42)}
+.gt-kingdom .gt-menu:before{content:"";position:absolute;left:0;right:0;top:.35cqh;height:1.9cqh;border-radius:1cqh;background:linear-gradient(#c08a4c,#8f5d2c 45%,#5a3616);border:2px solid #2f1a10;box-shadow:0 .6cqh .8cqh rgba(25,14,8,.35)}
+.gtk-ban{--w:min(19cqh,calc((var(--pw) - 3cqw - (var(--n) - 1)*var(--gap))/var(--un)));position:relative;flex:none;width:var(--w);height:calc(var(--ph)*.262);border:0;background:none;padding:calc(var(--w)*.36) calc(var(--w)*.08) 0;display:flex;flex-direction:column;align-items:center;gap:.5cqh;color:#fbf0d2;outline:0;
   transition:height .22s cubic-bezier(.2,.8,.3,1),filter .2s;animation:gtkDrop .7s cubic-bezier(.2,.85,.3,1.1) both;animation-delay:calc(var(--i)*70ms)}
-@keyframes gtkDrop{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -20% 0)}}
-.gtk-ban.big{flex-grow:1.6;max-width:36cqh}
-.gtk-ban svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
-.gtk-ban img{height:6.6cqh;max-width:70%;object-fit:contain}
-.gtk-ban b{font:800 clamp(14px,min(2.7cqh,1.5cqw),27px)/1.1 Fraunces,serif;text-shadow:0 1px 0 #2a1208}
-.gtk-ban small{font-size:clamp(12px,min(1.9cqh,1.15cqw),17px);line-height:1.25;color:#fbe7b8;text-wrap:balance;padding:0 8%}
-.gtk-ban:focus{height:calc(var(--ph)*.262);filter:brightness(1.18) saturate(1.1)}
+@keyframes gtkDrop{from{clip-path:inset(0 0 90% 0)}to{clip-path:inset(0 0 -20% 0)}}
+.gtk-ban.big{width:calc(var(--w)*1.42)}
+.gtk-ban i{position:absolute;inset:0;z-index:-1;border-style:solid;border-color:transparent;border-width:calc(var(--w)*.33) 0 calc(var(--w)*.4);border-image:var(--cloth) 111 0 135 0 fill/calc(var(--w)*.33) 0 calc(var(--w)*.4) stretch;filter:drop-shadow(0 .7cqh .5cqh rgba(20,10,6,.4))}
+.gtk-ban{--cloth:url(../assets/kingdom/gui/banner-red.webp)}.gtk-ban.blue{--cloth:url(../assets/kingdom/gui/banner-blue.webp)}.gtk-ban.big{--cloth:url(../assets/kingdom/gui/banner-wide.webp)}
+.gtk-ban.big{padding-top:calc(var(--w)*.3);gap:.3cqh}
+.gtk-ban .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.gtk-ban img{height:6.4cqh;max-width:62%;object-fit:contain}
+.gtk-ban b{font:800 clamp(14px,min(2.7cqh,1.5cqw),27px)/1.1 Fraunces,serif;text-shadow:0 1px 0 #2a1208,0 0 6px rgba(30,8,8,.45)}
+.gtk-ban small{font-size:clamp(12px,min(1.8cqh,1.05cqw),17px);line-height:1.25;color:#fbe7b8;text-wrap:balance;padding:0 4%}
+.gtk-ban:focus{height:calc(var(--ph)*.28);filter:brightness(1.2) saturate(1.08)}
 .gtk-ban:focus b{color:#ffe08a}
-.gtk-ban:active{height:calc(var(--ph)*.24)}
+.gtk-ban:active{height:calc(var(--ph)*.268)}
 .gt-kingdom[data-at=page] .gtk-bg:after{content:"";position:absolute;inset:0;background:rgba(28,17,8,.5)}
 /* a sheet of parchment for the pages and the pause menu */
 .gtk-page{position:relative;width:min(760px,100%);box-sizing:border-box;padding:34px 44px 30px;color:#2b2418;font:500 17px/1.5 Figtree,Inter,sans-serif;background:url(../assets/kingdom/gui/panel-parchment.webp) center/100% 100%;animation:gtkSheet .3s ease both}
