@@ -193,6 +193,16 @@ GM_TITLE['flower-hangman'] = (() => {
   const D = 'assets/garden/', mine = g => Object.values(fgGarden(g.id)), up = g => mine(g).filter(f => !f.w), n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
   const stalk = (kind, o) => `<span class="fg-stalk"><span class="fg-stem">${fgStem(kind)}</span><span class="fg-hold">${fgHead(kind, o)}</span></span>`;
   const alder = h => `<div class="gtf-vn"><img src="${D}gardener.webp" alt="Mr. Alder"><div>${h}</div></div>`;
+  // what sits on each petal: a small painted thing that comes to life when you're on it (.a: at rest, .b: when picked out)
+  const im = (f, c) => `<img class="${c}" src="${D}${f}.webp" alt="" draggable="false">`, svg = (c, h) => `<svg class="${c}" viewBox="0 0 100 100" fill="none" stroke="#5a3a20" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${h}</svg>`;
+  const ICON = Object.fromEntries(Object.entries({
+    new: `<i class="up">${im('stem', 'st')}${fgHead('poppy')}</i>${im('pot', 'pot')}`,
+    garden: `${im('can', 'can')}<u></u><u></u><u></u>`,
+    records: svg('a', '<path d="M22 14 H74 Q80 14 80 20 V84 H28 Q20 84 20 76 V18 Q20 14 22 14Z" fill="#8fae66"/><path d="M20 76 Q20 69 28 69 H80 V84 H28 Q20 84 20 76Z" fill="#fff6df"/><circle cx="51" cy="41" r="11" fill="#e9b24a"/>') + svg('b', '<path d="M50 28 Q32 16 8 22 V78 Q32 72 50 84 Q68 72 92 78 V22 Q68 16 50 28Z" fill="#fff6df"/><path d="M50 28 V84 M18 36 Q30 33 41 39 M18 49 Q30 46 41 52 M18 62 Q30 59 41 65"/><circle cx="70" cy="46" r="10" fill="#e8788f"/><path d="M70 56 V68"/>'),
+    how: '<em></em>',
+    set: svg('t1', '<path d="M50 8 V44" stroke-width="9" stroke="#a8743c"/><path d="M50 42 V54 M36 54 H64 M36 54 V88 M50 54 V92 M64 54 V88" stroke-width="5" stroke="#6f7f86"/>') + svg('t2', '<path d="M50 8 V42" stroke-width="9" stroke="#a8743c"/><path d="M50 42 V52" stroke-width="5" stroke="#6f7f86"/><path d="M36 52 H64 V74 Q62 88 50 95 Q38 88 36 74Z" fill="#a9b8bd"/>'),
+    quit: svg('post', '<path d="M12 18 H22 V92 H12Z M78 18 H88 V92 H78Z" fill="#c79a5e"/>') + svg('gate', '<path d="M24 34 L34 26 V88 H24Z M37 34 L47 26 V88 H37Z M50 34 L60 26 V88 H50Z M63 34 L73 26 V88 H63Z" fill="#f3e2bd"/><path d="M24 46 H76 M24 74 H76" stroke-width="6" stroke="#a8743c"/>'),
+  }).map(([k, h]) => [k, `<i class="gtf-ic ${k}" aria-hidden="true">${h}</i>`]));
   const NAMES = {cosmos: 'Cosmos', poppy: 'Poppies', lily: 'Lilies', anemone: 'Anemones', daisy: 'Daisies', clematis: 'Clematis'};
   return {
     scene: g => { const F = up(g).filter(f => !fgDry(f)).sort((a, b) => (b.r || 0) - (a.r || 0) || b.t - a.t).slice(0, 5);
@@ -202,7 +212,7 @@ GM_TITLE['flower-hangman'] = (() => {
     saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
     items: g => { const F = mine(g), dry = F.filter(fgDry).length; return [{k: 'new', t: 'Plant'}, {k: 'garden', t: 'Garden', s: !F.length ? 'nothing yet' : dry ? `${dry} need${dry === 1 ? 's' : ''} water` : n(up(g).length, 'flower'), off: !F.length, dry},
       {k: 'records', t: 'Almanac'}, {k: 'how', t: 'Mr. Alder'}, {k: 'set', t: 'Settings'}, {k: 'quit', t: 'Leave'}]; },
-    item: (x, i) => { const a = [0, 60, 120, 180, -120, -60][i]; return `<button class="gtf-p${x.dry ? ' dry' : ''}" data-gt="${x.k}" ${x.off ? 'disabled' : ''} style="--a:${a}deg;--i:${i}"><img src="${D}flowers/cosmos-b.webp" alt="" draggable="false"><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`; },
+    item: (x, i) => { const a = [0, 60, 120, 180, -120, -60][i]; return `<button class="gtf-p${x.dry ? ' dry' : ''}" data-gt="${x.k}" ${x.off ? 'disabled' : ''} style="--a:${a}deg;--i:${i}"><img src="${D}flowers/cosmos-b.webp" alt="" draggable="false"><span>${ICON[x.k]}<b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`; },
     // the bee lands on the petal you're on
     at: b => { const e = document.querySelector('.gtf-bee'), m = b.parentElement; if (!e || !b.matches('.gtf-p')) return; const a = parseFloat(b.style.getPropertyValue('--a')) * Math.PI / 180, d = b.offsetHeight * 1.02, x = m.offsetLeft + Math.sin(a) * d + 14, y = m.offsetTop - Math.cos(a) * d;
       e.classList.toggle('flip', x < e.offsetLeft); e.style.left = x + 'px'; e.style.top = y + 'px'; },
