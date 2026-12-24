@@ -291,6 +291,8 @@ GB[FF_ID] = (() => {
     r.view = {}; size(); r.ro = new ResizeObserver(size); r.ro.observe($s('#ffV')); r.timers.push(() => r.ro.disconnect());
     let last = performance.now(); const loop = now => { if (GMR !== r || r.stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!document.getElementById('gtPause')) tick(dt); draw(); r.raf = requestAnimationFrame(loop); }; r.raf = requestAnimationFrame(loop); r.timers.push(() => cancelAnimationFrame(r.raf));
     for (let i = 0; i < 4; i++) add(species(), {in: 1}); look();
+    // the two songs that start all of a sudden are fetched ahead of time
+    if (GSFX.on) gmLater(() => ['frenzy', 'giant'].forEach(k => fetch(GM_MUSIC[FF_ID][k].file).then(r => r.blob()).catch(() => {})), 4000);
   }
   function size(){
     const v = $s('#ffV'); if (!v) return; const w = v.clientWidth, h = v.clientHeight, d = Math.min(1.75, devicePixelRatio || 1); if (!w || !h) return; C.width = Math.round(w * d); C.height = Math.round(h * d);
@@ -650,54 +652,64 @@ function ffSay(lines, i){
 // The Great Hall, in words: blue, huge, nobody else here, something old going past; long slide notes far apart over the
 //   lowest accordion, D dorian, hardly any pulse at all.
 GM_MUSIC[FF_ID] = {
-title: {
+title: {   // recorded: "Morning Mist", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/title.mp3', from: 0, to: 117.60, fileVol: .5,
   bpm: 66, lead: 'harmonica', leadVol: .62, vol: .9, pad: .8, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 8]],
   chords: ['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'A', 'D', 'G', 'Bm', 'F#m', 'G', 'A', 'D', 'D'],
   mel: ['r:4 A4:4 D5:8', 'B4:12 r:4', 'r:4 A4:4 F#5:8', 'E5:14 r:2', 'r:4 F#5:4 D5:8', 'B4:6 D5:2 G5:8', 'E5:16', 'r:16',
     'r:4 A4:4 D5:4 F#5:4', 'G5:10 F#5:2 D5:4', 'F#5:14 r:2', 'r:4 A5:4 F#5:8', 'G5:6 F#5:2 E5:8', 'C#5:8 E5:8', 'D5:16', 'r:16'],
 },
-menu: {
+menu: {   // recorded: "Bait Shop Morning", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/shop.mp3', from: 0, to: 118.19, fileVol: .42,
   bpm: 96, lead: 'banjo', leadVol: .9, vol: .85, bassType: 'tub', bass: [[0, 0, 4], [8, 7, 4]], arp: {at: [2, 6, 10, 14], lo: 55, v: .035, voice: 'banjo', up: 1}, drums: {p: '....x.......x.x.', e: 'x.......x.......'}, drumVol: .45,
   chords: ['G', 'G', 'C', 'G', 'Em', 'C', 'D', 'D7', 'G', 'G', 'C', 'G', 'Em', 'D', 'G', 'G'],
   mel: ['G4:2 B4:2 D5:4 B4:2 D5:2 E5:4', 'D5:6 B4:2 G4:8', 'E5:2 G5:2 E5:4 C5:4 E5:4', 'D5:12 r:4', 'G5:2 E5:2 B4:4 E5:4 G5:4', 'E5:4 C5:4 A4:8', 'A4:2 D5:2 F#5:4 E5:4 D5:4', 'C5:4 A4:4 F#4:8',
     'G4:2 B4:2 D5:4 G5:4 D5:4', 'E5:2 D5:2 B4:4 G4:8', 'C5:2 E5:2 G5:4 E5:4 C5:4', 'B4:4 D5:4 G5:8', 'E5:4 G5:2 E5:2 B4:8', 'A4:4 D5:4 F#4:8', 'G4:12 r:4', 'r:16'],
 },
-pond: {
+pond: {   // recorded: made in Google Flow Music (Dec 24) from the same words, the whole song, prepared with tools/loop-song.py
+  file: FF_DIR + 'music/pond.mp3', from: 0, to: 171.76, fileVol: .52,
   bpm: 76, lead: 'harmonica', leadVol: .5, vol: .85, bassType: 'tub', bass: [[0, 0, 5], [8, 7, 5]], arp: {at: [2, 4, 6, 10, 12, 14], lo: 52, v: .034, voice: 'banjo'}, drums: {e: 'x...............'}, drumVol: .3,
   chords: ['C', 'F', 'C', 'G', 'Am', 'F', 'C|G', 'C', 'F', 'C', 'Am', 'G', 'F', 'C', 'G7', 'C'],
   mel: ['r:4 E5:4 G5:8', 'A5:6 G5:2 F5:8', 'E5:12 r:4', 'D5:10 r:6', 'r:4 C5:4 E5:8', 'F5:4 A5:4 G5:8', 'E5:6 C5:2 D5:8', 'C5:12 r:4', 'r:16', 'r:4 G5:4 E5:8', 'C5:10 r:6', 'r:4 D5:4 G5:8', 'A5:8 F5:8', 'E5:10 r:6', 'r:4 D5:4 B4:8', 'C5:14 r:2'],
 },
-river: {
+river: {   // recorded too: "Golden Birch", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/river.mp3', from: 0, to: 211.29, fileVol: .52,
   bpm: 92, lead: 'slide', leadVol: .72, vol: .82, bassType: 'tub', bass: [[0, 0, 6], [10, 7, 4]], arp: {at: [0, 2, 3, 5, 6, 8, 10, 11, 13, 14], lo: 57, v: .03, voice: 'banjo', up: 1}, drums: {p: '....x.......x...'}, drumVol: .3,
   chords: ['Am', 'Am', 'D', 'D', 'G', 'C', 'Am', 'Em', 'Am', 'G', 'D', 'D', 'C', 'G', 'Am', 'Am'],
   mel: ['r:4 A4:4 C5:4 E5:4', 'E5:12 r:4', 'F#5:8 A5:8', 'F#5:10 r:6', 'r:4 G5:4 D5:8', 'E5:8 C5:8', 'A4:14 r:2', 'r:16', 'r:4 A5:4 E5:8', 'D5:8 B4:8', 'A4:6 D5:2 F#5:8', 'A5:12 r:4', 'G5:8 E5:8', 'D5:8 B4:8', 'A4:16', 'r:16'],
 },
-pier: {
+pier: {   // recorded: "Pier Waltz", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/pier.mp3', from: 0, to: 116.98, fileVol: .52,
   bpm: 100, n: 12, lead: 'accordion', leadVol: .62, vol: .82, bassType: 'tub', bass: [[0, 0, 4]], comp: [4, 8], compV: 'accordion',
   chords: ['Em', 'Em', 'G', 'D', 'Em', 'C', 'D', 'Em', 'G', 'G', 'D', 'Am', 'Em', 'B7', 'Em', 'Em'],
   mel: ['E4:4 G4:4 B4:4', 'E5:8 D5:4', 'B4:4 G4:4 B4:4', 'A4:8 F#4:4', 'G4:4 B4:4 E5:4', 'G5:4 E5:4 C5:4', 'D5:4 A4:4 F#4:4', 'E4:12', 'B4:4 D5:4 G5:4', 'G5:8 D5:4', 'F#5:4 D5:4 A4:4', 'C5:8 A4:4', 'B4:4 E5:4 G5:4', 'F#5:4 D#5:4 B4:4', 'E5:12', 'r:12'],
 },
-ice: {
+ice: {   // recorded: "Frozen Lake", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/ice.mp3', from: 0, to: 157.23, fileVol: .48,
   bpm: 54, lead: 'slide', leadVol: .66, vol: .82, pad: .75, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 8]],
   chords: ['Bm', 'G', 'D', 'A', 'Bm', 'Em', 'F#', 'Bm', 'G', 'D', 'Em', 'Bm', 'G', 'F#', 'Bm', 'Bm'],
   mel: ['r:8 F#5:8', 'D5:14 r:2', 'r:8 A4:8', 'C#5:12 r:4', 'r:4 D5:4 F#5:8', 'G5:8 E5:8', 'C#5:14 r:2', 'r:16', 'r:8 B4:8', 'D5:6 A5:10', 'G5:8 E5:8', 'F#5:14 r:2', 'r:8 D5:8', 'C#5:8 A#4:8', 'B4:16', 'r:16'],
 },
-frenzy: {
+frenzy: {   // recorded: "Feeding Frenzy", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/frenzy.mp3', from: 0, to: 89.57, fileVol: .52, fresh: 1,
   bpm: 116, lead: 'harmonica', leadVol: .5, vol: .85, bassType: 'tub', bass: [[0, 0, 3], [4, 7, 3], [8, 0, 3], [12, 7, 3]], arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 55, v: .045, voice: 'banjo', up: 1}, drums: {e: 'x.......x.......', p: '....x.......x...'}, drumVol: .6,
   chords: ['G', 'G', 'C', 'G', 'G', 'Em', 'D', 'D', 'C', 'C', 'G', 'G', 'C', 'D', 'G', 'G'],
   mel: ['D5:4 G5:4 B5:4 G5:4', 'A5:2 G5:2 E5:4 D5:8', 'E5:4 G5:4 C6:4 G5:4', 'B5:8 G5:8', 'D5:4 G5:4 B5:4 G5:4', 'E5:4 G5:4 B5:8', 'A5:4 F#5:4 D5:4 F#5:4', 'A5:12 r:4', 'C6:4 G5:4 E5:8', 'G5:4 E5:4 C5:8', 'B5:4 G5:4 D5:8', 'G5:12 r:4', 'E5:4 G5:4 C6:8', 'B5:4 A5:4 F#5:8', 'G5:14 r:2', 'r:16'],
 },
-giant: {
+giant: {   // recorded: "Deep Catch", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/giant.mp3', from: 0, to: 117.54, fileVol: .56, fresh: 1,
   bpm: 72, lead: 'slide', leadVol: .6, vol: .85, pad: .9, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 3], [3, 0, 5], [8, 0, 3], [11, 7, 5]], drums: {e: 'x..x....x..x....'}, drumVol: .55,
   chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B7', 'C', 'G', 'Am', 'Em', 'C', 'D', 'Em', 'Em'],
   mel: ['r:16', 'r:8 E4:4 G4:4', 'G4:14 r:2', 'F#4:8 A4:8', 'B4:16', 'r:16', 'C5:8 E5:8', 'D#5:14 r:2', 'E5:8 G5:8', 'D5:12 B4:4', 'C5:8 A4:8', 'B4:14 r:2', 'E5:8 G5:8', 'A5:8 F#5:8', 'E5:16', 'r:16'],
 },
-aquarium: {
+aquarium: {   // recorded: "Glowing Tank", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/aquarium.mp3', from: 0, to: 159.89, fileVol: .5,
   bpm: 84, n: 12, lead: 'harmonica', leadVol: .3, vol: .8, pad: .5, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 6]], arp: {at: [0, 4, 6, 8], lo: 53, v: .05, voice: 'banjo', up: 1},
   chords: ['F', 'F', 'Bb', 'F', 'Dm', 'Bb', 'C', 'C', 'F', 'Am', 'Bb', 'F', 'Gm', 'C7', 'F', 'F'],
   mel: ['r:12', 'r:12', 'r:4 D5:8', 'C5:12', 'r:12', 'r:4 F5:4 D5:4', 'C5:12', 'r:12', 'r:12', 'r:4 E5:4 C5:4', 'D5:8 Bb4:4', 'A4:12', 'r:4 Bb4:4 D5:4', 'E5:8 C5:4', 'F5:12', 'r:12'],
 },
-hall: {
+hall: {   // recorded: "Deep Glass", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/hall.mp3', from: 0, to: 162.03, fileVol: .46,
   bpm: 48, lead: 'slide', leadVol: .5, vol: .8, pad: 1, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 12]],
   chords: ['Dm', 'Dm', 'G', 'G', 'Dm', 'F', 'C', 'Dm', 'Bb', 'F', 'G', 'Dm', 'Am', 'G', 'Dm', 'Dm'],
   mel: ['r:16', 'r:8 A4:8', 'B4:16', 'r:16', 'r:8 D5:8', 'C5:16', 'r:8 G4:8', 'A4:16', 'r:16', 'r:8 C5:8', 'B4:12 D5:4', 'A4:16', 'r:8 E5:8', 'D5:8 B4:8', 'D5:16', 'r:16'],
