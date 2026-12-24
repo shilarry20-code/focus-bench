@@ -662,7 +662,8 @@ menu: {
   mel: ['G4:2 B4:2 D5:4 B4:2 D5:2 E5:4', 'D5:6 B4:2 G4:8', 'E5:2 G5:2 E5:4 C5:4 E5:4', 'D5:12 r:4', 'G5:2 E5:2 B4:4 E5:4 G5:4', 'E5:4 C5:4 A4:8', 'A4:2 D5:2 F#5:4 E5:4 D5:4', 'C5:4 A4:4 F#4:8',
     'G4:2 B4:2 D5:4 G5:4 D5:4', 'E5:2 D5:2 B4:4 G4:8', 'C5:2 E5:2 G5:4 E5:4 C5:4', 'B4:4 D5:4 G5:8', 'E5:4 G5:2 E5:2 B4:8', 'A4:4 D5:4 F#4:8', 'G4:12 r:4', 'r:16'],
 },
-pond: {
+pond: {   // recorded: made in Google Flow Music (Dec 24) from the same words, looped with tools/loop-song.py
+  file: FF_DIR + 'music/pond.mp3', from: 57.595, to: 159.989, fileVol: .52,
   bpm: 76, lead: 'harmonica', leadVol: .5, vol: .85, bassType: 'tub', bass: [[0, 0, 5], [8, 7, 5]], arp: {at: [2, 4, 6, 10, 12, 14], lo: 52, v: .034, voice: 'banjo'}, drums: {e: 'x...............'}, drumVol: .3,
   chords: ['C', 'F', 'C', 'G', 'Am', 'F', 'C|G', 'C', 'F', 'C', 'Am', 'G', 'F', 'C', 'G7', 'C'],
   mel: ['r:4 E5:4 G5:8', 'A5:6 G5:2 F5:8', 'E5:12 r:4', 'D5:10 r:6', 'r:4 C5:4 E5:8', 'F5:4 A5:4 G5:8', 'E5:6 C5:2 D5:8', 'C5:12 r:4', 'r:16', 'r:4 G5:4 E5:8', 'C5:10 r:6', 'r:4 D5:4 G5:8', 'A5:8 F5:8', 'E5:10 r:6', 'r:4 D5:4 B4:8', 'C5:14 r:2'],
