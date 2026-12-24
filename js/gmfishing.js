@@ -693,7 +693,8 @@ frenzy: {
   chords: ['G', 'G', 'C', 'G', 'G', 'Em', 'D', 'D', 'C', 'C', 'G', 'G', 'C', 'D', 'G', 'G'],
   mel: ['D5:4 G5:4 B5:4 G5:4', 'A5:2 G5:2 E5:4 D5:8', 'E5:4 G5:4 C6:4 G5:4', 'B5:8 G5:8', 'D5:4 G5:4 B5:4 G5:4', 'E5:4 G5:4 B5:8', 'A5:4 F#5:4 D5:4 F#5:4', 'A5:12 r:4', 'C6:4 G5:4 E5:8', 'G5:4 E5:4 C5:8', 'B5:4 G5:4 D5:8', 'G5:12 r:4', 'E5:4 G5:4 C6:8', 'B5:4 A5:4 F#5:8', 'G5:14 r:2', 'r:16'],
 },
-giant: {
+giant: {   // recorded: "Deep Catch", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/giant.mp3', from: 0, to: 117.54, fileVol: .56,
   bpm: 72, lead: 'slide', leadVol: .6, vol: .85, pad: .9, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 3], [3, 0, 5], [8, 0, 3], [11, 7, 5]], drums: {e: 'x..x....x..x....'}, drumVol: .55,
   chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B7', 'C', 'G', 'Am', 'Em', 'C', 'D', 'Em', 'Em'],
   mel: ['r:16', 'r:8 E4:4 G4:4', 'G4:14 r:2', 'F#4:8 A4:8', 'B4:16', 'r:16', 'C5:8 E5:8', 'D#5:14 r:2', 'E5:8 G5:8', 'D5:12 B4:4', 'C5:8 A4:8', 'B4:14 r:2', 'E5:8 G5:8', 'A5:8 F#5:8', 'E5:16', 'r:16'],
