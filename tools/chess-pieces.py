@@ -1,6 +1,7 @@
 """Cut a Gemini chess set out of its magenta sheet and color it for every army.
-   python3 tools/chess-pieces.py sheet.png style-id
-The sheet is a 3 x 2 grid of the white set: king, queen, rook / bishop, knight, pawn. Writes
+   python3 tools/chess-pieces.py sheet.png style-id [layout]
+The sheet is a 3 x 2 grid of the white set: king, queen, rook / bishop, knight, pawn. A sheet that came out
+differently takes a layout: its rows from the top, one letter a cell, a dot for a cell to skip (kqr./bnp.). Writes
 assets/chess/<style-id>/<color><piece>.webp: w and b for two players, r u y g (red, blue, yellow, green) for four."""
 import sys, os
 import numpy as np
@@ -16,10 +17,16 @@ ARMIES = {  # outline, shadow, middle, highlight
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 src, style = sys.argv[1], sys.argv[2]
 im = np.asarray(Image.open(src).convert('RGB')).astype(float)
-H, W = im.shape[:2]; cw, ch = W // 3, H // 2
+rows = (sys.argv[3] if len(sys.argv) > 3 else 'kqr/bnp').split('/')
+H, W = im.shape[:2]; cw, ch = W // len(rows[0]), H // len(rows)
 cut = {}
-for i, k in enumerate('kqrbnp'):
-    c = im[(i // 3) * ch:(i // 3 + 1) * ch, (i % 3) * cw:(i % 3 + 1) * cw][3:-3, 3:-3]
+for i, k in enumerate(''.join(rows)):
+    if k == '.': continue
+    y, x = divmod(i, len(rows[0])); c = im[y * ch:(y + 1) * ch, x * cw:(x + 1) * cw]
+    pink = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 80   # leave out any white gaps around the cell
+    # from the first real stretch of background to the last (a sliver is the next cell showing at the border)
+    def run(on): r = [q for q in np.split(np.where(on)[0], np.where(np.diff(np.where(on)[0]) > 1)[0] + 1) if len(q) > 19]; return r[0][0], r[-1][-1]
+    (y0, y1), (x0, x1) = run(pink.mean(1) > .3), run(pink.mean(0) > .3); c = c[y0 + 4:y1 - 3, x0 + 4:x1 - 3]
     edge = np.concatenate([c[:12].reshape(-1, 3), c[-12:].reshape(-1, 3), c[:, :12].reshape(-1, 3)])
     bg = np.median(edge, axis=0)
     mag = lambda p: np.minimum(p[..., 0], p[..., 2]) - p[..., 1]

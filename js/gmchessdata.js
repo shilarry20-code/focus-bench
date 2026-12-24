@@ -5,6 +5,7 @@
 const CHS_SETS = [
   {id: 'simple', n: 'Simple', svg: 1},
   {id: 'tournament', n: 'Tournament'},
+  {id: 'castle', n: 'Castle'},
 ];
 const CHS_BOARDS = [   // id, name, light square, dark square
   ['forest', 'Forest', '#ebecd6', '#6f9460'], ['walnut', 'Walnut', '#ecd9b6', '#b0835c'], ['harbor', 'Harbor', '#e3eaf0', '#6d8fae'],
