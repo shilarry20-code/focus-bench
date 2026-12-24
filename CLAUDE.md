@@ -12,6 +12,7 @@
    game gets new ones, adding voices to the engine when needed. Don't stop at one song: every reworked game gets several, one for each place (region, level, screen) and moment
    (battle, boss, final stretch) that feels different, each written the same way. Battle music should stay clear
    enough to think over, not fast and busy.
+   Chess is the exception: the owner wants no music in it, only sound effects during the match.
 5. A game that gets reworked also gets its own start menu set in the game's world (like Kingdom's cartographer's table),
    instead of the shared start card. Its options (length, extra options, which quizzes and terms) become things in that
    scene, and a character from the game explains how to play. Design it from what the game is trying to be. Only do this

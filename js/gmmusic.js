@@ -19,7 +19,7 @@
      Dungeon run: cello, pizz (plucked cello), bowed bass (bow), timpani (T), gong (G), hand drum (H), water drip (D)
      Flower hangman: clarinet, nylon guitar (melody, chords and its own bass, 'gut'), music box
      Fishing frenzy: harmonica, banjo, accordion (melody and pad), slide guitar, washtub bass (tub), spoons (p), foot stomp (e)
-     Chess: electric piano (rhodes), vibraphone (vibes), upright bass, brushes (r swish, u tap)
+     Chess has no music, on purpose: only the sounds of the match (chSnd in js/gmchessdata.js)
      Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */
 const GM_MUSIC = {};
 const GMUS = (() => {
@@ -113,9 +113,6 @@ const GMUS = (() => {
     clarinet: (f, t, d, v, o) => { [[1, .75], [3, .2], [5, .07]].forEach(([k, a]) => osc('sine', f * k, t, d, v * a, o, {a: .05, sus: 1, ...(k === 1 ? {vib: 1, vibD: .0025, vibR: 4.6} : {})})); hit(t, .06, v * .08, o, 'bandpass', f * 2, 1.5); },
     guitar: (f, t, d, v, o) => { const L = Math.min(d, 1.1) + .55; osc('triangle', f, t, L, v * .8, o, {a: .004, lp: 2100, lp2: 480}); osc('sawtooth', f, t, L * .5, v * .14, o, {a: .004, lp: 1500, lp2: 350}); hit(t, .02, v * .14, o, 'bandpass', 1800, 1); },
     musicbox: (f, t, d, v, o) => { const L = Math.min(d, .9) + .8; osc('sine', f, t, L, v * .75, o, {a: .002}); osc('sine', f * 3.01, t, L * .35, v * .16, o, {a: .002}); osc('sine', f * 6.2, t, .06, v * .1, o, {a: .001}); },
-    // Chess: an electric piano (a warm bell-like tine over a round body) and a vibraphone (a soft mallet on metal that hums on)
-    rhodes: (f, t, d, v, o) => { const L = d * 1.1 + .5; osc('sine', f, t, L, v * .85, o, {a: .005}); osc('triangle', f, t, L * .6, v * .2, o, {a: .005, lp: 1200}); osc('sine', f * 7, t, .16, v * .05, o, {a: .002}); },
-    vibes: (f, t, d, v, o) => { const L = Math.max(d, .8) + 1.1; osc('sine', f, t, L, v * .8, o, {a: .003, vib: 1, vibR: 4.2, vibD: .0018}); osc('sine', f * 4, t, .5, v * .13, o, {a: .002}); hit(t, .012, v * .1, o, 'bandpass', 2400, 2); },
     // Fishing frenzy: a harmonica (two reeds a hair apart, bent up into the note), a banjo (a bright snap that's gone at
     // once), an accordion (three reeds beating against each other) and a slide guitar (it slides up to pitch and sings on)
     harmonica: (f, t, d, v, o) => { [-4, 5].forEach(det => osc('square', f * .985, t, d, v * .2, o, {a: .05, sus: 1, f2: f, glide: .08, lp: 2300, q: 1.4, det, vib: 1, vibD: .007, vibR: 5.4})); osc('triangle', f, t, d, v * .35, o, {a: .05, sus: 1}); hit(t, .07, v * .1, o, 'bandpass', 2600, 1.2); },
@@ -132,8 +129,7 @@ const GMUS = (() => {
     s.start(t, Math.random() * .5); s.stop(t + d + .05);
   }
   function bassV(kind, f, t, d, v, o){
-    if (kind === 'upright'){ osc('triangle', f, t, Math.min(d, .9) + .15, v * 1.05, o, {a: .008, lp: 700, lp2: 220}); osc('sine', f, t, d + .1, v * .4, o, {a: .01}); hit(t, .025, v * .12, o, 'bandpass', 850, 1.2); }
-    else if (kind === 'tub'){ osc('sine', f * .93, t, Math.min(d, .5) + .12, v * 1.1, o, {a: .006, f2: f, glide: .06}); osc('triangle', f, t, .16, v * .35, o, {lp: 420}); hit(t, .03, v * .1, o, 'lowpass', 500); }
+    if (kind === 'tub'){ osc('sine', f * .93, t, Math.min(d, .5) + .12, v * 1.1, o, {a: .006, f2: f, glide: .06}); osc('triangle', f, t, .16, v * .35, o, {lp: 420}); hit(t, .03, v * .1, o, 'lowpass', 500); }
     else if (kind === 'gut') LEAD.guitar(f, t, d, v * .8, o);
     else if (kind === 'sub') osc('sine', f, t, d, v * 1.1, o, {sus: 1, a: .02});
     else if (kind === 'bow') osc('sawtooth', f, t, d, v * .45, o, {sus: 1, a: .25, lp: 480, q: 1});
@@ -155,8 +151,6 @@ const GMUS = (() => {
     else if (k === 'D') osc('sine', 1800, t, .09, .12 * v, o, {f2: 820, glide: .07});                                        // a water drip
     else if (k === 'f'){ osc('sine', 96, t, .32, .7 * v, o, {f2: 62, glide: .2}); hit(t, .12, .2 * v, o, 'lowpass', 600); }   // frame drum
     else if (k === 'a'){ osc('sine', 1350, t, .16, .14 * v, o, {a: .001}); osc('sine', 2210, t, .1, .08 * v, o, {a: .001}); hit(t, .03, .16 * v, o, 'bandpass', 3200, 2); } // a mason's hammer on stone
-    else if (k === 'r') hit(t, .3, .05 * v, o, 'bandpass', 4200, .5);       // a brush sweeping the snare
-    else if (k === 'u') hit(t, .07, .1 * v, o, 'bandpass', 3000, .7);       // a brush tapping it
     else if (k === 'p'){ hit(t, .022, .22 * v, o, 'bandpass', 3100, 3.5); hit(t + .02, .016, .1 * v, o, 'bandpass', 3900, 4); }       // spoons
     else if (k === 'e'){ osc('sine', 88, t, .16, .55 * v, o, {f2: 46, glide: .1}); hit(t, .05, .12 * v, o, 'lowpass', 420); }        // a boot on the boards
     else if (k === 'j'){ hit(t, .22, .1 * v, o, 'bandpass', 8800, 3); hit(t + .025, .16, .07 * v, o, 'bandpass', 10500, 3); } // tambourine jingle
@@ -404,26 +398,4 @@ GM_MUSIC['monster-battle'] = {
     bass: [[0, 0, 3], [4, 0, 3], [8, 7, 3], [11, 0, 3]],
     drums: {k: 'x...x...x..x..', t: '......x.....xx', s: '....x......x..'}, drumVol: .8,
   },
-};
-
-/* ---- Chess ----
-   What it is trying to be: a chess club after closing time, two people still at a board under one lamp.
-   Words: warm, unhurried, clever, late, wood and lamplight. So a small jazz trio with the lid down: electric piano,
-   vibraphone, a plucked upright bass and brushes, in a slow swing (12 steps to the bar, three to a beat). */
-GM_MUSIC.chess = {
-  // the club's front room (home, new game, past games): easygoing, the vibraphone wandering over a walking bass
-  menu: {n: 12, bpm: 66, vol: .85, lead: 'vibes', leadVol: .62, compV: 'rhodes', comp: [2, 8], bassType: 'upright', bass: [[0, 0, 3], [3, 4, 3], [6, 7, 3], [9, 12, 3]],
-    chords: ['Fmaj7', 'Dm7', 'Gm7', 'C7', 'Am7', 'Dm7', 'Gm7|C7', 'Fmaj7'],
-    mel: ['A5:3 -:2 G5:1 F5:4 -:2', '-:3 D5:2 F5:1 A5:6', 'Bb5:3 -:2 A5:1 G5:3 D5:3', 'E5:5 -:7', 'C6:3 -:2 A5:1 G5:3 E5:3', 'F5:6 -:6', '-:3 D5:2 E5:1 F5:3 G5:3', 'A5:5 -:7'],
-    drums: {r: 'x.....x.....', u: '...x.x...x.x'}, drumVol: .8},
-  // a game: hushed and patient, long electric piano chords with a lot of air, so there's room to think
-  main: {n: 12, bpm: 54, vol: .7, lead: 'rhodes', leadVol: .5, compV: 'rhodes', comp: [0], bassType: 'upright', bass: [[0, 0, 5], [8, 7, 3]],
-    chords: ['Dm7', 'Gm7', 'Bbmaj7', 'A7', 'Dm7', 'Bbmaj7', 'Gm7|A7', 'Dm7'],
-    mel: ['-:6 A4:3 C5:3', 'D5:9 -:3', '-:12', '-:3 C#5:3 E5:6', '-:12', '-:6 D5:2 C5:1 A4:3', 'Bb4:6 -:6', '-:12'],
-    drums: {r: 'x...........'}, drumVol: .55},
-  // few pieces left or little time: the same room holding its breath; the bass keeps a steady pulse under two-note calls
-  end: {n: 12, bpm: 62, vol: .75, lead: 'vibes', leadVol: .45, bassType: 'upright', bass: [[0, 0, 2], [3, 0, 2], [6, 0, 2], [9, 7, 2]],
-    chords: ['Dm', 'Dm', 'Bbmaj7', 'A7', 'Dm', 'F', 'Gm', 'A7'],
-    mel: ['-:3 A4:1 -:1 D5:4 -:3', '-:12', '-:3 A4:1 -:1 F5:4 -:3', 'E5:6 -:6', '-:3 A4:1 -:1 D5:4 -:3', '-:12', '-:3 Bb4:1 -:1 G5:4 -:3', 'C#5:6 -:6'],
-    drums: {u: '..x..x..x..x'}, drumVol: .7},
 };

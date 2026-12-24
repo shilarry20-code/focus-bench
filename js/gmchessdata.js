@@ -37,13 +37,38 @@ const CHS_OPENM = new Map(CHS_OPEN);
 // the opening's name for these moves (as written, "Nf3"), or '' (chOpening.len: how many moves of it matched)
 function chOpening(sans){ const s = sans.slice(0, 14).map(x => x.replace(/[+#]/g, '')); for (let n = s.length; n; n--){ const o = CHS_OPENM.get(s.slice(0, n).join(' ')); if (o){ chOpening.len = n; return o; } } return ''; }
 
-/* ---- sounds: wood on wood ---- */
+/* ---- famous games for the home screen's board: White, Black, where and when, the moves ---- */
+const CHS_FAMOUS = [
+  ['Paul Morphy', 'Duke Karl and Count Isouard', 'Paris 1858', 'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#'],
+  ['Adolf Anderssen', 'Lionel Kieseritzky', 'London 1851', 'e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#'],
+  ['Adolf Anderssen', 'Jean Dufresne', 'Berlin 1852', 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O d3 Qb3 Qf6 e5 Qg6 Re1 Nge7 Ba3 b5 Qxb5 Rb8 Qa4 Bb6 Nbd2 Bb7 Ne4 Qf5 Bxd3 Qh5 Nf6+ gxf6 exf6 Rg8 Rad1 Qxf3 Rxe7+ Nxe7 Qxd7+ Kxd7 Bf5+ Ke8 Bd7+ Kf8 Bxe7#'],
+  ['Georg Rotlewi', 'Akiba Rubinstein', 'Lodz 1907', 'd4 d5 Nf3 e6 e3 c5 c4 Nc6 Nc3 Nf6 dxc5 Bxc5 a3 a6 b4 Bd6 Bb2 O-O Qd2 Qe7 Bd3 dxc4 Bxc4 b5 Bd3 Rd8 Qe2 Bb7 O-O Ne5 Nxe5 Bxe5 f4 Bc7 e4 Rac8 e5 Bb6+ Kh1 Ng4 Be4 Qh4 g3 Rxc3 gxh4 Rd2 Qxd2 Bxe4+ Qg2 Rh3'],
+  ['Richard Réti', 'Savielly Tartakower', 'Vienna 1910', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Qd3 e5 dxe5 Qa5+ Bd2 Qxe5 O-O-O Nxe4 Qd8+ Kxd8 Bg5+ Kc7 Bd8#'],
+  ['Stepan Levitsky', 'Frank Marshall', 'Breslau 1912', 'd4 e6 e4 d5 Nc3 c5 Nf3 Nc6 exd5 exd5 Be2 Nf6 O-O Be7 Bg5 O-O dxc5 Be6 Nd4 Bxc5 Nxe6 fxe6 Bg4 Qd6 Bh3 Rae8 Qd2 Bb4 Bxf6 Rxf6 Rad1 Qc5 Qe2 Bxc3 bxc3 Qxc3 Rxd5 Nd4 Qh5 Ref8 Re5 Rh6 Qg5 Rxh3 Rc5 Qg3'],
+  ['Edward Lasker', 'George Thomas', 'London 1912', 'd4 e6 Nf3 f5 Nc3 Nf6 Bg5 Be7 Bxf6 Bxf6 e4 fxe4 Nxe4 b6 Ne5 O-O Bd3 Bb7 Qh5 Qe7 Qxh7+ Kxh7 Nxf6+ Kh6 Neg4+ Kg5 h4+ Kf4 g3+ Kf3 Be2+ Kg2 Rh2+ Kg1 Kd2#'],
+  ['Donald Byrne', 'Bobby Fischer', 'New York 1956', 'Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#'],
+  ['Garry Kasparov', 'Veselin Topalov', 'Wijk aan Zee 1999', 'e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2 c6 f3 b5 Nge2 Nbd7 Bh6 Bxh6 Qxh6 Bb7 a3 e5 O-O-O Qe7 Kb1 a6 Nc1 O-O-O Nb3 exd4 Rxd4 c5 Rd1 Nb6 g3 Kb8 Na5 Ba8 Bh3 d5 Qf4+ Ka7 Rhe1 d4 Nd5 Nbxd5 exd5 Qd6 Rxd4 cxd4 Re7+ Kb6 Qxd4+ Kxa5 b4+ Ka4 Qc3 Qxd5 Ra7 Bb7 Rxb7 Qc4 Qxf6 Kxa3 Qxa6+ Kxb4 c3+ Kxc3 Qa1+ Kd2 Qb2+ Kd1 Bf1 Rd2 Rd7 Rxd7 Bxc4 bxc4 Qxh8 Rd3 Qa8 c3 Qa4+ Ke1 f4 f5 Kc1 Rd2 Qa7'],
+];
+
+/* ---- the sounds of a match (there's no music in chess): felt-bottomed wooden pieces, a mechanical clock ----
+   Right and wrong answers, and the win or loss at the end, use the sounds every game shares (js/gmsfx.js). */
 const chSnd = k => { try {
-  const knock = (at, v, f) => { gsNoise(at, .05, .55 * v, f * 5, 1.4); gsTone(f, 'sine', at, .09, .5 * v, f * .6); };
-  if (k === 'move') knock(0, 1, 230);
-  else if (k === 'take'){ knock(0, 1, 330); knock(.05, .9, 190); }
-  else if (k === 'castle'){ knock(0, .9, 230); knock(.12, 1, 210); }
-  else if (k === 'check'){ knock(0, 1, 250); gsTone(740, 'triangle', .04, .22, .2); }
-  else if (k === 'promo'){ knock(0, .8, 250); [659, 880, 1175].forEach((f, i) => gsTone(f, 'triangle', .06 + i * .07, .2, .2)); }
-  else if (k === 'low') gsTone(1180, 'square', 0, .05, .07);
+  // a piece set down: a soft knock from the felt, then the board's own low ring; v loudness, f its pitch
+  const knock = (at, v, f) => { f *= .96 + Math.random() * .08; gsNoise(at, .035, .6 * v, f * 6, 1.1); gsNoise(at, .07, .5 * v, f * 2, 2.2); gsTone(f, 'sine', at, .11, .5 * v, f * .72); gsTone(f * 2.7, 'sine', at, .045, .14 * v, f * 2.4); };
+  const tick = (at, v) => { gsNoise(at, .02, .4 * v, 3400, 5); gsTone(2100, 'sine', at, .025, .07 * v); };
+  if (k === 'start'){ knock(0, .7, 200); knock(.13, .7, 235); tick(.42, 1.2); }                 // the last pieces go down and the clock is pressed
+  else if (k === 'lift') gsNoise(0, .05, .1, 1500, .8, 'bandpass', 2600);
+  else if (k === 'move') knock(0, 1, 215);
+  else if (k === 'take'){ gsNoise(0, .03, .5, 2900, 2); gsTone(940, 'sine', 0, .05, .16, 700); knock(.045, 1.1, 185); }   // one piece knocks the other off
+  else if (k === 'castle'){ knock(0, .95, 215); knock(.13, 1, 195); }
+  else if (k === 'check'){ knock(0, 1.1, 215); gsTone(622, 'triangle', .05, .16, .2); gsTone(932, 'triangle', .05, .2, .12); }
+  else if (k === 'promo'){ knock(0, .9, 235); [659, 880, 1319].forEach((f, i) => gsTone(f, 'sine', .07 + i * .07, .28, .15)); }
+  else if (k === 'king'){ knock(.04, 1.2, 150); gsTone(110, 'sine', .04, .5, .45, 62); [0, .16, .27, .35].forEach((d, i) => knock(.2 + d, .5 - i * .11, 260 + i * 25)); }   // a king falls and rattles to rest
+  else if (k === 'topple') [0, .17, .29, .37, .42].forEach((d, i) => knock(d, .8 - i * .15, 200 + i * 28));
+  else if (k === 'skip'){ tick(0, 1); gsTone(294, 'sine', .02, .16, .12, 220); }
+  else if (k === 'no') gsTone(150, 'triangle', 0, .09, .22, 118);
+  else if (k === 'alarm'){ gsTone(494, 'triangle', 0, .12, .24); gsTone(370, 'triangle', .12, .22, .24); }   // your king is attacked (no check in real time)
+  else if (k === 'offer'){ gsTone(523, 'sine', 0, .16, .15); gsTone(659, 'sine', .11, .22, .13); }
+  else if (k === 'low'){ gsTone(880, 'triangle', 0, .11, .2); gsTone(880, 'triangle', .17, .16, .2); }
+  else if (k === 'tick') tick(0, 1.2);
 } catch(e){} };
