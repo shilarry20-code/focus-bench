@@ -952,7 +952,8 @@ GM_MUSIC['kingdom'] = {
       'B5:4 A5:2 G5:4 B5:2', 'A5:4 F#5:2 D5:6', 'G5:4 E5:2 B4:4 E5:2', 'C#5:6 E5:6', 'D5:2 E5:2 F#5:2 G5:6', 'F#5:4 A5:2 D6:6', 'C#6:4 B5:2 A5:4 E5:2', 'D5:9 r:3'],
     drums: {f: 'x.....x.....', j: 'x...x.x...x.'}, drumVol: .45,
   },
-  fallen: {
+  fallen: {   // recorded: "Empty Hall", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/fallen.mp3', from: 0, to: 117.63, fileVol: .36, fresh: 1,
     bpm: 50, lead: 'recorder', leadVol: .75, vol: .75,
     drone: {notes: ['D2'], v: .02, lp: 300},
     chords: ['Dm', 'Dm', 'Bb', 'Dm', 'Gm', 'Dm', 'A', 'Dm'],
