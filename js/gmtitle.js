@@ -194,14 +194,14 @@ GM_TITLE['flower-hangman'] = (() => {
   const stalk = (kind, o) => `<span class="fg-stalk"><span class="fg-stem">${fgStem(kind)}</span><span class="fg-hold">${fgHead(kind, o)}</span></span>`;
   const alder = h => `<div class="gtf-vn"><img src="${D}gardener.webp" alt="Mr. Alder"><div>${h}</div></div>`;
   // what sits on each petal: a small painted thing that comes to life when you're on it (.a: at rest, .b: when picked out)
-  const im = (f, c) => `<img class="${c}" src="${D}${f}.webp" alt="" draggable="false">`, svg = (c, h) => `<svg class="${c}" viewBox="0 0 100 100" fill="none" stroke="#5a3a20" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${h}</svg>`;
+  const im = (f, c) => `<img class="${c}" src="${D}${f}.webp" alt="" draggable="false">`;
   const ICON = Object.fromEntries(Object.entries({
     new: `<i class="up">${im('stem', 'st')}${fgHead('poppy')}</i>${im('pot', 'pot')}`,
     garden: `${im('can', 'can')}<u></u><u></u><u></u>`,
-    records: svg('a', '<path d="M22 14 H74 Q80 14 80 20 V84 H28 Q20 84 20 76 V18 Q20 14 22 14Z" fill="#8fae66"/><path d="M20 76 Q20 69 28 69 H80 V84 H28 Q20 84 20 76Z" fill="#fff6df"/><circle cx="51" cy="41" r="11" fill="#e9b24a"/>') + svg('b', '<path d="M50 28 Q32 16 8 22 V78 Q32 72 50 84 Q68 72 92 78 V22 Q68 16 50 28Z" fill="#fff6df"/><path d="M50 28 V84 M18 36 Q30 33 41 39 M18 49 Q30 46 41 52 M18 62 Q30 59 41 65"/><circle cx="70" cy="46" r="10" fill="#e8788f"/><path d="M70 56 V68"/>'),
+    records: im('gui/book', 'a') + im('gui/book-open', 'b'),
     how: '<em></em>',
-    set: svg('t1', '<path d="M50 8 V44" stroke-width="9" stroke="#a8743c"/><path d="M50 42 V54 M36 54 H64 M36 54 V88 M50 54 V92 M64 54 V88" stroke-width="5" stroke="#6f7f86"/>') + svg('t2', '<path d="M50 8 V42" stroke-width="9" stroke="#a8743c"/><path d="M50 42 V52" stroke-width="5" stroke="#6f7f86"/><path d="M36 52 H64 V74 Q62 88 50 95 Q38 88 36 74Z" fill="#a9b8bd"/>'),
-    quit: svg('post', '<path d="M12 18 H22 V92 H12Z M78 18 H88 V92 H78Z" fill="#c79a5e"/>') + svg('gate', '<path d="M24 34 L34 26 V88 H24Z M37 34 L47 26 V88 H37Z M50 34 L60 26 V88 H50Z M63 34 L73 26 V88 H63Z" fill="#f3e2bd"/><path d="M24 46 H76 M24 74 H76" stroke-width="6" stroke="#a8743c"/>'),
+    set: im('gui/fork', 't1') + im('gui/trowel', 't2'),
+    quit: im('gui/gate', 'g1') + im('gui/gate-open', 'g2'),
   }).map(([k, h]) => [k, `<i class="gtf-ic ${k}" aria-hidden="true">${h}</i>`]));
   const NAMES = {cosmos: 'Cosmos', poppy: 'Poppies', lily: 'Lilies', anemone: 'Anemones', daisy: 'Daisies', clematis: 'Clematis'};
   return {
