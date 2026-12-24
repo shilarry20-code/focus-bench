@@ -680,7 +680,8 @@ pier: {   // recorded: "Pier Waltz", Google Flow Music (Dec 24)
   chords: ['Em', 'Em', 'G', 'D', 'Em', 'C', 'D', 'Em', 'G', 'G', 'D', 'Am', 'Em', 'B7', 'Em', 'Em'],
   mel: ['E4:4 G4:4 B4:4', 'E5:8 D5:4', 'B4:4 G4:4 B4:4', 'A4:8 F#4:4', 'G4:4 B4:4 E5:4', 'G5:4 E5:4 C5:4', 'D5:4 A4:4 F#4:4', 'E4:12', 'B4:4 D5:4 G5:4', 'G5:8 D5:4', 'F#5:4 D5:4 A4:4', 'C5:8 A4:4', 'B4:4 E5:4 G5:4', 'F#5:4 D#5:4 B4:4', 'E5:12', 'r:12'],
 },
-ice: {
+ice: {   // recorded: "Frozen Lake", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/ice.mp3', from: 0, to: 157.23, fileVol: .48,
   bpm: 54, lead: 'slide', leadVol: .66, vol: .82, pad: .75, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 8]],
   chords: ['Bm', 'G', 'D', 'A', 'Bm', 'Em', 'F#', 'Bm', 'G', 'D', 'Em', 'Bm', 'G', 'F#', 'Bm', 'Bm'],
   mel: ['r:8 F#5:8', 'D5:14 r:2', 'r:8 A4:8', 'C#5:12 r:4', 'r:4 D5:4 F#5:8', 'G5:8 E5:8', 'C#5:14 r:2', 'r:16', 'r:8 B4:8', 'D5:6 A5:10', 'G5:8 E5:8', 'F#5:14 r:2', 'r:8 D5:8', 'C#5:8 A#4:8', 'B4:16', 'r:16'],
