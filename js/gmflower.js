@@ -135,6 +135,7 @@ GB['flower-hangman'] = (() => {
     if (R !== GMR){ R = GMR; S = document.getElementById('gmStage'); R.at = 'play'; }   // straight from the shed, before a game
     const r = R, g = guideById(r.gid); if (!g) return; r.beds = fgBeds(g); const G = fgGarden(r.gid);
     if (!r.beds.length) return;
+    r.mood = () => 'garden'; if (typeof GMUS === 'object' && !GMUS.playing()) GMUS.start('flower-hangman');
     // it opens on the bed that needs you most
     if (i == null) i = Math.max(0, r.beds.map(b => b.words.filter(w => { const f = G[w.word.toLowerCase()]; return f && fgDry(f); }).length * 100 + b.words.filter(w => G[w.word.toLowerCase()]).length).reduce((m, v, k, a) => v > a[m] ? k : m, 0));
     r.bed = i; r.pick = null; const b = r.beds[i], n = b.words.length, two = n > 5, nav = (k, t) => r.beds[k] ? `<button class="fg-btn" data-gb="bed${k}">${t(esc(r.beds[k].name))}</button>` : '<span></span>';
@@ -219,11 +220,73 @@ GM_MENU['flower-hangman'] = g => {
     <div class="fg-rails" id="gsSrc">${src.length ? `<div class="fg-rail">${src.slice(0, half).map(pack).join('')}</div><div class="fg-rail">${src.slice(half).map((s, i) => pack(s, i + half)).join('')}</div>` : '<p class="fg-bare">No seeds yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>'}</div>
     <div class="fg-bench"><div class="fg-pots">${GM_LEN['flower-hangman'].map(([t, v], i) => `<button class="fg-stack${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><span class="fg-pile">${'<img alt="" draggable="false" src="assets/garden/pot.webp">'.repeat(i + 1)}</span><b>${t}</b></button>`).join('')}</div>
       <div class="fg-start"><button class="fg-btn go" data-gsgo>Start planting</button><small id="fgSeeds"></small><small id="gsN" hidden></small></div></div>
-    <button class="fg-door" data-gb="garden" ${grown ? '' : 'disabled'} aria-label="Go out to the garden"><span>${grown ? 'The garden' : 'Nothing planted yet'}${dry ? `<small>${dry === 1 ? '1 flower needs' : dry + ' flowers need'} water</small>` : ''}</span></button></div></div>`;
+    <button class="fg-door" data-gb="garden" ${grown ? '' : 'disabled'} aria-label="Go out to the garden"><span>${grown ? 'The garden' : 'Nothing planted yet'}${dry ? `<small>${dry === 1 ? '1 flower needs' : dry + ' flowers need'} water</small>` : ''}</span></button>
+    <button class="fg-man" data-fgsay="man" aria-label="Talk to Mr. Alder"><i></i><img alt="" draggable="false" src="assets/garden/gardener.webp"></button></div></div>`;
 };
 // only words short enough to spell count here, so the scene counts those instead of questions
 GM_MENU['flower-hangman'].upd = (st, n, g) => {
   const w = fgWords(g, gmSel(g)), el = st.querySelector('#fgSeeds'), go = st.querySelector('[data-gsgo]'); if (!el) return;
   el.textContent = w < 2 ? 'Take down a packet or two first' : `${fgCount(w, 'word')} to grow`;
   if (w < 2){ go.disabled = true; go.classList.add('off'); }
+  // the first time you ever come in, he says hello
+  if (!GM.opt['flower-hangman:met'] && !GMR.greeted && !Object.keys(fgGarden(g.id)).length){ GMR.greeted = true; fgSay(st, FG_HOW, 0); }
 };
+
+// What Flower hangman is: a quiet hour with pots, seeds and words you're learning, in an old gardener's shed, on a
+//   sunny windowsill and out in the garden you've grown.
+// The potting shed, in words: pottering, good-humored, boots and apron, an old tune hummed while the kettle boils; a
+//   clarinet waltz over an oom-pah-pah guitar, G major, unhurried.
+// The windowsill, in words: still, morning-bright, patient, room to think; a fingerpicked guitar with a few music box
+//   notes hanging over it, A major, slow, no drums at all.
+// The garden, in words: grown, sunlit, swaying, a little proud; music box runs like light through leaves and a long,
+//   warm clarinet line, C major in a gentle six-eight.
+GM_MUSIC['flower-hangman'] = {
+menu: {
+  bpm: 108, n: 12, lead: 'clarinet', leadVol: .8, vol: .9, bassType: 'gut', bass: [[0, 0, 4]], comp: [4, 8], compV: 'guitar',
+  chords: ['G', 'G', 'C', 'G', 'Em', 'Am', 'D7', 'D7', 'G', 'G', 'C', 'Cm', 'G/D', 'D7', 'G', 'G'],
+  mel: ['D4:4 G4:4 B4:4', 'D5:8 B4:4', 'C5:4 E5:4 D5:2 C5:2', 'B4:8 r:4', 'G4:4 B4:4 E5:4', 'D5:2 C5:2 A4:8', 'F#4:4 A4:4 C5:4', 'B4:4 A4:8',
+    'D4:4 G4:4 B4:4', 'D5:8 G5:4', 'E5:4 D5:4 C5:4', 'D#5:4 C5:8', 'B4:4 D5:4 G4:4', 'A4:4 B4:2 A4:2 F#4:4', 'G4:12', 'r:12'],
+},
+main: {
+  bpm: 66, lead: 'musicbox', leadVol: .5, vol: .85, bassType: 'gut', bass: [[0, 0, 12]],
+  arp: {at: [2, 4, 6, 8, 10, 12, 14], lo: 52, v: .062, voice: 'guitar', up: 1},
+  chords: ['A', 'F#m', 'D', 'E', 'A', 'C#m', 'D', 'Esus4|E', 'F#m', 'C#m', 'D', 'A', 'Bm', 'E7', 'A', 'A'],
+  mel: ['r:4 E5:4 A5:8', 'r:16', 'r:4 F#5:4 D5:8', 'B4:12 r:4', 'r:4 C#5:4 E5:8', 'r:16', 'r:4 A5:4 F#5:8', 'E5:12 r:4',
+    'r:4 A5:4 C#6:8', 'r:16', 'r:4 F#5:4 A5:8', 'E5:12 r:4', 'r:4 D5:4 F#5:8', 'r:4 G#5:4 E5:8', 'A5:12 r:4', 'r:16'],
+},
+garden: {
+  bpm: 84, n: 12, lead: 'clarinet', leadVol: .7, vol: .9, bassType: 'gut', bass: [[0, 0, 6], [6, 7, 6]],
+  arp: {at: [0, 2, 4, 6, 8, 10], lo: 64, v: .034, voice: 'musicbox', up: 1},
+  chords: ['C', 'Am', 'F', 'G', 'C', 'Em', 'F', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'G7', 'C', 'C'],
+  mel: ['E4:6 G4:6', 'C5:10 B4:2', 'A4:6 C5:6', 'B4:4 A4:2 G4:6', 'E4:6 G4:6', 'B4:8 D5:4', 'C5:6 A4:6', 'G4:12',
+    'C5:6 E5:6', 'D5:4 B4:2 G4:6', 'A4:6 F4:6', 'E4:4 F4:2 G4:6', 'A4:6 D5:6', 'B4:4 C5:2 D5:6', 'C5:12', 'r:12'],
+}};
+
+/* ---- Mr. Alder, who looks after the shed: he stands by the door, tells you how things go the first time you come in,
+   and has a word about your garden after that ---- */
+const FG_HOW = [
+  'Morning. Come in, come in. Alder’s the name, I look after this place.',
+  'Those packets on the rail are your quizzes. Take down the ones you fancy growing, then pick how many pots you’ve got time for.',
+  'Every pot has a word in it. I’ll give you the meaning, you find the letters. Get one wrong and you’ll lose a petal or two.',
+  'Know the word already? Then say it. The fewer letters you needed, the rarer the color. Say the wrong word and it costs you double.',
+  'Whatever blooms goes out in the garden, through that door. They droop if you leave them too long, so come back and water them.'];
+function fgTalk(g){
+  const F = Object.values(fgGarden(g.id)), dry = F.filter(fgDry).length, seed = F.filter(f => f.w).length, rare = F.filter(f => f.r === 2 && !f.w).length;
+  if (!F.length) return FG_HOW;
+  if (dry) return [dry === 1 ? 'One of yours is hanging its head out there. I’d see to it before you start on new ones.' : `${dry} of yours are hanging their heads out there. I’d see to them before you start on new ones.`];
+  if (seed) return [seed === 1 ? 'One went to seed on you. I kept it by. It’ll be first in the pots.' : `${seed} went to seed on you. I kept them by. They’ll be first in the pots.`];
+  if (rare) return [rare === 1 ? 'That rare one of yours has the bees all worked up. I’ve been out to look at it twice.' : 'I had my tea out by your rare ones this morning. Don’t tell the roses.'];
+  return ['Garden’s coming along nicely. Plenty of room yet, mind.'];
+}
+function fgSay(st, lines, i){
+  const old = st.querySelector('.fg-words'); if (old) old.remove(); if (!lines || i >= lines.length) return;
+  st.querySelector('.fg-shed').insertAdjacentHTML('beforeend', `<div class="fg-words" role="status"><p>${esc(lines[i])}</p><div>${lines === FG_HOW ? '' : '<button class="fg-btn" data-fgsay="how">How does this work?</button>'}<button class="fg-btn go" data-fgsay="next">${i + 1 < lines.length ? 'Go on' : 'Right you are'}</button></div></div>`);
+  GMR.talk = [lines, i];
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#gmStage [data-fgsay]'); if (!b || !GMR || GMR.id !== 'flower-hangman') return;
+  const st = $('#gmStage'), a = b.dataset.fgsay, g = guideById(GMR.gid);
+  if (a === 'man') fgSay(st, st.querySelector('.fg-words') ? null : fgTalk(g), 0);
+  else if (a === 'how') fgSay(st, FG_HOW, 1);
+  else { const [l, i] = GMR.talk; fgSay(st, l, i + 1); if (i + 1 >= l.length && l === FG_HOW){ GM.opt['flower-hangman:met'] = 1; gmSave(); } }
+});

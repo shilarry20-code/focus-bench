@@ -14,6 +14,7 @@
      Monster battle: brass, marimba, pluck, bell, organ, square, flute, strings pad, kick/snare/hat/tom/shaker (k s h t m)
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
      Dungeon run: cello, pizz (plucked cello), bowed bass (bow), timpani (T), gong (G), hand drum (H), water drip (D)
+     Flower hangman: clarinet, nylon guitar (melody, chords and its own bass, 'gut'), music box
      Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */
 const GM_MUSIC = {};
 const GMUS = (() => {
@@ -102,6 +103,11 @@ const GMUS = (() => {
     // Kingdom's provinces: a hammered dulcimer (two bright struck strings that ring) and a hurdy-gurdy (a buzzing bowed drone-reed)
     dulcimer: (f, t, d, v, o) => { const L = Math.min(d, .7) + .6; osc('triangle', f, t, L, v * .8, o, {a: .002, lp: 5200, lp2: 1400}); osc('sine', f * 1.003, t, L * .8, v * .4, o, {a: .002}); osc('sine', f * 3, t, .09, v * .12, o); },
     hurdy: (f, t, d, v, o) => { osc('sawtooth', f, t, d, v * .32, o, {a: .05, sus: 1, lp: 1700, q: 2.2, vib: 1, vibD: .003, vibR: 6.5}); osc('square', f / 2, t, d, v * .08, o, {a: .06, sus: 1, lp: 700}); },
+    // Flower hangman: a clarinet (hollow, only the odd overtones, a gentle start), a nylon-string guitar (a round
+    // finger pluck that dies away) and a music box (a tiny bright tine with a tick to it)
+    clarinet: (f, t, d, v, o) => { [[1, .75], [3, .2], [5, .07]].forEach(([k, a]) => osc('sine', f * k, t, d, v * a, o, {a: .05, sus: 1, ...(k === 1 ? {vib: 1, vibD: .0025, vibR: 4.6} : {})})); hit(t, .06, v * .08, o, 'bandpass', f * 2, 1.5); },
+    guitar: (f, t, d, v, o) => { const L = Math.min(d, 1.1) + .55; osc('triangle', f, t, L, v * .8, o, {a: .004, lp: 2100, lp2: 480}); osc('sawtooth', f, t, L * .5, v * .14, o, {a: .004, lp: 1500, lp2: 350}); hit(t, .02, v * .14, o, 'bandpass', 1800, 1); },
+    musicbox: (f, t, d, v, o) => { const L = Math.min(d, .9) + .8; osc('sine', f, t, L, v * .75, o, {a: .002}); osc('sine', f * 3.01, t, L * .35, v * .16, o, {a: .002}); osc('sine', f * 6.2, t, .06, v * .1, o, {a: .001}); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
   // the wind: a soft rush of filtered noise that swells and fades
@@ -112,7 +118,8 @@ const GMUS = (() => {
     s.start(t, Math.random() * .5); s.stop(t + d + .05);
   }
   function bassV(kind, f, t, d, v, o){
-    if (kind === 'sub') osc('sine', f, t, d, v * 1.1, o, {sus: 1, a: .02});
+    if (kind === 'gut') LEAD.guitar(f, t, d, v * .8, o);
+    else if (kind === 'sub') osc('sine', f, t, d, v * 1.1, o, {sus: 1, a: .02});
     else if (kind === 'bow') osc('sawtooth', f, t, d, v * .45, o, {sus: 1, a: .25, lp: 480, q: 1});
     else if (kind === 'saw') osc('sawtooth', f, t, d, v * .6, o, {sus: 1, lp: 900, lp2: 260, q: 3});
     else osc('triangle', f, t, d, v, o, {sus: 1, a: .01});
