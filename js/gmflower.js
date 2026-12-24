@@ -24,6 +24,11 @@ function fgHead(kind, {open = 1, lost = 0, rare = 0} = {}){
     s += `<img class="fg-pet${gone.has(i) ? ' gone' : ''}" data-p="${i}" alt="" draggable="false" src="${FG_DIR}${kind}-${i % 2 ? 'a' : 'b'}.webp" style="--a:${((i + .5) * 360 / f.n + 180) % 360 - 180}deg;--h:${f.h / 2.2}%;--off:${-f.off / f.h * 100}%">`;
   return `<div class="fg-head" style="--open:${open};--hue:${f.hues[rare] || 'none'}">${s}<img class="fg-mid" alt="" draggable="false" src="${FG_DIR}${kind}-c.webp" style="--c:${f.c / 2.2}%"></div>`;
 }
+// a stem with its leaves; lilies and clematis have broad ones, the rest feathery ones
+function fgStem(kind){
+  const leaf = kind === 'lily' || kind === 'clematis' ? 'broad' : 'fine';
+  return `${[[30, -58, 38], [48, 52, 34], [66, -44, 26]].map(([y, a, h], i) => `<img class="fg-leaf" alt="" draggable="false" src="assets/garden/leaf-${leaf}.webp" style="bottom:${y}%;height:${h}%;--t:${a}deg;--d:${-i * 1.3}s">`).join('')}<img class="fg-rod" alt="" draggable="false" src="assets/garden/stem.webp">`;
+}
 // petals fall from all around the flower, not one after another round the ring
 function fgOrder(n){ const o = []; for (let k = 0, i = 1; k < n; k++){ while (o.includes(i % n)) i++; o.push(i % n); i += n > 8 ? 5 : 3; } return o; }
 // how many petals are gone after this many wrong letters (a daisy drops two or three at a time)
@@ -49,8 +54,8 @@ GB['flower-hangman'] = (() => {
     st.innerHTML = `<div class="fg-room"><div class="fg-bg" aria-hidden="true"><div class="fg-pane"></div><div class="fg-sill"></div></div>
       <button class="rc-back fg-leave" data-gx="leave">← Leave the windowsill</button>
       <div class="fg-row" aria-hidden="true" id="fgRow"></div>
-      <div class="fg-plant" aria-hidden="true"><div class="fg-stalk" id="fgStalk"><svg class="fg-stem" viewBox="0 0 120 300"><path d="M60 300 Q50 180 60 0" stroke="#5f7f3c" stroke-width="7" fill="none"/><path d="M57 210 Q6 200 4 146 Q50 152 57 210Z M57 160 Q108 150 114 98 Q66 104 57 160Z" fill="#7f9f55" stroke="#4d6630" stroke-width="2.5"/></svg><div class="fg-hold" id="fgHold"></div></div><div class="fg-pot"></div></div>
-      <div class="fg-fall" id="fgFall" aria-hidden="true"></div><button class="fg-bee" id="fgBee" data-gb="bee" hidden aria-label="Let the bee find a letter"></button>
+      <div class="fg-plant" aria-hidden="true"><img class="fg-pot" alt="" draggable="false" src="assets/garden/pot.webp"><div class="fg-stalk" id="fgStalk"><div class="fg-stem" id="fgStem"></div><div class="fg-hold" id="fgHold"></div></div></div>
+      <div class="fg-fall" id="fgFall" aria-hidden="true"></div><button class="fg-bee" id="fgBee" data-gb="bee" hidden aria-label="Let the bee find a letter"><img alt="" draggable="false" src="assets/garden/bee.webp"></button>
       <div class="fg-side" id="gbMain"></div></div>`;
     if (r.words.length < 2){ gzNone(S, 'Flower hangman'); r.done = true; return; }
     $s('#gbMain').innerHTML = `<div class="fg-tag"><small id="fgN"></small><p id="fgClue"></p></div><div class="fh-word" id="fgWord"></div><div class="fg-say" id="gbFeed" aria-live="polite"></div><div id="fgPad"></div>`;
@@ -61,7 +66,7 @@ GB['flower-hangman'] = (() => {
     r.cur = r.words[r.wi]; gmSeen(r.cur.q); r.miss = 0; r.guess = new Set(); r.over = false; r.naming = false; r.rare = 0; r.kind = fgKind(r.cur.word);
     r.L = gzLetters(r.cur.word); r.need = new Set(r.L.filter(isL));
     $s('#fgClue').textContent = r.cur.clue; $s('#fgN').textContent = `${r.wi + 1} of ${r.words.length}`; gbFeed(S, '');
-    $s('#fgFall').innerHTML = ''; $s('#fgHold').innerHTML = fgHead(r.kind, {open: 0}); const k = $s('#fgStalk'); k.className = 'fg-stalk'; void k.offsetWidth; k.classList.add('grow');
+    $s('#fgFall').innerHTML = ''; $s('#fgStem').innerHTML = fgStem(r.kind); $s('#fgHold').innerHTML = fgHead(r.kind, {open: 0}); const k = $s('#fgStalk'); k.className = 'fg-stalk'; void k.offsetWidth; k.classList.add('grow');
     draw();
   }
   const found = r => [...r.need].filter(c => r.guess.has(c)).length;
@@ -82,7 +87,7 @@ GB['flower-hangman'] = (() => {
   function drop(p){
     if (!gbMot()) return; const box = $s('.fg-room').getBoundingClientRect(), b = p.getBoundingClientRect(), i = document.createElement('img');
     i.src = p.src; i.alt = ''; i.className = 'fg-loose'; const open = +$s('#fgHold .fg-head').style.getPropertyValue('--open') || 0, size = p.offsetHeight * (.55 + .45 * open);
-    i.style.cssText = `left:${b.left + b.width / 2 - box.left}px;top:${b.top + b.height / 2 - box.top}px;height:${size}px;--r:calc(${p.style.getPropertyValue('--a')} * ${.13 + .87 * open});--dx:${gbRand(-90, 90)}px;--dy:${Math.max(80, $s('.fg-pot').getBoundingClientRect().bottom - b.top - b.height * .7)}px;--sp:${gbRand(-200, 200)}deg`;
+    i.style.cssText = `left:${b.left + b.width / 2 - box.left}px;top:${b.top + b.height / 2 - box.top}px;height:${size}px;--r:calc(${p.style.getPropertyValue('--a')} * ${.13 + .87 * open});--dx:${gbRand(-90, 90)}px;--dy:${Math.max(80, $s('.fg-pot').getBoundingClientRect().bottom - 10 - b.top - b.height * .7)}px;--sp:${gbRand(-200, 200)}deg`;
     $s('#fgFall').appendChild(i); gmLater(() => i.remove(), 5200);
   }
   function guess(c){
