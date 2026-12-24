@@ -184,14 +184,16 @@ function gmBadge(x){
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
-// Games that don't fit every screen list the devices they play on (shown as small icons on the card); on a phone those cards are greyed out
-const GM_DEV = {kingdom: ['computer', 'tablet']};
-// a game listed in GM_DEV shows what it plays on, as icons on its card; games that play on everything show none
+// Every redone game lists the devices it plays on, shown as small icons on its card (add a game here once it's been redone and
+// tried at those sizes); on a phone, the cards of games without 'phone' are greyed out
+const GM_ALLDEV = ['computer', 'tablet', 'phone'];
+const GM_DEV = {kingdom: ['computer', 'tablet'], chess: GM_ALLDEV, 'flower-hangman': GM_ALLDEV, 'fishing-frenzy': GM_ALLDEV};
+const gmDevSay = d => 'Plays on ' + (d.length > 2 ? d.slice(0, -1).join(', ') + ' and ' + d[d.length - 1] : d.join(' and '));
 const GM_DEVICON = {
   computer: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
   tablet: '<rect x="2" y="4.5" width="20" height="15" rx="2.2"/><path d="M9.5 16.8h5"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.8 18.4h2.4"/>'};
-const gmDevRow = x => { const d = GM_DEV[x.id]; return d ? `<span class="gm-dev" role="img" title="Plays on ${d.join(' and ')}" aria-label="Plays on ${d.join(' and ')}" style="display:flex;gap:7px;margin-top:4px;color:var(--muted)">${d.map(k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GM_DEVICON[k]}</svg>`).join('')}</span>` : ''; };
+const gmDevRow = x => { const d = GM_DEV[x.id]; return d ? `<span class="gm-dev" role="img" title="${gmDevSay(d)}" aria-label="${gmDevSay(d)}">${d.map(k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GM_DEVICON[k]}</svg>`).join('')}</span>` : ''; };
 // a phone, held either way: a touch screen whose short side is under 600 px (small tablets are 744 and up, and a narrow
 // window on a computer is still a computer). To keep another game off phones, list it in GM_DEV without 'phone'.
 const gmPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
