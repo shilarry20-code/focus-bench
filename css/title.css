@@ -135,7 +135,8 @@ body.gt-title .gm-calcbtn{display:none}
 .gtf-logo{position:absolute;left:0;top:0;margin:0;line-height:0;width:min(64cqh,44cqw);transform:translate(-50%,-50%);transition:top .9s cubic-bezier(.3,1,.4,1),width .9s cubic-bezier(.3,1,.4,1)}.gtf-logo img{width:100%;filter:drop-shadow(0 4px 6px rgba(90,58,28,.28))}
 .gt-flower-hangman:not([data-at=press]) .gtf-logo{width:calc(var(--d)*.305)}
 .gt-flower-hangman[data-at=press] .gtf-logo{top:-24cqh}
-.gt-flower-hangman .gt-press{left:var(--cx);right:auto;translate:-50% 0;bottom:4cqh;white-space:nowrap;padding:3px 14px;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;font:600 max(18px,2.8cqh)/1.2 Lora,Georgia,serif;color:#4a3626;animation:gtfHint 2.4s ease-in-out infinite;outline:0;z-index:4}
+/* the sign stands in the soil beside the stem, not across it */
+.gt-flower-hangman .gt-press{left:calc(var(--cx) + max(14px,var(--d)*.06));right:auto;translate:none;bottom:4cqh;white-space:nowrap;padding:3px 14px;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;font:600 max(18px,2.8cqh)/1.2 Lora,Georgia,serif;color:#4a3626;animation:gtfHint 2.4s ease-in-out infinite;outline:0;z-index:4}
 /* your own flowers, growing in the bed by the shed: smaller and paler further back, each in its own bit of turned soil */
 .gtf-mine{position:absolute;left:60cqw;right:6cqw;bottom:calc(var(--ph)*.025);height:calc(var(--ph)*.13)}
 .gtf-own{--k:calc(1 - var(--y)*.42);position:absolute;left:calc(var(--x)*100%);bottom:calc(var(--y)*100%);width:calc(var(--ph)*.125*var(--k));height:calc(var(--ph)*.215*var(--k));margin-left:calc(var(--ph)*-.0625*var(--k));filter:saturate(calc(1 - var(--y)*.3)) brightness(calc(1 + var(--y)*.06))}
@@ -167,3 +168,4 @@ body.gt-title .gm-calcbtn{display:none}
   .gt-flower-hangman[data-at=press] .gtf-logo{width:88cqw;top:-24cqh}
   .gtf-page{padding:32px 28px 28px;font-size:16px}.gtf-vn{grid-template-columns:1fr}.gtf-vn img{width:84px;margin:0 auto}.gtf-kinds{grid-template-columns:repeat(3,1fr)}.gtf-tally{grid-template-columns:repeat(2,1fr)}
 }
+@media (max-width:760px),(max-aspect-ratio:11/10){.gt-flower-hangman .gt-press{left:calc(50cqw + 12px);font-size:16px;padding:1px 6px;bottom:2.5cqh}}

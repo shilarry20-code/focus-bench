@@ -29,6 +29,7 @@
    make sense the first time you hear it. No riddles, no clipped half-sentences, no made-up sayings, no poetic hints.
    The round corner buttons (menu, formula sheet, sound, calculator) and the sound panel match the game's theme too, never
    the plain white circles (Kingdom's sit in its top bar, Fishing frenzy's are brass portholes).
+   Games only play on a computer (`gmNoPc` in `js/games.js` blocks phones and tablets), so don't build phone layouts for them.
 6. Never paste secrets (keys, tokens). The Firebase service-account JSON lives only in the GitHub secret `FIREBASE_SA`.
 
 ## Where things are

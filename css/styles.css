@@ -546,7 +546,7 @@ body:not(.m-off) .streak-chip[data-state="risk"] .fl{animation:flicker 1.6s ease
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card{padding:16px}
   #page-awards .ach-list,#set-music .sp-grid{grid-template-columns:minmax(0,1fr)}
-  .ach-pop{bottom:calc(84px + env(safe-area-inset-bottom,0px));top:auto}
+  body .ach-pop{bottom:calc(84px + env(safe-area-inset-bottom,0px));top:auto}
   .toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 }
 .today{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;flex-wrap:wrap}

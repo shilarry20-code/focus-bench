@@ -225,10 +225,10 @@ GM_TITLE['flower-hangman'] = (() => {
       return `<div class="gtf-tally"><span><b>${F.length}</b>in bloom</span><span><b>${F.filter(f => f.r === 2).length}</b>rare colors</span><span><b>${all.filter(f => f.w).length}</b>gone to seed</span><span><b>${best}</b>most in one go</span></div>
         <ul class="gtf-kinds">${FG_KINDS.map(k => `<li class="${count(k) ? '' : 'none'}"><span>${fgHead(k)}</span><b>${NAMES[k]}</b><small>${count(k) || 'none yet'}</small></li>`).join('')}</ul>`; },
     how: () => alder(`<p>“Morning! I’m Mr. Alder. I’ve looked after this garden for about forty years, so I could use the help. I’ll give you a clue, and you guess the word one letter at a time. Every letter you get right helps the flower open.”</p>
-      <p>“Get a letter wrong and it’ll drop a few petals. Six wrong letters and we’ve lost that one, I’m afraid. Don’t worry, it happens to all of us.”</p>
-      <p>“If you already know the word, go ahead and type the whole thing. The fewer letters you needed, the rarer the color you’ll get. Just be sure of it, because a wrong guess counts as two wrong letters.”</p>
+      <p>“Get a letter wrong and it’ll drop a few petals. After three I’ll tell you the first letter, but at six we’ve lost that one, I’m afraid. Long words get a couple more tries.”</p>
+      <p>“If you already know the word, go ahead and type the whole thing. The earlier you name it, the rarer the color you’ll get, as long as you haven’t made mistakes. Just be sure of it, because a wrong guess counts as two wrong letters.”</p>
       <p>“Get three in a row and one of my bees will come over. Give her a click and she’ll find you a letter.”</p>
-      <p>“When a flower blooms, we plant it out in your garden. They do get thirsty after a day or so, so stop by and water them. You just type the word again, and it helps you remember it too.”</p>`),
+      <p>“When a flower blooms, we plant it out in your garden. They do get thirsty after a day or so, so stop by and water them. You just type the word again, and it helps you remember it too. If you can’t think of it, I’ll show you, and you can try again in ten minutes.”</p>`),
     page: (t, h, k) => `<div class="gtf-page gtf-${k}"><h2>${esc(t)}</h2><div>${h}</div>${k === 'pause' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
     pause: {t: 'Tea break', risk: () => GB['flower-hangman'] && GMR && !GMR.done && GMR.cur && !GMR.over && !GMR.beds ? 'If you leave now, you’ll lose the word you’re on. The ones you’ve finished are saved.' : ''},
     word: {resume: 'Back to the garden', leave: 'Leave', records: 'The almanac', how: 'Mr. Alder'},

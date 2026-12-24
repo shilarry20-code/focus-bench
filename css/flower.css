@@ -200,3 +200,33 @@
   .fg-shed .fg-pots{--h:min(66vh,142vw);gap:20px;align-items:flex-end;padding-top:14px}.fg-shed .fg-stack b,.fg-shed .fg-stack.on b{position:static;display:block;transform:none;width:max-content;margin:8px auto 0}
 }
 .fg-door:enabled span{transition:rotate .25s,filter .25s;transform-origin:50% 3%}.fg-door:enabled:hover span{rotate:2.5deg;filter:brightness(1.06)}
+/* the corner buttons are little clay pots seen from above, and the sound panel is a page like the others */
+body:has(.gm-flower-hangman) .gm-calcbtn{box-sizing:border-box;border:2px solid #5a3420;background:radial-gradient(circle at 50% 50%,#6b4a34 0 54%,#4a3020 57%,#b9633c 60%,#d98457 74%,#c26d45 100%);color:#fff3da;box-shadow:0 3px 5px rgba(60,38,22,.4)}
+body:has(.gm-flower-hangman) .gm-calcbtn svg{width:20px;height:20px}body:has(.gm-flower-hangman) .gm-calcbtn:hover{filter:brightness(1.12)}body:has(.gm-flower-hangman) .gm-calcbtn:focus-visible{outline:3px solid #6d8f4a;outline-offset:2px}
+body:has(.gm-flower-hangman) .gm-snd{box-sizing:border-box;width:min(340px,calc(100vw - 32px));bottom:80px;background:none;border-radius:0;box-shadow:none;border:22px solid transparent;border-image:url(../assets/garden/gui/card.webp) 50 fill/28px stretch;padding:4px 8px;color:#4a3626;filter:drop-shadow(0 6px 8px rgba(60,38,22,.35))}
+@media (max-width:760px){
+  body:has(.gm-flower-hangman) .gm-calcbtn{width:42px;height:42px;right:10px;bottom:10px}body:has(.gm-flower-hangman) .gm-sfxbtn{right:57px}body:has(.gm-flower-hangman) .gm-fsbtn{right:104px}body:has(.gm-flower-hangman) .gm-menub{right:151px}
+  body:has(.gm-flower-hangman) .gm-calcbtn svg{width:17px;height:17px}
+  #fgPad .fg-btn.name{position:fixed;left:8px;bottom:9px;z-index:7;margin:0}
+}
+
+.fg-wait.fg-wait{margin-top:10px;font-size:16px;color:#8e3320}
+@media (min-width:761px) and (min-aspect-ratio:11/10){
+  .fg-side{top:calc(44% + 14px);max-height:80%}
+  /* what Mr. Alder says goes along the bottom, under the bench, so the packets and pots he's talking about stay in view */
+  .fg-words{left:14px;right:auto;top:auto;bottom:10px;width:calc(var(--w) * .69);display:flex;align-items:center;gap:22px;padding:22px 34px}
+  .fg-words p{margin:0;flex:1;font-size:clamp(17px,1.35vw,23px);line-height:1.4}.fg-words div{flex:none;flex-wrap:nowrap}
+}
+@media (max-width:760px),(max-aspect-ratio:11/10){
+  .fg-words{bottom:72px;padding:26px 30px 22px}.fg-words p{font-size:18px;margin-bottom:12px}
+}
+.fg-side .rc-btns .rc-go{order:-1;flex-basis:auto}
+/* on a computer the clay pots sit up on the wall, clear of Mr. Alder's boots */
+@media (min-width:761px) and (min-aspect-ratio:11/10){
+  body:has(.gm-flower-hangman) .gm-calcbtn{top:10px;bottom:auto;right:14px;width:clamp(38px,5.4vh,46px);height:clamp(38px,5.4vh,46px)}
+  body:has(.gm-flower-hangman) .gm-sfxbtn{right:68px}body:has(.gm-flower-hangman) .gm-fsbtn{right:122px}body:has(.gm-flower-hangman) .gm-menub{right:176px}
+  body:has(.gm-flower-hangman):not(:has(#gmFs)) .gm-menub{right:122px}
+  body:has(.gm-flower-hangman) .gm-snd{top:66px;bottom:auto}
+}
+/* the painting is wider than some screens: nothing may scroll it sideways when the results come into view */
+.fg-room:not(.fg-garden){overflow:clip}

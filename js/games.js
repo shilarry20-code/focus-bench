@@ -184,20 +184,13 @@ function gmBadge(x){
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
-// Games that don't fit every screen list the devices they play on (shown as small icons on the card); on a phone those cards are greyed out
-const GM_DEV = {kingdom: ['computer', 'tablet']};
-// a game listed in GM_DEV shows what it plays on, as icons on its card; games that play on everything show none
-const GM_DEVICON = {
-  computer: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
-  tablet: '<rect x="2" y="4.5" width="20" height="15" rx="2.2"/><path d="M9.5 16.8h5"/>',
-  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.8 18.4h2.4"/>'};
-const gmDevRow = x => { const d = GM_DEV[x.id]; return d ? `<span class="gm-dev" role="img" title="Plays on ${d.join(' and ')}" aria-label="Plays on ${d.join(' and ')}" style="display:flex;gap:7px;margin-top:4px;color:var(--muted)">${d.map(k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GM_DEVICON[k]}</svg>`).join('')}</span>` : ''; };
-// a phone, held either way: a touch screen whose short side is under 600 px (small tablets are 744 and up, and a narrow
-// window on a computer is still a computer). To keep another game off phones, list it in GM_DEV without 'phone'.
-const gmPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
-const gmNoDevice = x => { const d = GM_DEV[x.id]; return !!(d && !d.includes('phone') && gmPhone()); };
-const gmCardHtml = x => { const off = !gmCan(x.id) || gmNoDevice(x); return `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}${gmNoDevice(x) ? ' soon' : ''}" ${!off ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}${gmNoDevice(x) ? ' (not on phones)' : ''}">
-        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${gmNoDevice(x) ? 'This one needs a bigger screen. Open it on a computer or a tablet.' : esc(x.blurb)}</span>${gmDevRow(x)}</span></button>`; };
+// Games only play on a computer. A phone or tablet is one whose main pointer is a finger (a narrow window or a touchscreen
+// laptop is still a computer); iPads call themselves Macs, so they're spotted by their touch points.
+const gmNoPc = () => (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)
+  || /iPhone|iPad|Android/.test(navigator.userAgent)
+  || (!/Windows/.test(navigator.userAgent) && matchMedia('(pointer: coarse)').matches);
+const gmCardHtml = x => { const no = gmNoPc(), off = !gmCan(x.id) || no; return `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}${no && gmCan(x.id) ? ' soon' : ''}" ${!off ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}${no ? ' (only on a computer)' : ''}">
+        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`; };
 // See all: a box with just that section's games
 function gmSecOpen(id){
   const sec = GM_SECS.find(x => x.id === id); if (!sec) return;
@@ -229,7 +222,7 @@ function gmSecsHtml(){
     return `<section class="gm-sec${narrowed ? ' all' : ''}"><div class="gm-sec-h"><h4>${esc(s.name)}</h4><span class="hint">${esc(s.sub)}</span>${!narrowed ? `<button class="link-btn" data-gm="more" data-s="${s.id}" hidden>See all ${list.length}</button>` : ''}</div>
       <div class="gm-grid">${shown.map(gmCardHtml).join('')}</div></section>`;
   }).join('');
-  return html || '<p class="hint">No games match.</p>';
+  return (gmNoPc() ? '<p class="gm-pconly">Games only play on a computer. Open Focus Desk on one to play.</p>' : '') + (html || '<p class="hint">No games match.</p>');
 }
 
 /* ---- picking what to play with (and the game's options) ---- */
@@ -290,7 +283,7 @@ $('#page-guides').addEventListener('click', e => {
   if (a === 'pick') gmOpenPick(null);
   else if (a === 'more') gmSecOpen(b.dataset.s);
   else if (a === 'daily'){ const g = guideById(gView); if (g) gmStart(g, 'daily-challenge', true); }
-  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge' && !gmNoDevice({id: x})), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
+  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge'), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
 $('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
 $('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
@@ -309,7 +302,7 @@ addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(g
 /* ---- the stage every game plays on ---- */
 let GMR = null;      // the game being played
 function gmStart(g, id, replay, menu){
-  if (gmNoDevice({id})){ toast(`${gmGame(id).name} doesn’t play on phones. Open it on a computer or a tablet.`); return; }
+  if (gmNoPc()){ toast('Games only play on a computer. Open Focus Desk on one to play.'); return; }
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');
