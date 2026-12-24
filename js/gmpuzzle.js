@@ -91,56 +91,6 @@ GB['word-scramble'] = (() => {
 })();
 
 /* =========================================================================================
-   Flower hangman: a flower pot on the windowsill. Guess the term letter by letter from its meaning; every wrong letter
-   costs a petal. Solve as many words as you can.
-   ========================================================================================= */
-GB['flower-hangman'] = (() => {
-  let R, S;
-  const flower = n => `<g transform="translate(720 250)">${Array.from({length: 6}, (_, k) => `<ellipse class="fh-pet${k < n ? '' : ' gone'}" cx="0" cy="-46" rx="20" ry="36" transform="rotate(${k * 60})" fill="${['#ff8fb1', '#ffb35a', '#ff8fb1', '#ffb35a', '#ff8fb1', '#ffb35a'][k]}" stroke="#b3366a" stroke-width="3"/>`).join('')}<circle r="22" fill="#ffd34d" stroke="#b38a00" stroke-width="3"/><circle cx="-7" cy="-4" r="3" fill="#5a3a1a"/><circle cx="7" cy="-4" r="3" fill="#5a3a1a"/><path d="M-7 6 Q0 ${n > 2 ? 13 : 2} 7 6" stroke="#5a3a1a" stroke-width="3" fill="none"/></g>`;
-  function start(r, st){
-    R = r; S = st; r.words = gzWords(r, 26).slice(0, r.len || 5); r.wi = -1; r.solved = 0;
-    gbFrame(st, `<svg class="rc-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1440" height="420" fill="#fbe7d6"/><rect x="460" y="20" width="520" height="330" fill="#bfe6ff" stroke="#fff" stroke-width="16"/><path d="M720 20 V350 M460 185 H980" stroke="#fff" stroke-width="10"/><circle cx="860" cy="90" r="34" fill="#fff3a8"/>
-      <rect y="340" width="1440" height="80" fill="#d9a466"/><rect y="334" width="1440" height="12" fill="#c48a50"/><path d="M720 264 V340" stroke="#3d8a2a" stroke-width="8"/><path d="M720 310 q-40 -10 -50 -36 q30 0 50 26 M720 300 q40 -10 50 -36 q-30 0 -50 26" fill="#62b84a"/>
-      <path d="M660 340 L680 410 H760 L780 340Z" fill="#c4583a" stroke="#8a3a22" stroke-width="4"/><rect x="650" y="330" width="140" height="18" rx="4" fill="#d9683f" stroke="#8a3a22" stroke-width="4"/><g id="fhFlower">${flower(6)}</g></svg>`, '← Leave the windowsill', '');
-    if (r.words.length < 2){ gzNone(S, 'Flower hangman'); r.done = true; return; }
-    S.querySelector('#gbMain').innerHTML = `<div class="rc-board"><div class="rc-bh"><span id="fhN"></span><span id="fhP"></span></div><p id="fhClue"></p></div>
-      <div class="fh-word" id="fhWord"></div><div class="fh-keys" id="fhKeys"></div>
-      <div class="rc-foot"><div class="rc-meter" id="gbMeter"></div><div class="rc-feed" id="gbFeed">Guess the word from its meaning, one letter at a time (tap or type). Each wrong letter costs a petal.</div></div>`;
-    next();
-  }
-  function next(){
-    const r = R; r.wi++; if (r.wi >= r.words.length){ finish(); return; }
-    r.cur = r.words[r.wi]; gmSeen(r.cur.q); r.petals = 6; r.guess = new Set(); r.over = false;
-    S.querySelector('#fhClue').textContent = r.cur.clue; draw();
-  }
-  function draw(){
-    const r = R, L = gzLetters(r.cur.word);
-    S.querySelector('#fhFlower').innerHTML = flower(r.petals);
-    S.querySelector('#fhN').textContent = `Word ${r.wi + 1} of ${r.words.length}`; S.querySelector('#fhP').textContent = `${r.petals} petal${r.petals === 1 ? '' : 's'} left`;
-    S.querySelector('#fhWord').innerHTML = L.map(c => c === ' ' ? '<i class="ws-gap"></i>' : /[A-Z]/.test(c) ? `<span class="fh-l${r.guess.has(c) || r.over ? ' on' : ''}${r.over && !r.guess.has(c) ? ' miss' : ''}">${r.guess.has(c) || r.over ? c : ''}</span>` : `<span class="fh-l on">${c}</span>`).join('');
-    S.querySelector('#fhKeys').innerHTML = 'QWERTYUIOP ASDFGHJKL ZXCVBNM'.split(' ').map(row => `<div>${row.split('').map(c => `<button class="fh-k${r.guess.has(c) ? (L.includes(c) ? ' hit' : ' miss') : ''}" data-gb="k${c}" ${r.guess.has(c) || r.over ? 'disabled' : ''}>${c}</button>`).join('')}</div>`).join('');
-    gbMeter(S, `<span>Solved</span><b class="gb-big">${r.solved}</b><span>of ${r.words.length}</span>`);
-  }
-  function guess(c){
-    const r = R; if (r.over || r.done || r.guess.has(c)) return; r.guess.add(c);
-    const L = gzLetters(r.cur.word); if (!L.includes(c)) r.petals--;
-    const won = L.filter(x => /[A-Z]/.test(x)).every(x => r.guess.has(x));
-    if (won || r.petals <= 0){ r.over = true; if (won) r.solved++; gzRecord(r.cur, won);
-      gbFeed(S, won ? `<b class="rc-good">You got it: ${esc(r.cur.word)}!</b>` : `<b class="rc-bad">Out of petals.</b> It was <b>${esc(r.cur.word)}</b>.${r.cur.q.review ? ` <span class="gm-rev">Review: ${qInline(r.cur.q.review)}</span>` : ''}`);
-      draw(); S.querySelector('#fhKeys').insertAdjacentHTML('beforeend', `<button class="rc-next" data-gb="next">${r.wi + 1 < r.words.length ? 'Next word →' : 'See how you did →'}</button>`); return; }
-    draw();
-  }
-  function act(a){ if (a === 'next') next(); else if (a[0] === 'k') guess(a[1]); }
-  document.addEventListener('keydown', e => { if (!GMR || GMR.id !== 'flower-hangman' || !R || R.done || e.target.closest('input, textarea, .calc')) return; const k = e.key.toUpperCase(); if (/^[A-Z]$/.test(k)){ e.preventDefault(); guess(k); } else if (e.key === 'Enter' && R.over){ e.preventDefault(); next(); } });
-  function finish(){
-    const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['flower-hangman'] || {}).best || 0;
-    gmRec('flower-hangman', x => { x.best = Math.max(x.best || 0, r.solved); });
-    gbResult(S, r, {medal: `${r.solved}/${r.words.length}`, cls: r.solved === r.words.length ? 'p1' : '', title: r.solved === r.words.length ? 'Every word, and the flower lived!' : `${r.solved} of ${r.words.length} words`, sub: `your best: ${Math.max(prev, r.solved)} words`, again: 'Play again'});
-  }
-  return {start, act, answer(){}, next(){}};
-})();
-
-/* =========================================================================================
    Tic-tac-toe: marker on notebook paper. Pick a square, then answer its question to claim it. A wrong answer and your
    turn passes. The other player does the same. Three in a row wins.
    ========================================================================================= */
@@ -309,4 +259,4 @@ Object.assign(GM_HOW, {
   'tic-tac-toe': 'You’re X. Pick a square, then answer its question to claim it; a wrong answer and your turn passes. The other player does the same. Three in a row wins.',
   'connect-four': 'Answer right, then drop your disc in a column. A wrong answer and your turn passes. The other player does the same. Four in a row (across, down or diagonal) wins.',
   'jeopardy-board': 'You and two other players at a quiz board. Categories come from your quizzes and terms, worth $100 to $500. Whoever’s in control picks a square: right adds the value and keeps control, wrong takes it away and passes control on. One square hides a Daily Double, worth twice as much. Most money when the board is clear wins.'});
-['word-scramble', 'flower-hangman', 'tic-tac-toe', 'connect-four', 'jeopardy-board'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
+['word-scramble', 'tic-tac-toe', 'connect-four', 'jeopardy-board'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
