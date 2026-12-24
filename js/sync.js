@@ -77,11 +77,11 @@ const SECTIONS = {
     put: o => { if (typeof GM === 'undefined') return; const G = {}; Object.entries(o).forEach(([k, f]) => { const i = k.indexOf('|'); (G[k.slice(0, i)] || (G[k.slice(0, i)] = {}))[k.slice(i + 1)] = f; });
       (GM.rec['flower-hangman'] || (GM.rec['flower-hangman'] = {plays: 0})).garden = G; gmSave(); }
   },
-  fishing: {       // Fishing frenzy: one item per kind in the logbook and one per fish that got away
+  fishing: {       // Fishing frenzy: one item per kind in the logbook, per fish in the aquarium and per fish that got away, one per decorated tank
     items: () => { const o = {}, F = typeof GM === 'undefined' ? null : GM.rec['fishing-frenzy']; if (!F) return o;
-      Object.entries(F.log || {}).forEach(([k, e]) => { o['log|' + k] = e; }); Object.entries(F.scars || {}).forEach(([g, s]) => Object.entries(s).forEach(([k, x]) => { o[`scar|${g}|${k}`] = x; })); return o; },
-    put: o => { if (typeof GM === 'undefined') return; const log = {}, scars = {}; Object.entries(o).forEach(([k, v]) => { const [t, a, ...b] = k.split('|'); if (t === 'log') log[a] = v; else if (t === 'scar') (scars[a] || (scars[a] = {}))[b.join('|')] = v; });
-      const F = GM.rec['fishing-frenzy'] || (GM.rec['fishing-frenzy'] = {plays: 0}); F.log = log; F.scars = scars; gmSave(); }
+      Object.entries(F.log || {}).forEach(([k, e]) => { o['log|' + k] = e; }); [['pets', 'pet|'], ['deco', 'deco|'], ['sight', 'sight|']].forEach(([n, t]) => Object.entries(F[n] || {}).forEach(([k, e]) => { o[t + k] = e; })); Object.entries(F.scars || {}).forEach(([g, s]) => Object.entries(s).forEach(([k, x]) => { o[`scar|${g}|${k}`] = x; })); return o; },
+    put: o => { if (typeof GM === 'undefined') return; const log = {}, scars = {}, more = {pet: {}, deco: {}, sight: {}}; Object.entries(o).forEach(([k, v]) => { const [t, a, ...b] = k.split('|'); if (t === 'log') log[a] = v; else if (more[t]) more[t][a] = v; else if (t === 'scar') (scars[a] || (scars[a] = {}))[b.join('|')] = v; });
+      const F = GM.rec['fishing-frenzy'] || (GM.rec['fishing-frenzy'] = {plays: 0}); F.log = log; F.scars = scars; F.pets = more.pet; F.deco = more.deco; F.sight = more.sight; gmSave(); }
   },
   guides: {
     items: () => { const o = {}; GUIDES.forEach(g => { if (g && g.id) o[g.id] = g; }); return o; },

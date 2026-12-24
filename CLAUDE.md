@@ -36,3 +36,5 @@
   (`Documents\Focus Bench`; the user name differs per computer, so check which one is connected). Never open or ask for
   the antigravity folder (`.gemini\antigravity\scratch\focus-bench`); it's an old copy the owner doesn't want used.
   Update the notes in Documents as features ship.
+- Fishing frenzy: the trip, fish table and logbook are in `js/gmfishing.js`, the aquarium in `js/gmaquarium.js`, the art script is
+  `tools/fishing-art.py`. Giants and the aquarium are there to be enjoyed: they never give bonuses to the fishing.

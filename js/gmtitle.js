@@ -242,22 +242,23 @@ GM_TITLE['flower-hangman'] = (() => {
    Press a key and the lid swings up with the name painted inside; each thing in the tray is something you can do, and
    the one you point at lifts out of its compartment. Nell from the bait shop answers for the rest. */
 GM_TITLE['fishing-frenzy'] = (() => {
-  const away = g => ffScarList(g.id).length, nell = h => `<div class="gtr-vn"><img src="assets/fishing/nell.webp" alt="Nell"><div>${h}</div></div>`;
+  const nell = h => `<div class="gtr-vn"><img src="assets/fishing/nell.webp" alt="Nell"><div>${h}</div></div>`;
   return {
     scene: () => `<div class="gtr-bg" aria-hidden="true"><div class="gtr-paint"></div><i class="gtr-sun"></i><i class="gtr-mist"></i><i class="gtr-mist b"></i><i class="gtr-lamp"></i><i class="gtr-ring"></i><i class="gtr-ring b"></i></div>
       <div class="gtr-box" aria-hidden="true"><i class="gtr-sh"></i><img class="tray" src="assets/fishing/gui/box-open.webp" alt=""><img class="lid" src="assets/fishing/gui/box-open.webp" alt=""><img class="shut" src="assets/fishing/gui/box.webp" alt=""></div>`,
     logo: '<h1 class="gtr-logo"><img src="assets/fishing/gui/logo.webp" alt="Fishing Frenzy"></h1>',
     saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
-    items: g => { const n = ffKinds(), a = away(g); return [{k: 'new', t: 'Go fishing', ic: 'reel'}, {k: 'book', t: 'Logbook', s: `${n} of ${FF_IDS.length} kinds found`, ic: 'notebook'}, {k: 'away', t: 'Got away', s: a ? `${a} still out there` : '', ic: 'hook'},
+    items: g => { const n = ffKinds(), a = Object.keys(ffPets()).length; return [{k: 'new', t: 'Go fishing', ic: 'reel'}, {k: 'book', t: 'Logbook', s: `${n} of ${FF_IDS.length} caught`, ic: 'notebook'}, {k: 'tank', t: 'Aquarium', s: a ? `${a} fish at home` : 'Nobody lives there yet', ic: 'tank'},
       {k: 'how', t: 'Ask Nell', ic: 'mug'}, {k: 'set', t: 'Settings', ic: 'pliers'}, {k: 'quit', t: 'Head home', ic: 'keys'}]; },
-    item: (x, i) => `<button class="gtr-it ${x.ic}" data-gt="${x.k}" style="--c:${i % 3};--r:${i / 3 | 0};--i:${i}"><span aria-hidden="true"><img src="assets/fishing/items/${x.ic}.webp" alt="" draggable="false">${x.ic === 'mug' ? '<u></u><u></u><u></u>' : ''}</span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>`,
+    item: (x, i) => `<button class="gtr-it ${x.ic}" data-gt="${x.k}" style="--c:${i % 3};--r:${i / 3 | 0};--i:${i}"><span aria-hidden="true"><img src="assets/fishing/${x.ic === 'tank' ? 'deco/helmet' : 'items/' + x.ic}.webp" alt="" draggable="false">${x.ic === 'mug' ? '<u></u><u></u><u></u>' : ''}</span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>`,
     at: b => { const s = b.querySelector('small'); b.parentElement.dataset.hint = s ? s.textContent : ''; },
-    act: (k, g) => { if (k === 'book') gtPage('book', 'Logbook', ffBook(ffHere())); if (k === 'away') gtPage('away', 'The ones that got away', ffAway(g.id)); },
+    act: (k, g) => { if (k === 'book') gtPage('book', 'Logbook', ffBook(ffHere())); if (k === 'tank') gtFade(() => FFA.open()); },
     records: () => '',
     how: () => nell(`<p>“Morning! I’m Nell, I run the bait shop. You want to know how it all works? Sure, pull up a stool.”</p>
       <p>“Out on the water you’ll see shadows. Pick one and cast at it. You’ll get a question from your own quizzes, and if you get it right, the fish bites. Get it wrong and it’s gone.”</p>
-      <p>“Then you’ve got to bring it in. A little perch takes one right answer. A sturgeon takes five, and it’ll run on you. Let it run and it tires out, or hold on and hope your line does too. Three misses and the line snaps.”</p>
-      <p>“Little fish make good bait. Put one back on the hook and something bigger will come looking. And if you get five right in a row, keep an eye out for the gulls.”</p>
+      <p>“Then you’ve got to bring it in. A little perch takes one right answer. The rarer it is, the more it takes, and the good ones will run on you. Let it run and it tires out, or hold on and hope your line does too. Three misses and the line snaps.”</p>
+      <p>“Common fish make good bait. Put one back on the hook and something rarer will come looking. And if you get five right in a row, keep an eye out for the gulls.”</p>
+      <p>“If you like one, take it home. There’s an aquarium under my shop with a tank for every water. And if the whole place ever goes quiet all of a sudden, that’s not a fish. That’s something else. Take a picture!”</p>
       <p>“There’s no hurry, ever. Take all the time you need to think. The day only moves along when you cast, and some fish don’t come out till dark.”</p>`),
     page: (t, h, k) => k === 'book' ? `<div class="gtr-bookp">${h}<button class="gt-btn gt-backb" data-gt="back">Close</button></div>` : `<div class="gtr-page gtr-${k}"><h2>${esc(t)}</h2><div class="gtr-in">${h}</div>${k === 'pause' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
     pause: {t: 'Taking a break', risk: () => GB['fishing-frenzy'].risk()},
