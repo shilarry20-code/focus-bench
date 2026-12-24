@@ -13,11 +13,12 @@ const chrIcon = (l, cls) => `<i class="chr ${cls || ''}" style="--c:${CHR[l][1]}
 const chrWin = cp => cp > 9000 ? 100 : cp < -9000 ? 0 : 50 + 50 * (2 / (1 + Math.exp(-.00368208 * cp)) - 1);
 const chrScore = cp => Math.abs(cp) === 10000 ? '' : Math.abs(cp) > 9000 ? 'M' + (10000 - Math.abs(cp)) : (Math.abs(cp) / 100).toFixed(1);
 
-// the worker: one position at a time, its two best lines. done({cp, best, cp2}), scores as White sees them
+// the worker: one position at a time, its two best lines. Always the same amount of searching, never a time limit: with one, a busy
+// computer thinks less and the same game gets different labels each time. done({cp, best, cp2}), scores as White sees them
 function chrEngine(){
   let w = null, job = null, dead = false; const q = [];
   const next = () => { if (job || !q.length) return; if (dead){ q.splice(0).forEach(j => j.done(null)); return; }
-    job = q.shift(); job.l = {}; job.t = setTimeout(() => { if (w) w.postMessage('stop'); }, job.ms + 3000); w.postMessage('position fen ' + job.fen); w.postMessage(`go depth 16 movetime ${job.ms}`); };
+    job = q.shift(); job.l = {}; job.t = setTimeout(() => { if (w) w.postMessage('stop'); }, 15000); w.postMessage('position fen ' + job.fen); w.postMessage('go depth 12 nodes 600000'); };
   try {
     w = new Worker('assets/stockfish/stockfish-19-lite-single.js');
     w.onmessage = e => { const t = String(e.data); if (!job) return;
@@ -29,7 +30,7 @@ function chrEngine(){
     w.onerror = () => { dead = true; const j = job; job = null; if (j){ clearTimeout(j.t); j.done(null); } next(); };
     ['uci', 'setoption name MultiPV value 2', 'ucinewgame'].forEach(x => w.postMessage(x));
   } catch(e){ dead = true; }
-  return {look(fen, ms, done){ q.push({fen, ms, done}); next(); }, stop(){ q.length = 0; if (job) clearTimeout(job.t); job = null; if (w) w.terminate(); }};
+  return {look(fen, done){ q.push({fen, done}); next(); }, stop(){ q.length = 0; if (job) clearTimeout(job.t); job = null; if (w) w.terminate(); }};
 }
 // a position nobody needs an engine for: the game is over
 function chrOver(c){ return c.in_checkmate() ? {cp: c.turn() === 'w' ? -10000 : 10000, best: null, cp2: null} : c.in_stalemate() || c.insufficient_material() ? {cp: 0, best: null, cp2: null} : null; }

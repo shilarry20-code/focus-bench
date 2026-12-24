@@ -355,7 +355,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const step = k => { if (R0 !== r || GMR !== r){ E.stop(); return; }
       if (k > n){ E.stop(); r.eng = null; keep(q => { const g = q.games.find(o => o.at === x.at); if (g) g.rv = rv.ev.map(e => [e.cp, e.best, e.cp2, ...(e.pv ? [e.pv.join(' ')] : [])]); }); chSnd('offer'); reviewDraw(); turnDraw(); return; }
       const got = e => { if (R0 !== r || GMR !== r){ E.stop(); return; } if (!e){ E.stop(); rv.dead = 1; reviewDraw(); return; } rv.ev[k] = e; judge(); reviewDraw(); step(k + 1); };
-      const over = chrOver(new Chess(fen(k - 1))); if (over) setTimeout(() => got(over), 0); else E.look(fen(k - 1), 240, got); };
+      const over = chrOver(new Chess(fen(k - 1))); if (over) setTimeout(() => got(over), 0); else E.look(fen(k - 1), got); };
     reviewDraw(); step(0);
   }
   function judge(){ const r = R0, rv = r.rv; for (let k = rv.j.length; k < r.moves.length && rv.ev[k + 1]; k++) rv.j[k] = chrJudge(r.moves, rv.ev, r.fen0, k, rv.j[k - 1]); }
@@ -408,7 +408,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     T.san = res.san; T.last = res; T.show = 0; T.lock = 1; r.sel = null; chSnd(T.c.in_check() ? 'check' : res.captured ? 'take' : 'move');
     const end = (ok, best) => { if (R0 !== r || r.retry !== T) return; T.busy = 0; T.ok = ok; T.best = best; if (ok) chSnd('promo'); else { chSnd('no'); gmLater(() => { if (r.retry === T && !T.ok){ T.c.undo(); T.last = null; T.lock = 0; turnDraw(); } }, 900); } turnDraw(); };
     if (uci === E0.best || T.c.in_checkmate()) end(true, true);
-    else { T.busy = 1; turnDraw(); const E = chrEngine(), over = chrOver(T.c), got = e => { E.stop(); end(!!e && win(E0.cp) - win(e.cp) < 4, false); }; if (over) got(over); else E.look(T.c.fen(), 500, got); }
+    else { T.busy = 1; turnDraw(); const E = chrEngine(), over = chrOver(T.c), got = e => { E.stop(); end(!!e && win(E0.cp) - win(e.cp) < 4, false); }; if (over) got(over); else E.look(T.c.fen(), got); }
     return true;
   }
   // carrying on with the saved game
