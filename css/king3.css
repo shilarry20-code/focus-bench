@@ -475,6 +475,16 @@ body.gt-kingbar .gm-sfxbtn[aria-pressed=false] { color: #9aa3ad; }
 body.gt-kingbar #gmMenuB { right: 22px; } body.gt-kingbar #gmSfx { right: 64px; } body.gt-kingbar #gmCalc { right: 106px; } body.gt-kingbar #gmFs { right: 148px; }
 body.gt-kingbar .kg-bar { padding-right: 150px; } body.gt-kingbar:has(#gmFs) .kg-bar { padding-right: 194px; }
 body.gt-kingbar .gm-snd { top: 78px; bottom: auto; }
+/* on the cartographer's table they're dark leather with the same gold edge, on the wood above the chart */
+body:has(.kg-desk) .gm-calcbtn { top: 7px; bottom: auto; right: 16px; width: 36px; height: 36px; border-radius: 10px; background: #2a1a10e0; color: #f3e7c9; border: 1px solid #c9a24a; box-shadow: none; }
+body:has(.kg-desk) .gm-calcbtn:hover { background: #4a3020; transform: none; } body:has(.kg-desk) .gm-calcbtn:focus-visible { outline: 3px solid #e8c878; outline-offset: 2px; } body:has(.kg-desk) .gm-calcbtn svg { width: 20px; height: 20px; }
+body:has(.kg-desk) .gm-sfxbtn[aria-pressed=false] { color: #9aa3ad; }
+body:has(.kg-desk) #gmSfx { right: 58px; } body:has(.kg-desk) #gmFs { right: 100px; } body:has(.kg-desk) .gm-snd { top: 50px; bottom: auto; }
+/* the sound panel is a sheet of the same parchment */
+body:has(.gm-kingdom) .gm-snd { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); background: none; border-radius: 0; box-shadow: none; border: 20px solid transparent; border-image: url(../assets/kingdom/gui/panel-parchment.webp) 60 fill / 26px stretch; padding: 4px 6px; color: #2b2013; filter: drop-shadow(0 6px 10px rgba(20,12,6,.45)); }
+body:has(.gm-kingdom) .gm-snd-h b { font: 700 19px/1.2 'Source Serif 4', Georgia, serif; } body:has(.gm-kingdom) .gm-snd-row input { accent-color: #9c2f22; } body:has(.gm-kingdom) .gm-snd-row b, body:has(.gm-kingdom) .gm-snd-cap small, body:has(.gm-kingdom) .gm-snd-note { color: #5b4a2c; }
+body:has(.gm-kingdom) .gm-snd-on { background: rgba(120,90,40,.18); color: #4a3a20; } body:has(.gm-kingdom) .gm-snd-on.on { background: #d3dfb4; color: #2c5222; } body:has(.gm-kingdom) .gm-snd-on.on i { background: #4f7f35; } body:has(.gm-kingdom) .gm-snd-fx { border-color: rgba(120,90,40,.4); }
+body:has(.gm-kingdom) .gm-snd-row select { background: #fbf3dc; border-color: #b8965a; border-radius: 6px; color: #2b2013; }
 .kg-chip.kg-short b { color: #ff9a7a; }
 .kg3-rhea { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; } .kg3-rhea p { margin: 0; font-style: italic; color: #2b2013; line-height: 1.35; } .kg3-rhea > * { flex: none; } .kg3-rhea > p { flex: 1; }
 .kg3-rface { width: 44px; height: 44px; border-radius: 8px; border: 2px solid #c9a24a; background: #3b4a55 no-repeat 50% 2%; background-size: 230% auto; }
