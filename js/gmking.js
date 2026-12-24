@@ -956,7 +956,8 @@ GM_MUSIC['kingdom'] = {
     chords: ['Dm', 'Dm', 'Bb', 'Dm', 'Gm', 'Dm', 'A', 'Dm'],
     mel: ['A4:8 G4:4 F4:4', 'D4:12 r:4', 'F4:6 G4:2 D4:8', 'r:16', 'Bb4:8 A4:4 G4:4', 'F4:12 r:4', 'E4:6 F4:2 C#4:8', 'D4:12 r:4'],
   },
-  menu: {
+  menu: {   // recorded: "Royal Cartography", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/setup.mp3', from: 0, to: 114.94, fileVol: .4,
     bpm: 66, lead: 'recorder', leadVol: .7, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .02, lp: 380},
     arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .04, voice: 'harp', up: 1},
