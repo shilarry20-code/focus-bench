@@ -51,7 +51,7 @@ GB['flower-hangman'] = (() => {
     // wilted words come first, then the pool's own order
     const G = fgGarden(r.gid), all = gzWords(r, 26), sick = all.filter(w => (G[w.word.toLowerCase()] || {}).w);
     r.words = sick.concat(all.filter(w => !sick.includes(w))).slice(0, r.len || 5); r.wi = -1; r.solved = 0; r.run = 0; r.bee = false;
-    st.innerHTML = `<div class="fg-room"><div class="fg-bg" aria-hidden="true"><div class="fg-pane"></div><div class="fg-sill"></div></div>
+    st.innerHTML = `<div class="fg-room"><div class="fg-bg" aria-hidden="true"></div>
       <button class="rc-back fg-leave" data-gx="leave">← Leave the windowsill</button>
       <div class="fg-row" aria-hidden="true" id="fgRow"></div>
       <div class="fg-plant" aria-hidden="true"><img class="fg-pot" alt="" draggable="false" src="assets/garden/pot.webp"><div class="fg-stalk" id="fgStalk"><div class="fg-stem" id="fgStem"></div><div class="fg-hold" id="fgHold"></div></div></div>
