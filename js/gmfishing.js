@@ -704,7 +704,8 @@ aquarium: {   // recorded: "Glowing Tank", Google Flow Music (Dec 24)
   chords: ['F', 'F', 'Bb', 'F', 'Dm', 'Bb', 'C', 'C', 'F', 'Am', 'Bb', 'F', 'Gm', 'C7', 'F', 'F'],
   mel: ['r:12', 'r:12', 'r:4 D5:8', 'C5:12', 'r:12', 'r:4 F5:4 D5:4', 'C5:12', 'r:12', 'r:12', 'r:4 E5:4 C5:4', 'D5:8 Bb4:4', 'A4:12', 'r:4 Bb4:4 D5:4', 'E5:8 C5:4', 'F5:12', 'r:12'],
 },
-hall: {
+hall: {   // recorded: "Deep Glass", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/hall.mp3', from: 0, to: 162.03, fileVol: .46,
   bpm: 48, lead: 'slide', leadVol: .5, vol: .8, pad: 1, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 12]],
   chords: ['Dm', 'Dm', 'G', 'G', 'Dm', 'F', 'C', 'Dm', 'Bb', 'F', 'G', 'Dm', 'Am', 'G', 'Dm', 'Dm'],
   mel: ['r:16', 'r:8 A4:8', 'B4:16', 'r:16', 'r:8 D5:8', 'C5:16', 'r:8 G4:8', 'A4:16', 'r:16', 'r:8 C5:8', 'B4:12 D5:4', 'A4:16', 'r:8 E5:8', 'D5:8 B4:8', 'D5:16', 'r:16'],
