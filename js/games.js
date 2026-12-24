@@ -318,7 +318,7 @@ function gmStart(g, id, replay, menu){
   if (typeof calcToggle === 'function' && !$('#gmCalc')) document.body.insertAdjacentHTML('beforeend', '<button class="gm-calcbtn" id="gmCalc" title="Calculator (Alt+C)" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M8.5 18h1M12 18h1M15.5 14.5V18"/></svg></button>');
   GMR = {id, gid: g.id, pool: [], next: 0, log: [], timers: [], t0: Date.now(), done: false, len: 0};
   // every game opens on its own start screen (chess has its own); Play again goes straight in
-  if (!replay && typeof GM_TITLE === 'object' && GM_TITLE[id]) gmTitle(g, id, st, menu);   // a title and main menu first (js/gmtitle.js)
+  if (!replay && typeof GM_TITLE === 'object' && GM_TITLE[id] && menu !== 'setup') gmTitle(g, id, st, menu);   // a title and main menu first (js/gmtitle.js)
   else if (!replay && id !== 'chess') gmSetup(g, id, st); else gmPlay(g, id, st, replay);
 }
 function gmPlay(g, id, st, replay){
