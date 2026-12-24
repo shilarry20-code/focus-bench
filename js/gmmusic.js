@@ -1,6 +1,7 @@
 /* ---------- Game music ----------
    Background music for the reworked games. Most of it is played live with Web Audio (no sound files). A track can also be a
-   recording: file (an mp3), from and to (the part that repeats, in seconds; what's before from plays once) and fileVol.
+   recording: file (an mp3), from and to (the part that repeats, in seconds; what's before from plays once), fileVol, and fresh
+   for one that should start from the top every time.
    Its written notes stay as the backup for when the file can't load.
    A game lists its tracks in GM_MUSIC under its id. With one track it just loops; with several, the game says which one fits
    right now through GMR.mood() ('map', 'battle', 'boss', or 'map:2' for a region: the track 'map2' if there is one, else
@@ -215,7 +216,7 @@ const GMUS = (() => {
   let rec = null; const at = {}, bad = {};
   function record(p){
     const f = p.t.file, get = rec && rec.f === f ? rec.b : fetch(f).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => A.decodeAudioData(b)); rec = {f, b: get}; p.rec = 1;
-    get.then(b => { if (cur !== p) return; const s = A.createBufferSource(), v = A.createGain(), t = A.currentTime + .05, o = at[f] || 0; s.buffer = b; s.loop = true; s.loopStart = p.t.from || 0; s.loopEnd = p.t.to || b.duration; v.gain.value = p.t.fileVol || 1; s.connect(v); v.connect(p.g); s.start(t, o);
+    get.then(b => { if (cur !== p) return; const s = A.createBufferSource(), v = A.createGain(), t = A.currentTime + .05, o = p.t.fresh ? 0 : at[f] || 0; s.buffer = b; s.loop = true; s.loopStart = p.t.from || 0; s.loopEnd = p.t.to || b.duration; v.gain.value = p.t.fileVol || 1; s.connect(v); v.connect(p.g); s.start(t, o);
       p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(.0001, t); p.g.gain.exponentialRampToValueAtTime(1, t + 1.2); p.src = s; p.t0 = t - o; })
       .catch(() => { bad[f] = 1; rec = null; p.rec = 0; p.next = A.currentTime + .1; });
   }
