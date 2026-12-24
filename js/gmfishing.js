@@ -668,7 +668,8 @@ pond: {   // recorded: made in Google Flow Music (Dec 24) from the same words, t
   chords: ['C', 'F', 'C', 'G', 'Am', 'F', 'C|G', 'C', 'F', 'C', 'Am', 'G', 'F', 'C', 'G7', 'C'],
   mel: ['r:4 E5:4 G5:8', 'A5:6 G5:2 F5:8', 'E5:12 r:4', 'D5:10 r:6', 'r:4 C5:4 E5:8', 'F5:4 A5:4 G5:8', 'E5:6 C5:2 D5:8', 'C5:12 r:4', 'r:16', 'r:4 G5:4 E5:8', 'C5:10 r:6', 'r:4 D5:4 G5:8', 'A5:8 F5:8', 'E5:10 r:6', 'r:4 D5:4 B4:8', 'C5:14 r:2'],
 },
-river: {
+river: {   // recorded too: "Golden Birch", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/river.mp3', from: 0, to: 211.29, fileVol: .52,
   bpm: 92, lead: 'slide', leadVol: .72, vol: .82, bassType: 'tub', bass: [[0, 0, 6], [10, 7, 4]], arp: {at: [0, 2, 3, 5, 6, 8, 10, 11, 13, 14], lo: 57, v: .03, voice: 'banjo', up: 1}, drums: {p: '....x.......x...'}, drumVol: .3,
   chords: ['Am', 'Am', 'D', 'D', 'G', 'C', 'Am', 'Em', 'Am', 'G', 'D', 'D', 'C', 'G', 'Am', 'Am'],
   mel: ['r:4 A4:4 C5:4 E5:4', 'E5:12 r:4', 'F#5:8 A5:8', 'F#5:10 r:6', 'r:4 G5:4 D5:8', 'E5:8 C5:8', 'A4:14 r:2', 'r:16', 'r:4 A5:4 E5:8', 'D5:8 B4:8', 'A4:6 D5:2 F#5:8', 'A5:12 r:4', 'G5:8 E5:8', 'D5:8 B4:8', 'A4:16', 'r:16'],
