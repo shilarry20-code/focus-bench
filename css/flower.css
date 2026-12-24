@@ -209,3 +209,22 @@ body:has(.gm-flower-hangman) .gm-snd{box-sizing:border-box;width:min(340px,calc(
   body:has(.gm-flower-hangman) .gm-calcbtn svg{width:17px;height:17px}
   #fgPad .fg-btn.name{position:fixed;left:8px;bottom:9px;z-index:7;margin:0}
 }
+
+.fg-wait.fg-wait{margin-top:10px;font-size:16px;color:#8e3320}
+@media (min-width:761px) and (min-aspect-ratio:11/10){
+  .fg-side{top:calc(44% + 14px);max-height:80%}
+  /* what Mr. Alder says goes along the bottom, under the bench, so the packets and pots he's talking about stay in view */
+  .fg-words{left:14px;right:auto;top:auto;bottom:10px;width:calc(var(--w) * .69);display:flex;align-items:center;gap:22px;padding:22px 34px}
+  .fg-words p{margin:0;flex:1;font-size:clamp(17px,1.35vw,23px);line-height:1.4}.fg-words div{flex:none;flex-wrap:nowrap}
+}
+@media (max-width:760px),(max-aspect-ratio:11/10){
+  .fg-words{bottom:72px;padding:26px 30px 22px}.fg-words p{font-size:18px;margin-bottom:12px}
+}
+.fg-side .rc-btns .rc-go{order:-1;flex-basis:auto}
+/* on a computer the clay pots sit up on the wall, clear of Mr. Alder's boots */
+@media (min-width:761px) and (min-aspect-ratio:11/10){
+  body:has(.gm-flower-hangman) .gm-calcbtn{top:10px;bottom:auto;right:14px;width:clamp(38px,5.4vh,46px);height:clamp(38px,5.4vh,46px)}
+  body:has(.gm-flower-hangman) .gm-sfxbtn{right:68px}body:has(.gm-flower-hangman) .gm-fsbtn{right:122px}body:has(.gm-flower-hangman) .gm-menub{right:176px}
+  body:has(.gm-flower-hangman):not(:has(#gmFs)) .gm-menub{right:122px}
+  body:has(.gm-flower-hangman) .gm-snd{top:66px;bottom:auto}
+}

@@ -1,6 +1,6 @@
 /* ---------- Flower hangman ----------
    A pot on a windowsill. Every word starts as a closed bud: right letters open it, wrong letters shake petals loose.
-   You can name the whole word at any time; the more of it was still hidden, the rarer the flower. Solved words are
+   You can name the whole word at any time; the more of it was still hidden, and the fewer mistakes, the rarer the flower. Solved words are
    planted in the guide's garden (GM.rec['flower-hangman'].garden[guide id]) and stay there between games.
    The flowers are built from painted parts in assets/garden/flowers: two petals (a, b) and a center (c) each. */
 const FG_DIR = 'assets/garden/flowers/';
@@ -14,7 +14,15 @@ const FG_FLOWERS = {
   daisy:    {h: 88, off: 12, c: 50, n: 14, hues: ['', 'sepia(.55) saturate(2.2)', 'sepia(1) saturate(2.6) hue-rotate(165deg)']},
   clematis: {h: 96, off: 6,  c: 40, n: 6,  hues: ['', 'saturate(1.6) brightness(.85)', 'hue-rotate(-75deg) saturate(1.3) brightness(1.1)']}
 };
-const FG_KINDS = Object.keys(FG_FLOWERS), FG_LIVES = 6;
+const FG_KINDS = Object.keys(FG_FLOWERS);
+// how many wrong letters a word forgives: long ones forgive more. After FG_HINT of them its first letter fills itself in
+const fgLives = w => { const n = w.replace(/[^A-Za-z]/g, '').length; return n >= 10 ? 8 : n >= 8 ? 7 : 6; }, FG_HINT = 3;
+// how rare a named word's flower is: how much of it was still hidden, brought down a step for every two mistakes
+const fgRare = (hid, miss) => Math.max(0, (hid >= .75 ? 2 : hid >= .4 ? 1 : 0) - Math.ceil(miss / 2));
+// a lost word rests this long before it comes back, and only grows a plain flower for the first day: you've just been
+// shown the answer. A flower you couldn't name rests a while before you can water it, for the same reason
+const FG_REST = 20 * 6e4, FG_PLAIN = 864e5, FG_AGAIN = 10 * 6e4;
+const fgResting = f => !!f && !!f.w && Date.now() - f.t < FG_REST;
 // the same word always grows the same kind of flower
 const fgKind = w => FG_KINDS[[...w.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % FG_KINDS.length];
 // one flower head. open: 0 (bud) to 1; lost: petals gone; rare: 0-2
@@ -32,27 +40,30 @@ function fgStem(kind){
 // petals fall from all around the flower, not one after another round the ring
 function fgOrder(n){ const o = []; for (let k = 0, i = 1; k < n; k++){ while (o.includes(i % n)) i++; o.push(i % n); i += n > 8 ? 5 : 3; } return o; }
 // how many petals are gone after this many wrong letters (a daisy drops two or three at a time)
-const fgLost = (kind, miss) => Math.round(FG_FLOWERS[kind].n * Math.min(miss, FG_LIVES) / FG_LIVES);
+const fgLost = (kind, miss, lives) => Math.round(FG_FLOWERS[kind].n * Math.min(miss, lives) / lives);
 
 /* the garden: one entry per word of a guide. k: kind, r: rarity, w: wilted, s: times recalled, t: when last recalled */
 function fgGarden(gid){ const rec = GM.rec['flower-hangman'] || (GM.rec['flower-hangman'] = {plays: 0}); rec.garden = rec.garden || {}; return rec.garden[gid] || (rec.garden[gid] = {}); }
 // how many days a flower stays fresh after each time you recall its word; after that it droops until it's watered
 const FG_DAYS = [1, 2, 4, 8, 16, 32, 64];
-const fgDry = f => !f.w && Date.now() > f.t + FG_DAYS[Math.max(0, Math.min(FG_DAYS.length, f.s || 1) - 1)] * 864e5;
-// the guide's words, one bed per section. A quiz answer goes in the bed of the section its review line names, or in
-// a bed for its quiz when it names none.
+const fgDry = f => !f.w && !gzVague(f.clue || '') && Date.now() > f.t + FG_DAYS[Math.max(0, Math.min(FG_DAYS.length, f.s || 1) - 1)] * 864e5;
+// what a review line is about, when it's short enough to be a bed's name ("Review: Elements")
+const fgTopic = q => { const t = gmPlain(String(q.review || '')).replace(/^\s*(see|review|reread|re-read|go over|look at)\s+/i, '').replace(/^(the )?(section|part|chapter) (on|about) /i, '').split(/[.:;,(—–]| in the | section\b/)[0].replace(/["“”]/g, '').trim(); return t.length > 2 && t.length <= 30 ? t[0].toUpperCase() + t.slice(1) : ''; };
+// the guide's words, one bed per section. A quiz answer goes in the bed of the section its review line names, or of the
+// topic it names when at least three words share it, or else in a bed for its quiz.
 function fgBeds(g){
-  const heads = [...String(g.body || '').matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)].map(m => gmPlain(m[1]).trim()).filter(Boolean), G = fgGarden(g.id), beds = [], by = {}, seen = new Set();
+  const heads = [...String(g.body || '').matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)].map(m => gmPlain(m[1]).trim()).filter(Boolean), G = fgGarden(g.id), beds = [], by = {}, seen = new Set(), topics = {};
   const bed = n => by[n] || (beds.push(by[n] = {name: n, words: []}), by[n]);
-  const words = gzWords({pool: gmPool(g, gmSources(g).filter(x => x.kind !== 'miss').map(x => x.key))}, 26);
-  words.forEach(w => { const rv = String(w.q.review || '').toLowerCase(), h = w.q.card && w.q.card.h || heads.filter(x => rv.includes(x.toLowerCase())).sort((a, b) => b.length - a.length)[0];
-    seen.add(w.word.toLowerCase()); bed(h || w.q.tag || g.title).words.push(w); });
+  const words = gzWords({pool: gmPool(g, gmSources(g).filter(x => x.kind !== 'miss').map(x => x.key))}, 26, w => { const f = G[w.toLowerCase()]; return f && !f.w; });
+  words.forEach(w => { const t = fgTopic(w.q).toLowerCase(); if (t) topics[t] = (topics[t] || 0) + 1; });
+  words.forEach(w => { const t = fgTopic(w.q); const rv = String(w.q.review || '').toLowerCase(), h = w.q.card && w.q.card.h || heads.filter(x => rv.includes(x.toLowerCase())).sort((a, b) => b.length - a.length)[0];
+    seen.add(w.word.toLowerCase()); bed(h || (topics[t.toLowerCase()] >= 3 && (Object.keys(by).find(k => k.toLowerCase() === t.toLowerCase()) || t)) || w.q.tag || g.title).words.push(w); });
   // flowers whose word has since left the guide keep a place of their own
-  Object.keys(G).filter(k => !seen.has(k)).forEach(k => bed('Older flowers').words.push({word: G[k].word, clue: G[k].clue, q: null}));
+  Object.keys(G).filter(k => !seen.has(k) && !(G[k].w && gzVague(G[k].clue || ''))).forEach(k => bed('Older flowers').words.push({word: G[k].word, clue: G[k].clue, q: null}));
   const at = n => { const i = heads.indexOf(n); return i < 0 ? 999 : i; };
   beds.sort((a, b) => at(a.name) - at(b.name)); beds.forEach(b => b.words.sort((a, c) => a.word.localeCompare(c.word)));
   // a long section carries on in the next stretch of soil
-  return beds.flatMap(b => { const n = Math.ceil(b.words.length / 14), size = Math.ceil(b.words.length / n); return Array.from({length: n}, (_, i) => ({name: b.name, words: b.words.slice(i * size, (i + 1) * size)})); });
+  return beds.flatMap(b => { const n = Math.ceil(b.words.length / 14), size = Math.ceil(b.words.length / n); return Array.from({length: n}, (_, i) => ({name: n > 1 ? `${b.name} ${i + 1}` : b.name, words: b.words.slice(i * size, (i + 1) * size)})); });
 }
 function fgPlant(gid, w, won, rare){
   const G = fgGarden(gid), key = w.word.toLowerCase(), old = G[key];
@@ -67,14 +78,15 @@ GB['flower-hangman'] = (() => {
   const isL = c => /[A-Z]/.test(c), $s = q => S.querySelector(q);
   function start(r, st){
     R = r; S = st;
-    // wilted words come first, then the pool's own order
-    const G = fgGarden(r.gid), all = gzWords(r, 26), sick = all.filter(w => (G[w.word.toLowerCase()] || {}).w);
-    r.words = sick.concat(all.filter(w => !sick.includes(w))).slice(0, r.len || 5); r.wi = -1; r.solved = 0; r.run = 0; r.bee = false;
+    // wilted words come first once they've rested, then the pool's own order; ones you only just lost are there only when
+    // there aren't enough others
+    const G = fgGarden(r.gid), all = gzWords(r, 26), of = w => G[w.word.toLowerCase()], rest = all.filter(w => fgResting(of(w))), sick = all.filter(w => (of(w) || {}).w && !rest.includes(w));
+    r.words = sick.concat(all.filter(w => !sick.includes(w) && !rest.includes(w)), rest).slice(0, r.len || 5); r.wi = -1; r.solved = 0; r.run = 0; r.bee = false;
     st.innerHTML = `<div class="fg-room"><div class="fg-bg" aria-hidden="true"></div>
       <button class="rc-back fg-leave" data-gx="leave">← Leave the windowsill</button>
       <div class="fg-row" aria-hidden="true" id="fgRow"></div>
       <div class="fg-plant" aria-hidden="true"><i class="fg-shade"></i><img class="fg-pot" alt="" draggable="false" src="assets/garden/pot.webp"><div class="fg-stalk" id="fgStalk"><div class="fg-stem" id="fgStem"></div><div class="fg-hold" id="fgHold"></div></div></div>
-      <div class="fg-fall" id="fgFall" aria-hidden="true"></div><button class="fg-bee" id="fgBee" data-gb="bee" hidden aria-label="Let the bee find a letter"><img alt="" draggable="false" src="assets/garden/bee.webp"></button>
+      <div class="fg-fall" id="fgFall" aria-hidden="true"></div><button class="fg-bee" id="fgBee" data-gb="bee" hidden title="Let the bee find a letter" aria-label="Let the bee find a letter"><img alt="" draggable="false" src="assets/garden/bee.webp"></button>
       <div class="fg-side" id="gbMain"></div></div>`;
     if (r.words.length < 2){ gzNone(S, 'Flower hangman'); r.done = true; return; }
     $s('#gbMain').innerHTML = `<div class="fg-tag"><small id="fgN"></small><p id="fgClue"></p></div><div class="fh-word" id="fgWord"></div><div class="fg-say" id="gbFeed" aria-live="polite"></div><div id="fgPad"></div>`;
@@ -82,7 +94,7 @@ GB['flower-hangman'] = (() => {
   }
   function next(){
     const r = R; r.wi++; if (r.wi >= r.words.length){ finish(); return; }
-    r.cur = r.words[r.wi]; gmSeen(r.cur.q); r.miss = 0; r.guess = new Set(); r.over = false; r.naming = false; r.rare = 0; r.kind = fgKind(r.cur.word);
+    r.cur = r.words[r.wi]; gmSeen(r.cur.q); r.miss = 0; r.lives = fgLives(r.cur.word); r.hinted = false; r.guess = new Set(); r.over = false; r.naming = false; r.rare = 0; r.kind = fgKind(r.cur.word);
     r.L = gzLetters(r.cur.word); r.need = new Set(r.L.filter(isL));
     $s('#fgClue').textContent = r.cur.clue; $s('#fgN').textContent = `${r.wi + 1} of ${r.words.length}`; gbFeed(S, '');
     $s('#fgFall').innerHTML = ''; $s('#fgStem').innerHTML = fgStem(r.kind); $s('#fgHold').innerHTML = fgHead(r.kind, {open: 0}); const k = $s('#fgStalk'); k.className = 'fg-stalk'; void k.offsetWidth; k.classList.add('grow');
@@ -94,7 +106,7 @@ GB['flower-hangman'] = (() => {
     $s('#fgWord').innerHTML = words.map(w => `<span class="fg-w">${w.split('').map(c => !isL(c) ? `<span class="fh-l on dash">${c}</span>` : `<span class="fh-l${r.guess.has(c) || r.over ? ' on' : ''}${r.over && !r.guess.has(c) ? (r.won ? ' named' : ' miss') : ''}">${r.guess.has(c) || r.over ? c : ''}</span>`).join('')}</span>`).join('');
     const head = $s('#fgHold .fg-head'); head.style.setProperty('--open', r.over && r.won ? 1 : (found(r) / r.need.size * .8).toFixed(3));
     if (r.over) head.style.setProperty('--hue', FG_FLOWERS[r.kind].hues[r.won ? r.rare : 0] || 'none');
-    const lost = fgOrder(FG_FLOWERS[r.kind].n).slice(0, r.over && r.won ? 0 : fgLost(r.kind, r.miss));
+    const lost = fgOrder(FG_FLOWERS[r.kind].n).slice(0, r.over && r.won ? 0 : fgLost(r.kind, r.miss, r.lives));
     head.querySelectorAll('.fg-pet').forEach(p => { const g = lost.includes(+p.dataset.p); if (g && !p.classList.contains('gone')) drop(p); p.classList.toggle('gone', g); });
     $s('#fgBee').hidden = !(r.bee && !r.over);
     $s('#fgPad').innerHTML = r.over ? `<button class="rc-next" data-gb="next">${r.wi + 1 < r.words.length ? 'Next pot →' : 'Step back →'}</button>`
@@ -112,22 +124,32 @@ GB['flower-hangman'] = (() => {
   function guess(c){
     const r = R; if (r.over || r.done || r.guess.has(c)) return; r.guess.add(c);
     if (!r.need.has(c)){ r.miss++; shake(); if (typeof gsPlay === 'function') gsPlay('tick'); }
-    if (found(r) === r.need.size) end(true, 0); else if (r.miss >= FG_LIVES) end(false, 0); else draw();
+    if (found(r) === r.need.size) end(true, 0); else if (r.miss >= r.lives) end(false, 0); else if (!hint()) draw();
   }
-  // naming the whole word: how much of it was still hidden decides how rare the flower is
+  // three mistakes in, the word's first letter fills itself in
+  function hint(){
+    const r = R; if (r.hinted || r.miss < FG_HINT) return false; r.hinted = true;
+    const c = r.L.find(isL); if (r.guess.has(c)) return false; r.guess.add(c);
+    if (found(r) === r.need.size){ end(true, 0); return true; }
+    draw(); gbFeed(S, `It starts with <b>${c}</b>.`); return true;
+  }
   const plain = t => t.toUpperCase().replace(/[^A-Z]/g, '');
   function say(v){
     const r = R; if (r.over || !plain(v)) return;
-    if (plain(v) === plain(r.cur.word)){ const hid = 1 - found(r) / r.need.size; end(true, hid >= .75 ? 2 : hid >= .4 ? 1 : 0); return; }
-    r.miss += 2; r.naming = false; shake(); if (r.miss >= FG_LIVES) end(false, 0); else { draw(); gbFeed(S, `Not “${esc(v.trim())}”.`); }
+    if (plain(v) === plain(r.cur.word)){ end(true, fgRare(1 - found(r) / r.need.size, r.miss)); return; }
+    r.miss += 2; r.naming = false; shake(); if (r.miss >= r.lives) end(false, 0); else { const not = `Not “${esc(v.trim())}”.`; if (hint()){ if (!r.over) gbFeed(S, `${not} It starts with <b>${r.L.find(isL)}</b>.`); } else { draw(); gbFeed(S, not); } }
   }
   function shake(){ const k = $s('#fgStalk'); k.classList.remove('hit', 'grow'); void k.offsetWidth; k.classList.add('hit'); }
   function end(won, rare){
-    const r = R; r.over = true; r.won = won; r.rare = rare; r.naming = false; gzRecord(r.cur, won); fgPlant(r.gid, r.cur, won, rare);
+    const r = R, old = fgGarden(r.gid)[r.cur.word.toLowerCase()]; if (won && old && old.w && Date.now() - old.t < FG_PLAIN) rare = 0;
+    r.over = true; r.won = won; r.rare = rare; r.naming = false;
+    // straight after being shown the answer, getting it right says nothing about knowing it, so your quiz stats leave it out
+    if (won && fgResting(old)) r.log.push({q: r.cur.q, pick: r.cur.q.ok, ok: true}); else gzRecord(r.cur, won);
+    fgPlant(r.gid, r.cur, won, rare);
     if (won){ r.solved++; r.run++; if (r.run % 3 === 0) r.bee = true; } else r.run = 0;
     draw(); $s('#fgStalk').classList.add(won ? 'bloom' : 'wilt');
     $s('#fgRow').insertAdjacentHTML('beforeend', `<div class="fg-mini${won ? '' : ' wilt'}">${fgHead(r.kind, {open: won ? 1 : .3, lost: won ? 0 : Math.ceil(FG_FLOWERS[r.kind].n / 2), rare})}</div>`);
-    gbFeed(S, won ? `<b>${['', 'A deep-colored ', 'A rare '][rare]}${rare ? r.kind : r.kind[0].toUpperCase() + r.kind.slice(1)}</b> for your garden.` : `It was <b>${esc(r.cur.word)}</b>. I saved the seed, so you can try it again next time.${r.cur.q.review ? ` <span class="gm-rev">Review: ${qInline(r.cur.q.review)}</span>` : ''}`);
+    gbFeed(S, won ? `<b>${['', 'A deep-colored ', 'A rare '][rare]}${rare ? r.kind : r.kind[0].toUpperCase() + r.kind.slice(1)}</b> for your garden.` : `It was <b>${esc(r.cur.word)}</b>. I saved the seed, so you can try it again later on.${r.cur.q.review ? ` <span class="gm-rev">Review: ${qInline(r.cur.q.review)}</span>` : ''}`);
   }
   /* ---- the garden: every word you've solved, planted in its section's bed ---- */
   const plainW = t => String(t).toUpperCase().replace(/[^A-Z]/g, '');
@@ -153,16 +175,19 @@ GB['flower-hangman'] = (() => {
   function pick(k){
     const r = R, w = r.beds[r.bed].words[k], f = w && flowerOf(w); if (!f || r.pour) return; r.pick = k;
     S.querySelectorAll('.fg-gp').forEach(p => p.classList.toggle('on', +p.dataset.k === k));
-    const dry = fgDry(f), blank = plainW(f.word).length;
+    const dry = fgDry(f), wait = dry && f.no ? Math.ceil((f.no + FG_AGAIN - Date.now()) / 6e4) : 0, blank = plainW(f.word).length;
+    if (wait > 0){ tired(f, wait); return; }
     $s('#fgNote').innerHTML = `<div class="fg-tag">${dry ? '' : f.w ? `<h3>${'_ '.repeat(blank)}</h3>` : `<h3>${esc(f.word)}</h3>`}<p>${esc(f.clue)}</p>${dry ? '<form class="fg-name" id="fgWater"><input id="fgIn" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="The word"><button class="fg-btn go">Water it</button></form>' : ''}</div>`;
     if (dry) $s('#fgIn').focus({preventScroll: true});
   }
+  // you've just been shown this one's word: it can be watered once that's had time to fade
+  const tired = (f, m) => { $s('#fgNote').innerHTML = `<div class="fg-tag"><h3>${esc(f.word)}</h3><p>${esc(f.clue)}</p><p class="fg-wait">You can try watering this one again in ${m} minute${m === 1 ? '' : 's'}.</p></div>`; };
   function water(v){
-    const r = R, w = r.beds[r.bed].words[r.pick], f = flowerOf(w), el = S.querySelector(`.fg-gp[data-k="${r.pick}"]`); if (!plainW(v) || !fgDry(f)) return;
+    const r = R, w = r.beds[r.bed].words[r.pick], f = flowerOf(w), el = S.querySelector(`.fg-gp[data-k="${r.pick}"]`); if (!plainW(v) || !fgDry(f) || f.no && Date.now() < f.no + FG_AGAIN) return;
     const ok = plainW(v) === plainW(f.word);
     if (w.q && w.q.src) try { recordAnswer(w.q.src, ok); saveGuides(); } catch(e){}
-    if (!ok){ f.s = 0; gmSave(); if (typeof gsPlay === 'function') gsPlay('wrong'); $s('#fgNote').innerHTML = `<div class="fg-tag"><h3>${esc(f.word)}</h3><p>${esc(f.clue)}</p></div>`; return; }
-    f.s = (f.s || 0) + 1; f.t = Date.now(); gmSave(); r.pour = true; const bed = r.bed;
+    if (!ok){ f.s = 0; f.no = Date.now(); gmSave(); if (typeof gsPlay === 'function') gsPlay('wrong'); tired(f, FG_AGAIN / 6e4); return; }
+    f.s = (f.s || 0) + 1; f.t = Date.now(); delete f.no; gmSave(); r.pour = true; const bed = r.bed;
     $s('#fgNote').innerHTML = `<div class="fg-tag"><h3>${esc(f.word)}</h3><p>${esc(f.clue)}</p></div>`;
     el.insertAdjacentHTML('beforeend', `<span class="fg-can"><img alt="" src="assets/garden/can.webp">${Array.from({length: 9}, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>`);
     gmLater(() => { if (r.bed !== bed || !el.isConnected) return; el.classList.remove('dry'); el.setAttribute('aria-label', f.word); el.querySelector('.fg-head').style.setProperty('--open', 1); if (typeof gsPlay === 'function') gsPlay('right'); }, gbMot() ? 1100 : 0);
@@ -198,7 +223,7 @@ GB['flower-hangman'] = (() => {
   function finish(){
     const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['flower-hangman'] || {}).best || 0, all = r.solved === r.words.length;
     gmRec('flower-hangman', x => { x.best = Math.max(x.best || 0, r.solved); }); S.querySelector('.fg-room').classList.add('end');
-    gbResult(S, r, {medal: `${r.solved}/${r.words.length}`, cls: all ? 'p1' : '', title: all ? 'Every pot in bloom' : `${r.solved} of ${r.words.length} in bloom`, sub: `your best: ${Math.max(prev, r.solved)}`, again: 'Fill more pots', extra: '<button class="fg-btn fg-out" data-gb="garden">Go out to the garden</button>'});
+    gbResult(S, r, {medal: `${r.solved}/${r.words.length}`, cls: all ? 'p1' : '', title: all ? 'Every pot in bloom' : `${r.solved} of ${r.words.length} in bloom`, sub: `your best: ${Math.max(prev, r.solved)}`, again: 'Fill more pots', btnsFirst: true, extra: '<button class="fg-btn fg-out" data-gb="garden">Go out to the garden</button>'});
   }
   return {start, act, answer(){}, next(){}};
 })();
@@ -275,21 +300,26 @@ garden: {
    and has a word about your garden after that ---- */
 const FG_HOW = [
   'Morning! Come on in, mind the step. I’m Mr. Alder, I look after the garden here.',
-  'Those seed packets on the wall are your quizzes. Pick out the ones you’d like to grow, then choose how many pots you want to do today.',
-  'There’s a word hiding in each pot. I’ll give you a clue, and you guess it one letter at a time. Get a letter wrong and the poor flower drops some petals.',
-  'If you already know the word, just type the whole thing. The fewer letters you needed, the rarer the color. Be sure of it, though, because a wrong guess counts as two wrong letters.',
-  'Whatever you grow, we’ll plant out in the garden, just through that door. Come back and water them every so often, and you won’t forget the words.'];
+  'Those seed packets on the wall are your quizzes. Pick out the ones you’d like to grow.',
+  'Then choose how many pots you want to do today. They’re all lined up on the bench there.',
+  'There’s a word hiding in each pot. I’ll give you a clue, and you guess it one letter at a time.',
+  'Get a letter wrong and the poor flower drops some petals. If it’s going badly, I’ll tell you the first letter.',
+  'If you already know the word, type the whole thing. Be sure of it, though, because a wrong guess counts as two wrong letters.',
+  'The rarest colors go to people who name the word early and don’t make mistakes on the way.',
+  'Get three in a row and one of my bees will come over. Click on her when you’re stuck, and she’ll find you a letter.',
+  'Whatever you grow, we’ll plant out in the garden, just through that door. Come back and water it now and then, and you won’t forget the word.'];
 function fgTalk(g){
-  const F = Object.values(fgGarden(g.id)), dry = F.filter(fgDry).length, seed = F.filter(f => f.w).length, rare = F.filter(f => f.r === 2 && !f.w).length;
+  const F = Object.values(fgGarden(g.id)), dry = F.filter(fgDry).length, seeds = F.filter(f => f.w && !gzVague(f.clue || '')), seed = seeds.length, rest = seeds.length && seeds.every(fgResting), rare = F.filter(f => f.r === 2 && !f.w).length;
   if (!F.length) return FG_HOW;
   if (dry) return [dry === 1 ? 'One of your flowers is looking thirsty. You might want to water it before you plant any more.' : `${dry} of your flowers are looking thirsty. You might want to water them before you plant any more.`];
+  if (rest) return [seed === 1 ? 'Shame about that last flower, but I saved the seed. Try some other words for now, and we’ll come back to it.' : 'Shame about those flowers, but I saved the seeds. Try some other words for now, and we’ll come back to them.']
   if (seed) return [seed === 1 ? 'We lost one of your flowers last time, but I saved the seed. We’ll try that word again first.' : `We’ve lost ${seed} of your flowers so far, but I saved the seeds. We’ll try those words again first.`];
   if (rare) return [rare === 1 ? 'I love that rare flower you grew. The bees do too.' : 'Those rare flowers of yours look great. I had my tea next to them this morning.'];
   return ['Your garden’s looking good. There’s still plenty of room for more.'];
 }
 function fgSay(st, lines, i){
   const old = st.querySelector('.fg-words'); if (old) old.remove(); if (!lines || i >= lines.length) return;
-  st.querySelector('.fg-shed').insertAdjacentHTML('beforeend', `<div class="fg-words" role="status"><p>${esc(lines[i])}</p><div>${lines === FG_HOW ? '' : '<button class="fg-btn" data-fgsay="how">How does this work?</button>'}<button class="fg-btn go" data-fgsay="next">${i + 1 < lines.length ? 'Go on' : 'Right you are'}</button></div></div>`);
+  st.querySelector('.fg-shed').insertAdjacentHTML('beforeend', `<div class="fg-words" role="status"><p>${esc(lines[i])}</p><div>${lines === FG_HOW ? i + 1 < lines.length ? '<button class="fg-btn" data-fgsay="skip">I’ll work it out</button>' : '' : '<button class="fg-btn" data-fgsay="how">How does this work?</button>'}<button class="fg-btn go" data-fgsay="next">${i + 1 < lines.length ? 'Go on' : 'Right you are'}</button></div></div>`);
   GMR.talk = [lines, i];
 }
 document.addEventListener('click', e => {
@@ -297,5 +327,5 @@ document.addEventListener('click', e => {
   const st = $('#gmStage'), a = b.dataset.fgsay, g = guideById(GMR.gid);
   if (a === 'man') fgSay(st, st.querySelector('.fg-words') ? null : fgTalk(g), 0);
   else if (a === 'how') fgSay(st, FG_HOW, 1);
-  else { const [l, i] = GMR.talk; fgSay(st, l, i + 1); if (i + 1 >= l.length && l === FG_HOW){ GM.opt['flower-hangman:met'] = 1; gmSave(); } }
+  else { const [l, i] = GMR.talk; fgSay(st, a === 'skip' ? null : l, i + 1); if ((a === 'skip' || i + 1 >= l.length) && l === FG_HOW){ GM.opt['flower-hangman:met'] = 1; gmSave(); } }
 });
