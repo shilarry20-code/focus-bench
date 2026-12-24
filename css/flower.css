@@ -13,7 +13,8 @@
 .fg-shade::after{left:21%;width:58%;top:3%;height:17%;border-radius:50%;background:rgba(74,40,18,.6)}
 .fg-mini{filter:drop-shadow(0 4px 1.5px rgba(110,66,30,.4))}
 .fg-stalk{position:absolute;inset:0 0 28.5% 0;transform-origin:50% 100%;animation:fgSway 6s ease-in-out infinite}
-.fg-stem{position:absolute;left:0;right:0;bottom:0;height:58%}
+/* the stem runs a little way up inside the flower, so no gap shows as the petals open and slide outward */
+.fg-stem{position:absolute;left:0;right:0;bottom:0;height:62.5%}
 .fg-rod{filter:hue-rotate(28deg) saturate(1.9);position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
 .fg-leaf{position:absolute;left:50%;transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--t));animation:fgLeaf 5s ease-in-out infinite;animation-delay:var(--d)}
 .fg-hold{position:absolute;left:0;right:0;top:0;aspect-ratio:1;transition:transform 1.4s}
@@ -50,7 +51,7 @@
 .fg-garden .fg-bg{background-image:url(../assets/garden/garden.webp)}
 .fg-sign{position:absolute;left:4.3%;top:60.6%;width:14.8%;height:16.4%;display:grid;place-items:center;text-align:center;transform:rotate(-1.4deg);font:600 calc(var(--w) * .0148)/1.2 Lora,Georgia,serif;color:#5a3a20;overflow:hidden;z-index:3;overflow-wrap:anywhere}
 .fg-gp{position:absolute;left:calc(var(--w) * .215 + var(--x) * (var(--r) - var(--w) * .215));bottom:calc(var(--h) * var(--y));height:calc(var(--h) * var(--s));aspect-ratio:3/5;transform:translateX(-50%);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.fg-gp .fg-stalk{inset:0;animation-delay:var(--sd)}.fg-gp .fg-stem,.fg-gp .fg-hold{display:block}.fg-gp .fg-hold{transform-origin:50% 50%}
+.fg-gp .fg-stalk{inset:0;animation-delay:var(--sd)}.fg-gp .fg-stem,.fg-gp .fg-hold{display:block}.fg-gp .fg-stem{height:73%}.fg-gp .fg-hold{transform-origin:50% 50%}
 .fg-gp:hover .fg-hold,.fg-gp:focus-visible .fg-hold,.fg-gp.on .fg-hold{filter:brightness(1.07) drop-shadow(0 0 5px #fffbe6)}.fg-gp:focus-visible{outline:none}
 .fg-gp.on{z-index:4!important}
 .fg-dirt{position:absolute;left:28%;width:44%;bottom:-1.6%;height:4.6%;border-radius:50%;background:radial-gradient(rgba(58,36,24,.75),rgba(58,36,24,.35) 55%,transparent 72%)}

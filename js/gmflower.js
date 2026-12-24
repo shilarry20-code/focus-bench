@@ -127,7 +127,7 @@ GB['flower-hangman'] = (() => {
     if (won){ r.solved++; r.run++; if (r.run % 3 === 0) r.bee = true; } else r.run = 0;
     draw(); $s('#fgStalk').classList.add(won ? 'bloom' : 'wilt');
     $s('#fgRow').insertAdjacentHTML('beforeend', `<div class="fg-mini${won ? '' : ' wilt'}">${fgHead(r.kind, {open: won ? 1 : .3, lost: won ? 0 : Math.ceil(FG_FLOWERS[r.kind].n / 2), rare})}</div>`);
-    gbFeed(S, won ? `<b>${['', 'A deep-colored ', 'A rare '][rare]}${rare ? r.kind : r.kind[0].toUpperCase() + r.kind.slice(1)}</b> for your garden.` : `It was <b>${esc(r.cur.word)}</b>. The seed’s still good.${r.cur.q.review ? ` <span class="gm-rev">Review: ${qInline(r.cur.q.review)}</span>` : ''}`);
+    gbFeed(S, won ? `<b>${['', 'A deep-colored ', 'A rare '][rare]}${rare ? r.kind : r.kind[0].toUpperCase() + r.kind.slice(1)}</b> for your garden.` : `It was <b>${esc(r.cur.word)}</b>. I saved the seed, so you can try it again next time.${r.cur.q.review ? ` <span class="gm-rev">Review: ${qInline(r.cur.q.review)}</span>` : ''}`);
   }
   /* ---- the garden: every word you've solved, planted in its section's bed ---- */
   const plainW = t => String(t).toUpperCase().replace(/[^A-Z]/g, '');
@@ -274,18 +274,18 @@ garden: {
 /* ---- Mr. Alder, who looks after the shed: he stands by the door, tells you how things go the first time you come in,
    and has a word about your garden after that ---- */
 const FG_HOW = [
-  'Morning. Come in, come in. Alder’s the name, I look after this place.',
-  'Those packets on the rail are your quizzes. Take down the ones you fancy growing, then pick how many pots you’ve got time for.',
-  'Every pot has a word in it. I’ll give you the meaning, you find the letters. Get one wrong and you’ll lose a petal or two.',
-  'Know the word already? Then say it. The fewer letters you needed, the rarer the color. Say the wrong word and it costs you double.',
-  'Whatever blooms goes out in the garden, through that door. They droop if you leave them too long, so come back and water them.'];
+  'Morning! Come on in, mind the step. I’m Mr. Alder, I look after the garden here.',
+  'Those seed packets on the wall are your quizzes. Pick out the ones you’d like to grow, then choose how many pots you want to do today.',
+  'There’s a word hiding in each pot. I’ll give you a clue, and you guess it one letter at a time. Get a letter wrong and the poor flower drops some petals.',
+  'If you already know the word, just type the whole thing. The fewer letters you needed, the rarer the color. Be sure of it, though, because a wrong guess counts as two wrong letters.',
+  'Whatever you grow, we’ll plant out in the garden, just through that door. Come back and water them every so often, and you won’t forget the words.'];
 function fgTalk(g){
   const F = Object.values(fgGarden(g.id)), dry = F.filter(fgDry).length, seed = F.filter(f => f.w).length, rare = F.filter(f => f.r === 2 && !f.w).length;
   if (!F.length) return FG_HOW;
-  if (dry) return [dry === 1 ? 'One of yours is hanging its head out there. I’d see to it before you start on new ones.' : `${dry} of yours are hanging their heads out there. I’d see to them before you start on new ones.`];
-  if (seed) return [seed === 1 ? 'One went to seed on you. I kept it by. It’ll be first in the pots.' : `${seed} went to seed on you. I kept them by. They’ll be first in the pots.`];
-  if (rare) return [rare === 1 ? 'That rare one of yours has the bees all worked up. I’ve been out to look at it twice.' : 'I had my tea out by your rare ones this morning. Don’t tell the roses.'];
-  return ['Garden’s coming along nicely. Plenty of room yet, mind.'];
+  if (dry) return [dry === 1 ? 'One of your flowers is looking thirsty. You might want to water it before you plant any more.' : `${dry} of your flowers are looking thirsty. You might want to water them before you plant any more.`];
+  if (seed) return [seed === 1 ? 'We lost one of your flowers last time, but I saved the seed. We’ll try that word again first.' : `We’ve lost ${seed} of your flowers so far, but I saved the seeds. We’ll try those words again first.`];
+  if (rare) return [rare === 1 ? 'I love that rare flower you grew. The bees do too.' : 'Those rare flowers of yours look great. I had my tea next to them this morning.'];
+  return ['Your garden’s looking good. There’s still plenty of room for more.'];
 }
 function fgSay(st, lines, i){
   const old = st.querySelector('.fg-words'); if (old) old.remove(); if (!lines || i >= lines.length) return;
