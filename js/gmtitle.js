@@ -41,7 +41,7 @@ function gtClean(){ const p = $('#gtPause'); if (p) p.remove(); const b = $('#gm
 function gmTitle(g, id, st, menu){
   const T = GM_TITLE[id]; GMR.at = 'title'; GMR.fresh = false;
   st.innerHTML = `<div class="gt gt-${id}" data-at="${menu ? 'menu' : 'press'}">${T.scene(g)}<div class="gt-logo">${T.logo}</div>
-    <button class="gt-press" data-gt="press">${matchMedia('(pointer: coarse)').matches ? 'Tap to start' : 'Press any key'}</button><nav class="gt-menu" aria-label="Main menu"></nav><div class="gt-page" hidden></div></div>`;
+    <button class="gt-press" data-gt="press">Press any key</button><nav class="gt-menu" aria-label="Main menu"></nav><div class="gt-page" hidden></div></div>`;
   gtChrome();
   if (GM_MUSIC[id] && GM_MUSIC[id].title && typeof GMUS === 'object'){ GMR.mood = () => 'title'; if (GMUS.playing() !== 'title') GMUS.start(id); }
   if (menu) gtMenu(); else st.querySelector('.gt-press').focus({preventScroll: true});
