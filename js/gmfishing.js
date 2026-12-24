@@ -657,7 +657,7 @@ title: {
     'r:4 A4:4 D5:4 F#5:4', 'G5:10 F#5:2 D5:4', 'F#5:14 r:2', 'r:4 A5:4 F#5:8', 'G5:6 F#5:2 E5:8', 'C#5:8 E5:8', 'D5:16', 'r:16'],
 },
 menu: {   // recorded: "Bait Shop Morning", Google Flow Music (Dec 24)
-  file: FF_DIR + 'music/shop.mp3', from: 0, to: 118.19, fileVol: .5,
+  file: FF_DIR + 'music/shop.mp3', from: 0, to: 118.19, fileVol: .42,
   bpm: 96, lead: 'banjo', leadVol: .9, vol: .85, bassType: 'tub', bass: [[0, 0, 4], [8, 7, 4]], arp: {at: [2, 6, 10, 14], lo: 55, v: .035, voice: 'banjo', up: 1}, drums: {p: '....x.......x.x.', e: 'x.......x.......'}, drumVol: .45,
   chords: ['G', 'G', 'C', 'G', 'Em', 'C', 'D', 'D7', 'G', 'G', 'C', 'G', 'Em', 'D', 'G', 'G'],
   mel: ['G4:2 B4:2 D5:4 B4:2 D5:2 E5:4', 'D5:6 B4:2 G4:8', 'E5:2 G5:2 E5:4 C5:4 E5:4', 'D5:12 r:4', 'G5:2 E5:2 B4:4 E5:4 G5:4', 'E5:4 C5:4 A4:8', 'A4:2 D5:2 F#5:4 E5:4 D5:4', 'C5:4 A4:4 F#4:8',
