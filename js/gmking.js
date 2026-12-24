@@ -975,7 +975,8 @@ GM_MUSIC['kingdom'] = {
   },
   // A province, in words: a green valley at work, morning, unhurried and content; a hammered dulcimer over a harp, in
   // G Mixolydian (bright, with a folk flat seventh), a lilting 6/8, frame drum on one and four.
-  prov: {
+  prov: {   // recorded: "Green Valley Morning", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/province.mp3', from: 0, to: 177.43, fileVol: .45,
     bpm: 84, n: 12, lead: 'dulcimer', leadVol: .85, vol: .85,
     drone: {notes: ['G2', 'D3'], v: .02, lp: 420},
     arp: {at: [0, 3, 6, 9], lo: 55, v: .045, voice: 'harp'},
