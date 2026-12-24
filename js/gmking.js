@@ -997,7 +997,8 @@ GM_MUSIC['kingdom'] = {
     bass: [[0, 0, 8], [8, 7, 8]], bassType: 'tri',
     drums: {a: 'x...x...x...x...', f: 'x.......x.......'}, drumVol: .45,
   },
-  council: {
+  council: {   // recorded: "Throne Room", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/council.mp3', from: 0, to: 184.02, fileVol: .45,
     bpm: 62, lead: 'lute', leadVol: 1.1, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .026, lp: 420},
     chords: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Gm', 'A', 'Dm'],
