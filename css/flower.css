@@ -1,0 +1,49 @@
+/* Flower hangman: a windowsill, in ink and watercolor */
+.fg-room{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:#f3e8d3;color:#4a3626}
+.fg-bg{position:absolute;inset:0}
+.fg-pane{position:absolute;left:5%;top:6%;width:44%;height:70%;background:linear-gradient(#cfe3e6,#eef0dc);border:14px solid #fbf6ea;box-shadow:0 0 0 2px #a58d6c}
+.fg-sill{position:absolute;left:0;right:0;bottom:0;height:18%;background:#d9bd92;border-top:3px solid #8f6f49}
+.fg-leave{position:absolute;left:16px;top:14px;z-index:5}
+.fg-plant{position:absolute;left:27%;bottom:7%;height:78%;aspect-ratio:3/5;transform:translateX(-50%)}
+.fg-pot{position:absolute;left:28%;width:44%;bottom:0;height:19%;background:#c4714d;border:2px solid #6d3a24;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
+.fg-stalk{position:absolute;inset:0 0 17% 0;transform-origin:50% 100%;animation:fgSway 6s ease-in-out infinite}
+.fg-stem{position:absolute;left:32%;width:36%;bottom:0;height:63.5%}
+.fg-hold{position:absolute;left:0;right:0;top:0;aspect-ratio:1;transition:transform 1.4s}
+.fg-stalk.grow .fg-hold{animation:fgGrow .8s cubic-bezier(.3,1.3,.6,1)}
+.fg-stalk.hit .fg-hold{animation:fgHit .5s}
+.fg-stalk.bloom .fg-hold{animation:fgBloom 1s}
+.fg-stalk.wilt .fg-hold{transform:translateY(16%) rotate(34deg);filter:saturate(.45) brightness(.9)}
+.fg-head{position:relative;width:100%;aspect-ratio:1;--open:1}
+.fg-pet{position:absolute;left:50%;bottom:50%;height:var(--h);width:auto;transform-origin:50% 100%;filter:var(--hue);
+  transform:translateX(-50%) rotate(calc(var(--a) * (.13 + .87 * var(--open)))) translateY(calc(var(--off) * var(--open))) scale(calc(.45 + .55 * var(--open)),calc(.55 + .45 * var(--open)));transition:transform .9s cubic-bezier(.3,1.2,.5,1),filter 1s}
+.fg-pet.gone{visibility:hidden}
+.fg-mid{position:absolute;left:50%;top:50%;height:var(--c);transform:translate(-50%,-50%) scale(min(1,calc(1.3 * var(--open))));transition:transform .9s}
+.fg-loose{position:absolute;pointer-events:none;translate:-50% -50%;animation:fgFall 5s cubic-bezier(.4,.1,.7,1) forwards}
+.fg-row{position:absolute;left:0;bottom:1.5%;width:54%;display:flex;justify-content:center;gap:2px;z-index:2}
+.fg-mini{width:min(9%,62px);animation:fgGrow .6s}.fg-mini.wilt{filter:saturate(.35) brightness(.9);transform:rotate(24deg)}
+.fg-bee{position:absolute;left:35%;top:16%;width:54px;height:54px;border:0;background:radial-gradient(#ffd34d 45%,transparent 47%);cursor:pointer;z-index:4;animation:fgBee 3s ease-in-out infinite}
+.fg-side{position:absolute;right:4%;width:44%;top:50%;transform:translateY(-50%);max-height:92%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:12px;box-sizing:border-box}
+.fg-tag{width:100%;box-sizing:border-box;background:#fffaf0;border:2px solid #8f6f49;outline:1px solid #cdb48d;outline-offset:-8px;border-radius:4px;padding:20px 26px 22px}
+.fg-tag small{color:#96693c;font:700 13px Inter,sans-serif}.fg-tag p{margin:6px 0 0;font:500 clamp(19px,1.8vw,25px)/1.4 Lora,Georgia,serif}
+.fg-side .fh-word{gap:8px 24px}.fg-w{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.fg-side .fh-l{width:36px;height:46px;border-bottom:3px solid #8f6f49;font:600 28px Lora,Georgia,serif;color:#4a3626}.fg-side .fh-l.dash{border-color:transparent;width:16px}
+.fg-side .fh-l.named{color:#4d7a35}.fg-side .fh-l.miss{color:#a8452f}
+#fgPad{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:216px}.fg-side .rc-next{background:#5f7f3c;color:#fff;box-shadow:none;border-radius:6px;font:600 18px Lora,Georgia,serif;padding:12px 24px}
+.fg-side .fh-k{background:#fffaf0;border:1.5px solid #b79a70;box-shadow:none;border-radius:6px;color:#4a3626;font:600 19px Lora,Georgia,serif;width:42px;height:46px}
+.fg-side .fh-k:hover:enabled{background:#f5e6c4}.fg-side .fh-k.hit{background:#cfe0b4;border-color:#6d8f4a}.fg-side .fh-k.miss{background:transparent;border-color:#d8c6a4;color:#b9a27e}
+.fg-btn{border:1.5px solid #8f6f49;background:#fffaf0;color:#4a3626;border-radius:6px;padding:10px 18px;font:600 17px Lora,Georgia,serif;cursor:pointer}.fg-btn:hover{background:#f5e6c4}.fg-btn.go{background:#5f7f3c;border-color:#4d6630;color:#fff}
+.fg-name{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.fg-name input{flex:1 1 100%;min-width:0;box-sizing:border-box;font:600 24px Lora,Georgia,serif;padding:10px 14px;border:2px solid #8f6f49;border-radius:6px;background:#fff;color:#4a3626;text-align:center}
+.fg-say{min-height:26px;text-align:center;font:500 18px/1.45 Lora,Georgia,serif}
+.fg-room.end .fg-side{justify-content:flex-start}
+@keyframes fgSway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.8deg)}}
+@keyframes fgGrow{from{transform:scale(.1)}}
+@keyframes fgHit{25%{transform:rotate(-7deg)}60%{transform:rotate(5deg)}}
+@keyframes fgBloom{40%{transform:scale(1.1) rotate(4deg)}}
+@keyframes fgBee{0%,100%{transform:translate(0,0)}30%{transform:translate(-14px,10px)}65%{transform:translate(12px,-8px)}}
+@keyframes fgFall{0%{transform:rotate(var(--r))}30%{transform:translate(calc(var(--dx) * .8),calc(var(--dy) * .25)) rotate(calc(var(--r) + var(--sp) * .4))}60%{transform:translate(calc(var(--dx) * -.2),calc(var(--dy) * .6)) rotate(calc(var(--r) + var(--sp) * .6))}85%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r) + var(--sp)));opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r) + var(--sp)));opacity:0}}
+@media (max-width:760px){
+  .fg-plant{left:50%;top:44px;bottom:auto;height:36vh}.fg-pane{left:12%;width:76%;top:3%;height:34%}.fg-sill{top:calc(36vh + 20px);height:auto}
+  .fg-row{display:none}.fg-bee{left:66%;top:90px}
+  .fg-side{position:relative;right:auto;top:auto;transform:none;width:100%;max-height:none;margin-top:calc(36vh + 60px);gap:12px;padding:0 10px 84px}
+  .fg-side .fh-keys>div{gap:3px;flex-wrap:nowrap}.fg-side .fh-k{width:min(33px,8.8vw);height:44px;padding:0}.fg-side .fh-l{width:26px;height:36px;font-size:21px}.fg-tag{padding:12px 18px}}
+@media (prefers-reduced-motion:reduce){.fg-stalk,.fg-bee,.fg-stalk .fg-hold,.fg-mini{animation:none!important}.fg-pet,.fg-mid{transition:none}}

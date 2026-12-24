@@ -503,7 +503,7 @@ function gmMissedHtml(log, cls){
   log.filter(l => !l.ok).forEach(l => { const k = normAns(l.q.q); if (!seen.has(k)){ seen.add(k); miss.push(l); } });
   if (!miss.length) return `<p class="gm-allright ${cls || ''}">No misses. Every answer was right.</p>`;
   return `<div class="gm-miss ${cls || ''}"><b>To go over (${miss.length})</b>${miss.slice(0, 12).map(l => `<div class="gm-miss-i"><span class="gm-miss-q">${qInline(l.q.q)}</span>
-    <span>${l.pick == null || l.pick < 0 ? 'Ran out of time' : `You said: ${qInline(l.q.ch[l.pick])}`} · Right: <b>${qInline(l.q.ch[l.q.ok])}</b></span>
+    <span>${l.pick == null || l.pick < 0 ? GMR && GMR.id === 'flower-hangman' ? 'Didn’t get it' : 'Ran out of time' : `You said: ${qInline(l.q.ch[l.pick])}`} · Right: <b>${qInline(l.q.ch[l.q.ok])}</b></span>
     ${l.q.why ? `<small>${qInline(l.q.why)}</small>` : ''}${l.q.review ? `<small class="gm-rev">Review: ${qInline(l.q.review)}</small>` : ''}</div>`).join('')}${miss.length > 12 ? `<small class="hint">and ${miss.length - 12} more</small>` : ''}</div>`;
 }
 // feedback after an answer: why it's right, why your pick was wrong, and what to review
