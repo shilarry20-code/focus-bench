@@ -156,6 +156,7 @@ const gmAv = p => p.me ? myAvatar('gm-av') : avatar(p.b, 'gm-av');
 
 /* ---- the Games tab ---- */
 function gamesPage(g){
+  if (!gmComputer()) return `<div class="gm-page"><div class="card g-empty"><b>Games are only on computers</b><p>Open this guide on a laptop or desktop to play. Your guide and practice quizzes still work here.</p></div></div>`;
   const src = gmSources(g), sel = gmSel(g), pool = src.length ? gmPool(g, sel).length : 0;
   const counts = {all: GM_LIST.filter(x => x.sec !== 'daily').length, vs: GM_LIST.filter(x => !x.solo && x.sec !== 'daily').length, solo: GM_LIST.filter(x => x.solo && x.sec !== 'daily').length, ready: GM_LIST.filter(x => x.sec !== 'daily' && gmCan(x.id)).length};
   GM_SECS.forEach(s => counts[s.id] = GM_LIST.filter(x => x.sec === s.id).length);
@@ -184,22 +185,17 @@ function gmBadge(x){
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
-// Every redone game lists the devices it plays on, shown as small icons on its card (add a game here once it's been redone and
-// tried at those sizes); on a phone, the cards of games without 'phone' are greyed out
-const GM_ALLDEV = ['computer', 'tablet', 'phone'];
-const GM_DEV = {kingdom: ['computer', 'tablet'], chess: GM_ALLDEV, 'flower-hangman': GM_ALLDEV, 'fishing-frenzy': GM_ALLDEV};
-const gmDevSay = d => 'Plays on ' + (d.length > 2 ? d.slice(0, -1).join(', ') + ' and ' + d[d.length - 1] : d.join(' and '));
-const GM_DEVICON = {
-  computer: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
-  tablet: '<rect x="2" y="4.5" width="20" height="15" rx="2.2"/><path d="M9.5 16.8h5"/>',
-  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.8 18.4h2.4"/>'};
-const gmDevRow = x => { const d = GM_DEV[x.id]; return d ? `<span class="gm-dev" role="img" title="${gmDevSay(d)}" aria-label="${gmDevSay(d)}">${d.map(k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GM_DEVICON[k]}</svg>`).join('')}</span>` : ''; };
-// a phone, held either way: a touch screen whose short side is under 600 px (small tablets are 744 and up, and a narrow
-// window on a computer is still a computer). To keep another game off phones, list it in GM_DEV without 'phone'.
-const gmPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
-const gmNoDevice = x => { const d = GM_DEV[x.id]; return !!(d && !d.includes('phone') && gmPhone()); };
-const gmCardHtml = x => { const off = !gmCan(x.id) || gmNoDevice(x); return `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}${gmNoDevice(x) ? ' soon' : ''}" ${!off ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}${gmNoDevice(x) ? ' (not on phones)' : ''}">
-        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${gmNoDevice(x) ? 'This one needs a bigger screen. Open it on a computer or a tablet.' : esc(x.blurb)}</span>${gmDevRow(x)}</span></button>`; };
+// Games only open on computers. A phone or tablet is told by its system (an iPad calls itself a Mac, but a Mac has no touch
+// screen), or by having touch and nothing finer. A laptop with a touch screen and a narrow window on a computer are computers.
+const gmComputer = () => {
+  const n = navigator, ua = n.userAgent || '', mm = q => !!(window.matchMedia && window.matchMedia(q).matches);
+  if ((n.userAgentData && n.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobi|Silk|Kindle/i.test(ua)) return false;
+  if (/Macintosh/.test(ua) && n.maxTouchPoints > 0) return false;
+  if (/Windows NT|Macintosh|CrOS/.test(ua)) return true;
+  return !(mm('(pointer: coarse)') && !mm('(any-pointer: fine)'));
+};
+const gmCardHtml = x => `<button class="gm-card${gmCan(x.id) ? '' : ' soon'}" ${gmCan(x.id) ? `data-gplay="${x.id}"` : 'disabled'} aria-label="${esc(x.name)}${gmCan(x.id) ? '' : ' (coming soon)'}">
+        <span class="gm-art">${gmArt(x.art)}</span><span class="gm-card-b"><span class="gm-card-t"><b>${esc(x.name)}</b>${gmBadge(x)}</span><span class="gm-blurb">${esc(x.blurb)}</span></span></button>`;
 // See all: a box with just that section's games
 function gmSecOpen(id){
   const sec = GM_SECS.find(x => x.id === id); if (!sec) return;
@@ -292,7 +288,7 @@ $('#page-guides').addEventListener('click', e => {
   if (a === 'pick') gmOpenPick(null);
   else if (a === 'more') gmSecOpen(b.dataset.s);
   else if (a === 'daily'){ const g = guideById(gView); if (g) gmStart(g, 'daily-challenge', true); }
-  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge' && !gmNoDevice({id: x})), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
+  else if (a === 'rand'){ const ids = Object.keys(GM_PLAYS).filter(x => x !== 'daily-challenge'), g = guideById(gView); if (g) gmStart(g, ids[Math.floor(Math.random() * ids.length)]); }
 });
 $('#page-guides').addEventListener('input', e => { if (e.target.id === 'gmSearch'){ GMF.q = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
 $('#page-guides').addEventListener('change', e => { if (e.target.id === 'gmShow'){ GMF.f = e.target.value; $('#gmSecs').innerHTML = gmSecsHtml(); gmFit(); } });
@@ -311,7 +307,7 @@ addEventListener('resize', () => { clearTimeout(gmFit.t); gmFit.t = setTimeout(g
 /* ---- the stage every game plays on ---- */
 let GMR = null;      // the game being played
 function gmStart(g, id, replay, menu){
-  if (gmNoDevice({id})){ toast(`${gmGame(id).name} doesn’t play on phones. Open it on a computer or a tablet.`); return; }
+  if (!gmComputer()){ toast('Games only open on a computer.'); return; }
   gmEnd(true);
   const st = document.createElement('div'); st.id = 'gmStage'; st.className = 'gm-stage gm-' + id; st.setAttribute('role', 'dialog'); st.setAttribute('aria-label', gmGame(id).name);
   document.body.appendChild(st); document.body.classList.add('gm-on');

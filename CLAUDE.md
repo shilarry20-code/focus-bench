@@ -29,6 +29,8 @@
    The round corner buttons (menu, formula sheet, sound, calculator) and the sound panel match the game's theme too, never
    the plain white circles (Kingdom's sit in its top bar, Fishing frenzy's are brass portholes).
 6. Never paste secrets (keys, tokens). The Firebase service-account JSON lives only in the GitHub secret `FIREBASE_SA`.
+7. Games only open on computers (`gmComputer` in `js/games.js`; `gmStart` refuses anything else). Don't build or test phone or
+   tablet layouts for games. The rest of the app still has to work on phones.
 
 ## Where things are
 - Code: this GitHub repo. Start from the latest `main` here, not from a copy on the owner's computer.
