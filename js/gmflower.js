@@ -36,9 +36,28 @@ const fgLost = (kind, miss) => Math.round(FG_FLOWERS[kind].n * Math.min(miss, FG
 
 /* the garden: one entry per word of a guide. k: kind, r: rarity, w: wilted, s: times recalled, t: when last recalled */
 function fgGarden(gid){ const rec = GM.rec['flower-hangman'] || (GM.rec['flower-hangman'] = {plays: 0}); rec.garden = rec.garden || {}; return rec.garden[gid] || (rec.garden[gid] = {}); }
+// how many days a flower stays fresh after each time you recall its word; after that it droops until it's watered
+const FG_DAYS = [1, 2, 4, 8, 16, 32, 64];
+const fgDry = f => !f.w && Date.now() > f.t + FG_DAYS[Math.max(0, Math.min(FG_DAYS.length, f.s || 1) - 1)] * 864e5;
+// the guide's words, one bed per section. A quiz answer goes in the bed of the section its review line names, or in
+// a bed for its quiz when it names none.
+function fgBeds(g){
+  const heads = [...String(g.body || '').matchAll(/^#{1,6}\s+(.+?)\s*#*$/gm)].map(m => gmPlain(m[1]).trim()).filter(Boolean), G = fgGarden(g.id), beds = [], by = {}, seen = new Set();
+  const bed = n => by[n] || (beds.push(by[n] = {name: n, words: []}), by[n]);
+  const words = gzWords({pool: gmPool(g, gmSources(g).filter(x => x.kind !== 'miss').map(x => x.key))}, 26);
+  words.forEach(w => { const rv = String(w.q.review || '').toLowerCase(), h = w.q.card && w.q.card.h || heads.filter(x => rv.includes(x.toLowerCase())).sort((a, b) => b.length - a.length)[0];
+    seen.add(w.word.toLowerCase()); bed(h || w.q.tag || g.title).words.push(w); });
+  // flowers whose word has since left the guide keep a place of their own
+  Object.keys(G).filter(k => !seen.has(k)).forEach(k => bed('Older flowers').words.push({word: G[k].word, clue: G[k].clue, q: null}));
+  const at = n => { const i = heads.indexOf(n); return i < 0 ? 999 : i; };
+  beds.sort((a, b) => at(a.name) - at(b.name)); beds.forEach(b => b.words.sort((a, c) => a.word.localeCompare(c.word)));
+  // a long section carries on in the next stretch of soil
+  return beds.flatMap(b => { const n = Math.ceil(b.words.length / 14), size = Math.ceil(b.words.length / n); return Array.from({length: n}, (_, i) => ({name: b.name, words: b.words.slice(i * size, (i + 1) * size)})); });
+}
 function fgPlant(gid, w, won, rare){
   const G = fgGarden(gid), key = w.word.toLowerCase(), old = G[key];
-  if (won) G[key] = {k: fgKind(w.word), r: Math.max(rare, old ? old.r || 0 : 0), s: (old && !old.w ? old.s || 0 : 0) + 1, t: Date.now(), word: w.word, clue: w.clue};
+  // knowing a word again only counts as another recall once it was due, so playing twice in a day doesn't stretch it
+  if (won) G[key] = {k: fgKind(w.word), r: Math.max(rare, old ? old.r || 0 : 0), s: !old || old.w ? 1 : (old.s || 0) + (fgDry(old) ? 1 : 0), t: Date.now(), word: w.word, clue: w.clue};
   else G[key] = {k: fgKind(w.word), r: old ? old.r || 0 : 0, s: 0, t: Date.now(), w: 1, word: w.word, clue: w.clue};
   gmSave();
 }
@@ -54,7 +73,7 @@ GB['flower-hangman'] = (() => {
     st.innerHTML = `<div class="fg-room"><div class="fg-bg" aria-hidden="true"></div>
       <button class="rc-back fg-leave" data-gx="leave">← Leave the windowsill</button>
       <div class="fg-row" aria-hidden="true" id="fgRow"></div>
-      <div class="fg-plant" aria-hidden="true"><img class="fg-pot" alt="" draggable="false" src="assets/garden/pot.webp"><div class="fg-stalk" id="fgStalk"><div class="fg-stem" id="fgStem"></div><div class="fg-hold" id="fgHold"></div></div></div>
+      <div class="fg-plant" aria-hidden="true"><i class="fg-shade"></i><img class="fg-pot" alt="" draggable="false" src="assets/garden/pot.webp"><div class="fg-stalk" id="fgStalk"><div class="fg-stem" id="fgStem"></div><div class="fg-hold" id="fgHold"></div></div></div>
       <div class="fg-fall" id="fgFall" aria-hidden="true"></div><button class="fg-bee" id="fgBee" data-gb="bee" hidden aria-label="Let the bee find a letter"><img alt="" draggable="false" src="assets/garden/bee.webp"></button>
       <div class="fg-side" id="gbMain"></div></div>`;
     if (r.words.length < 2){ gzNone(S, 'Flower hangman'); r.done = true; return; }
@@ -110,13 +129,62 @@ GB['flower-hangman'] = (() => {
     $s('#fgRow').insertAdjacentHTML('beforeend', `<div class="fg-mini${won ? '' : ' wilt'}">${fgHead(r.kind, {open: won ? 1 : .3, lost: won ? 0 : Math.ceil(FG_FLOWERS[r.kind].n / 2), rare})}</div>`);
     gbFeed(S, won ? `<b>${['', 'A deep-colored ', 'A rare '][rare]}${rare ? r.kind : r.kind[0].toUpperCase() + r.kind.slice(1)}</b> for your garden.` : `It was <b>${esc(r.cur.word)}</b>. The seed’s still good.${r.cur.q.review ? ` <span class="gm-rev">Review: ${qInline(r.cur.q.review)}</span>` : ''}`);
   }
+  /* ---- the garden: every word you've solved, planted in its section's bed ---- */
+  const plainW = t => String(t).toUpperCase().replace(/[^A-Z]/g, '');
+  function garden(i){
+    const r = R, g = guideById(r.gid); if (!g) return; r.beds = fgBeds(g); const G = fgGarden(r.gid);
+    if (!r.beds.length) return;
+    // it opens on the bed that needs you most
+    if (i == null) i = Math.max(0, r.beds.map(b => b.words.filter(w => { const f = G[w.word.toLowerCase()]; return f && fgDry(f); }).length * 100 + b.words.filter(w => G[w.word.toLowerCase()]).length).reduce((m, v, k, a) => v > a[m] ? k : m, 0));
+    r.bed = i; r.pick = null; const b = r.beds[i], n = b.words.length, two = n > 5, nav = (k, t) => r.beds[k] ? `<button class="fg-btn" data-gb="bed${k}">${t(esc(r.beds[k].name))}</button>` : '<span></span>';
+    const spot = k => { const back = two && k % 2 === 0, cols = two ? n : Math.max(n, 3), h = plainW(b.words[k].word).length % 4; return {x: two ? (k + .5) / n : (k + .5 + (cols - n) / 2) / cols, y: back ? .215 : .135, h: (back ? .4 : .36) + h * .012, z: back ? 1 : 2}; };
+    S.innerHTML = `<div class="fg-room fg-garden"><div class="fg-land" id="fgLand"><div class="fg-bg" aria-hidden="true"></div><div class="fg-sign">${esc(b.name)}</div>
+      ${b.words.map((w, k) => { const f = G[w.word.toLowerCase()]; if (!f) return ''; const p = spot(k), dry = fgDry(f);
+        return `<button class="fg-gp${dry ? ' dry' : ''}${f.w ? ' seed' : ''}" data-gb="pick${k}" data-k="${k}" aria-label="${f.w ? 'A seed head' : dry ? 'A drooping ' + f.k : esc(f.word)}" style="--x:${p.x.toFixed(3)};--y:${p.y};--s:${p.h.toFixed(3)};z-index:${p.z};--sd:${-(k * 1.7 % 6)}s"><i class="fg-dirt"></i><span class="fg-stalk"><span class="fg-stem">${fgStem(f.k)}</span><span class="fg-hold">${fgHead(f.k, {open: f.w ? .3 : dry ? .32 : 1, lost: f.w ? 99 : 0, rare: f.r})}</span></span></button>`; }).join('')}
+      <div id="fgFly" aria-hidden="true"></div></div>
+      <button class="rc-back fg-leave" data-gx="leave">← Back to games</button>
+      <div class="fg-note" id="fgNote" aria-live="polite"></div>
+      <div class="fg-nav">${nav(i - 1, t => '← ' + t)}<button class="fg-btn go" data-gx="again">Fill more pots</button>${nav(i + 1, t => t + ' →')}</div></div>`;
+    butterflies();
+  }
+  const flowerOf = w => fgGarden(R.gid)[w.word.toLowerCase()];
+  function pick(k){
+    const r = R, w = r.beds[r.bed].words[k], f = w && flowerOf(w); if (!f || r.pour) return; r.pick = k;
+    S.querySelectorAll('.fg-gp').forEach(p => p.classList.toggle('on', +p.dataset.k === k));
+    const dry = fgDry(f), blank = plainW(f.word).length;
+    $s('#fgNote').innerHTML = `<div class="fg-tag">${dry ? '' : f.w ? `<h3>${'_ '.repeat(blank)}</h3>` : `<h3>${esc(f.word)}</h3>`}<p>${esc(f.clue)}</p>${dry ? '<form class="fg-name" id="fgWater"><input id="fgIn" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="The word"><button class="fg-btn go">Water it</button></form>' : ''}</div>`;
+    if (dry) $s('#fgIn').focus({preventScroll: true});
+  }
+  function water(v){
+    const r = R, w = r.beds[r.bed].words[r.pick], f = flowerOf(w), el = S.querySelector(`.fg-gp[data-k="${r.pick}"]`); if (!plainW(v) || !fgDry(f)) return;
+    const ok = plainW(v) === plainW(f.word);
+    if (w.q && w.q.src) try { recordAnswer(w.q.src, ok); saveGuides(); } catch(e){}
+    if (!ok){ f.s = 0; gmSave(); if (typeof gsPlay === 'function') gsPlay('wrong'); $s('#fgNote').innerHTML = `<div class="fg-tag"><h3>${esc(f.word)}</h3><p>${esc(f.clue)}</p></div>`; return; }
+    f.s = (f.s || 0) + 1; f.t = Date.now(); gmSave(); r.pour = true; const bed = r.bed;
+    $s('#fgNote').innerHTML = `<div class="fg-tag"><h3>${esc(f.word)}</h3><p>${esc(f.clue)}</p></div>`;
+    el.insertAdjacentHTML('beforeend', `<span class="fg-can"><img alt="" src="assets/garden/can.webp">${Array.from({length: 9}, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>`);
+    gmLater(() => { if (r.bed !== bed || !el.isConnected) return; el.classList.remove('dry'); el.setAttribute('aria-label', f.word); el.querySelector('.fg-head').style.setProperty('--open', 1); if (typeof gsPlay === 'function') gsPlay('right'); }, gbMot() ? 1100 : 0);
+    gmLater(() => { r.pour = false; const c = el.querySelector('.fg-can'); if (c) c.remove(); if (r.bed === bed) butterflies(); }, gbMot() ? 2300 : 50);
+  }
+  // when every word of a bed is in bloom, butterflies move in
+  function butterflies(){
+    const r = R, box = $s('#fgFly'); if (!box || box.children.length) return;
+    if (!r.beds[r.bed].words.every(w => { const f = flowerOf(w); return f && !f.w && !fgDry(f); })) return;
+    box.innerHTML = ['orange', 'blue', 'orange'].slice(0, r.beds[r.bed].words.length > 5 ? 3 : 2).map((c, i) => `<span class="fg-bf" style="--fl:${.34 + i * .07}s;left:${20 + i * 30}%;top:${12 + i * 8}%"><img class="l" alt="" src="assets/garden/butterfly-${c}-l.webp"><img class="r" alt="" src="assets/garden/butterfly-${c}-r.webp"></span>`).join('');
+    const land = $s('#fgLand'), hop = b => { if (!b.isConnected) return; const heads = [...land.querySelectorAll('.fg-gp .fg-head')], h = heads[gbRand(0, heads.length - 1)], L = land.getBoundingClientRect(), q = h.getBoundingClientRect(), rest = Math.random() < .55;
+      const x = rest ? q.left + q.width * .5 - L.left : gbRand(12, 85) / 100 * land.offsetWidth, y = rest ? q.top + q.height * .35 - L.top : gbRand(8, 42) / 100 * land.offsetHeight, dx = x - b.offsetLeft;
+      b.style.setProperty('--tilt', Math.max(-28, Math.min(28, dx / 9)) + 'deg'); b.style.left = x + 'px'; b.style.top = y + 'px'; b.classList.remove('rest'); gmLater(() => { b.style.setProperty('--tilt', '0deg'); if (rest) b.classList.add('rest'); }, 3200); gmLater(() => hop(b), rest ? gbRand(6000, 9500) : 3400); };
+    if (gbMot()) [...box.children].forEach((b, i) => gmLater(() => hop(b), 300 + i * 900));
+  }
   function act(a){
-    const r = R; if (r.done) return;
+    const r = R;
+    if (a === 'garden'){ garden(); return; } if (a.startsWith('bed')){ garden(+a.slice(3)); return; } if (a.startsWith('pick')){ pick(+a.slice(4)); return; }
+    if (r.done) return;
     if (a === 'next'){ if (r.over) next(); } else if (a === 'name'){ if (!r.over){ r.naming = !r.naming; draw(); } }
     else if (a === 'bee'){ if (r.bee && !r.over){ r.bee = false; const c = r.L.find(x => isL(x) && !r.guess.has(x)); if (c) guess(c); } }
     else if (a[0] === 'k') guess(a[1]);
   }
-  document.addEventListener('submit', e => { if (e.target.id === 'fgForm'){ e.preventDefault(); say($s('#fgIn').value); } });
+  document.addEventListener('submit', e => { if (e.target.id === 'fgForm'){ e.preventDefault(); say($s('#fgIn').value); } else if (e.target.id === 'fgWater'){ e.preventDefault(); water($s('#fgIn').value); } });
   document.addEventListener('keydown', e => {
     if (!GMR || GMR.id !== 'flower-hangman' || GMR.at !== 'play' || !R || R.done || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, .calc')) return;
     const k = e.key.toUpperCase();
@@ -126,7 +194,7 @@ GB['flower-hangman'] = (() => {
   function finish(){
     const r = R; if (r.done) return; r.done = true; const prev = (GM.rec['flower-hangman'] || {}).best || 0, all = r.solved === r.words.length;
     gmRec('flower-hangman', x => { x.best = Math.max(x.best || 0, r.solved); }); S.querySelector('.fg-room').classList.add('end');
-    gbResult(S, r, {medal: `${r.solved}/${r.words.length}`, cls: all ? 'p1' : '', title: all ? 'Every pot in bloom' : `${r.solved} of ${r.words.length} in bloom`, sub: `your best: ${Math.max(prev, r.solved)}`, again: 'Fill more pots'});
+    gbResult(S, r, {medal: `${r.solved}/${r.words.length}`, cls: all ? 'p1' : '', title: all ? 'Every pot in bloom' : `${r.solved} of ${r.words.length} in bloom`, sub: `your best: ${Math.max(prev, r.solved)}`, again: 'Fill more pots', extra: '<button class="fg-btn fg-out" data-gb="garden">Go out to the garden</button>'});
   }
   return {start, act, answer(){}, next(){}};
 })();
