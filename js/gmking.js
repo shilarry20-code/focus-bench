@@ -961,7 +961,8 @@ GM_MUSIC['kingdom'] = {
     chords: ['Dm', 'F', 'C', 'Dm', 'Bb', 'F', 'Gm', 'A'],
     mel: ['A4:8 D5:8', 'C5:6 A4:2 F4:8', 'E5:8 G5:4 E5:4', 'D5:16', 'F5:6 D5:2 Bb4:8', 'A4:4 C5:4 F5:8', 'G5:6 F5:2 D5:8', 'E5:8 C#5:8'],
   },
-  main: {
+  main: {   // recorded: "Hilltop Kingdom", Google Flow Music (Dec 24), the whole song, prepared with tools/loop-song.py
+    file: 'assets/kingdom/music/map.mp3', from: 0, to: 179.38, fileVol: .45,
     bpm: 104, n: 12, lead: 'recorder', leadVol: .9, vol: .9,
     drone: {notes: ['D3', 'A3'], v: .022},
     arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .055},
