@@ -131,8 +131,9 @@ body.gt-title .gm-calcbtn{display:none}
 .gt-flower-hangman .gt-logo{left:var(--cx);top:var(--cy);width:0;height:0;z-index:3;pointer-events:none}
 .gtf-mid{position:absolute;left:0;top:0;width:calc(var(--d)*.36);translate:-50% -50%;transition:transform .8s .15s cubic-bezier(.3,1.3,.5,1)}
 .gt-flower-hangman[data-at=press] .gtf-mid{transform:scale(0)}
-.gtf-logo{position:absolute;left:0;top:0;margin:0;transform:translate(-50%,-50%);text-align:center;font:700 calc(var(--d)*.052)/.98 Lora,Georgia,serif;color:#5a3410;text-shadow:0 0 6px #ffe678,0 0 3px #ffe678;transition:top .9s cubic-bezier(.3,1,.4,1),font-size .9s cubic-bezier(.3,1,.4,1),color .6s}
-.gt-flower-hangman[data-at=press] .gtf-logo{top:-27cqh;font-size:min(13cqh,8.5cqw);color:#4c6a2e;text-shadow:0 0 14px #fffaf0,0 0 4px #fffaf0}
+.gtf-logo{position:absolute;left:0;top:0;margin:0;line-height:0;width:min(64cqh,44cqw);transform:translate(-50%,-50%);transition:top .9s cubic-bezier(.3,1,.4,1),width .9s cubic-bezier(.3,1,.4,1)}.gtf-logo img{width:100%;filter:drop-shadow(0 4px 6px rgba(90,58,28,.28))}
+.gt-flower-hangman:not([data-at=press]) .gtf-logo{width:calc(var(--d)*.305)}
+.gt-flower-hangman[data-at=press] .gtf-logo{top:-24cqh}
 .gt-flower-hangman .gt-press{left:var(--cx);right:auto;translate:-50% 0;bottom:4cqh;white-space:nowrap;padding:3px 14px;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;font:600 max(18px,2.8cqh)/1.2 Lora,Georgia,serif;color:#4a3626;animation:gtfHint 2.4s ease-in-out infinite;outline:0;z-index:4}
 /* your own flowers, in the bed by the shed */
 .gtf-mine{position:absolute;left:60cqw;right:3cqw;bottom:calc(var(--ph)*.055);height:calc(var(--ph)*.2);display:flex;justify-content:space-around}
@@ -157,6 +158,6 @@ body.gt-title .gm-calcbtn{display:none}
 /* phones and tall windows: the flower takes the full width in the middle */
 @media (max-width:760px),(max-aspect-ratio:11/10){
   .gt-flower-hangman>*{--d:min(92cqw,66cqh);--cx:50cqw;--cy:44cqh}.gtf-mine{display:none}.gtf-paint{background-position:38% 100%}.gtf-bee{width:calc(var(--d)*.13)}.gtf-p span{top:35%}.gtf-p small{font-size:11.5px}.gt-flower-hangman[data-at=press] .gtf-bee{left:80cqw!important;top:48cqh!important}
-  .gt-flower-hangman[data-at=press] .gtf-logo{font-size:17cqw;top:-25cqh}
+  .gt-flower-hangman[data-at=press] .gtf-logo{width:88cqw;top:-24cqh}
   .gtf-page{padding:32px 28px 28px;font-size:16px}.gtf-vn{grid-template-columns:1fr}.gtf-vn img{width:84px;margin:0 auto}.gtf-kinds{grid-template-columns:repeat(3,1fr)}.gtf-tally{grid-template-columns:repeat(2,1fr)}
 }

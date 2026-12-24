@@ -208,7 +208,7 @@ GM_TITLE['flower-hangman'] = (() => {
     scene: g => { const F = up(g).filter(f => !fgDry(f)).sort((a, b) => (b.r || 0) - (a.r || 0) || b.t - a.t).slice(0, 5);
       return `<div class="gtf-bg" aria-hidden="true"><div class="gtf-paint"></div><div class="gtf-mine">${F.map((f, i) => `<span class="gtf-own" style="--i:${i};--s:${1 + (i * 7 % 4) * .05}">${stalk(f.k, {open: 1, rare: f.r || 0})}</span>`).join('')}</div>
         <div class="gtf-big"><img class="gtf-stem" src="${D}stem.webp" alt=""><img class="gtf-lf a" src="${D}leaf-broad.webp" alt=""><img class="gtf-lf b" src="${D}leaf-broad.webp" alt="">${[30, 90, 150, -150, -90, -30].map(a => `<img class="gtf-back" style="--a:${a}deg" src="${D}flowers/cosmos-a.webp" alt="">`).join('')}</div></div><img class="gtf-bee" src="${D}bee.webp" alt="">`; },
-    logo: '<img class="gtf-mid" src="assets/garden/flowers/cosmos-c.webp" alt=""><h1 class="gtf-logo">Flower<br>Hangman</h1>',
+    logo: '<img class="gtf-mid" src="assets/garden/flowers/cosmos-c.webp" alt=""><h1 class="gtf-logo"><img src="assets/garden/gui/logo.webp" alt="Flower Hangman"></h1>',
     saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
     items: g => { const F = mine(g), dry = F.filter(fgDry).length; return [{k: 'new', t: 'Plant'}, {k: 'garden', t: 'Garden', s: !F.length ? 'nothing yet' : dry ? `${dry} need${dry === 1 ? 's' : ''} water` : n(up(g).length, 'flower'), off: !F.length, dry},
       {k: 'records', t: 'Almanac'}, {k: 'how', t: 'Mr. Alder'}, {k: 'set', t: 'Settings'}, {k: 'quit', t: 'Leave'}]; },
