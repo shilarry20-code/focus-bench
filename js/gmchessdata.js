@@ -1,9 +1,9 @@
 /* ---------- Chess: the piece styles, the board colors and the openings ---------- */
-/* Piece styles. A style is either drawn here (svg) or a folder of pictures in assets/chess/<id> with one file per army
-   and piece (wk.webp, bq.webp…; armies: w b, and r u y g = red, blue, yellow, green for 4 players). To add one: make the
-   white set on a magenta sheet, run tools/chess-pieces.py on it, and add a line to CHS_SETS. */
+/* Piece styles. A style is a folder of pictures in assets/chess/<id> with one file per army and piece (wk.webp,
+   bq.webp…; armies: w b, and r u y g = red, blue, yellow, green for 4 players). To add one: make the white set on a
+   magenta sheet, run tools/chess-pieces.py on it, and add a line to CHS_SETS. The first one is the default. */
 const CHS_SETS = [
-  {id: 'simple', n: 'Simple', svg: 1},
+  {id: 'simple', n: 'Simple'},
   {id: 'tournament', n: 'Tournament'},
   {id: 'castle', n: 'Castle'},
 ];
@@ -16,27 +16,7 @@ const CHS_DOT = {w: '#fdfbf6', b: '#55514d', r: '#e2574a', u: '#4a86e8', y: '#f0
 const chSet = () => CHS_SETS.find(s => s.id === GM.opt.chessPieces) || CHS_SETS[0];
 const chBoardNow = () => (CHS_BOARDS.find(b => b[0] === GM.opt.chessBoard) || CHS_BOARDS[0])[0];
 
-// the simple set: flat, wide shapes, one soft shade down the right side and one line around the outside
-const chSimple = (() => {
-  const BASE = '<path d="M10.5 38.5 V35.6 Q10.5 33 13.4 33 H31.6 Q34.5 33 34.5 35.6 V38.5 Q34.5 39.6 33.4 39.6 H11.6 Q10.5 39.6 10.5 38.5Z"/>';
-  const S = {
-    p: '<circle cx="22.5" cy="15.6" r="5.7"/><path d="M16.2 21.2 H28.8 Q29.9 21.2 29.9 22.4 Q29.9 23.6 28.8 23.6 H26.6 Q27 29 31 33.4 H14 Q18 29 18.4 23.6 H16.2 Q15.1 23.6 15.1 22.4 Q15.1 21.2 16.2 21.2Z"/>',
-    r: '<path d="M12 8.6 H16.8 V11.6 H20.1 V8.6 H24.9 V11.6 H28.2 V8.6 H33 V15.4 Q33 17.6 30.4 17.8 L31.6 33.4 H13.4 L14.6 17.8 Q12 17.6 12 15.4Z"/>',
-    n: '<path d="M13.2 33.4 C13.2 27.6 16.6 25 20.2 21.8 C17.4 22.6 15.6 23.6 13.6 25 C11.6 26.3 9 24.2 9.6 21.8 C10.6 17.6 13.6 12.6 18.4 10 L18.8 6 L22.8 8.8 C30.6 9.4 34.4 16 34 23.4 C33.8 27.4 32.2 30 31.8 33.4Z"/>',
-    b: '<circle cx="22.5" cy="7.6" r="2.9"/><path d="M22.5 9.6 C16.4 13.8 13.8 18.4 13.8 22.6 C13.8 26 15.6 28.2 17.6 29.4 L15.8 33.4 H29.2 L27.4 29.4 C29.4 28.2 31.2 26 31.2 22.6 C31.2 18.4 28.6 13.8 22.5 9.6Z"/>',
-    q: '<circle cx="8.6" cy="13.4" r="2.6"/><circle cx="22.5" cy="8.4" r="2.8"/><circle cx="36.4" cy="13.4" r="2.6"/><path d="M8.4 14.6 L15.6 21 L22.5 9.6 L29.4 21 L36.6 14.6 L32 33.4 H13Z"/>',
-    k: '<path d="M20.8 4 H24.2 V6.8 H27 V10.2 H24.2 V16 H20.8 V10.2 H18 V6.8 H20.8Z"/><path d="M22.5 18.4 C24.6 14.4 28 13 31 13.6 C35.4 14.6 37 19 35.2 23.2 C33.6 27 31.4 29.6 31.2 33.4 H13.8 C13.6 29.6 11.4 27 9.8 23.2 C8 19 9.6 14.6 14 13.6 C17 13 20.4 14.4 22.5 18.4Z"/>',
-  };
-  const X = {b: L => `<path d="M22.5 15.4 V23.4 M18.5 19.4 H26.5" stroke="${L}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
-    n: L => `<circle cx="18.6" cy="15.6" r="1.35" fill="${L}"/>`, r: L => `<path d="M14.8 18.2 H30.2" stroke="${L}" stroke-width="1.6" stroke-linecap="round"/>`};
-  // army: fill, shade, outline, inner line
-  const A = {w: ['#fdfbf6', '#e2ddd0', '#3b3733', '#3b3733'], b: ['#55514d', '#403c39', '#171513', '#d9d4cb'], r: ['#e2574a', '#bf3d31', '#4d130d', '#4d130d'],
-    u: ['#4a86e8', '#356bc6', '#112650', '#112650'], y: ['#f0c23a', '#d19f1c', '#574006', '#574006'], g: ['#47b069', '#318f50', '#0f3a1e', '#0f3a1e']};
-  const made = {};
-  return (a, k) => made[a + k] || (made[a + k] = (() => { const [f, sh, line, inner] = A[a], g = S[k] + BASE;
-    return 'data:image/svg+xml,' + encodeURIComponent(`<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg" width="180" height="180"><defs><clipPath id="c">${g}</clipPath></defs><g fill="${line}" stroke="${line}" stroke-width="3" stroke-linejoin="round">${g}</g><g fill="${f}">${g}</g><path clip-path="url(#c)" d="M27 0 H45 V45 H24 Q31 28 27 0Z" fill="${sh}"/>${X[k] ? X[k](inner) : ''}</svg>`); })());
-})();
-const chSrc = (a, k, set) => (set || chSet()).svg ? chSimple(a, k) : `assets/chess/${(set || chSet()).id}/${a}${k}.webp`;
+const chSrc = (a, k, set) => `assets/chess/${(set || chSet()).id}/${a}${k}.webp`;
 const chPiece = (a, k, set) => `<img class="chs-pc" src="${chSrc(a, k, set)}" alt="" draggable="false">`;
 
 // openings by their moves; the longest one that matches the game so far is the one shown

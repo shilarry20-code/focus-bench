@@ -233,7 +233,7 @@ const gmChess = (() => {
   function start(r, st){
     R0 = r; ST = st; r.mode = GM.opt.chessMode || 'turn';
     st.classList.add('gm-chess'); theme();
-    CHS_SETS.forEach(s => { if (!s.svg && s === chSet()) 'wb'.split('').forEach(a => 'kqrbnp'.split('').forEach(k => { new Image().src = chSrc(a, k, s); })); });
+    CHS_SETS.forEach(s => { if (s === chSet()) 'wb'.split('').forEach(a => 'kqrbnp'.split('').forEach(k => { new Image().src = chSrc(a, k, s); })); });
     r.mood = () => !r.ps || r.past ? 'menu' : tight() ? 'end' : 'main';
     // Play again goes straight back into the same mode
     if (r.replay){ begin(); return; }
