@@ -176,3 +176,24 @@
 .fg-pack.fg-pack small{position:absolute;left:0;right:0;top:calc(var(--h) * .012);font-size:clamp(10px,calc(var(--h) * .0155),17px)}.fg-pack .fg-pic{width:calc(var(--h) * .074)}
 .fg-side [class*="gm-miss"],.fg-side .rc-paper{border-color:#cdb48d!important}
 .fg-pack.fg-pack small{margin:0;width:100%;text-align:center}.fg-pack.fg-pack,.fg-pack.fg-pack:not(.on){padding-bottom:calc(var(--h) * .031)}
+
+/* the shed always shows its full width, so Mr. Alder and the door are never cut off. On taller screens the plain
+   boards at the very top of the painting are drawn out to fill the gap above it */
+@media (min-width:761px) and (min-aspect-ratio:11/10){
+  .fg-shed{--w:100vw}.fg-shed .fg-land{bottom:min(0px,calc((100vh - var(--h)) * .45))}
+  .fg-shed .fg-land::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:max(0px,calc(100vh - var(--h) + 1px));background:url(../assets/garden/shed.webp) 0 0/100% calc((100vh - var(--h)) * 23);transform:scaleY(-1)}
+  /* he stands on the stone floor in front of the open door, clear of the bench */
+  .fg-man{left:calc(var(--w) * .779);bottom:calc(var(--h) * .045);height:calc(var(--h) * .72)}
+  .fg-door{left:calc(var(--w) * .82);width:calc(var(--w) * .13)}
+  /* pots stand on the bench top, side by side, with their label on the front board */
+  .fg-pots{bottom:calc(var(--h) * .232);gap:calc(var(--w) * .03)}
+  .fg-stack b,.fg-stack.on b{bottom:auto;top:calc(100% + var(--h) * .026)}
+}
+.fg-stack.fg-stack{width:auto}.fg-stack::before{display:none}
+.fg-pile{position:relative;display:block;width:calc(var(--h) * .105);height:calc(var(--h) * .108)}.fg-pile.n2,.fg-pile.n3{width:calc(var(--h) * .205)}
+.fg-pile img,.fg-pile img+img{position:absolute;bottom:0;left:0;width:calc(var(--h) * .105);margin:0;filter:drop-shadow(0 calc(var(--h) * .006) calc(var(--h) * .004) rgba(84,46,20,.45))}
+.fg-pile.n2 img:last-child,.fg-pile.n3 img:last-child{left:auto;right:0}
+.fg-pile.n3 img:first-child{left:50%;translate:-50% 0;bottom:calc(var(--h) * .024)}.fg-pile.n3 img:nth-child(2){left:0}
+@media (max-width:760px),(max-aspect-ratio:11/10){
+  .fg-shed .fg-pots{--h:min(66vh,142vw);gap:20px;align-items:flex-end;padding-top:14px}.fg-shed .fg-stack b,.fg-shed .fg-stack.on b{position:static;display:block;transform:none;width:max-content;margin:8px auto 0}
+}
