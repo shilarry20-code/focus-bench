@@ -67,6 +67,7 @@ const chSnd = k => { try {
   else if (k === 'topple') [0, .17, .29, .37, .42].forEach((d, i) => knock(d, .8 - i * .15, 200 + i * 28));
   else if (k === 'skip'){ tick(0, 1); gsTone(294, 'sine', .02, .16, .12, 220); }
   else if (k === 'no') gsTone(150, 'triangle', 0, .09, .22, 118);
+  else if (k === 'alarm'){ gsTone(494, 'triangle', 0, .12, .24); gsTone(370, 'triangle', .12, .22, .24); }   // your king is attacked (no check in real time)
   else if (k === 'offer'){ gsTone(523, 'sine', 0, .16, .15); gsTone(659, 'sine', .11, .22, .13); }
   else if (k === 'low'){ gsTone(880, 'triangle', 0, .11, .2); gsTone(880, 'triangle', .17, .16, .2); }
   else if (k === 'tick') tick(0, 1.2);

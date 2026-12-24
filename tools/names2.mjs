@@ -24,7 +24,7 @@ const NICKS = words(`Mochi Biscuit Pickle Noodle Waffles Pumpkin Bean Peanut Spr
   Atlas Bandit Banjo Barnaby Basil Baxter Beau Benji Bingo Blu Bodhi Bolt Boomer Bowie Bruno Buddy Buster Captain Casper Chester Chewie Cosmo Crumpet Dash
   Dexter Diesel Domino Duke Dusty Elvis Ember Felix Finn Fizz Frankie Gatsby Gus Hank Harvey Hobbes Hugo Iggy Jasper Jet Juno Kirby Koda Leo Loki Louie Luna
   Max Milo Mister Murphy Nemo Nova Ollie Oscar Otis Ozzy Pablo Pepe Percy Pongo Pudge Rascal Remy Rex Rocco Rufus Rusty Sage Sammy Scout Simba Sonny Spike
-  Stitch Tank Teddy Theo Thor Tiny Toby Tucker Tux Wally Winston Yoshi Ziggy Zorro Bibi Coco Didi Fifi Gigi Kiki Lulu Mimi Nini Pipi Riri Titi Zuzu Bobo Dodo
+  Stitch Tank Teddy Theo Thor Tiny Toby Tucker Tux Wally Winston Yoshi Ziggy Zorro Bibi Coco Didi Fifi Gigi Kiki Lulu Mimi Nini Pippa Riri Tikki Zuzu Bobo Dodo
   Momo Nono Popo Toto Yoyo Bubba Chunk Doof Fuzzy Goose Honk Jiggly Lumpy Mopey Noodles Pudding Scruffy Smudge Snuggles Squish Wiggles Wobble Zippy Bloop
   Blip Bonk Boop Dink Floop Gloop Plonk Ploof Snorp Splat Thwomp Zonk Blorbo Chungus Gronk Shrimp Tadpole Pocket Button Thimble Teacup Spoon Sock Mitten
   Slipper Pillow Blanket Quilt Doily Teapot Kettle Crayon Marker Pencil Eraser Sticker Glitter Confetti Sprinkle Tinsel Ribbon Bauble Locket Trinket Pinwheel
@@ -110,7 +110,9 @@ const NOUN = clean([...D.word.noun, ...words(`lamp mug kettle spoon fork sock mi
   sticker poster plant cactus succulent fern candle lantern clock alarm calendar planner journal bookmark library cafe bakery diner arcade`)]);
 const COLORS = clean([...D.color.human, ...words('lilac sage mint coral peach teal navy cobalt amber crimson scarlet indigo violet lavender rose blush ivory pearl onyx jade')]);
 
-const out = {NICKS, FOODS, ANIMALS, G_CORE, G_A, G_B, AES_A: [...new Set(AES_A)], AES_B: [...new Set(AES_B)], JOKES, JOKE_T_MORE, JK_MORE, ADJ, NOUN, COLORS};
+// words that don't suit a name in a study app, each swapped for one that does (one for one, so everyone else keeps their name)
+const SWAP = {'aching':'agreeing','adolescent':'adventurous','anguished':'arctic','bruised':'breezeblown','clueless':'clockwork','corrupt':'cosmic','damaged':'dappled','deficient':'dewy','dependent':'daring','exotic':'earthy','fatal':'feathery','gruesome':'gallant','harmful':'heroic','helpless':'hearty','hurtful':'humming','illiterate':'inky','indolent':'inventive','inferior':'intergalactic','infatuated':'inquisitive','insecure':'inspired','limp':'lanternlit','limping':'lighthearted','male':'mapped','married':'marbled','menacing':'melodic','miserly':'mirthful','moist':'moonlit','naughty':'neighborly','needy':'nestled','noxious':'nutty','plump':'plucky','political':'poetic','putrid':'peachy','remorseful':'resourceful','scared':'starry','shameful':'sunlit','shameless':'snug','skeletal':'speckled','stained':'stargazing','submissive':'spry','tempting':'thoughtful','unhealthy':'unhurried','unlawful':'upstanding','unsightly':'unshaken','useless':'undaunted','vengeful':'verdant','violent':'velveteen','woeful':'woodland','worst':'wandering','writhing':'windblown'};
+const out = {NICKS, FOODS, ANIMALS, G_CORE, G_A, G_B, AES_A: [...new Set(AES_A)], AES_B: [...new Set(AES_B)], JOKES, JOKE_T_MORE, JK_MORE, ADJ: ADJ.map(w => SWAP[w] || w), NOUN, COLORS};
 const sizes = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Array.isArray(v) ? v.length : Object.values(v).flat().length]));
 console.log(sizes);
 const enc = v => Array.isArray(v) ? JSON.stringify(v.join(' ')) + ".split(' ')" : '{' + Object.entries(v).map(([k, a]) => `${k}: ${JSON.stringify(a.join(' '))}.split(' ')`).join(', ') + '}';
