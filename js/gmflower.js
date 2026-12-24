@@ -132,7 +132,7 @@ GB['flower-hangman'] = (() => {
   /* ---- the garden: every word you've solved, planted in its section's bed ---- */
   const plainW = t => String(t).toUpperCase().replace(/[^A-Z]/g, '');
   function garden(i){
-    if (R !== GMR){ R = GMR; S = document.getElementById('gmStage'); R.at = 'play'; }   // straight from the shed, before a game
+    if (R !== GMR){ R = GMR; S = document.getElementById('gmStage'); R.at = 'play'; if (typeof gtChrome === 'function') gtChrome(); }   // straight from the shed, before a game
     const r = R, g = guideById(r.gid); if (!g) return; r.beds = fgBeds(g); const G = fgGarden(r.gid);
     if (!r.beds.length) return;
     r.mood = () => 'garden'; if (typeof GMUS === 'object' && !GMUS.playing()) GMUS.start('flower-hangman');
@@ -179,7 +179,7 @@ GB['flower-hangman'] = (() => {
     if (gbMot()) [...box.children].forEach((b, i) => gmLater(() => hop(b), 300 + i * 900));
   }
   function act(a){
-    if (a === 'shed'){ gmStart(guideById(GMR.gid), 'flower-hangman'); return; }
+    if (a === 'shed'){ gmStart(guideById(GMR.gid), 'flower-hangman', false, 'setup'); return; }
     if (a === 'garden'){ garden(); return; }
     const r = R;
     if (a.startsWith('bed')){ garden(+a.slice(3)); return; } if (a.startsWith('pick')){ pick(+a.slice(4)); return; }
@@ -215,7 +215,7 @@ GM_MENU['flower-hangman'] = g => {
   const qs = src.filter(s => s.kind === 'quiz'), all = qs.length && qs.every(s => sel.includes(s.key));
   const pack = (s, i) => { const n = fgWords(g, [s.key]); return `<label class="gs-src fg-pack${sel.includes(s.key) ? ' on' : ''}${n ? '' : ' none'}" title="${esc(s.title)}"><input type="checkbox" data-gssrc="${esc(s.key)}" ${sel.includes(s.key) ? 'checked' : ''}><span class="fg-pic">${fgHead(FG_KINDS[(i * 5 + 1) % FG_KINDS.length])}</span><b>${esc(s.title)}</b><small>${fgCount(n, 'word')}</small></label>`; };
   const half = src.length > 5 ? Math.ceil(src.length / 2) : src.length;
-  return `<div class="fg-room fg-shed"><button class="rc-back fg-leave" data-gx="leave">← Back to games</button><div class="fg-land"><div class="fg-bg" aria-hidden="true"></div>
+  return `<div class="fg-room fg-shed"><button class="rc-back fg-leave" data-gx="leave">← Back</button><div class="fg-land"><div class="fg-bg" aria-hidden="true"></div>
     ${qs.length > 1 ? `<button class="fg-btn fg-all" data-gsall data-on="Put them back" data-off="Take them all">${all ? 'Put them back' : 'Take them all'}</button>` : ''}
     <div class="fg-rails" id="gsSrc">${src.length ? `<div class="fg-rail">${src.slice(0, half).map(pack).join('')}</div><div class="fg-rail">${src.slice(half).map((s, i) => pack(s, i + half)).join('')}</div>` : '<p class="fg-bare">No seeds yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>'}</div>
     <div class="fg-bench"><div class="fg-pots">${GM_LEN['flower-hangman'].map(([t, v], i) => `<button class="fg-stack${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><span class="fg-pile n${i + 1}">${'<img alt="" draggable="false" src="assets/garden/pot.webp">'.repeat(i + 1)}</span><b>${t}</b></button>`).join('')}</div>
@@ -240,7 +240,16 @@ GM_MENU['flower-hangman'].upd = (st, n, g) => {
 //   notes hanging over it, A major, slow, no drums at all.
 // The garden, in words: grown, sunlit, swaying, a little proud; music box runs like light through leaves and a long,
 //   warm clarinet line, C major in a gentle six-eight.
+// The title, in words: the garden gate before anyone's up, dew, first light, a kettle not on yet; a slow rolling guitar
+//   with single music box notes answering each other over it, F major in an easy six-eight, no clarinet until the shed.
 GM_MUSIC['flower-hangman'] = {
+title: {
+  bpm: 72, n: 12, lead: 'musicbox', leadVol: .6, vol: .9, bassType: 'gut', bass: [[0, 0, 12]],
+  arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .058, voice: 'guitar', up: 1},
+  chords: ['F', 'Dm', 'Bb', 'C', 'F', 'Am', 'Bb', 'C7', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'C7', 'F', 'F'],
+  mel: ['r:6 C5:2 F5:4', 'A5:10 r:2', 'r:6 G5:2 F5:4', 'E5:10 r:2', 'r:6 C5:2 F5:4', 'C6:10 r:2', 'Bb5:4 A5:2 G5:6', 'r:12',
+    'r:6 A5:2 F5:4', 'E5:10 r:2', 'D5:4 F5:2 Bb5:6', 'A5:10 r:2', 'r:6 G5:2 Bb5:4', 'E5:6 G5:6', 'F5:12', 'r:12'],
+},
 menu: {
   bpm: 108, n: 12, lead: 'clarinet', leadVol: .8, vol: .9, bassType: 'gut', bass: [[0, 0, 4]], comp: [4, 8], compV: 'guitar',
   chords: ['G', 'G', 'C', 'G', 'Em', 'Am', 'D7', 'D7', 'G', 'G', 'C', 'Cm', 'G/D', 'D7', 'G', 'G'],

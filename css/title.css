@@ -83,3 +83,86 @@ body.gt-title .gm-calcbtn{display:none}
 .gtk-tally{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;margin-bottom:16px}.gtk-tally b{display:block;font:800 34px/1.1 Fraunces,serif;color:#6b1c20}
 .gtk-past{list-style:none;margin:0;padding:0;max-height:34vh;overflow:auto}.gtk-past li{padding:9px 4px;border-top:1px solid #b99a62}.gtk-past b{font-family:Fraunces,serif;display:block}.gtk-past small{font-size:14px;color:#5d4f37}
 @media (max-width:760px){.gtk-vn{grid-template-columns:120px 1fr}.gtk-page{padding:28px 26px}.gt-row{grid-template-columns:7.5em 1fr 2.4em}}
+
+/* ---- Flower hangman ---- */
+.gt-flower-hangman{background:#f7eedb;color:#4a3626;font-family:Lora,Georgia,serif}
+/* one giant flower. --d: how wide it opens; its middle sits at --cx, --cy */
+.gt-flower-hangman>*{--ph:max(100cqh,55.814cqw);--d:min(80cqh,56cqw);--cx:34cqw;--cy:47cqh}
+.gtf-bg,.gtf-paint{position:absolute;inset:0;overflow:clip}
+.gtf-paint{background:url(../assets/garden/title.webp) 100% 100%/auto var(--ph)}
+.gtf-big{position:absolute;left:var(--cx);top:var(--cy);width:0;height:0;transition:translate 1s cubic-bezier(.3,1.1,.5,1);animation:gtfNod 7s ease-in-out infinite;transform-origin:0 calc(100cqh - var(--cy))}
+@keyframes gtfNod{0%,100%{transform:rotate(-.7deg)}50%{transform:rotate(.9deg)}}
+.gt-flower-hangman[data-at=press] .gtf-big{translate:0 25cqh}
+.gtf-stem{position:absolute;left:0;top:0;width:calc(var(--d)*.045);height:calc(100cqh - var(--cy) - var(--ph)*.07);translate:-50% 0;filter:hue-rotate(28deg) saturate(1.9)}
+.gtf-lf{position:absolute;height:calc(var(--d)*.27);top:calc(var(--d)*.27);transform-origin:50% 100%}.gtf-lf.a{transform:translateX(-50%) rotate(-68deg)}.gtf-lf.b{transform:translateX(-50%) rotate(62deg) scaleX(-1)}
+.gtf-back{position:absolute;left:0;bottom:0;height:calc(var(--d)*.46);transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--a));transition:transform 1.1s cubic-bezier(.3,1.15,.5,1);filter:saturate(1.35) brightness(.95)}
+.gt-flower-hangman[data-at=press] .gtf-back{transform:translateX(-50%) rotate(calc(var(--a)*.13)) scale(.58,.8)}
+.gt-flower-hangman .gt-menu{left:var(--cx);top:var(--cy);width:0;height:0;z-index:2;animation:gtfNod 7s ease-in-out infinite;transform-origin:0 calc(100cqh - var(--cy))}
+.gtf-p{position:absolute;left:0;bottom:0;height:calc(var(--d)*.5);aspect-ratio:140/200;border:0;background:none;padding:0;outline:0;color:#5a2440;transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--a));clip-path:polygon(20% 0,80% 0,104% 30%,96% 58%,62% 100%,38% 100%,4% 58%,-4% 30%);transition:transform .25s cubic-bezier(.3,1.4,.5,1),filter .2s;animation:gtfOpen 1s cubic-bezier(.3,1.15,.5,1) backwards}
+@keyframes gtfOpen{from{transform:translateX(-50%) rotate(calc(var(--a)*.13)) scale(.62,.86)}}
+.gtf-p>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gtf-p span{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%) rotate(calc(var(--a)*-1));text-align:center;white-space:nowrap;animation:gtfWord .5s .55s backwards}
+@keyframes gtfWord{from{opacity:0}}
+.gtf-p b{display:block;font:700 clamp(13px,calc(var(--d)*.029),30px)/1.1 Lora,Georgia,serif}.gtf-p small{display:block;font:600 clamp(11.5px,calc(var(--d)*.021),20px)/1.25 Lora,Georgia,serif}.gtf-p.dry small{color:#9b2c1a}
+/* the things on the petals. --s: their size */
+.gtf-ic{--s:calc(var(--d)*.108);position:relative;display:block;width:var(--s);height:var(--s);margin:0 auto calc(var(--s)*.07);transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.gtf-ic>img{position:absolute;left:50%;top:50%;max-width:none;translate:-50% -50%}.gtf-ic .pot,.gtf-ic .can{translate:none}
+.gtf-ic .a{height:104%}.gtf-ic .b{width:134%}.gtf-ic .t1,.gtf-ic .t2{height:108%}.gtf-ic .g1,.gtf-ic .g2{width:122%}
+.gtf-p:focus .gtf-ic{transform:scale(1.12)}
+.gtf-ic .pot{position:absolute;left:14%;bottom:0;width:72%;height:auto;top:auto}
+.gtf-ic .up{position:absolute;left:50%;bottom:56%;width:70%;translate:-50% 0;transform:scale(.0);transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.6,.5,1);padding-bottom:18%}
+.gtf-ic .up .st{position:absolute;left:50%;bottom:0;width:5px;height:52%;translate:-50% 0;filter:hue-rotate(28deg) saturate(1.9)}
+.gtf-p:focus .gtf-ic .up{transform:none}
+.gtf-ic .can{position:absolute;left:0;top:12%;width:104%;height:auto;bottom:auto;transform-origin:60% 60%;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+.gtf-p:focus .gtf-ic .can{transform:rotate(-24deg)}
+.gtf-ic u{position:absolute;left:2%;top:52%;width:6%;height:13%;border-radius:50% 50% 50% 50%/70% 70% 40% 40%;background:#7fbad8;opacity:0}.gtf-ic u+u{left:10%}.gtf-ic u+u+u{left:-6%}
+.gtf-p:focus .gtf-ic u{animation:gtfDrip .7s .3s linear infinite}.gtf-p:focus .gtf-ic u+u{animation-delay:.5s}.gtf-p:focus .gtf-ic u+u+u{animation-delay:.72s}
+@keyframes gtfDrip{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--s)*.5))}}
+.gtf-ic em{position:absolute;inset:2%;border-radius:50%;border:2.5px solid #7a5330;background:#fbf3df url(../assets/garden/gardener.webp) 47% 2%/205% auto no-repeat;transition:background-position .35s}
+.gtf-p:focus .gtf-ic em{animation:gtfNodd .9s .1s ease-in-out}@keyframes gtfNodd{30%{transform:rotate(-9deg)}65%{transform:rotate(7deg) translateY(3%)}}
+.gtf-ic .b{opacity:0;transform:scaleX(.4);transition:transform .3s,opacity .15s}.gtf-ic .a{transition:transform .25s,opacity .15s}.gtf-p:focus .gtf-ic .a{opacity:0;transform:scaleX(.4)}.gtf-p:focus .gtf-ic .b{opacity:1;transform:none}
+.gtf-ic .t1{transform:translateX(-56%) rotate(-7deg);transition:transform .4s cubic-bezier(.3,1.5,.5,1)}.gtf-ic .t2{transform:translateX(56%) rotate(7deg);transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.gtf-p:focus .gtf-ic .t1{transform:rotate(38deg)}.gtf-p:focus .gtf-ic .t2{transform:rotate(-38deg)}
+.gtf-ic .g1,.gtf-ic .g2{transition:opacity .16s}.gtf-ic .g2,.gtf-p:focus .gtf-ic .g1{opacity:0}.gtf-p:focus .gtf-ic .g2{opacity:1}
+.gtf-p:focus{transform:translateX(-50%) rotate(var(--a)) scale(1.09);z-index:2}.gtf-p>img{transition:filter .2s}.gtf-p:focus>img{filter:saturate(1.7) brightness(1.04)}
+.gtf-p:disabled{cursor:default;filter:saturate(.35)}
+.gtf-p.pluck{transition:transform .5s ease-in,opacity .5s;transform:translateX(-50%) translateY(24%) rotate(calc(var(--a) + 24deg));opacity:0}
+/* the name floats over the bud, then settles in the middle of the open flower */
+.gt-flower-hangman .gt-logo{left:var(--cx);top:var(--cy);width:0;height:0;z-index:3;pointer-events:none}
+.gtf-mid{position:absolute;left:0;top:0;width:calc(var(--d)*.36);translate:-50% -50%;transition:transform .8s .15s cubic-bezier(.3,1.3,.5,1)}
+.gt-flower-hangman[data-at=press] .gtf-mid{transform:scale(0)}
+.gtf-logo{position:absolute;left:0;top:0;margin:0;line-height:0;width:min(64cqh,44cqw);transform:translate(-50%,-50%);transition:top .9s cubic-bezier(.3,1,.4,1),width .9s cubic-bezier(.3,1,.4,1)}.gtf-logo img{width:100%;filter:drop-shadow(0 4px 6px rgba(90,58,28,.28))}
+.gt-flower-hangman:not([data-at=press]) .gtf-logo{width:calc(var(--d)*.305)}
+.gt-flower-hangman[data-at=press] .gtf-logo{top:-24cqh}
+.gt-flower-hangman .gt-press{left:var(--cx);right:auto;translate:-50% 0;bottom:4cqh;white-space:nowrap;padding:3px 14px;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;font:600 max(18px,2.8cqh)/1.2 Lora,Georgia,serif;color:#4a3626;animation:gtfHint 2.4s ease-in-out infinite;outline:0;z-index:4}
+/* your own flowers, growing in the bed by the shed: smaller and paler further back, each in its own bit of turned soil */
+.gtf-mine{position:absolute;left:60cqw;right:6cqw;bottom:calc(var(--ph)*.025);height:calc(var(--ph)*.13)}
+.gtf-own{--k:calc(1 - var(--y)*.42);position:absolute;left:calc(var(--x)*100%);bottom:calc(var(--y)*100%);width:calc(var(--ph)*.125*var(--k));height:calc(var(--ph)*.215*var(--k));margin-left:calc(var(--ph)*-.0625*var(--k));filter:saturate(calc(1 - var(--y)*.3)) brightness(calc(1 + var(--y)*.06))}
+.gtf-own .fg-stalk{display:block;inset:0;rotate:var(--t);transform-origin:50% 100%;animation-duration:calc(5s + var(--i)*.4s);animation-delay:calc(var(--i)*-1.7s)}.gtf-own .fg-stem{display:block;height:71%}.gtf-own .fg-hold{display:block;transform:rotate(var(--r)) scaleY(var(--q))}
+.gtf-soil{position:absolute;left:50%;bottom:-3.500%;width:62%;height:11%;transform:translateX(-50%)}
+.gtf-soil:before{content:"";position:absolute;left:12%;top:30%;width:135%;height:62%;border-radius:50%;background:radial-gradient(closest-side,rgba(84,54,34,.42),transparent);transform:rotate(3deg)}
+.gtf-soil:after{content:"";position:absolute;inset:0;z-index:1;border-radius:50% 50% 46% 54%/78% 72% 30% 34%;background:radial-gradient(ellipse at 38% 20%,#c49c74,#a97d58 75%);border:1.3px solid rgba(90,58,36,.6);border-bottom-color:transparent}
+.gtf-big .gtf-soil{left:0;bottom:auto;top:calc(100cqh - var(--cy) - var(--ph)*.092);width:calc(var(--ph)*.15);height:calc(var(--ph)*.034)}.gt-flower-hangman[data-at=press] .gtf-big .gtf-soil{opacity:0}.gtf-big .gtf-soil{transition:opacity .4s .5s}
+.gtf-bee{position:absolute;left:58cqw;top:26cqh;width:calc(var(--ph)*.075);translate:-50% -50%;transform:scaleX(-1);transition:left .9s cubic-bezier(.4,.1,.3,1),top .9s cubic-bezier(.4,-.4,.4,1.3);animation:gtfBob 2.6s ease-in-out infinite;z-index:4;pointer-events:none}.gtf-bee.flip{transform:none}
+@keyframes gtfHint{50%{transform:translateY(-5px)}}
+@keyframes gtfBob{50%{margin-top:-12px}}
+.gt-flower-hangman[data-at=page] .gt-menu,.gt-flower-hangman[data-at=page] .gt-logo{opacity:1}.gt-flower-hangman .gt-page{background:rgba(74,48,30,.42)}
+.gt-p-flower-hangman{background:rgba(60,38,22,.5)}
+.gtf-page{position:relative;isolation:isolate;width:min(800px,100%);box-sizing:border-box;padding:40px 54px 36px;color:#4a3626;font:500 18px/1.5 Lora,Georgia,serif;animation:gtkSheet .3s ease both}
+.gtf-page:before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:34px;border-image:url(../assets/garden/gui/card.webp) 50 fill/34px stretch;filter:drop-shadow(0 6px 8px rgba(60,38,22,.35))}
+.gtf-page h2{margin:0 0 16px;text-align:center;font:700 30px/1.15 Lora,Georgia,serif}.gtf-page p{margin:0 0 12px}.gtf-pause{width:min(430px,100%)}
+.gtf-page .gt-btn,.gtf-page .gt-sw{border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;background:none;color:#4a3626;font:600 18px/1.3 Lora,Georgia,serif;padding:3px 10px;min-height:46px;cursor:pointer;outline:0}
+.gtf-page .gt-btn:focus,.gtf-page .gt-sw.on{border-image-source:url(../assets/garden/gui/btn-green.webp);color:#26381a}.gtf-page .gt-sw{min-width:92px}.gtf-page .gt-sw:focus-visible,.gtf-page .gt-sw:hover{filter:drop-shadow(0 0 3px #6d8f4a)}
+.gtf-page input[type=range]{appearance:none;width:100%;height:12px;border-radius:8px;border:1.5px solid #8f6f49;background:linear-gradient(90deg,#8fae66 var(--v),#fffdf5 var(--v));cursor:pointer}
+.gtf-page input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;border:2px solid #7a3f22;background:#d9764a}.gtf-page input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:2px solid #7a3f22;background:#d9764a}
+.gtf-page input[type=range]:focus-visible{outline:3px solid #5f7f3c;outline-offset:3px}
+.gtf-page .gt-ps{color:#6b4c2b}.gtf-page .gt-risk{color:#8e3320}
+.gtf-vn{display:grid;grid-template-columns:150px 1fr;gap:30px;align-items:center}.gtf-vn img{width:100%;display:block}
+.gtf-tally{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-size:16px}.gtf-tally b{display:block;font:700 34px/1.1 Lora,Georgia,serif;color:#4c6a2e}
+.gtf-kinds{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:22px 0 0;padding:0;text-align:center}.gtf-kinds li>span{display:block;width:76%;margin:0 auto 6px}.gtf-kinds b{display:block;font-size:15px}.gtf-kinds small{font-size:14px}.gtf-kinds .none>span{filter:grayscale(1);opacity:.4}
+/* phones and tall windows: the flower takes the full width in the middle */
+@media (max-width:760px),(max-aspect-ratio:11/10){
+  .gt-flower-hangman>*{--d:min(92cqw,66cqh);--cx:50cqw;--cy:44cqh}.gtf-mine{display:none}.gtf-paint{background-position:38% 100%}.gtf-bee{width:calc(var(--d)*.13)}.gtf-p span{top:35%}.gtf-p small{font-size:11.5px}.gt-flower-hangman[data-at=press] .gtf-bee{left:80cqw!important;top:48cqh!important}
+  .gt-flower-hangman[data-at=press] .gtf-logo{width:88cqw;top:-24cqh}
+  .gtf-page{padding:32px 28px 28px;font-size:16px}.gtf-vn{grid-template-columns:1fr}.gtf-vn img{width:84px;margin:0 auto}.gtf-kinds{grid-template-columns:repeat(3,1fr)}.gtf-tally{grid-template-columns:repeat(2,1fr)}
+}
