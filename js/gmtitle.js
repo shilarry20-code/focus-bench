@@ -186,27 +186,26 @@ GM_TITLE['kingdom'] = (() => {
 
 /* ---- Flower hangman ----
    What it is: a quiet garden that grows from the words you know. Its title, in words: early morning outside the potting
-   shed, dew still on the bed. The menu grows in that bed: every option is a bud with a wooden label, and the one you're
-   on opens, the same way a word does when you find it. Flowers from your own garden stand between them, and the bee
-   goes wherever you point. Mr. Alder explains how it works. */
+   shed, one huge bud nodding over the bed. Press a key and it opens, the way a word does when you find it: the name
+   settles in the middle and every petal is something you can do. The bee lands on the one you point at, and the one you
+   pick comes loose. Flowers from your own garden stand in the bed by the shed. Mr. Alder explains how it works. */
 GM_TITLE['flower-hangman'] = (() => {
   const D = 'assets/garden/', mine = g => Object.values(fgGarden(g.id)), up = g => mine(g).filter(f => !f.w), n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
-  const KIND = {new: 'poppy', garden: 'cosmos', records: 'anemone', how: 'daisy', set: 'clematis', quit: 'lily'};
   const stalk = (kind, o) => `<span class="fg-stalk"><span class="fg-stem">${fgStem(kind)}</span><span class="fg-hold">${fgHead(kind, o)}</span></span>`;
   const alder = h => `<div class="gtf-vn"><img src="${D}gardener.webp" alt="Mr. Alder"><div>${h}</div></div>`;
   const NAMES = {cosmos: 'Cosmos', poppy: 'Poppies', lily: 'Lilies', anemone: 'Anemones', daisy: 'Daisies', clematis: 'Clematis'};
   return {
     scene: g => { const F = up(g).filter(f => !fgDry(f)).sort((a, b) => (b.r || 0) - (a.r || 0) || b.t - a.t).slice(0, 5);
       return `<div class="gtf-bg" aria-hidden="true"><div class="gtf-paint"></div><div class="gtf-mine">${F.map((f, i) => `<span class="gtf-own" style="--i:${i};--s:${1 + (i * 7 % 4) * .05}">${stalk(f.k, {open: 1, rare: f.r || 0})}</span>`).join('')}</div>
-        <img class="gtf-bee" src="${D}bee.webp" alt=""></div>`; },
-    logo: '<h1 class="gtf-logo">Flower<br>Hangman</h1>',
+        <div class="gtf-big"><img class="gtf-stem" src="${D}stem.webp" alt=""><img class="gtf-lf a" src="${D}leaf-broad.webp" alt=""><img class="gtf-lf b" src="${D}leaf-broad.webp" alt="">${[30, 90, 150, -150, -90, -30].map(a => `<img class="gtf-back" style="--a:${a}deg" src="${D}flowers/cosmos-a.webp" alt="">`).join('')}</div></div><img class="gtf-bee" src="${D}bee.webp" alt="">`; },
+    logo: '<img class="gtf-mid" src="assets/garden/flowers/cosmos-c.webp" alt=""><h1 class="gtf-logo">Flower<br>Hangman</h1>',
     saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
     items: g => { const F = mine(g), dry = F.filter(fgDry).length; return [{k: 'new', t: 'Plant'}, {k: 'garden', t: 'Garden', s: !F.length ? 'nothing yet' : dry ? `${dry} need${dry === 1 ? 's' : ''} water` : n(up(g).length, 'flower'), off: !F.length, dry},
       {k: 'records', t: 'Almanac'}, {k: 'how', t: 'Mr. Alder'}, {k: 'set', t: 'Settings'}, {k: 'quit', t: 'Leave'}]; },
-    item: (x, i) => `<button class="gtf-item${x.dry ? ' dry' : ''}" data-gt="${x.k}" ${x.off ? 'disabled' : ''} style="--i:${i}">${stalk(KIND[x.k], {open: 0})}<span class="gtf-tag"><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`,
-    // the bee follows whatever you're on
-    at: b => { const e = document.querySelector('.gtf-bee'), r = gtRoot(); if (!e || !r || !b.matches('.gtf-item')) return; const m = b.offsetParent, x = m.offsetLeft + b.offsetLeft + b.offsetWidth * .9;
-      e.classList.toggle('flip', x < e.offsetLeft); e.style.left = x + 'px'; e.style.top = m.offsetTop + b.offsetTop + b.offsetHeight * .1 + 'px'; },
+    item: (x, i) => { const a = [0, 60, 120, 180, -120, -60][i]; return `<button class="gtf-p${x.dry ? ' dry' : ''}" data-gt="${x.k}" ${x.off ? 'disabled' : ''} style="--a:${a}deg;--i:${i}"><img src="${D}flowers/cosmos-b.webp" alt="" draggable="false"><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`; },
+    // the bee lands on the petal you're on
+    at: b => { const e = document.querySelector('.gtf-bee'), m = b.parentElement; if (!e || !b.matches('.gtf-p')) return; const a = parseFloat(b.style.getPropertyValue('--a')) * Math.PI / 180, d = b.offsetHeight * 1.02, x = m.offsetLeft + Math.sin(a) * d + 14, y = m.offsetTop - Math.cos(a) * d;
+      e.classList.toggle('flip', x < e.offsetLeft); e.style.left = x + 'px'; e.style.top = y + 'px'; },
     act: (k, g) => { if (k === 'garden') gtFade(() => GB['flower-hangman'].act('garden')); },
     records: g => { const F = up(g), all = mine(g), best = (GM.rec['flower-hangman'] || {}).best || 0, count = k => F.filter(f => f.k === k).length;
       return `<div class="gtf-tally"><span><b>${F.length}</b>in bloom</span><span><b>${F.filter(f => f.r === 2).length}</b>rare colors</span><span><b>${all.filter(f => f.w).length}</b>gone to seed</span><span><b>${best}</b>most in one go</span></div>
@@ -218,6 +217,6 @@ GM_TITLE['flower-hangman'] = (() => {
     page: (t, h, k) => `<div class="gtf-page gtf-${k}"><h2>${esc(t)}</h2><div>${h}</div>${k === 'pause' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
     pause: {t: 'Tea break', risk: () => GB['flower-hangman'] && GMR && !GMR.done && GMR.cur && !GMR.over && !GMR.beds ? 'The word in the pot won’t keep if you go now. The ones you’ve finished will.' : ''},
     word: {resume: 'Back to it', leave: 'Leave', records: 'The almanac', how: 'Mr. Alder'},
-    fx: {move: () => gsNoise(0, .07, .035, 2600, .9, 'bandpass', 1500), pick: () => gsNoise(0, .12, .08, 700, .7, 'lowpass', 300), open: () => gsNoise(0, .2, .05, 1500, .6, 'bandpass', 900), back: () => gsNoise(0, .14, .05, 900, .6, 'bandpass', 500)},
+    fx: {move: () => gsNoise(0, .07, .035, 2600, .9, 'bandpass', 1500), pick: () => { gsNoise(0, .12, .08, 700, .7, 'lowpass', 300); const b = document.activeElement; if (b && b.matches('.gtf-p')) b.classList.add('pluck'); }, open: () => gsNoise(0, .2, .05, 1500, .6, 'bandpass', 900), back: () => gsNoise(0, .14, .05, 900, .6, 'bandpass', 500)},
   };
 })();
