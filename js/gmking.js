@@ -942,7 +942,8 @@ GM_MUSIC['kingdom'] = {
       'D4:4 F4:4 Bb4:8', 'C5:4 E5:4 G4:8', 'F4:4 E4:4 D4:8', 'r:16'],
     drums: {f: 'x.x.............'}, drumVol: .5,
   },
-  golden: {
+  golden: {   // recorded: "Realm of Joy", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/golden.mp3', from: 0, to: 119.66, fileVol: .45, fresh: 1,
     bpm: 98, n: 12, lead: 'dulcimer', leadVol: .95, vol: .9,
     drone: {notes: ['D3', 'A3'], v: .018, lp: 620},
     arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .05, voice: 'harp', up: 1},
