@@ -635,25 +635,30 @@ const gmChess = (() => {
   // a player's moves in real time: answer (by their accuracy), then move a piece that isn't resting
   function botLive(p, s){
     const r = R0; if (r.done || r.B.out.includes(s)) return;
-    const again = () => gmLater(() => botLive(p, s), gmBotDelay(p));
+    const again = () => gmLater(() => botLive(p, s), gmBotDelay(p) * .7);   // no turns to wait for, so they hurry a little
     if (Math.random() >= p.acc){ p.st = 'Missed a question'; log(`${nm(p)} missed a question`); again(); return; }
     p.st = 'Moving'; gmLater(() => botPick(p, s, again), chReact(p));
   }
   // …once they've had a look at the board as it is by then
   function botPick(p, s, again){
     const r = R0; if (r.done || r.B.out.includes(s)) return;
-    const B = r.B, opts = [];
+    const B = r.B; let opts = [];
     B.cells.forEach((P, i) => { if (P && P.s === s && !resting(P)) chMoves(B, i).forEach(t => opts.push([i, t])); });
     if (!opts.length){ p.st = 'Waiting'; again(); return; }
     // a king they can take, they take
     const kill = opts.find(([, t]) => B.cells[t] && B.cells[t].k === 'k');
     const done = mv => { if (r.done || R0 !== r || GMR !== r) return; const P = mv && B.cells[mv[0]]; if (P && P.s === s && !resting(P) && chMoves(B, mv[0]).includes(mv[1])) liveMove(s, mv[0], mv[1]); p.st = 'Answering…'; again(); };
     if (kill){ done(kill); return; }
-    if (r.mode === 'live'){
+    // their own king is attacked: they usually see it, and only look at moves that save it
+    if (kingHit(B, s) && Math.random() < .5 + p.acc * .5){ const safe = opts.filter(m => !kingHitAfter(B, s, m)); if (safe.length) opts = safe; }
+    // Stockfish can't read a board where the king next to be taken is already attacked (by a piece that's resting)
+    if (r.mode === 'live' && !kingHit(B, 1 - s)){
       const uci = ([a, b]) => sqName(a) + sqName(b), list = opts.map(uci), sk = chSkill(p);
       sfMove(liveFen(B, s), sk, 200 + sk * 30, list, best => done(best && opts.find(o => uci(o) === best.slice(0, 4)) || greedy(B, s, opts, p)));
     } else done(greedy(B, s, opts, p));
   }
+  const kingHit = (B, s) => { const k = B.cells.findIndex(P => P && P.s === s && P.k === 'k'); return k >= 0 && chAttacked(B, k, s); };
+  function kingHitAfter(B, s, [a, b]){ const P = B.cells[a], T = B.cells[b]; B.cells[b] = P; B.cells[a] = null; const hit = kingHit(B, s); B.cells[a] = P; B.cells[b] = T; return hit; }
   // the simple player: take the most valuable piece it safely can, avoid leaving a piece hanging, head for the middle
   function greedy(B, s, opts, p){
     const care = p ? p.acc : .7, n = B.n, mid = (n - 1) / 2;
@@ -663,6 +668,7 @@ const gmChess = (() => {
       if (Math.random() < care){
         const keep = B.cells[b]; B.cells[b] = P; B.cells[a] = null;
         if (chAttacked(B, b, s)) sc -= CHS_VAL[P.k] * 7;
+        if (kingHit(B, s)) sc -= 70;
         B.cells[a] = P; B.cells[b] = keep;
       }
       const rr = Math.floor(b / n), cc = b % n; sc -= (Math.abs(rr - mid) + Math.abs(cc - mid)) * .25;
