@@ -15,7 +15,7 @@
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
      Dungeon run: cello, pizz (plucked cello), bowed bass (bow), timpani (T), gong (G), hand drum (H), water drip (D)
      Flower hangman: clarinet, nylon guitar (melody, chords and its own bass, 'gut'), music box
-     Chess: solo piano (melody, broken chords and its own bass), a chess clock's tick (q)
+     Chess has no music, on purpose: only the sounds of the match (chSnd in js/gmchessdata.js)
      Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */
 const GM_MUSIC = {};
 const GMUS = (() => {
@@ -109,11 +109,6 @@ const GMUS = (() => {
     clarinet: (f, t, d, v, o) => { [[1, .75], [3, .2], [5, .07]].forEach(([k, a]) => osc('sine', f * k, t, d, v * a, o, {a: .05, sus: 1, ...(k === 1 ? {vib: 1, vibD: .0025, vibR: 4.6} : {})})); hit(t, .06, v * .08, o, 'bandpass', f * 2, 1.5); },
     guitar: (f, t, d, v, o) => { const L = Math.min(d, 1.1) + .55; osc('triangle', f, t, L, v * .8, o, {a: .004, lp: 2100, lp2: 480}); osc('sawtooth', f, t, L * .5, v * .14, o, {a: .004, lp: 1500, lp2: 350}); hit(t, .02, v * .14, o, 'bandpass', 1800, 1); },
     musicbox: (f, t, d, v, o) => { const L = Math.min(d, .9) + .8; osc('sine', f, t, L, v * .75, o, {a: .002}); osc('sine', f * 3.01, t, L * .35, v * .16, o, {a: .002}); osc('sine', f * 6.2, t, .06, v * .1, o, {a: .001}); },
-    // Chess: a grand piano with the pedal down. A string's overtones start a little sharp and die away sooner the higher
-    // they are; low notes ring longest; the hammer is a soft felt knock
-    piano: (f, t, d, v, o) => { const L = Math.max(1.1, Math.min(4.2, 3.4 * Math.pow(220 / f, .45))) * Math.min(1, .65 + d * .3);
-      [[1, .62], [2, .3], [3, .15], [4, .075], [5, .04], [6, .022]].forEach(([k, a]) => { const h = f * k * Math.sqrt(1 + .0004 * k * k); if (h < 6500) osc('sine', h, t, L / (1 + (k - 1) * .55), v * a * (f > 700 && k > 2 ? .5 : 1), o, {a: .004}); });
-      osc('sine', f * 1.0015, t, L * .8, v * .2, o, {a: .006}); hit(t, .03, v * .09, o, 'lowpass', 900, .6); },
     square: (f, t, d, v, o) => { osc('square', f, t, d, v * .55, o, {a: .008, sus: 1, lp: 2400}); osc('sawtooth', f, t, d, v * .2, o, {a: .008, sus: 1, lp: 1500, det: 7}); },
   };
   // the wind: a soft rush of filtered noise that swells and fades
@@ -124,8 +119,7 @@ const GMUS = (() => {
     s.start(t, Math.random() * .5); s.stop(t + d + .05);
   }
   function bassV(kind, f, t, d, v, o){
-    if (kind === 'piano') LEAD.piano(f, t, d, v * .3, o);
-    else if (kind === 'gut') LEAD.guitar(f, t, d, v * .8, o);
+    if (kind === 'gut') LEAD.guitar(f, t, d, v * .8, o);
     else if (kind === 'sub') osc('sine', f, t, d, v * 1.1, o, {sus: 1, a: .02});
     else if (kind === 'bow') osc('sawtooth', f, t, d, v * .45, o, {sus: 1, a: .25, lp: 480, q: 1});
     else if (kind === 'saw') osc('sawtooth', f, t, d, v * .6, o, {sus: 1, lp: 900, lp2: 260, q: 3});
@@ -146,7 +140,6 @@ const GMUS = (() => {
     else if (k === 'D') osc('sine', 1800, t, .09, .12 * v, o, {f2: 820, glide: .07});                                        // a water drip
     else if (k === 'f'){ osc('sine', 96, t, .32, .7 * v, o, {f2: 62, glide: .2}); hit(t, .12, .2 * v, o, 'lowpass', 600); }   // frame drum
     else if (k === 'a'){ osc('sine', 1350, t, .16, .14 * v, o, {a: .001}); osc('sine', 2210, t, .1, .08 * v, o, {a: .001}); hit(t, .03, .16 * v, o, 'bandpass', 3200, 2); } // a mason's hammer on stone
-    else if (k === 'q'){ hit(t, .018, .13 * v, o, 'bandpass', 2600, 5); osc('sine', 1900, t, .03, .035 * v, o, {a: .001}); }   // a chess clock's tick
     else if (k === 'j'){ hit(t, .22, .1 * v, o, 'bandpass', 8800, 3); hit(t + .025, .16, .07 * v, o, 'bandpass', 10500, 3); } // tambourine jingle
   }
 
@@ -377,26 +370,4 @@ GM_MUSIC['monster-battle'] = {
     bass: [[0, 0, 3], [4, 0, 3], [8, 7, 3], [11, 0, 3]],
     drums: {k: 'x...x...x..x..', t: '......x.....xx', s: '....x......x..'}, drumVol: .8,
   },
-};
-
-/* ---- Chess ----
-   What it is trying to be: two minds across a board, saying nothing. Every move is a question and the next one answers it.
-   Words: composed, precise, patient, a little grave, black and white. So one grand piano and nothing else, in A minor,
-   its two hands talking like two players: a phrase up high, a reply down low, and silence while someone thinks. */
-GM_MUSIC.chess = {
-  // the front page and its rooms: a slow prelude; the bass steps down one square at a time under even broken chords
-  menu: {bpm: 66, vol: .95, lead: 'piano', leadVol: 1.15, bassType: 'piano', bass: [[0, 0, 14]], arp: {at: [2, 4, 6, 8, 10, 12, 14], lo: 45, v: .042, voice: 'piano'},
-    chords: ['Am', 'E/G#', 'C/G', 'D/F#', 'F', 'C/E', 'Dm', 'E', 'Am', 'E/G#', 'C/G', 'D/F#', 'Dm/F', 'E', 'Am', 'Am'],
-    mel: ['E5:6 D5:2 C5:4 A4:4', 'B4:12 -:4', 'E5:6 F5:2 G5:4 E5:4', 'F#5:4 D5:8 -:4', 'A5:6 G5:2 F5:4 C5:4', 'G5:8 E5:4 -:4', 'F5:6 E5:2 D5:4 A4:4', 'G#4:6 B4:6 -:4',
-      'C5:6 B4:2 A4:4 E5:4', 'E5:4 D5:4 B4:4 -:4', 'C5:6 D5:2 E5:4 G5:4', 'F#5:6 A5:6 -:4', 'A5:4 F5:4 D5:4 F5:4', 'E5:4 D5:4 B4:4 G#4:4', 'A4:12 -:4', '-:16']},
-  // a game: one hand asks, the other answers from below, with room left to think in
-  main: {bpm: 56, vol: .92, lead: 'piano', leadVol: 1.05, bassType: 'piano', bass: [[0, 0, 14], [8, 7, 7]],
-    chords: ['Am', 'Am', 'F', 'E', 'Dm', 'Am/C', 'Dm/F', 'E', 'Am', 'G', 'F', 'C/E', 'Dm', 'E', 'Am', 'Am'],
-    mel: ['-:4 E5:2 F5:2 E5:4 C5:4', 'B4:2 C5:2 A4:8 -:4', '-:4 A3:4 C4:4 F4:4', 'E4:12 -:4', '-:4 F5:2 G5:2 F5:4 D5:4', 'C5:2 D5:2 E5:8 -:4', '-:4 D4:4 F4:4 A4:4', 'G#4:12 -:4',
-      '-:4 A5:2 G5:2 E5:4 C5:4', 'D5:4 B4:8 -:4', '-:4 C4:4 A3:4 F4:4', 'G4:12 -:4', '-:4 F4:4 A4:4 D5:4', 'E5:4 B4:4 G#4:8', 'A4:14 -:2', '-:16']},
-  // few pieces left or little time: the bass keeps knocking on one note, the phrases get short, and the clock can be heard
-  end: {bpm: 69, vol: .9, lead: 'piano', leadVol: 1.4, bassType: 'piano', bass: [[0, 0, 3], [4, 0, 3], [8, 0, 3], [12, 0, 3]],
-    chords: ['Am', 'Am', 'F', 'F', 'Dm', 'Dm', 'E', 'E'],
-    mel: ['-:8 E5:2 F5:2 E5:4', '-:16', '-:8 F5:2 G5:2 F5:4', '-:16', '-:8 A5:2 G5:2 F5:4', '-:4 D5:4 F5:4 -:4', 'E5:6 D5:2 B4:8', 'G#4:12 -:4'],
-    drums: {q: 'x...x...x...x...'}, drumVol: .55},
 };

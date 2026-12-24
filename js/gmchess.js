@@ -234,13 +234,10 @@ const gmChess = (() => {
     R0 = r; ST = st; r.mode = GM.opt.chessMode || 'turn';
     st.classList.add('gm-chess'); theme();
     CHS_SETS.forEach(s => { if (s === chSet()) 'wb'.split('').forEach(a => 'kqrbnp'.split('').forEach(k => { new Image().src = chSrc(a, k, s); })); });
-    r.mood = () => !r.ps || r.past ? 'menu' : tight() ? 'end' : 'main';
     // Play again goes straight back into the same mode
     if (r.replay){ begin(); return; }
     const to = NEXT; NEXT = ''; page(to || 'home');
   }
-  // few pieces left, or under 30 seconds on your clock
-  function tight(){ const r = R0; if (r.mode === 'four' || r.done) return false; if (r.tc && r.clock && clockLeft(0) < 30000) return true; return ST.querySelectorAll('.chs-p:not(.out)').length <= 10; }
 
   /* ---- what's kept: {save: {guide id: the game in progress}, games: the last 100 finished, newest first} ---- */
   let NEXT = '';
@@ -378,9 +375,9 @@ const gmChess = (() => {
     chsBoard.make($('#chBoard'), four ? 14 : 8, !four && r.mc === 'b', four ? offFour : null, {
       sel: () => r.sel,
       down(i){ if (r.view != null){ viewAt(null); return; } if (r.sel != null && targets(r.sel).includes(i)){ tryMove(r.sel, i); return; }
-        const g = mine(i); r.sel = g ? i : null; redraw(); return g ? 'grab' : ''; },
+        const g = mine(i); if (g && r.sel !== i) chSnd('lift'); r.sel = g ? i : null; redraw(); return g ? 'grab' : ''; },
       drop(){ r.sel = null; redraw(); },
-      move(a, b){ if (r.view != null || !mine(a) || !targets(a).includes(b)) return false; return tryMove(a, b); }});
+      move(a, b){ if (r.view != null || !mine(a) || !targets(a).includes(b)){ chSnd('no'); return false; } return tryMove(a, b); }});
     r.flipped = false;
   }
   function foot(ask){
@@ -447,7 +444,8 @@ const gmChess = (() => {
   function clockTick(){
     const r = R0; if (r.done || !r.tc) return;
     [0, 1].forEach(sd => { const e = ST.querySelector(`[data-clock="${sd}"]`); if (e){ const ms = clockLeft(sd); e.textContent = clockText(ms); e.classList.toggle('run', r.run === sd); e.classList.toggle('low', ms < 20000); } });
-    if (r.run === 0 && clockLeft(0) < 10000 && !r.lowSaid){ r.lowSaid = 1; chSnd('low'); }
+    // your clock can be heard once it's down to the last ten seconds
+    if (r.run === 0){ const left = clockLeft(0), s = Math.ceil(left / 1000); if (left < 30000 && !r.lowSaid){ r.lowSaid = 1; chSnd('low'); } else if (s <= 10 && s > 0 && s !== r.tickAt) chSnd('tick'); r.tickAt = s; }
     if (r.run != null && clockLeft(r.run) <= 0){ r.clock[r.run] = 0; finish(r.run === 1, r.run === 1 ? `${esc(r.ps[1].name)} ran out of time.` : 'You ran out of time.'); }
   }
   function turnStart(){
@@ -524,7 +522,7 @@ const gmChess = (() => {
       if (Math.random() >= p.acc){
         pstat(1, 'Turn lost', 'no');
         if (r.c.in_check()){ finish(true, `${esc(p.name)} missed while in check, so you took their king.`); return; }
-        r.skips[1]++; turnSkip(); r.moves.push({t: 'missed', skip: true, fen: r.c.fen()}); r.last = null; turnDraw(); saveGame();
+        chSnd('skip'); r.skips[1]++; turnSkip(); r.moves.push({t: 'missed', skip: true, fen: r.c.fen()}); r.last = null; turnDraw(); saveGame();
         wait(`<b>${esc(p.name)}</b> got it wrong and loses the turn`);
         gmLater(turnMine, 1300); return;
       }
@@ -546,7 +544,7 @@ const gmChess = (() => {
   function offerDraw(){
     const r = R0, p = r.ps[1]; if (r.done) return;
     if (r.moves.length - r.drawAt < 10 || r.moves.length < 2){ pstat(1, 'No draw', 'no'); return; }
-    r.drawAt = r.moves.length; pstat(1, 'Considering', 'go'); const t1 = Date.now(), fen = r.c.fen(), turn = r.c.turn();
+    chSnd('offer'); r.drawAt = r.moves.length; pstat(1, 'Considering', 'go'); const t1 = Date.now(), fen = r.c.fen(), turn = r.c.turn();
     sfMove(fen, 20, 500, null, (uci, sc) => gmLater(() => { if (R0 !== r || GMR !== r || r.done) return;
       const theirs = sc == null ? 999 : (turn === r.mc ? -sc : sc);
       if (theirs <= (r.moves.length > 40 ? 40 : -60)) finish(null, 'by agreement'); else pstat(1, 'Declined the draw', 'no'); }, Math.max(0, 1500 + Math.random() * 3500 - (Date.now() - t1))));
@@ -605,7 +603,7 @@ const gmChess = (() => {
     chSnd(took ? 'take' : P.k !== kind ? 'promo' : 'move');
     const where = r.mode === 'four' ? '' : ` to ${sqName(to)}`;
     log(took ? `${nm(r.ps[s])} took ${took.s === 0 ? 'your' : r.mode === 'four' ? esc(r.ps[took.s].name) + '’s' : 'their'} ${CHS_NAME[took.k]} with a ${name}` : `${nm(r.ps[s])} moved a ${name}${where}`);
-    if (took && took.k === 'k') knockOut(took.s, s);
+    if (took && took.k === 'k'){ chSnd('king'); knockOut(took.s, s); }
     liveDraw();
   }
   function knockOut(side, by){
@@ -620,7 +618,8 @@ const gmChess = (() => {
   function liveTick(){
     const r = R0; if (r.done) return;
     if (r.phase === 'move'){
-      const left = Math.max(0, r.until - Date.now()), w = $('#chWin'); if (w) w.textContent = Math.ceil(left / 1000);
+      const left = Math.max(0, r.until - Date.now()), w = $('#chWin'), s = Math.ceil(left / 1000); if (w) w.textContent = s;
+      if (s <= 3 && s > 0 && s !== r.tickAt) chSnd('tick'); r.tickAt = s;
       if (!left){ r.phase = 'wait'; r.sel = null; msg('Too slow. That move is gone.', 'no'); gmLater(liveAsk, 1100); }
     }
     if (Date.now() - r.t0 > LIMIT){ timeUp(); return; }
@@ -701,7 +700,7 @@ const gmChess = (() => {
   function resHead(won, why, four, place){ const ps = R0.ps, av = p => p.me ? myAvatar('gm-av') : gmAv(p);
     return `<div class="chs-rh ${won ? 'win' : won === null ? 'draw' : 'lose'}">${four ? '' : `<span class="${won ? 'up' : ''}">${av(ps[0])}</span>`}<div><h2>${won ? 'You won' : won === null ? 'Draw' : four ? `You came ${gmOrd(place)}` : 'You lost'}</h2><p>${why}</p></div>${four ? '' : `<span class="${won === false ? 'up' : ''}">${av(ps[1])}</span>`}</div>`; }
   function finish(won, why, quit){
-    const r = R0; if (r.done) return; r.done = true; r.phase = 'over'; r.sel = null;
+    const r = R0; if (r.done) return; r.done = true; r.phase = 'over'; r.sel = null; if (/resign/.test(why)) chSnd('topple');
     const mode = r.mode, four = mode === 'four';
     const out = (r.order || []).indexOf(0), place = !four ? (won ? 1 : 2) : won ? 1 : out >= 0 ? 4 - out : quit ? 4 - r.order.length : 2;   // in 4 players: knocked out first = 4th
     gmRec('chess', x => { if (won) x.wins = (x.wins || 0) + 1; const m = (x.modes || (x.modes = {}))[mode] || (x.modes[mode] = {p: 0, w: 0}); m.p++; if (won) m.w++; });
@@ -760,7 +759,7 @@ const gmChess = (() => {
   function begin(){
     const r = R0, g = guideById(r.gid);
     r.srcTitle = gmSources(g).filter(s => gmSel(g).includes(s.key)).map(s => s.title).join(' · ');
-    r.t0 = Date.now(); r.log = []; r.live = []; gsPlay('start'); r.mc = r.mode === 'four' ? 'w' : sideNow() === 'r' ? (Math.random() < .5 ? 'w' : 'b') : sideNow();
+    r.t0 = Date.now(); r.log = []; r.live = []; chSnd('start'); r.mc = r.mode === 'four' ? 'w' : sideNow() === 'r' ? (Math.random() < .5 ? 'w' : 'b') : sideNow();
     r.ps = [{me: true, name: 'You'}, ...others()];
     if (r.mode === 'turn') turnStart(); else liveStart();
   }

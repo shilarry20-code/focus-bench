@@ -50,13 +50,24 @@ const CHS_FAMOUS = [
   ['Garry Kasparov', 'Veselin Topalov', 'Wijk aan Zee 1999', 'e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2 c6 f3 b5 Nge2 Nbd7 Bh6 Bxh6 Qxh6 Bb7 a3 e5 O-O-O Qe7 Kb1 a6 Nc1 O-O-O Nb3 exd4 Rxd4 c5 Rd1 Nb6 g3 Kb8 Na5 Ba8 Bh3 d5 Qf4+ Ka7 Rhe1 d4 Nd5 Nbxd5 exd5 Qd6 Rxd4 cxd4 Re7+ Kb6 Qxd4+ Kxa5 b4+ Ka4 Qc3 Qxd5 Ra7 Bb7 Rxb7 Qc4 Qxf6 Kxa3 Qxa6+ Kxb4 c3+ Kxc3 Qa1+ Kd2 Qb2+ Kd1 Bf1 Rd2 Rd7 Rxd7 Bxc4 bxc4 Qxh8 Rd3 Qa8 c3 Qa4+ Ke1 f4 f5 Kc1 Rd2 Qa7'],
 ];
 
-/* ---- sounds: wood on wood ---- */
+/* ---- the sounds of a match (there's no music in chess): felt-bottomed wooden pieces, a mechanical clock ----
+   Right and wrong answers, and the win or loss at the end, use the sounds every game shares (js/gmsfx.js). */
 const chSnd = k => { try {
-  const knock = (at, v, f) => { gsNoise(at, .05, .55 * v, f * 5, 1.4); gsTone(f, 'sine', at, .09, .5 * v, f * .6); };
-  if (k === 'move') knock(0, 1, 230);
-  else if (k === 'take'){ knock(0, 1, 330); knock(.05, .9, 190); }
-  else if (k === 'castle'){ knock(0, .9, 230); knock(.12, 1, 210); }
-  else if (k === 'check'){ knock(0, 1, 250); gsTone(740, 'triangle', .04, .22, .2); }
-  else if (k === 'promo'){ knock(0, .8, 250); [659, 880, 1175].forEach((f, i) => gsTone(f, 'triangle', .06 + i * .07, .2, .2)); }
-  else if (k === 'low') gsTone(1180, 'square', 0, .05, .07);
+  // a piece set down: a soft knock from the felt, then the board's own low ring; v loudness, f its pitch
+  const knock = (at, v, f) => { f *= .96 + Math.random() * .08; gsNoise(at, .035, .6 * v, f * 6, 1.1); gsNoise(at, .07, .5 * v, f * 2, 2.2); gsTone(f, 'sine', at, .11, .5 * v, f * .72); gsTone(f * 2.7, 'sine', at, .045, .14 * v, f * 2.4); };
+  const tick = (at, v) => { gsNoise(at, .02, .4 * v, 3400, 5); gsTone(2100, 'sine', at, .025, .07 * v); };
+  if (k === 'start'){ knock(0, .7, 200); knock(.13, .7, 235); tick(.42, 1.2); }                 // the last pieces go down and the clock is pressed
+  else if (k === 'lift') gsNoise(0, .05, .1, 1500, .8, 'bandpass', 2600);
+  else if (k === 'move') knock(0, 1, 215);
+  else if (k === 'take'){ gsNoise(0, .03, .5, 2900, 2); gsTone(940, 'sine', 0, .05, .16, 700); knock(.045, 1.1, 185); }   // one piece knocks the other off
+  else if (k === 'castle'){ knock(0, .95, 215); knock(.13, 1, 195); }
+  else if (k === 'check'){ knock(0, 1.1, 215); gsTone(622, 'triangle', .05, .16, .2); gsTone(932, 'triangle', .05, .2, .12); }
+  else if (k === 'promo'){ knock(0, .9, 235); [659, 880, 1319].forEach((f, i) => gsTone(f, 'sine', .07 + i * .07, .28, .15)); }
+  else if (k === 'king'){ knock(.04, 1.2, 150); gsTone(110, 'sine', .04, .5, .45, 62); [0, .16, .27, .35].forEach((d, i) => knock(.2 + d, .5 - i * .11, 260 + i * 25)); }   // a king falls and rattles to rest
+  else if (k === 'topple') [0, .17, .29, .37, .42].forEach((d, i) => knock(d, .8 - i * .15, 200 + i * 28));
+  else if (k === 'skip'){ tick(0, 1); gsTone(294, 'sine', .02, .16, .12, 220); }
+  else if (k === 'no') gsTone(150, 'triangle', 0, .09, .22, 118);
+  else if (k === 'offer'){ gsTone(523, 'sine', 0, .16, .15); gsTone(659, 'sine', .11, .22, .13); }
+  else if (k === 'low'){ gsTone(880, 'triangle', 0, .11, .2); gsTone(880, 'triangle', .17, .16, .2); }
+  else if (k === 'tick') tick(0, 1.2);
 } catch(e){} };
