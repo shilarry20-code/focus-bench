@@ -650,7 +650,8 @@ function ffSay(lines, i){
 // The Great Hall, in words: blue, huge, nobody else here, something old going past; long slide notes far apart over the
 //   lowest accordion, D dorian, hardly any pulse at all.
 GM_MUSIC[FF_ID] = {
-title: {
+title: {   // recorded: "Morning Mist", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/title.mp3', from: 0, to: 117.60, fileVol: .5,
   bpm: 66, lead: 'harmonica', leadVol: .62, vol: .9, pad: .8, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 8]],
   chords: ['D', 'G', 'D', 'A', 'Bm', 'G', 'A', 'A', 'D', 'G', 'Bm', 'F#m', 'G', 'A', 'D', 'D'],
   mel: ['r:4 A4:4 D5:8', 'B4:12 r:4', 'r:4 A4:4 F#5:8', 'E5:14 r:2', 'r:4 F#5:4 D5:8', 'B4:6 D5:2 G5:8', 'E5:16', 'r:16',
