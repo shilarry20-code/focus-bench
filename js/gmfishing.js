@@ -168,6 +168,13 @@ function ffBook(w, f){
     <div class="ff-pgr">${shot ? ffPhoto(shot) : pic(f, 'ff-bigf')}${e ? `<h3>${esc(F.n)}</h3>${ffChips(f)}<p class="ff-note">${F.d}</p>${facts}`
       : `<h3>Not caught yet</h3>${ffChips(f)}<p class="ff-note">${big ? `Somebody saw it at ${esc(ffW(F.w).n)}. Nobody has a picture.` : `${when}.`}</p>`}</div></div>`;
 }
+// another page: the book itself stays where it is and only what changed is swapped (no fading, no moving)
+function ffTurn(box, w, f){
+  const t = document.createElement('div'); t.innerHTML = ffBook(w, f); const n = t.firstElementChild, same = box.dataset.w === n.dataset.w; box.querySelector('.ff-pgr').replaceWith(n.querySelector('.ff-pgr'));
+  if (same) box.querySelectorAll('.ff-kinds button').forEach(b => b.classList.toggle('on', b.dataset.ffb === n.dataset.w + ':' + n.dataset.f));
+  else { box.querySelectorAll('.ff-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ffb === n.dataset.w)); box.querySelector('.ff-kinds').replaceWith(n.querySelector('.ff-kinds')); }
+  box.classList.toggle('giants', n.classList.contains('giants')); box.dataset.w = n.dataset.w; box.dataset.f = n.dataset.f;
+}
 const ffScarList = gid => Object.values(ffScars(gid)).sort((a, b) => b.t - a.t);
 function ffAway(gid){
   const l = ffScarList(gid); if (!l.length) return '<p class="gt-ps">Nothing’s got away from you yet.</p>';
@@ -181,7 +188,7 @@ function ffOverlay(t, h, cls){
 function ffOverlayOff(){ const o = document.querySelector('.ff-over'); if (o) o.remove(); return !!o; }
 document.addEventListener('click', e => {
   if (!GMR || GMR.id !== FF_ID) return;
-  const b = e.target.closest('[data-ffb]'); if (b){ const box = b.closest('.ff-book'), [w, f] = b.dataset.ffb.split(':'); box.outerHTML = ffBook(w, f); const n = document.querySelector(`[data-ffb="${b.dataset.ffb}"]`); if (n) n.focus({preventScroll: true}); gsPlay('card'); return; }
+  const b = e.target.closest('[data-ffb]'); if (b){ const box = b.closest('.ff-book'), [w, f] = b.dataset.ffb.split(':'); ffTurn(box, w, f); gsPlay('card'); return; }
   const x = e.target.closest('[data-ffx]'); if (!x) return; const a = x.dataset.ffx;
   if (a === 'close'){ ffOverlayOff(); gsPlay('card'); } else if (a === 'book'){ ffOverlay('Logbook', ffBook(ffHere()), 'book'); gsPlay('card'); }
   else if (a === 'away') ffOverlay('The ones that got away', `<div class="gtr-page gtr-away"><h2>The ones that got away</h2><div class="gtr-in">${ffAway(GMR.gid)}</div></div>`);
