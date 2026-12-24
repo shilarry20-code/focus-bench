@@ -12,6 +12,7 @@
      fresh(g)      what to ask before a new game replaces a saved one; records(g), how(g): those pages
      page(t, h)    the frame those pages are shown in
      pause         {t, s, risk(): a warning when something in progress would be lost}
+     act(k, g)     menu items only this game has; at(b): called when a menu item is picked out
      word          its words for the pause menu; fx: its sounds (move, pick, open, back) */
 const GM_TITLE = {};
 const GT = {still: (() => { try { return !!store.get('fb.gstill', 0); } catch(e){ return false; } })(), busy: false};
@@ -104,6 +105,7 @@ function gtAct(k, b){
   if (k === 'records') return gtPage(k, (T.word && T.word.records) || 'Records', T.records(g));
   if (k === 'how') return gtPage(k, gtHowTitle(T), T.how(g));
   if (k === 'set') return gtPage(k, 'Settings', gtSettings());
+  if (T.act) T.act(k, g);   // a menu item only this game has
 }
 document.addEventListener('click', e => {
   if (!gtNow()) return; if (e.clientX || e.clientY){ GT.x = e.clientX; GT.y = e.clientY; }
@@ -118,7 +120,7 @@ document.addEventListener('fullscreenchange', () => { const b = document.querySe
 // pointing at an item picks it out, the same as the arrow keys do (only when the mouse really moves: a menu opening
 // under a resting mouse keeps its own first pick)
 document.addEventListener('pointermove', e => { if (!gtNow() || (GT.x === e.clientX && GT.y === e.clientY)) return; GT.x = e.clientX; GT.y = e.clientY; const b = e.target.closest && e.target.closest('.gt-menu button, #gtPause .gt-btn, .gt-page .gt-btn'); if (b && document.activeElement !== b) b.focus({preventScroll: true}); });
-document.addEventListener('focusin', e => { if (gtNow() && !GT.busy && e.target.matches('.gt-menu button, #gtPause .gt-btn, .gt-page .gt-btn') && GT.last !== e.target){ GT.last = e.target; gtFx('move'); } });
+document.addEventListener('focusin', e => { if (gtNow() && !GT.busy && e.target.matches('.gt-menu button, #gtPause .gt-btn, .gt-page .gt-btn') && GT.last !== e.target){ GT.last = e.target; gtFx('move'); const T = gtNow(); if (T.at && e.target.closest('.gt-menu')) T.at(e.target); } });
 // the keyboard: any key starts, arrows move, Enter picks, Esc goes back or pauses
 window.addEventListener('keydown', e => {
   if (!gtNow() || e.defaultPrevented) return;
@@ -126,6 +128,7 @@ window.addEventListener('keydown', e => {
   if (typeof fsEl !== 'undefined' && !fsEl.hidden && fsEl.contains(document.activeElement)) return;
   const take = () => { e.preventDefault(); e.stopImmediatePropagation(); }, r = gtRoot(), p = $('#gtPause');
   if (GT.busy){ take(); return; }
+  if (p) e.stopImmediatePropagation();   // keys pressed while paused never reach the game
   if (e.key === 'Escape'){
     // leaving full screen with Esc shouldn't also pause
     take(); if (p || (r && r.dataset.at === 'page')) gtBack(); else if (r && r.dataset.at === 'press') gtAct('press'); else if (r){ const q = r.querySelector('[data-gt="quit"]'); if (q) q.focus(); }
@@ -178,5 +181,52 @@ GM_TITLE['kingdom'] = (() => {
     pause: {t: 'Court is in recess', risk: () => { const V = window.KG && KG.V; return V && KG.inFight && KG.inFight() ? 'If you go now, the field is lost.' : ''; }},
     word: {resume: 'Return to court', leave: 'Leave the realm', fresh: 'Found a new realm?', load: 'Other realms', records: 'The royal annals', how: 'Ask Aldric'},
     fx: {move: () => gsNoise(0, .09, .05, 1900, .8, 'bandpass', 1100), pick: () => KG.fx('wood'), open: () => KG.fx('page'), back: () => KG.fx('page')},
+  };
+})();
+
+/* ---- Flower hangman ----
+   What it is: a quiet garden that grows from the words you know. Its title, in words: early morning outside the potting
+   shed, one huge bud nodding over the bed. Press a key and it opens, the way a word does when you find it: the name
+   settles in the middle and every petal is something you can do. The bee lands on the one you point at, and the one you
+   pick comes loose. Flowers from your own garden stand in the bed by the shed. Mr. Alder explains how it works. */
+GM_TITLE['flower-hangman'] = (() => {
+  const D = 'assets/garden/', mine = g => Object.values(fgGarden(g.id)), up = g => mine(g).filter(f => !f.w), n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const stalk = (kind, o) => `<span class="fg-stalk"><span class="fg-stem">${fgStem(kind)}</span><span class="fg-hold">${fgHead(kind, o)}</span></span>`;
+  const alder = h => `<div class="gtf-vn"><img src="${D}gardener.webp" alt="Mr. Alder"><div>${h}</div></div>`;
+  // what sits on each petal: a small painted thing that comes to life when you're on it (.a: at rest, .b: when picked out)
+  const im = (f, c) => `<img class="${c}" src="${D}${f}.webp" alt="" draggable="false">`;
+  const ICON = Object.fromEntries(Object.entries({
+    new: `<i class="up">${im('stem', 'st')}${fgHead('poppy')}</i>${im('pot', 'pot')}`,
+    garden: `${im('can', 'can')}<u></u><u></u><u></u>`,
+    records: im('gui/book', 'a') + im('gui/book-open', 'b'),
+    how: '<em></em>',
+    set: im('gui/fork', 't1') + im('gui/trowel', 't2'),
+    quit: im('gui/gate', 'g1') + im('gui/gate-open', 'g2'),
+  }).map(([k, h]) => [k, `<i class="gtf-ic ${k}" aria-hidden="true">${h}</i>`]));
+  const NAMES = {cosmos: 'Cosmos', poppy: 'Poppies', lily: 'Lilies', anemone: 'Anemones', daisy: 'Daisies', clematis: 'Clematis'};
+  return {
+    scene: g => { const F = up(g).filter(f => !fgDry(f)).sort((a, b) => (b.r || 0) - (a.r || 0) || b.t - a.t).slice(0, 5);
+      return `<div class="gtf-bg" aria-hidden="true"><div class="gtf-paint"></div><div class="gtf-mine">${F.map((f, i) => `<span class="gtf-own" style="--i:${i};--s:${1 + (i * 7 % 4) * .05}">${stalk(f.k, {open: 1, rare: f.r || 0})}</span>`).join('')}</div>
+        <div class="gtf-big"><img class="gtf-stem" src="${D}stem.webp" alt=""><img class="gtf-lf a" src="${D}leaf-broad.webp" alt=""><img class="gtf-lf b" src="${D}leaf-broad.webp" alt="">${[30, 90, 150, -150, -90, -30].map(a => `<img class="gtf-back" style="--a:${a}deg" src="${D}flowers/cosmos-a.webp" alt="">`).join('')}</div></div><img class="gtf-bee" src="${D}bee.webp" alt="">`; },
+    logo: '<img class="gtf-mid" src="assets/garden/flowers/cosmos-c.webp" alt=""><h1 class="gtf-logo"><img src="assets/garden/gui/logo.webp" alt="Flower Hangman"></h1>',
+    saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
+    items: g => { const F = mine(g), dry = F.filter(fgDry).length; return [{k: 'new', t: 'Plant'}, {k: 'garden', t: 'Garden', s: !F.length ? 'nothing yet' : dry ? `${dry} need${dry === 1 ? 's' : ''} water` : n(up(g).length, 'flower'), off: !F.length, dry},
+      {k: 'records', t: 'Almanac'}, {k: 'how', t: 'Mr. Alder'}, {k: 'set', t: 'Settings'}, {k: 'quit', t: 'Leave'}]; },
+    item: (x, i) => { const a = [0, 60, 120, 180, -120, -60][i]; return `<button class="gtf-p${x.dry ? ' dry' : ''}" data-gt="${x.k}" ${x.off ? 'disabled' : ''} style="--a:${a}deg;--i:${i}"><img src="${D}flowers/cosmos-b.webp" alt="" draggable="false"><span>${ICON[x.k]}<b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`; },
+    // the bee lands on the petal you're on
+    at: b => { const e = document.querySelector('.gtf-bee'), m = b.parentElement; if (!e || !b.matches('.gtf-p')) return; const a = parseFloat(b.style.getPropertyValue('--a')) * Math.PI / 180, d = b.offsetHeight * 1.02, x = m.offsetLeft + Math.sin(a) * d + 14, y = m.offsetTop - Math.cos(a) * d;
+      e.classList.toggle('flip', x < e.offsetLeft); e.style.left = x + 'px'; e.style.top = y + 'px'; },
+    act: (k, g) => { if (k === 'garden') gtFade(() => GB['flower-hangman'].act('garden')); },
+    records: g => { const F = up(g), all = mine(g), best = (GM.rec['flower-hangman'] || {}).best || 0, count = k => F.filter(f => f.k === k).length;
+      return `<div class="gtf-tally"><span><b>${F.length}</b>in bloom</span><span><b>${F.filter(f => f.r === 2).length}</b>rare colors</span><span><b>${all.filter(f => f.w).length}</b>gone to seed</span><span><b>${best}</b>most in one go</span></div>
+        <ul class="gtf-kinds">${FG_KINDS.map(k => `<li class="${count(k) ? '' : 'none'}"><span>${fgHead(k)}</span><b>${NAMES[k]}</b><small>${count(k) || 'none yet'}</small></li>`).join('')}</ul>`; },
+    how: () => alder(`<p>“I give you a meaning, you find the word, a letter at a time. Get a letter wrong and the flower drops a petal or two. Six wrong and it’s gone to seed.”</p>
+      <p>“Know it already? Then say it. The fewer letters you needed, the rarer the color. Say the wrong word and it costs you double.”</p>
+      <p>“Three in a row brings the bee, and she’ll find you a letter.”</p>
+      <p>“Whatever blooms goes out in the garden. It droops if you leave it too long, so come back and water it. A flower only wants its word.”</p>`),
+    page: (t, h, k) => `<div class="gtf-page gtf-${k}"><h2>${esc(t)}</h2><div>${h}</div>${k === 'pause' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
+    pause: {t: 'Tea break', risk: () => GB['flower-hangman'] && GMR && !GMR.done && GMR.cur && !GMR.over && !GMR.beds ? 'The word in the pot won’t keep if you go now. The ones you’ve finished will.' : ''},
+    word: {resume: 'Back to it', leave: 'Leave', records: 'The almanac', how: 'Mr. Alder'},
+    fx: {move: () => gsNoise(0, .07, .035, 2600, .9, 'bandpass', 1500), pick: () => { gsNoise(0, .12, .08, 700, .7, 'lowpass', 300); const b = document.activeElement; if (b && b.matches('.gtf-p')) b.classList.add('pluck'); }, open: () => gsNoise(0, .2, .05, 1500, .6, 'bandpass', 900), back: () => gsNoise(0, .14, .05, 900, .6, 'bandpass', 500)},
   };
 })();
