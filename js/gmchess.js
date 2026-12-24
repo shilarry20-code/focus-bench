@@ -14,6 +14,7 @@
    by a simple greedy rule. If Stockfish can't load, they fall back to the same rule.
    It opens on a home screen: carry on with a saved game, play, look back at past games, or change the pieces. A
    turn-by-turn game is saved after every move (one per study guide, 'fb.chess'); finished games are kept there too.
+   Turn-by-turn games can be reviewed afterwards: js/gmchessreview.js does the judging, reviewDraw here shows it.
    Piece styles, board colors and openings are in js/gmchessdata.js; the look is css/chess.css. In the code side 0 is
    always you and side 1 the other player, whichever color you have (r.mc is your color, 'w' or 'b'). */
 
@@ -161,6 +162,9 @@ const chsBoard = (() => {
       const s0 = Math.hypot(ax - x1, ay - y1) || d, sx = x1 + ((kn ? ax : x2) - x1) / s0 * .3, sy = y1 + ((kn ? ay : y2) - y1) / s0 * .3;
       return `<g><path d="M${sx} ${sy} ${kn ? `L${ax} ${ay}` : ''} L${bx} ${by}" fill="none" stroke-width="${w}" stroke-linejoin="miter"/><path class="h" d="M${x2} ${y2} L${bx - uy * .26} ${by + ux * .26} L${bx + uy * .26} ${by - ux * .26}Z"/></g>`; }).join('');
   }
+  // the review's label on the square a move landed on (null takes it away), and its arrow for the better move
+  function badge(i, html){ let e = BD.el.querySelector('.chs-badge'); if (e) e.remove(); if (i == null) return; const [r, c] = at(i), n = BD.n; BD.el.insertAdjacentHTML('beforeend', `<span class="chs-badge" style="left:${(c + 1) / n * 100}%;top:${r / n * 100}%">${html}</span>`); }
+  function arrow(a, b){ BD.arrows = a == null ? [] : [[a, b]]; arrows(); }
   function clearMarks(){ if (!BD.arrows.length && !BD.marks.size) return; BD.arrows = []; BD.marks.clear(); arrows(); BD.sq.forEach(e => e.classList.remove('mark')); }
   /* ---- pointing, dragging and tapping ---- */
   function sqAt(e){ const b = BD.el.getBoundingClientRect(), n = BD.n, c = Math.floor((e.clientX - b.left) / b.width * n), r = Math.floor((e.clientY - b.top) / b.height * n);
@@ -207,7 +211,7 @@ const chsBoard = (() => {
   const promoOff = () => { const o = BD && BD.el.querySelector('.chs-over'); if (o){ o.innerHTML = ''; o.onclick = null; } };
   // a new piece style: the same pieces, new pictures
   function restyle(){ if (BD) BD.els.forEach(x => { x.el.querySelector('img').src = chSrc(x.key[0], x.key[1]); }); }
-  return {make, set, flip, promo, promoOff, restyle, clearMarks, sqName};
+  return {make, set, badge, arrow, flipped: () => !!(BD && BD.flip), flip, promo, promoOff, restyle, clearMarks, sqName};
 })();
 
 /* ---- how long the other player looks at the board before moving (ms) ----
@@ -249,7 +253,7 @@ const gmChess = (() => {
     CHS_SETS.forEach(s => { if (s === chSet()) 'wb'.split('').forEach(a => 'kqrbnp'.split('').forEach(k => { new Image().src = chSrc(a, k, s); })); });
     // Play again goes straight back into the same mode
     if (r.replay){ begin(); return; }
-    const to = NEXT; NEXT = ''; page(to || 'home');
+    const to = NEXT; NEXT = ''; if (to === 'review'){ openGame(0); return; } page(to || 'home');
   }
 
   /* ---- what's kept: {save: {guide id: the game in progress}, games: the last 100 finished, newest first} ---- */
@@ -278,7 +282,7 @@ const gmChess = (() => {
   }
 
   /* ---- the home screen and the pages beside it ---- */
-  const PAGES = [['home', 'Home', 'home'], ['new', 'New game', 'plus'], ['games', 'Past games', 'clock'], ['look', 'Board', 'board']];
+  const PAGES = [['home', 'Home', 'home'], ['new', 'New game', 'plus'], ['games', 'Review games', 'clock'], ['look', 'Board', 'board']];
   const shell = (on, h, cls) => `<div class="chs chs-hub ${cls || ''}"><nav class="chs-nav" aria-label="Chess"><div class="chs-logo">${chPiece('w', 'n')}<b>Chess</b></div>${PAGES.map(([k, t, i]) => `<button data-cpage="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}<button class="out" data-gx="leave">${ic('back')}<span>Leave</span></button></nav><div class="chs-pg">${h}</div></div>`;
   function page(k){
     const r = R0; r.page = k; r.show = null;
@@ -290,7 +294,7 @@ const gmChess = (() => {
   const ago = t => { const d = (Date.now() - t) / 60000; return d < 1 ? 'Just now' : d < 60 ? `${Math.floor(d)} min ago` : d < 1440 ? `${Math.floor(d / 60)} h ago` : new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}); };
   const modeName = m => MODES.find(x => x[0] === m)[1], tcKey = tc => tc ? `${tc.base}+${tc.inc}` : 'none';
   const gameRow = (x, i) => { const p = foe(x.p), four = x.mode === 'four', open = x.mode === 'turn' && x.mv.length;
-    return `<${open ? `button data-cgame="${i}"` : 'div'} class="chs-row"><i class="${x.won ? 'w' : x.won === null ? 'd' : 'l'}">${x.won ? 'Won' : x.won === null ? 'Draw' : four ? gmOrd(x.place || 2) : 'Lost'}</i><span class="who">${p.b ? gmAv(p) : ''}<b>${esc(p.name)}</b>${four ? '<small>and 2 others</small>' : ''}</span><span class="md">${modeName(x.mode)}${x.mode === 'turn' ? `<small>${tcName(tcKey(x.tc))}</small>` : ''}</span><span class="nm">${x.q[0]}/${x.q[1]}<small>right</small></span><span class="nm">${x.mode === 'turn' ? Math.ceil(x.mv.length / 2) : gmClock(x.secs)}<small>${x.mode === 'turn' ? 'moves' : 'long'}</small></span><span class="dt">${x.d == null ? '' : `<i class="${x.d >= 0 ? 'up' : 'down'}">${x.d >= 0 ? '+' : '−'}${Math.abs(x.d)}</i>`}${ago(x.at)}</span></${open ? 'button' : 'div'}>`; };
+    return `<${open ? `button data-cgame="${i}"` : 'div'} class="chs-row"><i class="${x.won ? 'w' : x.won === null ? 'd' : 'l'}">${x.won ? 'Won' : x.won === null ? 'Draw' : four ? gmOrd(x.place || 2) : 'Lost'}</i><span class="who">${p.b ? gmAv(p) : ''}<b>${esc(p.name)}</b>${four ? '<small>and 2 others</small>' : ''}</span><span class="md">${modeName(x.mode)}${x.mode === 'turn' ? `<small>${tcName(tcKey(x.tc))}</small>` : ''}</span><span class="nm">${x.q[0]}/${x.q[1]}<small>right</small></span><span class="nm">${x.mode === 'turn' ? Math.ceil(x.mv.length / 2) : gmClock(x.secs)}<small>${x.mode === 'turn' ? 'moves' : 'long'}</small></span><span class="dt">${x.d == null ? '' : `<i class="${x.d >= 0 ? 'up' : 'down'}">${x.d >= 0 ? '+' : '−'}${Math.abs(x.d)}</i>`}${ago(x.at)}</span><span class="rv">${open ? 'Review' : ''}</span></${open ? 'button' : 'div'}>`; };
   // what the home board plays: your last few games and the famous ones, taking turns, your newest first
   function playlist(games){
     const own = games.map((x, i) => ({x, i})).filter(o => o.x.mode === 'turn' && o.x.mv.length > 5).slice(0, 6).map(({x, i}) => ({mv: x.mv, mc: x.mc, op: foe(x.p), i}));
@@ -327,7 +331,7 @@ const gmChess = (() => {
   }
   function gamesPage(){
     const g = kept().games;
-    ST.innerHTML = shell('games', `<section class="chs-sec"><h2>Past games</h2>${g.length ? `<div class="chs-rows">${g.map(gameRow).join('')}</div>` : `<div class="chs-none">${chPiece('w', 'p')}<p>No games yet.</p><button class="chs-btn hot" data-cpage="new">New game</button></div>`}</section>`);
+    ST.innerHTML = shell('games', `<section class="chs-sec"><h2>Review games</h2>${g.length ? `<div class="chs-rows">${g.map(gameRow).join('')}</div>` : `<div class="chs-none">${chPiece('w', 'p')}<p>No games yet.</p><button class="chs-btn hot" data-cpage="new">New game</button></div>`}</section>`);
   }
   function lookPage(){
     ST.innerHTML = shell('look', `<div class="chs-main"><div class="chs-col"><div class="chs-bw"><div id="chBoard"></div></div></div><div class="chs-side"><div class="chs-scroll">${looks()}</div></div></div>`, 'chs-new');
@@ -337,9 +341,75 @@ const gmChess = (() => {
   function openGame(i){
     const r = R0, x = kept().games[i]; if (!x) return; const G = rebuild(x.mv, x.mc, x.miss);
     Object.assign(r, {past: x, mode: 'turn', done: true, phase: 'over', mc: x.mc, tc: null, sel: null, view: null, c: G.c, moves: G.moves, last: G.moves[G.moves.length - 1] || null, fen0: new Chess().fen(), ps: [{me: true, name: 'You'}, foe(x.p)]});
-    layout('Past game', `${tcName(tcKey(x.tc))} · ${ago(x.at)}`); ST.querySelector('.chs').classList.add('over');
-    $('#chQ').innerHTML = `<div class="chs-res">${resHead(x.won, x.why)}<div class="chs-facts">${fact(`${x.q[0]}/${x.q[1]}`, 'questions right')}${fact(Math.ceil(x.mv.length / 2), 'moves')}${fact(gmClock(x.secs), 'played')}</div><div id="chMissed"></div></div>`;
-    turnDraw();
+    layout('Game review', `${tcName(tcKey(x.tc))} · ${ago(x.at)}`); ST.querySelector('.chs').classList.add('over');
+r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class="chs-tabs"><button data-ctab="over">Overview</button><button data-ctab="move">Moves</button></div><div id="chGraph"></div><div id="chRv"></div><div id="chMissed"></div></div>`;
+    $('.chs-bw', ST).insertAdjacentHTML('afterbegin', '<div class="chs-eval" id="chEval" aria-hidden="true"><i></i><b></b></div>');
+    turnDraw(); reviewStart();
+  }
+
+  /* ---- the review: Stockfish goes through the game position by position, and the screen fills in as it does ---- */
+  function reviewStart(){
+    const r = R0, x = r.past, n = r.moves.length, rv = r.rv = {ev: [], j: []};
+    if (x.rv && x.rv.length === n + 1){ rv.ev = x.rv.map(([cp, best, cp2, pv]) => ({cp, best, cp2, pv: pv ? pv.split(' ') : null})); judge(); reviewDraw(); return; }
+    const E = r.eng = chrEngine(), fen = k => k < 0 ? r.fen0 : r.moves[k].fen;
+    const step = k => { if (R0 !== r || GMR !== r){ E.stop(); return; }
+      if (k > n){ E.stop(); r.eng = null; keep(q => { const g = q.games.find(o => o.at === x.at); if (g) g.rv = rv.ev.map(e => [e.cp, e.best, e.cp2, ...(e.pv ? [e.pv.join(' ')] : [])]); }); chSnd('offer'); reviewDraw(); turnDraw(); return; }
+      const got = e => { if (R0 !== r || GMR !== r){ E.stop(); return; } if (!e){ E.stop(); rv.dead = 1; reviewDraw(); return; } rv.ev[k] = e; judge(); reviewDraw(); step(k + 1); };
+      const over = chrOver(new Chess(fen(k - 1))); if (over) setTimeout(() => got(over), 0); else E.look(fen(k - 1), got); };
+    reviewDraw(); step(0);
+  }
+  function judge(){ const r = R0, rv = r.rv; for (let k = rv.j.length; k < r.moves.length && rv.ev[k + 1]; k++) rv.j[k] = chrJudge(r.moves, rv.ev, r.fen0, k, rv.j[k - 1]); }
+  const mineAt = k => { const f = (k ? R0.moves[k - 1].fen : R0.fen0).split(' ')[1]; return f === R0.mc; };
+  const bestSan = k => { const u = R0.rv.ev[k] && R0.rv.ev[k].best; if (!u) return ''; const m = new Chess(k ? R0.moves[k - 1].fen : R0.fen0).move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]}); return m ? m.san : ''; };
+  const curMove = () => R0.view == null ? R0.moves.length - 1 : R0.view;
+  function reviewDraw(){
+    const r = R0, rv = r.rv, el = $('#chRv'); if (!rv || !el) return; const n = r.moves.length, k = curMove(), done = rv.j.length === n && rv.ev.length === n + 1, T = r.retry;
+    ST.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === r.tab); b.setAttribute('aria-pressed', b.dataset.ctab === r.tab); });
+    // the bar beside the board: how much of it is White's
+    const e = rv.ev[T ? T.k : k + 1], bar = $('#chEval'); bar.hidden = !e; bar.classList.toggle('flip', chsBoard.flipped());
+    if (e){ bar.style.setProperty('--w', Math.max(3, Math.min(97, chrWin(e.cp))) + '%'); bar.lastChild.textContent = chrScore(e.cp); bar.lastChild.className = e.cp >= 0 ? 'w' : 'b'; }
+    // the graph: White's share of the board over the game, with a dot on the moves that turned it
+    const X = i => i / Math.max(1, n) * 300, pts = rv.ev.map((v, i) => [X(i), 70 - chrWin(v.cp) * .7]);
+    $('#chGraph').innerHTML = pts.length > 1 ? `<svg class="chs-graph" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="Who was winning, move by move"><rect width="300" height="70" fill="#12151a"/><path d="M0 70 ${pts.map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')} L${pts[pts.length - 1][0].toFixed(1)} 70Z" fill="#e9ebee"/><path d="M0 35H300" stroke="#8b93a0" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>${rv.j.map((j, i) => ['brilliant', 'great', 'miss', 'mistake', 'blunder'].includes(j.l) ? `<i style="left:${(i + 1) / n * 100}%;top:${pts[i + 1][1] / 70 * 100}%;--c:${CHR[j.l][1]}"></i>` : '').join('')}<u style="left:${(k + 1) / n * 100}%"></u>` : '';
+    if (rv.dead){ el.innerHTML = '<p class="chs-rvn">Stockfish couldn’t load, so this game can’t be reviewed right now. You can still step through the moves.</p>'; return; }
+    const load = done ? '' : `<div class="chs-load"><span>Reviewing move ${Math.min(n, rv.ev.length)} of ${n}</span><i style="--p:${rv.ev.length / (n + 1) * 100}%"></i></div>`;
+    let h;
+    if (r.tab === 'over'){
+      const side = me => rv.j.filter((_, i) => mineAt(i) === me), S = [side(true), side(false)], acc = S.map(chrAccuracy), cnt = (l, s) => S[s].filter(j => j.l === l).length;
+      const av = p => p.me ? myAvatar('gm-av') : gmAv(p), x = r.past, lost = rv.j.map((j, i) => [j, i]).filter(([j, i]) => j.l === 'skip' && mineAt(i)).reduce((a, [j]) => a + j.loss, 0);
+      h = `<div class="chs-rh ${x.won ? 'win' : x.won === null ? 'draw' : 'lose'}"><div><h2>${x.won ? 'You won' : x.won === null ? 'Draw' : 'You lost'}</h2><p>${x.why}</p></div></div>
+        <div class="chs-acc"><div>${av(r.ps[0])}<b>${acc[0] == null ? '–' : acc[0].toFixed(1)}</b></div><span>Accuracy</span><div>${av(r.ps[1])}<b>${acc[1] == null ? '–' : acc[1].toFixed(1)}</b></div></div>
+        ${done && rv.j.some((j, i) => CHR_BAD.slice(1).includes(j.l) && mineAt(i)) ? '<button class="chs-btn hot wide" data-crv="first">Go over your mistakes</button>' : ''}
+        <div class="chs-cnt">${Object.keys(CHR).filter(l => l !== 'forced').map(l => { const a = cnt(l, 0), b = cnt(l, 1); return `<button data-clab="${l}:1" ${a ? '' : 'disabled'} style="--c:${CHR[l][1]}">${a}</button><span>${chrIcon(l)}${CHR[l][0]}</span><button data-clab="${l}:0" ${b ? '' : 'disabled'} style="--c:${CHR[l][1]}">${b}</button>`; }).join('')}</div>
+        ${done && lost >= 5 ? `<p class="chs-rvn">Missed questions cost you about ${Math.round(lost)}% of your winning chances in total. They don’t count against your accuracy.</p>` : ''}`;
+    } else {
+      const j = rv.j[k], m = r.moves[k], who = m && (mineAt(k) ? 'You' : esc(r.ps[1].name));
+      if (T) h = `<div class="chs-card"><div class="chs-ct"><b>${T.ok ? `${esc(T.san)} ${T.best ? 'is the best move' : 'works too'}` : T.san ? `${esc(T.san)} isn’t it` : 'Find a better move'}</b></div><p>${T.busy ? 'Checking' : T.ok ? (T.best ? 'You found it.' : `Stockfish slightly prefers ${esc(bestSan(T.k))}.`) : T.san ? 'Have another go.' : `You played ${esc(m.t)} here.`}</p><div class="chs-cb">${T.ok ? '<button class="chs-btn hot" data-crv="next">Next mistake</button>' : '<button class="chs-btn" data-crv="answer">Show the answer</button>'}<button class="chs-btn" data-crv="stop">Back to the game</button></div></div>`;
+      else if (k < 0 || !m) h = '<p class="chs-rvn">The starting position.</p>';
+      else if (!j) h = '<p class="chs-rvn">Not reviewed yet.</p>';
+      else { const bs = bestSan(k), bad = CHR_BAD.includes(j.l), own = mineAt(k);
+        h = `<div class="chs-card" style="--c:${CHR[j.l][1]}"><div class="chs-ct">${chrIcon(j.l, 'lg')}<b>${m.skip ? `${who} missed a question` : `${m.t} ${CHR[j.l][3]}`}</b></div>
+          ${m.skip ? `<p>${j.loss >= 2 ? `The lost turn cost ${own ? 'you' : 'them'} about ${Math.round(j.loss)}% of ${own ? 'your' : 'their'} winning chances.` : 'The lost turn didn’t hurt.'}</p>` : j.why ? `<p>${j.why}</p>` : ''}${bad && bs ? `<p>Best was <b>${bs}</b>.</p>` : ''}
+          ${bad && own ? '<div class="chs-cb"><button class="chs-btn hot" data-crv="retry">Try it again</button><button class="chs-btn" data-crv="next">Next mistake</button></div>' : ''}</div>`; }
+    }
+    h = load + h; if (el._h !== h){ el._h = h; el.innerHTML = h; }
+    // on the board: the move's label on its square, and an arrow for what was better
+    const j = rv.j[k], m = r.moves[k], b = rv.ev[k] && rv.ev[k].best;
+    if (T || r.tab === 'over' || !j || m.skip) chsBoard.badge(null); else chsBoard.badge(sqI(m.to), chrIcon(j.l));
+    if (!T && r.tab === 'move' && j && CHR_BAD.includes(j.l) && b) chsBoard.arrow(sqI(b.slice(0, 2)), sqI(b.slice(2, 4))); else if (T && T.show && b) { const u = rv.ev[T.k].best; chsBoard.arrow(sqI(u.slice(0, 2)), sqI(u.slice(2, 4))); } else chsBoard.arrow(null);
+  }
+  // your next bad move after k (then round to the first)
+  function nextBad(k){ const r = R0, l = r.rv.j.map((j, i) => i).filter(i => mineAt(i) && ['miss', 'mistake', 'blunder'].includes(r.rv.j[i].l)); if (!l.length) return; const to = l.find(i => i > k); r.tab = 'move'; r.retry = null; viewAt(to == null ? l[0] : to); }
+  // trying a bad move again: the board goes back to just before it and takes your move
+  function retry(k){ const r = R0; r.retry = {k, c: new Chess(k ? r.moves[k - 1].fen : r.fen0)}; r.sel = null; turnDraw(); }
+  function retryMove(a, b, promotion){
+    const r = R0, T = r.retry, res = T.c.move({from: sqName(a), to: sqName(b), promotion: promotion || 'q'}); if (!res) return false;
+    const E0 = r.rv.ev[T.k], uci = res.from + res.to + (res.promotion || ''), s = r.mc === 'w' ? 1 : -1, win = cp => s > 0 ? chrWin(cp) : 100 - chrWin(cp);
+    T.san = res.san; T.last = res; T.show = 0; T.lock = 1; r.sel = null; chSnd(T.c.in_check() ? 'check' : res.captured ? 'take' : 'move');
+    const end = (ok, best) => { if (R0 !== r || r.retry !== T) return; T.busy = 0; T.ok = ok; T.best = best; if (ok) chSnd('promo'); else { chSnd('no'); gmLater(() => { if (r.retry === T && !T.ok){ T.c.undo(); T.last = null; T.lock = 0; turnDraw(); } }, 900); } turnDraw(); };
+    if (uci === E0.best || T.c.in_checkmate()) end(true, true);
+    else { T.busy = 1; turnDraw(); const E = chrEngine(), over = chrOver(T.c), got = e => { E.stop(); end(!!e && win(E0.cp) - win(e.cp) < 4, false); }; if (over) got(over); else E.look(T.c.fen(), got); }
+    return true;
   }
   // carrying on with the saved game
   function resume(){
@@ -395,10 +465,10 @@ const gmChess = (() => {
     foot(); ST.scrollTop = 0;
     chsBoard.make($('#chBoard'), four ? 14 : 8, !four && r.mc === 'b', four ? offFour : null, {
       sel: () => r.sel,
-      down(i){ if (r.view != null){ viewAt(null); return; } if (r.sel != null && targets(r.sel).includes(i)){ tryMove(r.sel, i); return; }
+      down(i){ if (r.view != null && !r.retry && !r.past){ viewAt(null); return; } if (r.sel != null && targets(r.sel).includes(i)){ tryMove(r.sel, i); return; }
         const g = mine(i); if (g && r.sel !== i) chSnd('lift'); r.sel = g ? i : null; redraw(); return g ? 'grab' : ''; },
       drop(){ r.sel = null; redraw(); },
-      move(a, b){ if (r.view != null || !mine(a) || !targets(a).includes(b)){ chSnd('no'); return false; } return tryMove(a, b); }});
+      move(a, b){ if ((r.view != null && !r.retry) || !mine(a) || !targets(a).includes(b)){ chSnd('no'); return false; } return tryMove(a, b); }});
     r.flipped = false;
   }
   function foot(ask){
@@ -408,11 +478,12 @@ const gmChess = (() => {
   }
   // whatever the mode: is this a piece I can move right now, where can it go, and moving it
   const turnMode = () => R0.mode === 'turn';
-  function mine(i){ const r = R0; if (r.phase !== 'move' || r.done) return false; if (turnMode()){ const p = r.c.get(sqName(i)); return !!p && p.color === r.mc; } const P = r.B.cells[i]; return !!P && P.s === 0 && !resting(P); }
-  function targets(i){ if (!mine(i)) return []; return turnMode() ? [...new Set(R0.c.moves({square: sqName(i), verbose: true}).map(m => sqI(m.to)))] : chMoves(R0.B, i); }
+  function mine(i){ const r = R0; if (r.retry){ const p = r.retry.c.get(sqName(i)); return !r.retry.ok && !r.retry.lock && !!p && p.color === r.mc; } if (r.phase !== 'move' || r.done) return false; if (turnMode()){ const p = r.c.get(sqName(i)); return !!p && p.color === r.mc; } const P = r.B.cells[i]; return !!P && P.s === 0 && !resting(P); }
+  function targets(i){ if (!mine(i)) return []; return turnMode() ? [...new Set((R0.retry ? R0.retry.c : R0.c).moves({square: sqName(i), verbose: true}).map(m => sqI(m.to)))] : chMoves(R0.B, i); }
   const redraw = () => turnMode() ? turnDraw() : liveDraw();
   function tryMove(a, b){
     const r = R0;
+    if (r.retry){ if (r.retry.c.moves({square: sqName(a), verbose: true}).some(x => x.to === sqName(b) && x.promotion)){ chsBoard.promo(b, r.mc, k => { if (k) retryMove(a, b, k); else turnDraw(); }); return false; } return retryMove(a, b); }
     if (!turnMode()){ liveMove(0, a, b); r.phase = 'wait'; gmLater(liveAsk, 500); return true; }
     const m = {from: sqName(a), to: sqName(b)}, up = r.c.moves({square: m.from, verbose: true}).some(x => x.to === m.to && x.promotion);
     if (!up) return turnMove(m, true);
@@ -481,32 +552,32 @@ const gmChess = (() => {
   }
   // looking back at an earlier position (r.view = a move's index, -1 the start; null = the game as it is now)
   function viewAt(k){
-    const r = R0, n = r.moves.length;
+    const r = R0, n = r.moves.length; r.retry = null; if (r.past) r.tab = 'move';
     r.view = k == null || k >= n - 1 ? null : Math.max(-1, k);
     if (r.phase === 'promo'){ chsBoard.promoOff(); r.phase = 'move'; }
     r.sel = null; turnDraw();
   }
   function turnDraw(){
-    const r = R0, view = r.view != null, c = view ? new Chess(r.view < 0 ? r.fen0 : r.moves[r.view].fen) : r.c;
-    const flat = c.board().flat(), last = view ? (r.view >= 0 ? r.moves[r.view] : null) : r.last;
+    const r = R0, T = r.retry, view = r.view != null, c = T ? T.c : view ? new Chess(r.view < 0 ? r.fen0 : r.moves[r.view].fen) : r.c;
+    const flat = c.board().flat(), last = T ? T.last : view ? (r.view >= 0 ? r.moves[r.view] : null) : r.last;
     const chk = c.in_check() ? flat.findIndex(p => p && p.type === 'k' && p.color === c.turn()) : -1;
-    chsBoard.set({pcs: flat.map(p => p ? {a: p.color, k: p.type} : null), last: last && last.from ? [sqI(last.from), sqI(last.to)] : null, sel: r.sel, dots: view || r.sel == null ? [] : targets(r.sel), check: chk, grab: i => !view && mine(i)});
+    chsBoard.set({pcs: flat.map(p => p ? {a: p.color, k: p.type} : null), last: last && last.from ? [sqI(last.from), sqI(last.to)] : null, sel: r.sel, dots: (view && !T) || r.sel == null ? [] : targets(r.sel), check: chk, grab: i => (!view || T) && mine(i)});
     capDraw(flat.filter(Boolean).map(p => [p.type, p.color === r.mc ? 0 : 1]));
     const el = $('#chLog'); if (!el) return;
     // every move, scrollable; tap one to see the board as it was then
-    const cell = k => { const m = r.moves[k]; if (!m) return '<span></span>'; return `<button class="chs-mv${m.skip ? ' skip' : m.forced ? ' forced' : ''}${(view ? r.view : r.moves.length - 1) === k ? ' on' : ''}" data-cmv="${k}"${m.skip || m.forced ? ` title="${m.me ? 'You' : esc(r.ps[1].name)} missed a question"` : ''}>${m.t}</button>`; };
+    const cell = k => { const m = r.moves[k]; if (!m) return '<span></span>'; return `<button class="chs-mv${m.skip ? ' skip' : m.forced ? ' forced' : ''}${(view ? r.view : r.moves.length - 1) === k ? ' on' : ''}" data-cmv="${k}"${m.skip || m.forced ? ` title="${m.me ? 'You' : esc(r.ps[1].name)} missed a question"` : ''}>${m.t}${r.rv && r.rv.j[k] && !['skip', 'forced', 'excellent', 'good', 'best', 'book'].includes(r.rv.j[k].l) ? chrIcon(r.rv.j[k].l) : ''}</button>`; };
     const rows = []; for (let k = 0; k < r.moves.length; k += 2) rows.push(`<span class="n">${k / 2 + 1}</span>${cell(k)}${cell(k + 1)}`);
     const h = rows.join(''); if (el._h !== h){ el._h = h; el.innerHTML = h; }
     const on = el.querySelector('.on'); if (on && (on !== el._on)){ el._on = on; const a = on.offsetTop - el.offsetTop; if (a < el.scrollTop || a + on.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = a - el.clientHeight / 2; }
     const upto = view ? r.moves.slice(0, r.view + 1) : r.moves, sk = upto.findIndex(m => m.skip), name = chOpening((sk < 0 ? upto : upto.slice(0, sk)).map(m => m.t));
     const o = $('#chOpen'); if (o && name) o.textContent = name; if (o) o.hidden = !(name || o.textContent) || !upto.length;
-    ST.querySelector('.chs').classList.toggle('viewing', view); missDraw(view ? r.view : r.moves.length - 1);
+    ST.querySelector('.chs').classList.toggle('viewing', view); missDraw(view ? r.view : r.moves.length - 1); reviewDraw();
   }
   // stepping through a past game: the question behind a lost turn, or the list of them
   function missDraw(k){
-    const r = R0, el = $('#chMissed'); if (!el) return; const m = r.moves[k], q = m && m.miss, l = r.moves.map((x, i) => [x, i]).filter(([x]) => x.miss);
+    const r = R0, el = $('#chMissed'); if (!el) return; el.hidden = !!r.retry; const m = r.moves[k], q = m && m.miss, l = r.moves.map((x, i) => [x, i]).filter(([x]) => x.miss);
     const h = q ? `<div class="chs-mq"><small>Move ${Math.floor(k / 2) + 1}: ${m.skip ? 'you lost this turn' : 'your king had to run'}</small><p>${qInline(q.q)}</p><div class="no"><span>You picked</span>${qInline(q.p)}</div><div class="ok"><span>Answer</span>${qInline(q.a)}</div></div>` : '';
-    const list = l.length ? `<b class="chs-mh">Questions you missed</b>${l.map(([x, i]) => `<button class="chs-ml${i === k ? ' on' : ''}" data-cmv="${i}"><span>${Math.floor(i / 2) + 1}</span><em>${qInline(x.miss.q)}</em></button>`).join('')}` : '';
+    const list = l.length && r.tab !== 'move' ? `<b class="chs-mh">Questions you missed</b>${l.map(([x, i]) => `<button class="chs-ml${i === k ? ' on' : ''}" data-cmv="${i}"><span>${Math.floor(i / 2) + 1}</span><em>${qInline(x.miss.q)}</em></button>`).join('')}` : '';
     if (el._h !== h + list){ el._h = h + list; el.innerHTML = h + list; }
   }
   function turnMine(){
@@ -753,7 +824,7 @@ const gmChess = (() => {
     $('#chQ').innerHTML = `<div class="chs-res cz-res">${resHead(won, why, four, place)}
       <div class="chs-rate">${modeName(mode)} rating <b>${now}</b><i class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</i></div>
       <div class="chs-facts">${fact(`${right}/${r.log.length}`, 'questions right')}${mode === 'turn' ? fact(n, n === 1 ? 'move' : 'moves') : ''}${fact(gmClock(secs), 'played')}${fact(`${rec.wins || 0} of ${rec.plays}`, 'games won')}</div>
-      <div class="chs-btns"><button class="chs-go" data-gx="again">Play again</button><button class="chs-btn" data-cpage="new">New game</button><button class="chs-btn" data-cpage="home">Chess home</button><button class="chs-btn wide" data-gx="copy">Copy results</button></div>
+      <div class="chs-btns"><button class="chs-go" data-gx="again">Play again</button>${mode === 'turn' && r.moves.length > 1 ? '<button class="chs-btn wide" data-cx="review">Review game</button>' : ''}<button class="chs-btn" data-cpage="new">New game</button><button class="chs-btn" data-cpage="home">Chess home</button><button class="chs-btn wide" data-gx="copy">Copy results</button></div>
       ${gmMissedHtml(r.log, 'chs-miss')}</div>`;
     $('#chQ').scrollTop = 0; ST.querySelector('.chs').classList.add('over');
     if ($('#chQ').getBoundingClientRect().top > innerHeight - 120) $('#chQ').scrollIntoView({block: 'start', behavior: GT.still ? 'auto' : 'smooth'});
@@ -769,6 +840,11 @@ const gmChess = (() => {
       if (b.dataset.cset) GM.opt.chessPieces = b.dataset.cset; else GM.opt.chessBoard = b.dataset.cbd; gmSave(); theme(); chSnd('move');
       if (!r.ps) return lookPage();
       chsBoard.restyle(); ST.querySelectorAll('[data-cap]').forEach(x => { x._h = null; }); redraw(); $('#chLook').innerHTML = looks(); return; }
+    if (b = q('[data-ctab]')){ r.tab = b.dataset.ctab; r.retry = null; return turnDraw(); }
+    if (b = q('[data-clab]')){ const [l, me] = b.dataset.clab.split(':'), f = r.rv.j.findIndex((j, i) => j.l === l && mineAt(i) === (me === '1')); if (f >= 0) viewAt(f); return; }
+    if (b = q('#chGraph')){ const a = b.getBoundingClientRect(); return viewAt(Math.round((e.clientX - a.left) / a.width * r.moves.length) - 1); }
+    if (b = q('[data-crv]')){ const a = b.dataset.crv; if (a === 'first') nextBad(-1); else if (a === 'next') nextBad(r.retry ? r.retry.k : curMove()); else if (a === 'retry') retry(curMove()); else if (a === 'stop'){ r.retry = null; turnDraw(); } else if (a === 'answer'){ r.retry.show = 1; turnDraw(); } return; }
+    if (b = q('[data-cx="review"]')){ NEXT = 'review'; gmStart(guideById(r.gid), 'chess', false); return; }
     if (b = q('[data-cpage]')) return goPage(b.dataset.cpage);
     if (b = q('[data-cgame]')) return openGame(+b.dataset.cgame);
     if (b = q('[data-cmode]')){ r.foes = null; r.mode = GM.opt.chessMode = b.dataset.cmode; gmSave(); return setup(); }
