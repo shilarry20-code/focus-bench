@@ -674,7 +674,8 @@ river: {   // recorded too: "Golden Birch", Google Flow Music (Dec 24)
   chords: ['Am', 'Am', 'D', 'D', 'G', 'C', 'Am', 'Em', 'Am', 'G', 'D', 'D', 'C', 'G', 'Am', 'Am'],
   mel: ['r:4 A4:4 C5:4 E5:4', 'E5:12 r:4', 'F#5:8 A5:8', 'F#5:10 r:6', 'r:4 G5:4 D5:8', 'E5:8 C5:8', 'A4:14 r:2', 'r:16', 'r:4 A5:4 E5:8', 'D5:8 B4:8', 'A4:6 D5:2 F#5:8', 'A5:12 r:4', 'G5:8 E5:8', 'D5:8 B4:8', 'A4:16', 'r:16'],
 },
-pier: {
+pier: {   // recorded: "Pier Waltz", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/pier.mp3', from: 0, to: 116.98, fileVol: .52,
   bpm: 100, n: 12, lead: 'accordion', leadVol: .62, vol: .82, bassType: 'tub', bass: [[0, 0, 4]], comp: [4, 8], compV: 'accordion',
   chords: ['Em', 'Em', 'G', 'D', 'Em', 'C', 'D', 'Em', 'G', 'G', 'D', 'Am', 'Em', 'B7', 'Em', 'Em'],
   mel: ['E4:4 G4:4 B4:4', 'E5:8 D5:4', 'B4:4 G4:4 B4:4', 'A4:8 F#4:4', 'G4:4 B4:4 E5:4', 'G5:4 E5:4 C5:4', 'D5:4 A4:4 F#4:4', 'E4:12', 'B4:4 D5:4 G5:4', 'G5:8 D5:4', 'F#5:4 D5:4 A4:4', 'C5:8 A4:4', 'B4:4 E5:4 G5:4', 'F#5:4 D#5:4 B4:4', 'E5:12', 'r:12'],
