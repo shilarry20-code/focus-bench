@@ -696,7 +696,8 @@ giant: {
   chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B7', 'C', 'G', 'Am', 'Em', 'C', 'D', 'Em', 'Em'],
   mel: ['r:16', 'r:8 E4:4 G4:4', 'G4:14 r:2', 'F#4:8 A4:8', 'B4:16', 'r:16', 'C5:8 E5:8', 'D#5:14 r:2', 'E5:8 G5:8', 'D5:12 B4:4', 'C5:8 A4:8', 'B4:14 r:2', 'E5:8 G5:8', 'A5:8 F#5:8', 'E5:16', 'r:16'],
 },
-aquarium: {
+aquarium: {   // recorded: "Glowing Tank", Google Flow Music (Dec 24)
+  file: FF_DIR + 'music/aquarium.mp3', from: 0, to: 159.89, fileVol: .5,
   bpm: 84, n: 12, lead: 'harmonica', leadVol: .3, vol: .8, pad: .5, padV: 'accordion', bassType: 'tub', bass: [[0, 0, 6]], arp: {at: [0, 4, 6, 8], lo: 53, v: .05, voice: 'banjo', up: 1},
   chords: ['F', 'F', 'Bb', 'F', 'Dm', 'Bb', 'C', 'C', 'F', 'Am', 'Bb', 'F', 'Gm', 'C7', 'F', 'F'],
   mel: ['r:12', 'r:12', 'r:4 D5:8', 'C5:12', 'r:12', 'r:4 F5:4 D5:4', 'C5:12', 'r:12', 'r:12', 'r:4 E5:4 C5:4', 'D5:8 Bb4:4', 'A4:12', 'r:4 Bb4:4 D5:4', 'E5:8 C5:4', 'F5:12', 'r:12'],
