@@ -146,7 +146,7 @@ GB['flower-hangman'] = (() => {
       <div id="fgFly" aria-hidden="true"></div></div>
       <button class="rc-back fg-leave" data-gx="leave">← Back to games</button>
       <div class="fg-note" id="fgNote" aria-live="polite"></div>
-      <div class="fg-nav">${nav(i - 1, t => '← ' + t)}<button class="fg-btn go" data-gb="shed">Back to the shed</button>${nav(i + 1, t => t + ' →')}</div></div>`;
+      <div class="fg-nav">${nav(i - 1, t => '← ' + t)}<button class="fg-btn go" data-gb="shed">To the shed</button>${nav(i + 1, t => t + ' →')}</div></div>`;
     butterflies();
   }
   const flowerOf = w => fgGarden(R.gid)[w.word.toLowerCase()];
@@ -220,7 +220,7 @@ GM_MENU['flower-hangman'] = g => {
     <div class="fg-rails" id="gsSrc">${src.length ? `<div class="fg-rail">${src.slice(0, half).map(pack).join('')}</div><div class="fg-rail">${src.slice(half).map((s, i) => pack(s, i + half)).join('')}</div>` : '<p class="fg-bare">No seeds yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>'}</div>
     <div class="fg-bench"><div class="fg-pots">${GM_LEN['flower-hangman'].map(([t, v], i) => `<button class="fg-stack${v === len ? ' on' : ''}" data-gslen="${v}" aria-pressed="${v === len}"><span class="fg-pile">${'<img alt="" draggable="false" src="assets/garden/pot.webp">'.repeat(i + 1)}</span><b>${t}</b></button>`).join('')}</div>
       <div class="fg-start"><button class="fg-btn go" data-gsgo>Start planting</button><small id="fgSeeds"></small><small id="gsN" hidden></small></div></div>
-    <button class="fg-door" data-gb="garden" ${grown ? '' : 'disabled'} aria-label="Go out to the garden"><span>${grown ? 'The garden' : 'Nothing planted yet'}${dry ? `<small>${dry === 1 ? '1 flower needs' : dry + ' flowers need'} water</small>` : ''}</span></button>
+    <button class="fg-door" data-gb="garden" ${grown ? '' : 'disabled'} aria-label="Go out to the garden"><span>${grown ? 'The garden' : 'Nothing planted yet'}${dry ? `<small>${dry} need${dry === 1 ? 's' : ''} water</small>` : ''}</span></button>
     <button class="fg-man" data-fgsay="man" aria-label="Talk to Mr. Alder"><i></i><img alt="" draggable="false" src="assets/garden/gardener.webp"></button></div></div>`;
 };
 // only words short enough to spell count here, so the scene counts those instead of questions

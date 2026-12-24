@@ -137,3 +137,42 @@
   .fg-shed .fg-door{position:static;width:100%;height:auto;padding:14px;background:#cfe0b4;order:1;margin-top:auto}.fg-shed .fg-bench{order:0}.fg-shed .fg-door{position:absolute;bottom:20px;left:14px;width:auto;padding:0;background:none}
 }
 @media (prefers-reduced-motion:reduce){.fg-stalk,.fg-man img,.fg-can,.fg-can i,.fg-bf img,.fg-bee,.fg-bee img,.fg-leaf,.fg-stalk .fg-hold,.fg-mini{animation:none!important}.fg-pet,.fg-mid{transition:none}}
+
+/* ---- the painted pieces: planks for buttons, a card for words, tiles for letters, seed packets and signs. The cards
+   and planks are stretched from their middles, so their corners and worn ends keep their shape at any size ---- */
+.fg-tag,.fg-words,.fg-side .rc-res{background:none;outline:0;border:0;border-radius:0;position:relative;isolation:isolate}
+.fg-words{position:absolute}
+.fg-tag::before,.fg-words::before,.fg-side .rc-res::before{content:'';position:absolute;inset:0;z-index:-1;border-style:solid;border-width:32px;border-image:url(../assets/garden/gui/card.webp) 50 fill/32px stretch;filter:drop-shadow(0 4px 4px rgba(90,58,28,.2))}
+.fg-tag,.fg-note .fg-tag{padding:30px 40px 32px}.fg-words{padding:34px 38px 28px;box-shadow:none}.fg-side .rc-res{padding:36px 40px 32px}
+.fg-words::after{right:-12px;background:#fbf7ea;z-index:0}
+.fg-room .fg-btn,.fg-room .rc-back,.fg-side .rc-next,.fg-side .rc-res .rc-go{background:none;box-shadow:none;border-radius:0;color:#4a3626;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;padding:4px 10px 3px;font:600 17px/1.3 Lora,Georgia,serif;cursor:pointer;transition:filter .15s,translate .15s}
+.fg-room .fg-btn.go,.fg-side .rc-next,.fg-side .rc-res .rc-go{border-image-source:url(../assets/garden/gui/btn-green.webp);color:#26381a}
+.fg-room .fg-btn:hover:enabled,.fg-room .rc-back:hover,.fg-side .rc-next:hover,.fg-side .rc-go:hover{background:none;filter:brightness(1.05) drop-shadow(0 3px 3px rgba(90,58,28,.3));translate:0 -1px}.fg-room .fg-btn:active:enabled{translate:0 1px}
+.fg-room .fg-leave,.fg-all.fg-all{font-size:15px;padding:1px 6px}
+.fg-start .fg-btn.go{font-size:clamp(20px,calc(var(--h) * .032),36px);border-width:calc(var(--h) * .018) calc(var(--h) * .028) calc(var(--h) * .021);border-image-width:calc(var(--h) * .018) calc(var(--h) * .028) calc(var(--h) * .021);padding:.12em .55em .08em}
+.fg-side .fh-k,.fg-side .fh-k:hover:enabled{border:0;border-radius:0;background:url(../assets/garden/gui/tile.webp) 0 0/100% 100%;transition:filter .15s,translate .15s}
+.fg-side .fh-k:hover:enabled{filter:brightness(1.06) drop-shadow(0 3px 3px rgba(90,58,28,.35));translate:0 -2px}
+.fg-side .fh-k.hit{background:url(../assets/garden/gui/tile.webp) 0 0/100% 100%;filter:hue-rotate(52deg) saturate(1.5) brightness(.94);color:#2f4a1c}.fg-side .fh-k.miss{background:url(../assets/garden/gui/tile.webp) 0 0/100% 100%;filter:grayscale(.55);opacity:.42;color:#4a3626}
+.fg-name input{border-radius:4px;background:#fffdf5}
+.fg-pack.fg-pack,.fg-pack.fg-pack:not(.on){background:url(../assets/garden/gui/packet.webp) 0 0/100% 100%;border:0;box-shadow:none;border-radius:0;flex-basis:calc(var(--h) * .172);height:calc(var(--h) * .22);padding:calc(var(--h) * .054) calc(var(--h) * .021) calc(var(--h) * .02)}
+.fg-pack::before{display:none}.fg-pic{width:calc(var(--h) * .073);margin-top:calc(var(--h) * .006)}
+.fg-pack.on{filter:drop-shadow(0 0 1.5px #4d7a2b) drop-shadow(0 3px 5px rgba(77,102,48,.55))}.fg-pack.fg-pack:not(.on){filter:sepia(.25) saturate(.55) brightness(.9);opacity:.8}.fg-pack:not(.on) .fg-pic{filter:saturate(.35);opacity:.55}
+.fg-pack b{font-size:clamp(10.5px,calc(var(--h) * .0172),20px)}.fg-pack small{font-size:clamp(10px,calc(var(--h) * .0145),16px);line-height:1.2}
+.fg-stack b,.fg-stack.on b{background:none;border-radius:0;color:#4a3626;border-style:solid;border-width:5px 7px;border-image:url(../assets/garden/gui/plaque.webp) 18 24 fill/6px 8px stretch;padding:1px 5px}.fg-stack.on b{color:#33501f;filter:drop-shadow(0 0 3px #eaf5cf)}
+.fg-door{padding-top:calc(var(--h) * .02)}
+.fg-door span{background:url(../assets/garden/gui/sign.webp) 0 0/100% 100%;border:0;border-radius:0;width:min(100%,calc(var(--h) * .27));aspect-ratio:248/237;padding:41% 9% 5%;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.15;font-size:clamp(14px,calc(var(--h) * .0235),27px)}.fg-door small{font-size:.76em;color:#8e3320}
+@media (max-width:760px),(max-aspect-ratio:11/10){
+  .fg-tag{padding:24px 30px 26px}.fg-note .fg-tag{padding:26px 30px}.fg-shed .fg-pack.fg-pack{height:calc(var(--h) * .222)}
+  .fg-shed .fg-door{bottom:14px;padding:0}.fg-door span{aspect-ratio:auto;width:auto;background:none;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;padding:2px 6px;font-size:16px}
+  .fg-side .rc-res{padding:32px 26px}.fg-words::after{right:auto}
+}
+.fg-pack b,.fg-pack small{flex:none}.fg-pack .fg-pic{width:calc(var(--h) * .066);margin-top:calc(var(--h) * .003)}.fg-pack b{margin:auto 0}.fg-pack small{color:#6b4c2b}
+.fg-pack.fg-pack:not(.on){filter:saturate(.55) brightness(.93);opacity:1}
+.fg-words::after{display:none}.fg-side .rc-paper,.fg-side .rc-res .gm-missed{border-color:#cdb48d;background:#fffdf5}
+@media (max-width:760px),(max-aspect-ratio:11/10){
+  .fg-nav .fg-btn{padding:4px 1px;font-size:14px;max-width:42vw}.fg-nav .fg-btn.go{flex:none}.fg-door span{padding:2px 12px}
+}
+@media (max-width:480px){.fg-shed .fg-start{transform:translateX(30px)}}
+.fg-pack.fg-pack small{position:absolute;left:0;right:0;top:calc(var(--h) * .012);font-size:clamp(10px,calc(var(--h) * .0155),17px)}.fg-pack .fg-pic{width:calc(var(--h) * .074)}
+.fg-side [class*="gm-miss"],.fg-side .rc-paper{border-color:#cdb48d!important}
+.fg-pack.fg-pack small{margin:0;width:100%;text-align:center}.fg-pack.fg-pack,.fg-pack.fg-pack:not(.on){padding-bottom:calc(var(--h) * .031)}
