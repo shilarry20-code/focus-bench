@@ -200,3 +200,12 @@
   .fg-shed .fg-pots{--h:min(66vh,142vw);gap:20px;align-items:flex-end;padding-top:14px}.fg-shed .fg-stack b,.fg-shed .fg-stack.on b{position:static;display:block;transform:none;width:max-content;margin:8px auto 0}
 }
 .fg-door:enabled span{transition:rotate .25s,filter .25s;transform-origin:50% 3%}.fg-door:enabled:hover span{rotate:2.5deg;filter:brightness(1.06)}
+/* the corner buttons are little clay pots seen from above, and the sound panel is a page like the others */
+body:has(.gm-flower-hangman) .gm-calcbtn{box-sizing:border-box;border:2px solid #5a3420;background:radial-gradient(circle at 50% 50%,#6b4a34 0 54%,#4a3020 57%,#b9633c 60%,#d98457 74%,#c26d45 100%);color:#fff3da;box-shadow:0 3px 5px rgba(60,38,22,.4)}
+body:has(.gm-flower-hangman) .gm-calcbtn svg{width:20px;height:20px}body:has(.gm-flower-hangman) .gm-calcbtn:hover{filter:brightness(1.12)}body:has(.gm-flower-hangman) .gm-calcbtn:focus-visible{outline:3px solid #6d8f4a;outline-offset:2px}
+body:has(.gm-flower-hangman) .gm-snd{box-sizing:border-box;width:min(340px,calc(100vw - 32px));bottom:80px;background:none;border-radius:0;box-shadow:none;border:22px solid transparent;border-image:url(../assets/garden/gui/card.webp) 50 fill/28px stretch;padding:4px 8px;color:#4a3626;filter:drop-shadow(0 6px 8px rgba(60,38,22,.35))}
+@media (max-width:760px){
+  body:has(.gm-flower-hangman) .gm-calcbtn{width:42px;height:42px;right:10px;bottom:10px}body:has(.gm-flower-hangman) .gm-sfxbtn{right:57px}body:has(.gm-flower-hangman) .gm-fsbtn{right:104px}body:has(.gm-flower-hangman) .gm-menub{right:151px}
+  body:has(.gm-flower-hangman) .gm-calcbtn svg{width:17px;height:17px}
+  #fgPad .fg-btn.name{position:fixed;left:8px;bottom:9px;z-index:7;margin:0}
+}

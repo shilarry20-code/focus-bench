@@ -40,9 +40,11 @@
 .gm-art *{animation-play-state:paused!important}
 .gm-card:hover .gm-art *,.gm-card:focus-visible .gm-art *{animation-play-state:running!important}
 .ga-tw{transform-box:fill-box;transform-origin:center;animation:gaTw 1.6s ease-in-out infinite}@keyframes gaTw{50%{transform:scale(.5);opacity:.5}}
-.gm-card-b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px}
-.gm-card-t{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gm-card-t b{font-family:'Baloo 2',var(--f-round);font-size:20px;line-height:1.1}
+.gm-card-b{flex:1;padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px}
+/* every card is the same size: room for four lines, or three and the device icons */
+.gm-card .gm-card-b{box-sizing:border-box;min-height:140px;container-type:inline-size}.gm-dev{display:flex;gap:7px;margin-top:auto;height:20px;color:var(--muted)}
+.gm-card-t{display:flex;justify-content:space-between;align-items:center;gap:8px;height:24px}
+.gm-card-t b{font-family:'Baloo 2',var(--f-round);font-size:20px;line-height:1.1}.gm-card .gm-card-t b{font-size:clamp(16px,8cqi,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm-badge{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--ink)}
 .gm-badge.soon{background:var(--soft);color:var(--muted)}
 .gm-blurb{color:var(--muted);font-size:13.5px;line-height:1.45}
