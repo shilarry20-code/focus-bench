@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Basketball shooting test</title>
+<meta name="claude:search" content="A playable basketball shooting test. You pick a spot on a small chalk court, pull the ball back with the mouse and let go to shoot at one hoop. Sunset driveway placeholder art.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#46558c;color:#fff8e8;font:500 16px 'Barlow Semi Condensed',sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.sb{position:fixed;top:16px;left:16px;display:flex;background:#231d2b;border:3px solid #4a4152;border-radius:8px;padding:8px 4px}.sb div{padding:0 14px;text-align:center}.sb div+div{border-left:2px solid #4a4152}.sb b{display:block;font:400 30px/1.1 Graduate,serif;color:#ffb648;font-variant-numeric:tabular-nums}
+#map{position:fixed;right:16px;bottom:16px;width:min(230px,34vw);cursor:pointer;display:block;touch-action:none}
+#say{position:fixed;left:0;right:0;top:46%;text-align:center;font:400 clamp(30px,6vh,58px)/1 Graduate,serif;text-shadow:0 3px 0 #231d2b,0 0 18px #231d2b;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;transform:translateY(12px)}#say.on{opacity:1;transform:none}
+#m{position:fixed;top:16px;right:16px;min-height:44px;padding:0 16px;background:#231d2b;border:3px solid #4a4152;border-radius:8px;color:#fff8e8;font:inherit;cursor:pointer}#m:hover{border-color:#ffb648}#m:focus-visible{outline:3px solid #ffb648}</style></head><body>
+<canvas id="c" aria-label="Basketball hoop. Pull the ball back and let go to shoot."></canvas>
+<div class="sb"><div><b id="p">0</b>points</div><div><b id="a">0/0</b>made</div><div><b id="k">0</b>in a row</div></div>
+<button id="m">Sound on</button><div id="say" aria-live="polite"></div>
+<svg id="map" viewBox="-8.6 -2.4 17.2 15.6"><rect x="-8.5" y="-2.3" width="17" height="15.4" rx=".7" fill="#4a4048" stroke="#2c252e" stroke-width=".25"/><g fill="none" stroke="#fff3dd" stroke-width=".13" opacity=".85"><path d="M-7.5 11.5H7.5V-1.2H-7.5Z M-2.44 -1.2V4.6H2.44V-1.2 M-1.8 4.6A1.8 1.8 0 0 0 1.8 4.6"/><path d="M-7.01 -1.2V1.8A7.24 7.24 0 0 0 7.01 1.8V-1.2"/><path d="M-.9 -.38H.9"/></g><circle r=".32" fill="none" stroke="#ee6a2c" stroke-width=".18"/><g id="hv" visibility="hidden"><circle r=".5" fill="none" stroke="#ffb648" stroke-width=".15"/><text id="ht" y="-.8" text-anchor="middle" font-size="1.25" font-family="Graduate" fill="#ffb648"></text></g><circle id="me" r=".42" fill="#ffb648"/></svg>
+<script>/*ENGINE*/</script>
+<script>{const $=i=>document.getElementById(i),map=$('map');let pts=0,made=0,n=0,t;
+const put=(e,s)=>e.setAttribute('transform',`translate(${s.x} ${s.z})`);
+const G=window.G=hkCourt($('c'),{onSpot:s=>put($('me'),s),onShot(r,hot){n++;if(r.in){made++;pts+=r.pts}$('p').textContent=pts;$('a').textContent=made+'/'+n;$('k').textContent=hot;const s=$('say');s.textContent=r.in?(r.swish?'Swish!':r.bank?'Off the glass!':r.rim>2?'Rattled in!':"It's good!")+' +'+r.pts:r.rim>2?'In and out!':r.rim?'Off the rim':'Air ball';s.className='on';clearTimeout(t);t=setTimeout(()=>s.className='',1000)}});
+put($('me'),G.spot);const at=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());return hkClamp({x:p.x,z:p.y})};
+map.onpointermove=e=>{const s=at(e);put($('hv'),s);$('ht').textContent=hkPts(s);$('hv').setAttribute('visibility','visible')};map.onpointerleave=()=>$('hv').setAttribute('visibility','hidden');map.onclick=e=>G.go(at(e));
+$('m').onclick=()=>{HKS.on=!HKS.on;$('m').textContent='Sound '+(HKS.on?'on':'off')}}</script></body></html>
