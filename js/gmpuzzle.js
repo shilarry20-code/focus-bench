@@ -6,7 +6,11 @@
 // words for the word games: {clue, word, q}; the word is what you spell, the clue is its meaning or question.
 // They stay in the pool's order (ones you haven't had in a while first), and each game marks a word seen when it shows
 // it, so the next game starts with others instead of the same few. max: the longest answer that fits the game.
-function gzWords(r, max = 18){
+// a question that only works with its answer choices in view ("Which of these is NOT a noble gas?"): without them, many
+// answers would be right
+const gzVague = t => /\bof (these|those|the following|the above|the options|the choices)\b/i.test(t) || /\b(NOT|EXCEPT)\b/.test(t) || /\b(except|(is|are|was|were|does|do|did|would|can|could|has|have) not|isn[’']t|aren[’']t|wasn[’']t|doesn[’']t|don[’']t)\b.*\?\s*$/i.test(t);
+// keep(word): words to let through even so (flowers already growing in a garden)
+function gzWords(r, max = 18, keep){
   const out = [], seen = new Set();
   r.pool.forEach(q => {
     let word, clue;
@@ -17,6 +21,7 @@ function gzWords(r, max = 18){
     // style answers, or a word the clue already contains
     if (!q.card && (q.ch || []).length <= 2) return;
     if (/^(true|false|yes|no|right|wrong|correct|incorrect|fact|myth|both|neither|none|all)$/i.test(word.replace(/[^A-Za-z]/g, ''))) return;
+    if (!q.card && gzVague(clue) && !(keep && keep(word))) return;
     if (clue.toLowerCase().includes(word.toLowerCase())) return;
     if (word.length > max || !/^[A-Za-z][A-Za-z '\-]+$/.test(word) || word.replace(/[^A-Za-z]/g, '').length < 3) return;
     const k = word.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({clue, word, q});
