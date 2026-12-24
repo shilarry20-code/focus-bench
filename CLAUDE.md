@@ -18,8 +18,15 @@
    as part of a rework: games aren't redone just for their menu.
    Kingdom and Monster battle also get a real title screen, main menu and pause menu in front of that scene: add the game
    to `GM_TITLE` in `js/gmtitle.js` (styles in `css/title.css`). The setup scene is then what "new game" opens.
+   Every game's main menu needs its own format, not just its own art: a different layout, a different kind of thing to
+   pick and a different way of opening. Don't fall back on "logo at the top left, a row of items along the bottom".
+   Used so far: Kingdom (a row of banners hanging from a pole), Flower hangman (one giant flower whose petals are the
+   options, with the name in its middle).
 6. Never paste secrets (keys, tokens). The Firebase service-account JSON lives only in the GitHub secret `FIREBASE_SA`.
 
 ## Where things are
-- Code: `~/focus-bench` on the owner's computer. Planning notes: the "Focus Bench" Obsidian vault
-  (`C:\Users\shila\OneDrive\Documents\Focus Bench`), which should be kept up to date as features ship.
+- Code: this GitHub repo. Start from the latest `main` here, not from a copy on the owner's computer.
+- Planning notes: the "Focus Bench" folder (an Obsidian vault) in the owner's Documents folder
+  (`Documents\Focus Bench`; the user name differs per computer, so check which one is connected). Never open or ask for
+  the antigravity folder (`.gemini\antigravity\scratch\focus-bench`); it's an old copy the owner doesn't want used.
+  Update the notes in Documents as features ship.
