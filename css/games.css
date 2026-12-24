@@ -27,6 +27,9 @@
 .gm-card:hover:not(.soon){transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .gm-card.soon{cursor:default;opacity:.62}
 .gm-art svg{display:block;width:100%;height:auto}
+/* Kingdom's painted card: the flags wave and the view drifts closer while it's pointed at */
+.kth-f{transform-box:fill-box;transform-origin:0 50%;animation:gtkWave 1.7s ease-in-out infinite alternate}
+.kth-z{transform-box:view-box;transform-origin:50% 40%;animation:kthZoom 7s ease-in-out infinite alternate}@keyframes kthZoom{to{transform:scale(1.07)}}
 /* card pictures hold still until you hover or tab to the card */
 .gm-art *{animation-play-state:paused!important}
 .gm-card:hover .gm-art *,.gm-card:focus-visible .gm-art *{animation-play-state:running!important}
