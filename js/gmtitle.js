@@ -235,3 +235,33 @@ GM_TITLE['flower-hangman'] = (() => {
     fx: {move: () => gsNoise(0, .07, .035, 2600, .9, 'bandpass', 1500), pick: () => { gsNoise(0, .12, .08, 700, .7, 'lowpass', 300); const b = document.activeElement; if (b && b.matches('.gtf-p')) b.classList.add('pluck'); }, open: () => gsNoise(0, .2, .05, 1500, .6, 'bandpass', 900), back: () => gsNoise(0, .14, .05, 900, .6, 'bandpass', 500)},
   };
 })();
+
+/* ---- Fishing frenzy ----
+   What it is: a quiet day by the water that turns wild when the fish start biting. Its title, in words: sunrise on the
+   lake, mist still on the water, the lantern not out yet and your old red tackle box waiting at the end of the dock.
+   Press a key and the lid swings up with the name painted inside; each thing in the tray is something you can do, and
+   the one you point at lifts out of its compartment. Nell from the bait shop answers for the rest. */
+GM_TITLE['fishing-frenzy'] = (() => {
+  const away = g => ffScarList(g.id).length, nell = h => `<div class="gtr-vn"><img src="assets/fishing/nell.webp" alt="Nell"><div>${h}</div></div>`;
+  return {
+    scene: () => `<div class="gtr-bg" aria-hidden="true"><div class="gtr-paint"></div><i class="gtr-sun"></i><i class="gtr-mist"></i><i class="gtr-mist b"></i><i class="gtr-lamp"></i><i class="gtr-ring"></i><i class="gtr-ring b"></i></div>
+      <div class="gtr-box" aria-hidden="true"><i class="gtr-sh"></i><img class="tray" src="assets/fishing/gui/box-open.webp" alt=""><img class="lid" src="assets/fishing/gui/box-open.webp" alt=""><img class="shut" src="assets/fishing/gui/box.webp" alt=""></div>`,
+    logo: '<h1 class="gtr-logo"><img src="assets/fishing/gui/logo.webp" alt="Fishing Frenzy"></h1>',
+    saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
+    items: g => { const n = ffKinds(), a = away(g); return [{k: 'new', t: 'Go fishing', ic: 'reel'}, {k: 'book', t: 'Logbook', s: `${n} of ${FF_IDS.length} kinds found`, ic: 'notebook'}, {k: 'away', t: 'Got away', s: a ? `${a} still out there` : '', ic: 'hook'},
+      {k: 'how', t: 'Ask Nell', ic: 'mug'}, {k: 'set', t: 'Settings', ic: 'pliers'}, {k: 'quit', t: 'Head home', ic: 'keys'}]; },
+    item: (x, i) => `<button class="gtr-it ${x.ic}" data-gt="${x.k}" style="--c:${i % 3};--r:${i / 3 | 0};--i:${i}"><span aria-hidden="true"><img src="assets/fishing/items/${x.ic}.webp" alt="" draggable="false">${x.ic === 'mug' ? '<u></u><u></u><u></u>' : ''}</span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>`,
+    at: b => { const s = b.querySelector('small'); b.parentElement.dataset.hint = s ? s.textContent : ''; },
+    act: (k, g) => { if (k === 'book') gtPage('book', 'Logbook', ffBook(ffHere())); if (k === 'away') gtPage('away', 'The ones that got away', ffAway(g.id)); },
+    records: () => '',
+    how: () => nell(`<p>“Morning! I’m Nell, I run the bait shop. You want to know how it all works? Sure, pull up a stool.”</p>
+      <p>“Out on the water you’ll see shadows. Pick one and cast at it. You’ll get a question from your own quizzes, and if you get it right, the fish bites. Get it wrong and it’s gone.”</p>
+      <p>“Then you’ve got to bring it in. A little perch takes one right answer. A sturgeon takes five, and it’ll run on you. Let it run and it tires out, or hold on and hope your line does too. Three misses and the line snaps.”</p>
+      <p>“Little fish make good bait. Put one back on the hook and something bigger will come looking. And if you get five right in a row, keep an eye out for the gulls.”</p>
+      <p>“There’s no hurry, ever. Take all the time you need to think. The day only moves along when you cast, and some fish don’t come out till dark.”</p>`),
+    page: (t, h, k) => k === 'book' ? `<div class="gtr-bookp">${h}<button class="gt-btn gt-backb" data-gt="back">Close</button></div>` : `<div class="gtr-page gtr-${k}"><h2>${esc(t)}</h2><div class="gtr-in">${h}</div>${k === 'pause' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
+    pause: {t: 'Taking a break', risk: () => GB['fishing-frenzy'].risk()},
+    word: {resume: 'Back to the water', leave: 'Leave', how: 'Ask Nell'},
+    fx: {move: () => gsNoise(0, .05, .06, 1700, 1.4, 'bandpass', 1200), pick: () => { gsTone(420, 'sine', 0, .1, .18, 170); gsNoise(.02, .16, .1, 1100, .8, 'bandpass', 600); }, open: () => { gsNoise(0, .05, .22, 2600, 3); gsNoise(.1, .3, .1, 500, .9, 'bandpass', 900); gsNoise(.42, .08, .2, 700, 1); }, back: () => gsNoise(0, .1, .14, 800, 1, 'bandpass', 500)},
+  };
+})();

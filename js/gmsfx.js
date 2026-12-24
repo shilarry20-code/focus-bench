@@ -128,7 +128,7 @@ const GS_FLAVOR = {'boat-race': 'splash', 'kart-race': 'engine', 'group-race': '
   'showdown': 'crowd', 'monster-battle': 'hit', 'penalty-shootout': 'crowd', 'sumo-push': 'thud', 'pirate-battle': 'hit', 'snowball-fight': 'thud', 'treasure-hunt': 'coin', 'code-breaker': 'tick', 'fossil-dig': 'thud',
   'dungeon-run': 'hit', 'tower-defense': 'coin', 'monster-brawl': 'hit', 'classic': 'crowd', 'quiz-show': 'crowd', 'battle-royale': 'hit', 'daily-challenge': 'ding',
   'jeopardy-board': 'ding', 'tic-tac-toe': 'write', 'connect-four': 'thud', 'board-game': 'card', 'kingdom': 'coin', 'bingo': 'pop', 'factory': 'coin', 'sort-it': 'card', 'fill-the-timeline': 'card', 'word-scramble': 'card', 'flower-hangman': 'pop', 'crossword': 'write',
-  'whack-a-mole': 'bonk', 'bubble-pop': 'pop', 'space-shooter': 'laser', 'fruit-slice': 'slice', 'snake': 'chomp', 'falling': 'whoosh', 'tower': 'thud', 'fishing-frenzy': 'reel', 'caf-rush': 'ding', 'brick-breaker': 'pop', 'stacker': 'thud', 'basketball': 'swish', 'speed-round': 'ding'};
+  'whack-a-mole': 'bonk', 'bubble-pop': 'pop', 'space-shooter': 'laser', 'fruit-slice': 'slice', 'snake': 'chomp', 'falling': 'whoosh', 'tower': 'thud', 'caf-rush': 'ding', 'brick-breaker': 'pop', 'stacker': 'thud', 'basketball': 'swish', 'speed-round': 'ding'};
 // games where the crowd joins in on a right answer
 const GS_CROWD = new Set(['turtle-vs-hare', 'swim-relay', 'ski-slalom', 'group-race', 'kart-race', 'horse-derby', 'classic', 'quiz-show', 'penalty-shootout', 'showdown', 'basketball', 'tug-of-war']);
 // Balloon race, while the balloons drift after each question (about 1.4 s): the wind rushing past, louder and brighter

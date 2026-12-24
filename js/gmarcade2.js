@@ -1,5 +1,5 @@
 /* ---------- Games: Arcade (part 2) ----------
-   Tower, Fishing frenzy, Café rush, Brick breaker, Stacker and Basketball use the arcade frame (gmarcade.js): the
+   Tower, Café rush, Brick breaker, Stacker and Basketball use the arcade frame (gmarcade.js): the
    answers are things in the world you drop, catch, serve, hit, stack or shoot at. Speed round is a 60-second
    quick-fire round on a game-show stage. */
 
@@ -43,52 +43,6 @@ GB['tower'] = (() => {
     if (ok){ r.h++; gmLater(() => { stack(); const top = S.querySelector('#twS i:last-child'); if (top) top.classList.add('land'); }, 450); if (r.h % 10 === 0) gmEvent(S, {icon: 'flag', title: `${r.h} floors!`, tone: 'gold', text: 'Your tower towers over the city.', ms: 1100}); }
     else { S.querySelector(`[data-gb="b${r.q.ok}"]`)?.classList.add('show'); const s = S.querySelector('#twS'); s.classList.remove('wob'); void s.offsetWidth; s.classList.add('wob'); }
     gmLater(round, ok ? 1000 : 1800);
-  }
-  return {start, act, answer(){}, next(){}};
-})();
-
-/* =========================================================================================
-   Fishing frenzy: a dock on a lake. Fish swim past carrying the answers; tap the right one to hook it. Golden fish
-   weigh three times as much, and every so often a frenzy doubles everything.
-   ========================================================================================= */
-GB['fishing-frenzy'] = (() => {
-  let R, S;
-  const fish = (c, gold) => `<svg viewBox="0 0 120 70" class="ff-fish"><path d="M10 35 Q50 0 92 35 Q50 70 10 35Z" fill="${gold ? '#ffc21a' : c}" stroke="${gold ? '#a36a00' : '#1b1d24'}" stroke-width="4"/><path d="M92 35 L116 16 L110 35 L116 54Z" fill="${gold ? '#ffc21a' : c}" stroke="${gold ? '#a36a00' : '#1b1d24'}" stroke-width="4"/><circle cx="28" cy="30" r="5" fill="#fff"/><circle cx="27" cy="30" r="2.5" fill="#1b1d24"/><path d="M50 18 Q60 35 50 52" stroke="rgba(0,0,0,.25)" stroke-width="3" fill="none"/>${gold ? '<path d="M66 12 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#fff"/>' : ''}</svg>`;
-  function start(r, st){
-    R = r; S = st; r.lb = 0; r.frenzy = 0;
-    azStart(r, st, {back: '← Leave the dock', tip: 'Tap the fish carrying the right answer to hook it before it swims off. Golden fish weigh 3× as much.', scene: `<svg class="az-bg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="1000" height="600" fill="#bfe6ff"/><path d="M0 170 L140 80 L260 160 L400 60 L540 160 L700 90 L860 170 L1000 120 V200 H0Z" fill="#5a8a6a"/><path d="M0 190 Q500 170 1000 190 V200 H0Z" fill="#3d6a4a"/>
-      <defs><linearGradient id="ffW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa9d9"/><stop offset="1" stop-color="#0b4a7a"/></linearGradient></defs><rect y="200" width="1000" height="400" fill="url(#ffW)"/>${[230, 260, 300].map(y => `<path d="M0 ${y} Q60 ${y - 6} 120 ${y} T240 ${y} T360 ${y} T480 ${y} T600 ${y} T720 ${y} T840 ${y} T960 ${y} T1080 ${y}" stroke="#fff" stroke-width="2" fill="none" opacity=".35"/>`).join('')}
-      <rect x="760" y="150" width="240" height="30" fill="#a8723f" stroke="#5a3a1a" stroke-width="4"/>${[790, 860, 930].map(x => `<rect x="${x}" y="180" width="16" height="120" fill="#7a4a24"/>`).join('')}<path d="M840 150 L700 60" stroke="#5a3a1a" stroke-width="6"/><path d="M700 60 Q690 120 690 200" stroke="#fff" stroke-width="1.5" fill="none" id="ffLine"/></svg>
-      <div class="ff-bobber" id="ffB"></div>`});
-    S.querySelector('.rc-top').classList.add('ff-top');
-    gmLater(round, 600); azLoop(r, tick);
-  }
-  function round(){
-    const r = R; if (r.done) return; if (r.over){ azEnd(r, S, 'fishing-frenzy', {}); return; }
-    const q = azQ(r, S), lanes = gmShuffle([46, 60, 74, 88]), L = S.querySelector('#azL'); L.innerHTML = '';
-    r.gold = Math.random() < .18;
-    r.objs = q.ch.map((c, i) => { const dir = Math.random() < .5 ? 1 : -1, el = document.createElement('button'); el.className = 'ff-o' + (dir < 0 ? ' left' : ''); el.dataset.gb = 'f' + i;
-      el.innerHTML = fish(['#3d7bf0', '#e5383b', '#8b5cf6', '#3fbf6a'][i], r.gold && i === q.ok) + azTxt(c); L.appendChild(el);
-      return {i, el, x: dir > 0 ? -12 - Math.random() * 20 : 112 + Math.random() * 20, y: lanes[i], v: dir * (8 + Math.random() * 4) * r.spd, ph: Math.random() * 6}; });
-  }
-  function tick(dt){
-    const r = R; if (r.frenzy > 0){ r.frenzy -= dt; if (r.frenzy <= 0) S.querySelector('#azF').classList.remove('frenzy'); }
-    if (!r.objs.length) return;
-    r.objs.forEach(o => { if (o.gone) return; o.x += o.v * dt; o.ph += dt * 3; azPos(o.el, o.x, o.y + Math.sin(o.ph) * 1.2); });
-    const rt = r.objs.find(o => o.i === r.q.ok);
-    if (!r.res && rt && (rt.x > 116 || rt.x < -16)){ azMiss(r, S, 'It got away!'); }
-    if (r.res && r.objs.every(o => o.gone || o.x > 116 || o.x < -16)){ r.objs = []; gmLater(round, 300); }
-  }
-  function act(a){
-    const r = R; if (r.done || r.res || a[0] !== 'f') return; const o = r.objs.find(x => x.i === +a.slice(1)); if (!o || o.gone) return;
-    const b = S.querySelector('#ffB'); b.style.left = o.x + '%'; b.style.top = o.y + '%'; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
-    const sc = r.score, ok = azAns(r, S, o.i, o.el); o.gone = true; o.el.classList.add(ok ? 'reel' : 'snap');
-    if (ok){ const lb = Math.round((2 + Math.random() * 6) * (r.gold ? 3 : 1) * (r.frenzy > 0 ? 2 : 1) * 10) / 10; r.lb += lb; r.score = sc + Math.round((r.score - sc) * (r.gold ? 3 : 1) * (r.frenzy > 0 ? 2 : 1)); azChips(r, S);
-      gbFeed(S, `<b class="rc-good">Caught a ${lb} lb ${r.gold ? 'golden fish' : 'fish'}!</b> ${r.lb.toFixed(1)} lb in the bucket.`);
-      if (r.gold) gmEvent(S, {icon: 'coins', title: 'Golden fish!', tone: 'gold', text: `${lb} lb: triple points!`, ms: 1200});
-      if (r.right % 6 === 0){ r.frenzy = 15; S.querySelector('#azF').classList.add('frenzy'); gmEvent(S, {icon: 'wave', title: 'Frenzy!', tone: 'good', text: 'Everything counts double for 15 seconds.', ms: 1300}); } }
-    else { const rt = r.objs.find(x => x.i === r.q.ok); if (rt) rt.el.classList.add('show'); gbFeed(S, S.querySelector('#gbFeed').innerHTML.replace('Not quite', 'Snap! Wrong fish')); }
-    r.objs.forEach(x => { if (!x.gone) x.v *= ok ? 3 : 1.6; });
   }
   return {start, act, answer(){}, next(){}};
 })();
@@ -322,10 +276,9 @@ GB['speed-round'] = (() => {
 
 Object.assign(GM_HOW, {
   'tower': 'The crane swings blocks carrying the answers. Tap the right one to drop it on your tower before the crane’s timer runs out. A wrong block crashes and the tower wobbles: that’s a life. Three lives; it speeds up every 5 right.',
-  'fishing-frenzy': 'Fish swim past carrying the answers. Tap the right one to hook it before it swims off. Golden fish are worth triple, and every 6th catch starts a frenzy: double everything for 15 seconds. Hooking a wrong fish, or letting the right one go, costs a life.',
   'caf-rush': 'Each customer’s order is a question; the dishes on the counter are the answers. Serve the right dish before their patience runs out. Faster service, bigger tips, and every 5 served upgrades your menu. A wrong dish or a walk-out costs a life.',
   'brick-breaker': 'Move the paddle with your mouse, finger or the arrow keys; tap or press space to launch. Four bricks carry the answers: smash the right one for big points and a new question. The wrong ones are steel; knocking one first counts as a wrong answer. Drop the ball and you lose a life.',
   'stacker': 'A block slides back and forth, showing a different answer each time it turns around. Tap to drop it while it shows the right answer, lined up over the block below: whatever hangs over the edge falls off. Drop a wrong answer and it lands crooked, which costs a life.',
   'basketball': 'Four hoops carry the answers. Tap the right hoop to shoot before the shot clock runs out. Each make in a row moves you further out and is worth more. Three misses and the game’s over.',
   'speed-round': 'As many right answers as you can in 60 seconds. Every 3 in a row adds 3 seconds to the clock. A wrong answer just costs you time.'});
-['tower', 'fishing-frenzy', 'caf-rush', 'brick-breaker', 'stacker', 'basketball', 'speed-round'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
+['tower', 'caf-rush', 'brick-breaker', 'stacker', 'basketball', 'speed-round'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });

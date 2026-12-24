@@ -1,0 +1,154 @@
+/* Fishing frenzy (js/gmfishing.js): the trip, Nell's shop, the logbook; its title and menu (js/gmtitle.js) are at the end */
+.gm-fishing-frenzy,.gt-p-fishing-frenzy{--ffh:"Source Serif 4",Georgia,serif;--ink:#2b2a2e;--navy:#24416b;--red:#9c3527;font-family:Figtree,Inter,sans-serif;color:var(--ink);
+  --board:none;--board-bd:transparent;--board-tx:#2b2a2e;--board-size:21px;--tile:#fffdf6;--tile-bd:#9c8a68;--tile-tx:#2b2a2e;--tile-r:7px;--key:#24416b;--key-tx:#fff;--key-r:50%;--card:#f3ead3;--card-tx:#2b2a2e;--card-bd:#9c8a68;--head:var(--ffh)}
+.gm-stage.gm-fishing-frenzy{background:#12404a;overflow:hidden}
+/* painted planks: the ends keep their screws, only the middle stretches */
+.ff-btn{font:600 17px/1.2 var(--ffh);color:#2b2016;cursor:pointer;background:none;min-height:46px;border-style:solid;border-width:1px 28px;border-image:url(../assets/fishing/gui/plank.webp) 1 72 fill/1px 28px stretch;padding:8px 8px 10px;color:#fff6e2;text-shadow:0 1px 2px rgba(20,12,6,.75);filter:drop-shadow(0 2px 2px rgba(20,16,12,.35));transition:filter .15s,translate .15s}
+.ff-btn.navy{border-image-source:url(../assets/fishing/gui/plank-navy.webp)}.ff-btn.green{border-image-source:url(../assets/fishing/gui/plank-green.webp)}.ff-btn.red{border-image-source:url(../assets/fishing/gui/plank-red.webp)}
+.ff-btn:hover{filter:brightness(1.1) drop-shadow(0 3px 3px rgba(20,16,12,.4));translate:0 -1px}.ff-btn:active{translate:0 1px}.ff-btn:focus-visible{outline:3px solid #ffd77a;outline-offset:2px;border-radius:14px}
+.ff-btn.big{font-size:23px;min-height:62px;border-width:1px 36px;border-image-width:1px 36px;padding:10px 26px 13px}
+.ff-sail,.ff-ask,.ff-turn,.ff-card,.ff-words,.ff-end .rc-res,.gtr-page{position:relative;isolation:isolate}
+.ff-ask::before,.ff-turn::before,.ff-card::before,.ff-words::before,.ff-end .rc-res::before,.gtr-page::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:32px;border-image:url(../assets/fishing/gui/panel.webp) 62 fill/32px stretch;filter:drop-shadow(0 5px 8px rgba(10,20,26,.4))}
+.gm-fishing-frenzy .gm-ok{color:#2c6b3a!important}.gm-fishing-frenzy .gm-no{color:#9c3527!important}
+.gm-fishing-frenzy .gm-rev{color:#9c3527;font-weight:600}
+
+/* ---- the trip ---- */
+.ff-trip{position:absolute;inset:0;overflow:hidden}
+.ff-view{position:absolute;inset:0;overflow:hidden;touch-action:pan-y}.ff-view canvas{width:100%;height:100%;display:block}
+.ff-spots{position:absolute;inset:0;pointer-events:none}
+.ff-spot{position:absolute;left:0;top:0;border:0;background:none;padding:0;cursor:pointer;pointer-events:auto;border-radius:50%;transition:background .2s}
+.ff-spot:hover,.ff-spot:focus-visible{background:radial-gradient(closest-side,rgba(214,255,250,.3),rgba(214,255,250,.12) 60%,transparent);outline:0}.ff-spot:focus-visible{outline:3px solid #ffe39a;outline-offset:3px}
+.ff-hud{position:absolute;left:16px;right:16px;top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;pointer-events:none;z-index:3}.ff-hud .ff-btn{pointer-events:auto;font-size:15px;min-height:42px}
+.ff-tag{font-size:15px;font-weight:500;line-height:1;color:#3a3226;border-style:solid;border-width:1px 8px 1px 48px;border-image:url(../assets/fishing/gui/tag.webp) 1 22 1 152 fill/1px 8px 1px 48px stretch;padding:11px 6px 12px 2px;filter:drop-shadow(0 2px 2px rgba(20,16,12,.3));white-space:nowrap}.ff-tag b{font:700 18px/1 var(--ffh)}
+.ff-bobs{display:flex;gap:2px;align-items:center;height:42px}.ff-bobs img{height:34px;opacity:.38;filter:grayscale(1) brightness(.8);transition:opacity .3s,filter .3s,translate .3s}.ff-bobs img.on{opacity:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));translate:0 -3px}.ff-bobs.hot img{animation:ffBob .7s ease-in-out infinite alternate}.ff-bobs.hot img:nth-child(even){animation-delay:-.35s}
+@keyframes ffBob{to{translate:0 5px}}
+.ff-ask{position:absolute;z-index:4;right:28px;top:50%;translate:0 -50%;width:min(600px,43vw);box-sizing:border-box;max-height:calc(100dvh - 150px);display:flex;flex-direction:column;padding:26px 30px 26px}
+.ff-in{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;padding:3px;margin:-3px}.ff-in::after{content:"";display:block;clear:both}
+.ff-ask.in{animation:ffIn .32s ease-out}@keyframes ffIn{from{opacity:0;transform:translateX(26px)}}
+.ff-ask .gf-box{border:0;padding:4px;box-shadow:none;background:none}.ff-ask .gf-head{display:none}.ff-ask .gf-q{font-family:var(--ffh);font-weight:600}
+.ff-ask .gf-a{border-width:2px;font-weight:600;font-size:16.5px}.ff-ask .gf-a:not(:disabled):hover{border-color:#24416b;background:#fff}.ff-ask .gf-stmt{background:rgba(36,65,107,.07);border-left:0;border-radius:7px;font-family:var(--ffh)}
+.ff-ask .gf-ch:not(.two){grid-template-columns:minmax(0,1fr)}
+.ff-who{margin:0 4px 6px;font:700 18px/1.2 var(--ffh);color:var(--red)}
+.ff-fb{margin:14px 4px 12px;font-size:16px;line-height:1.5}.ff-ask #ffFb .ff-btn{float:right}
+.ff-turn{position:absolute;z-index:4;right:28px;bottom:104px;width:min(480px,43vw);box-sizing:border-box;padding:26px 30px;text-align:center;animation:ffIn .3s ease-out}
+.ff-turn p{margin:0 0 14px;font:600 23px/1.25 var(--ffh);text-wrap:balance}.ff-turn>div{display:flex;gap:12px;justify-content:center}.ff-turn .ff-btn{flex:1;font-size:19px;min-height:54px}
+.ff-strands{position:absolute;z-index:3;right:28px;top:16px;height:42px;display:flex;align-items:center;gap:7px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);font:600 16px/1 var(--ffh)}
+.ff-strands[hidden],.ff-turn[hidden],.ff-ask[hidden],.ff-end[hidden]{display:none}
+.ff-strands i{width:40px;height:7px;border-radius:4px;background:repeating-linear-gradient(115deg,#fbf6e6 0 5px,#d3c6a2 5px 9px);box-shadow:0 1px 3px rgba(0,0,0,.5);transition:.3s}.ff-strands i.cut{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);opacity:.6}
+#ffTip .ff-tip{position:absolute;z-index:6;left:20px;bottom:20px;width:min(560px,calc(100vw - 260px));box-sizing:border-box;display:grid;grid-template-columns:74px 1fr auto;gap:14px;align-items:center;background:#fbf5e4;border-radius:14px;padding:12px 16px;box-shadow:0 6px 18px rgba(10,20,26,.4);animation:ffUp .35s ease-out}@keyframes ffUp{from{opacity:0;transform:translateY(18px)}}
+.ff-tip i{width:74px;height:74px;border-radius:50%;background:#7fa5a4 url(../assets/fishing/nell.webp) 52% 1%/215% auto no-repeat}.ff-tip b{font:700 16px/1 var(--ffh);color:var(--red)}.ff-tip p{margin:4px 0 0;font-size:15.5px;line-height:1.45}
+#ffCard{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
+.ff-card{pointer-events:auto;width:min(480px,calc(100vw - 32px));box-sizing:border-box;padding:34px 38px 30px;text-align:center;animation:ffPop .45s cubic-bezier(.2,1.3,.4,1)}@keyframes ffPop{from{opacity:0;transform:scale(.8) translateY(30px)}}
+.ff-card>img{width:88%;max-height:170px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(30,30,40,.3))}.ff-card h3{margin:10px 0 2px;font:700 28px/1.15 var(--ffh)}.ff-card p{margin:0}.ff-wt{font:600 23px/1.2 var(--ffh);color:var(--navy)}.ff-sub{margin-top:5px!important;color:#5c5342}.ff-fresh{margin-top:10px!important;color:var(--red);font-weight:500}
+.ff-card>div{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.ff-toasts{position:absolute;left:50%;top:76px;translate:-50% 0;z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}.ff-toast{display:flex;align-items:center;gap:10px;background:#fbf5e4;border-radius:999px;padding:8px 20px;font-size:17px;box-shadow:0 4px 12px rgba(10,20,26,.35);animation:ffToast 2.6s both}.ff-toast img{height:30px;max-width:76px;object-fit:contain}
+@keyframes ffToast{0%{opacity:0;transform:translateY(14px)}10%,84%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+/* the end of the day */
+.ff-trip.end .ff-hud,.ff-trip.end .ff-strands{display:none}
+.ff-end{position:absolute;inset:0;overflow:auto;display:grid;place-items:center end;padding:28px 28px 92px;z-index:5;scrollbar-width:thin}
+.ff-end .rc-res{width:min(680px,100%);box-sizing:border-box;background:none;border:0;border-radius:0;padding:40px 44px 34px;box-shadow:none}
+.ff-end .rc-medal{background:url(../assets/fishing/gui/porthole.webp) center/100% 100%;box-shadow:none;color:#fff;width:92px;height:92px;min-width:0;border-radius:0}
+.ff-haul{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px 10px;justify-content:center}.ff-haul img{width:100%;height:52px;object-fit:contain}.ff-haul b,.ff-haul small{display:block}.ff-haul b{font-size:14px;line-height:1.2}.ff-haul small{font-size:14px;color:#5c5342}
+.ff-endb{display:flex;gap:12px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+.ff-end .rc-paper{background:rgba(255,253,246,.7);border:1.5px solid #c9b891;border-radius:9px}
+.ff-end .rc-btns button{font:600 17px/1.2 var(--ffh);color:#fff6e2;text-shadow:0 1px 2px rgba(20,12,6,.75);background:none;box-shadow:none;border-radius:0;min-height:48px;border-style:solid;border-width:1px 28px;border-image:url(../assets/fishing/gui/plank.webp) 1 72 fill/1px 28px stretch;padding:8px 8px 10px}.ff-end .rc-btns .rc-go{border-image-source:url(../assets/fishing/gui/plank-navy.webp)}.ff-end .rc-btns button:hover{filter:brightness(1.1)}
+
+/* ---- Nell's shop: everything sits on its spot in the painting ---- */
+.ff-shop{--w:max(100vw,183.34vh);position:absolute;inset:0;overflow:hidden;background:#8a5a30}
+.ff-land{position:absolute;left:50%;bottom:0;width:var(--w);aspect-ratio:1408/768;transform:translateX(-50%);font-size:calc(var(--w)*.0114)}
+.ff-bg{position:absolute;inset:0;background:url(../assets/fishing/bg/shop.webp) center/100% 100%}
+.ff-leave{position:absolute;left:16px;top:14px;z-index:5;font-size:15px;min-height:42px}
+.ff-board{position:absolute;left:35%;top:19.6%;width:38.8%;height:39%;display:flex;flex-direction:column}
+.ff-all{align-self:flex-end;margin:.5em .7em 0;font:600 max(13px,.92em)/1 Figtree,sans-serif;color:#2c4a42;background:#f3ead3;border:0;border-radius:99px;padding:.45em 1em;cursor:pointer}.ff-all:hover{background:#fff}
+.ff-lures{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(6.6em,1fr));gap:.5em;padding:.4em .8em .6em;align-content:space-evenly;scrollbar-width:thin;scrollbar-color:#f3ead3 transparent}
+.ff-lure{position:relative;display:flex;flex-direction:column;align-items:center;gap:.3em;cursor:pointer;background:none!important;border:0!important;padding:0!important;min-width:0}
+.many{padding-bottom:3em;align-content:start}.many .ff-lure img{height:4.7em}
+.ff-lure input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.ff-lure img{height:7.8em;transform-origin:50% 0;transition:transform .3s,opacity .2s,filter .2s;filter:grayscale(.75) drop-shadow(.25em .3em .15em rgba(20,40,36,.35));opacity:.5}
+.ff-lure.on img{opacity:1;filter:drop-shadow(.35em .4em .2em rgba(20,40,36,.4))}.ff-lure:hover img{animation:ffSwing 1.4s ease-in-out infinite}@keyframes ffSwing{25%{transform:rotate(7deg)}75%{transform:rotate(-7deg)}}
+.ff-lure b{font:600 max(12.5px,.92em)/1.2 Figtree,sans-serif;background:#f3ead3;color:#3a3226;border-radius:.3em;padding:.22em .5em;text-align:center;max-width:100%;box-sizing:border-box;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.ff-lure:not(.on) b{background:#c5cdbf}.ff-lure:has(:focus-visible) b{outline:3px solid #ffd77a}
+.ff-bare{grid-column:1/-1;margin:0;color:#fff;font-size:max(15px,1em);text-align:center;padding:1em}
+.ff-map{position:absolute;left:81.4%;top:21.8%;width:11.9%;height:30.6%;display:flex;flex-direction:column;justify-content:space-between;gap:.25em}
+.ff-map button{flex:1;display:flex;align-items:center;gap:.55em;text-align:left;border:0;background:none;padding:.15em .35em;font:inherit;color:#3a3226;cursor:pointer;border-radius:.5em;min-height:0}.ff-map button:hover:enabled{background:rgba(120,84,40,.14)}.ff-map button.on{background:rgba(156,53,39,.16);box-shadow:inset 0 0 0 2px #9c3527}.ff-map button:focus-visible{outline:3px solid #24416b}
+.ff-map i{flex:none;width:3.4em;height:3.4em;border-radius:50%;background-size:auto 118%;background-position:22% 30%;box-shadow:0 0 0 2px #8a6a3c}.ff-map .shut i{filter:sepia(1) brightness(.62) contrast(.5)}.ff-map .shut{cursor:default;opacity:.75}
+.ff-map b,.ff-map small{display:block}.ff-map b{font:700 max(13px,1.02em)/1.15 var(--ffh)}.ff-map small{font-size:max(12px,.8em);line-height:1.2}
+.ff-lunch{position:absolute;left:38.5%;bottom:20.5%;width:40%;display:grid;grid-template-columns:repeat(3,1fr);align-items:end}
+.ff-lunch button{border:0;background:none;font:inherit;cursor:pointer;display:grid;justify-items:center;color:#fff3dc;padding:0;outline-offset:4px}.ff-lunch img{height:7em;object-fit:contain;filter:drop-shadow(.2em .35em .2em rgba(60,30,10,.4)) saturate(.55) brightness(.86);transition:.2s;transform-origin:50% 100%;margin-bottom:2.2em}.ff-lunch button:first-child img{height:5em}.ff-lunch button:last-child img{height:9em}
+.ff-lunch b{font:700 max(14px,1.12em)/1.2 var(--ffh);text-shadow:0 1px 3px #3a1e0a}.ff-lunch small{font-size:max(13px,.95em);text-shadow:0 1px 3px #3a1e0a}
+.ff-lunch .on img{filter:drop-shadow(.3em .5em .25em rgba(60,30,10,.5));transform:scale(1.1)}.ff-lunch .on b{color:#ffdf8c}.ff-lunch button:hover img{filter:drop-shadow(.3em .5em .25em rgba(60,30,10,.5))}.ff-lunch .on b::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#ffdf8c;margin-right:.45em;vertical-align:.08em}
+.ff-bookb{position:absolute;left:84.6%;top:59.6%;width:14%;height:19.4%;border:0;background:none;cursor:pointer;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;font:inherit;color:#fff3dc}.ff-bookb b{font:700 max(14px,1.12em)/1.2 var(--ffh);text-shadow:0 1px 3px #3a1e0a}.ff-bookb:hover b{color:#ffdf8c}.ff-bookb:focus-visible{outline:3px solid #ffd77a}
+.ff-start{position:absolute;left:38.5%;width:40%;bottom:2.6%;display:flex;flex-direction:column;align-items:center;gap:.25em;color:#fff3dc}.ff-start small{font-size:max(14px,1em);text-shadow:0 1px 3px #3a1e0a}.ff-start .off{filter:grayscale(1) brightness(.8);cursor:default}
+.ff-nell{position:absolute;left:14.5%;bottom:-4%;height:81%;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(.6em .5em .5em rgba(50,30,14,.35))}.ff-nell img{height:100%;display:block;animation:ffStand 4.5s ease-in-out infinite;transform-origin:50% 100%}@keyframes ffStand{50%{transform:scaleY(1.007) rotate(.35deg)}}.ff-nell:hover{filter:brightness(1.05) drop-shadow(.6em .5em .5em rgba(50,30,14,.35))}.ff-nell:focus-visible{outline:3px solid #ffd77a;border-radius:20px}
+.ff-words{position:absolute;z-index:6;left:calc(50% - var(--w)*.5 + var(--w)*.345);bottom:7vh;width:min(560px,58vw);box-sizing:border-box;padding:32px 38px 28px;animation:ffUp .3s ease-out}.ff-words>b{font:700 18px/1 var(--ffh);color:var(--red)}.ff-words p{margin:8px 0 18px;font:500 19px/1.45 var(--ffh)}.ff-words>div{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+
+/* squarer screens (tablets): the whole shop fits, over a soft copy of itself */
+@media (max-aspect-ratio:17/10){.ff-shop{--w:max(100vw,min(150vh,112vw))}.ff-shop::before{content:"";position:absolute;inset:-30px;background:url(../assets/fishing/bg/shop.webp) center/cover;filter:blur(14px) brightness(.7)}.ff-land{bottom:50%;transform:translate(-50%,50%)}}
+
+/* ---- the logbook ---- */
+.ff-over{position:absolute;inset:0;z-index:20;background:rgba(18,26,30,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;overflow:auto}
+.ff-book{position:relative;width:min(1120px,96vw,150dvh);aspect-ratio:1270/685;background:url(../assets/fishing/gui/logbook.webp) center/100% 100%;color:#3a3226;font-size:clamp(12px,1.35dvh + .35vw,17px);animation:ffUp .3s ease-out}
+.ff-pgl,.ff-pgr{position:absolute;top:8%;bottom:16.5%;display:flex;flex-direction:column}.ff-pgl{left:7.6%;width:39%}.ff-pgr{left:53.5%;width:33.5%;align-items:center;text-align:center;overflow:auto;scrollbar-width:thin}
+.ff-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.3em}.ff-tabs button{font:600 .98em/1.15 var(--ffh);color:#5c5038;background:none;border:0;border-bottom:3px solid rgba(120,96,56,.3);padding:.35em .1em .45em;cursor:pointer}.ff-tabs .on{color:var(--red);border-color:var(--red)}
+.ff-kinds{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:.5em;padding:.7em 0 .4em}.ff-kinds button{min-height:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:.6em;padding:.35em;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.3em}.ff-kinds img{flex:1;min-height:0;width:88%;object-fit:contain}.ff-kinds b{font-weight:600;font-size:.98em;line-height:1.2}.ff-kinds .on{background:rgba(120,84,40,.14)}.ff-book button:hover{background-color:rgba(120,84,40,.1)}.ff-book button:focus-visible{outline:3px solid #24416b;outline-offset:-1px}
+.ff-book img.dark{filter:brightness(0) opacity(.42)}.ff-count{margin:0;text-align:center;font-size:.98em;color:#6b5c3e}
+.ff-bigf{width:94%;height:32%;flex:none;object-fit:contain;filter:drop-shadow(0 .3em .3em rgba(60,40,20,.3))}.ff-pgr h3{margin:.35em 0 .15em;font:700 1.75em/1.1 var(--ffh)}.ff-note{margin:0;font:500 1.12em/1.4 var(--ffh);text-wrap:pretty}
+.ff-pgr dl{display:flex;gap:2.4em;margin:.8em 0 .5em}.ff-pgr dt{font-size:.92em;color:#6b5c3e}.ff-pgr dd{margin:0;font:700 1.3em/1.2 var(--ffh);color:var(--navy)}.ff-with{border-top:1.5px solid rgba(120,96,56,.35);padding-top:.5em;width:100%}.ff-with small{color:#6b5c3e;font-size:.92em}.ff-with p{margin:.15em 0;font-size:1.02em;line-height:1.35}
+.ff-away{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.ff-away li{display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:center;padding:12px 4px;border-top:1.5px solid rgba(120,96,56,.3)}.ff-away li:first-child{border-top:0}.ff-away img{width:100%;max-height:74px;object-fit:contain}.ff-away div>b{font:700 19px/1.2 var(--ffh);display:block}.ff-away small{font-size:14.5px;color:#5c5342}.ff-away p{margin:5px 0 0!important;font-size:16px;line-height:1.4}
+
+/* ---- the title: sunrise on the dock, and the tackle box that opens into the menu ---- */
+.gt-fishing-frenzy{background:#4f7f8c;color:#fff3dc;font-family:var(--ffh)}
+/* --bw: how wide the box is; both pictures of it stand on the same spot */
+.gt-fishing-frenzy>*{--bw:min(84cqh,94cqw);--bb:5cqh}
+.gtr-bg,.gtr-paint{position:absolute;inset:0;overflow:clip}.gtr-paint{background:url(../assets/fishing/bg/title.webp) 46% 100%/cover}
+.gtr-sun{position:absolute;left:46cqw;top:31cqh;width:60cqh;height:60cqh;translate:-50% -50%;background:radial-gradient(closest-side,rgba(255,240,190,.5),transparent);mix-blend-mode:screen;animation:gtrGlow 6s ease-in-out infinite alternate}@keyframes gtrGlow{from{opacity:.45;transform:scale(.9)}to{opacity:1;transform:scale(1.12)}}
+.gtr-mist{position:absolute;left:-30cqw;width:160cqw;top:33cqh;height:12cqh;background:radial-gradient(closest-side at 22% 50%,rgba(255,250,240,.5),transparent),radial-gradient(closest-side at 56% 60%,rgba(255,250,240,.42),transparent),radial-gradient(closest-side at 84% 45%,rgba(255,250,240,.5),transparent);animation:gtrDrift 46s ease-in-out infinite alternate}.gtr-mist.b{top:39cqh;opacity:.6;animation-duration:64s;animation-direction:alternate-reverse}@keyframes gtrDrift{from{transform:translateX(-14cqw)}to{transform:translateX(16cqw)}}
+.gtr-lamp{position:absolute;right:8.6cqw;top:51cqh;width:34cqh;height:34cqh;translate:50% -50%;background:radial-gradient(closest-side,rgba(255,205,120,.55),transparent);mix-blend-mode:screen;animation:gtrGlow 2.3s ease-in-out infinite alternate}
+.gtr-ring{position:absolute;left:34.5cqw;top:59cqh;width:17cqh;height:4.6cqh;translate:-50% -50%;border:2px solid rgba(255,255,255,.75);border-radius:50%;animation:gtrRing 5s ease-out infinite}.gtr-ring.b{animation-delay:.6s}@keyframes gtrRing{0%{opacity:0;transform:scale(.1)}8%{opacity:.9}60%,100%{opacity:0;transform:scale(1.3)}}
+.gtr-box,.gt-fishing-frenzy .gt-menu{position:absolute;left:0;right:0;margin:0 auto;bottom:var(--bb);width:var(--bw);aspect-ratio:633/649}
+.gtr-box{transition:opacity .25s}.gtr-box img{position:absolute;left:0;bottom:0;width:100%;display:block}
+.gtr-sh{position:absolute;left:-3%;right:-3%;bottom:-2.4%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(30,22,18,.62),transparent)}
+.gtr-box .tray{clip-path:inset(47.7% 0 0 0)}.gtr-box .lid{clip-path:inset(0 0 52% 0);transform-origin:50% 48%;transform:none;transition:transform .55s cubic-bezier(.3,1.35,.5,1)}.gtr-box .shut{opacity:0;transition:opacity .12s}
+.gt-fishing-frenzy[data-at=press] .gtr-box .shut{opacity:1}.gt-fishing-frenzy[data-at=press] .gtr-box .tray{opacity:0}.gt-fishing-frenzy[data-at=press] .gtr-box .lid{transform:scaleY(0);opacity:0}
+.gt-fishing-frenzy .gt-logo{left:0;right:0;margin:0 auto;bottom:calc(var(--bb) + var(--bw)*.6);width:min(62cqh,86cqw);z-index:2;transition:bottom .6s cubic-bezier(.4,0,.3,1),width .6s cubic-bezier(.4,0,.3,1);pointer-events:none}
+.gt-fishing-frenzy:not([data-at=press]) .gt-logo{width:calc(var(--bw)*.655);bottom:calc(var(--bw)*.605 + var(--bb))}.gtr-logo{margin:0;line-height:0}.gtr-logo img{width:100%;filter:drop-shadow(0 .5cqh .6cqh rgba(40,30,30,.3))}
+.gt-fishing-frenzy[data-at=press] .gtr-logo{animation:gtrFloat 6s ease-in-out infinite}@keyframes gtrFloat{50%{transform:translateY(-1.1cqh) rotate(-.5deg)}}
+.gt-fishing-frenzy .gt-press{bottom:calc(var(--bb) + var(--bw)*.035);width:fit-content;margin:0 auto;border-style:solid;border-width:1px 44px;border-image:url(../assets/fishing/gui/plank-navy.webp) 1 72 fill/1px 34px stretch;padding:1.3cqh 1cqh 1.6cqh;font:700 max(19px,3cqh)/1.2 var(--ffh);color:#fff6e2;text-shadow:0 1px 3px rgba(10,20,40,.8);outline:0;z-index:3;filter:drop-shadow(0 4px 5px rgba(20,16,12,.4));animation:gtfHint 2.4s ease-in-out infinite}
+/* the tray: three compartments across, two deep */
+.gt-fishing-frenzy .gt-menu{z-index:3}
+.gtr-it{position:absolute;left:calc(22.6% + var(--c)*27.35%);top:calc(50.4% + var(--r)*13%);width:26%;height:13.2%;translate:-50% 0;border:0;background:none;padding:0;color:#fff6e2;outline:0;display:flex;align-items:flex-end;justify-content:center;animation:gtrPop .4s calc(.3s + var(--i)*.05s) backwards}@keyframes gtrPop{from{opacity:0;transform:translateY(20%)}}
+.gtr-it span{position:absolute;left:50%;bottom:30%;height:76%;translate:-50% 0;transition:transform .28s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 90%;filter:drop-shadow(0 .4cqh .4cqh rgba(10,20,12,.55))}.gtr-it img{height:100%;display:block}
+.gtr-it b{position:relative;font:700 clamp(12.5px,calc(var(--bw)*.0285),23px)/1.1 var(--ffh);text-shadow:0 1px 2px #1b1208,0 0 5px #1b1208,0 0 9px rgba(20,12,6,.9);white-space:nowrap;padding-bottom:3%;transition:color .15s}.gtr-it small{display:none}
+.gtr-it:focus{z-index:4}.gtr-it:focus span{transform:translateY(-34%) scale(1.5) rotate(-4deg)}.gtr-it:focus b{color:#ffdf8c}
+.gtr-it.hook:focus img{animation:ffSwing 1.2s ease-in-out infinite;transform-origin:50% 0}.gtr-it.keys:focus img{animation:ffSwing .5s ease-in-out 4;transform-origin:50% 0}.gtr-it.reel:focus img{animation:gtrShake .24s linear 5}@keyframes gtrShake{50%{transform:rotate(3deg) translateY(-2%)}}
+.gtr-it u{position:absolute;left:36%;top:-6%;width:9%;height:44%;border-radius:50%;background:rgba(255,255,255,.75);filter:blur(3px);opacity:0}.gtr-it u+u{left:48%}.gtr-it u+u+u{left:26%}.gtr-it.mug:focus u{animation:gtrSteam 1.5s ease-out infinite}.gtr-it.mug:focus u+u{animation-delay:.5s}.gtr-it.mug:focus u+u+u{animation-delay:.95s}@keyframes gtrSteam{20%{opacity:.8}100%{opacity:0;transform:translateY(-70%) scale(1.7)}}
+/* what the picked thing says, on the front of the box */
+.gt-fishing-frenzy .gt-menu::after{content:attr(data-hint);position:absolute;left:0;right:0;bottom:7.5%;text-align:center;font:600 clamp(13px,calc(var(--bw)*.029),23px)/1.2 var(--ffh);color:#ffe7b8;text-shadow:0 1px 3px #3a0808}
+.gt-fishing-frenzy[data-at=page] .gtr-box{opacity:.25}.gt-fishing-frenzy .gt-page{background:rgba(20,34,40,.5)}.gt-p-fishing-frenzy{background:rgba(16,28,34,.6)}
+.gtr-page{width:min(820px,100%);box-sizing:border-box;padding:42px 50px 36px;color:#2b2a2e;font:500 17.5px/1.5 Figtree,Inter,sans-serif;animation:gtkSheet .3s ease both}.gtr-page h2{margin:0 0 14px;text-align:center;font:700 30px/1.15 var(--ffh);color:var(--navy)}.gtr-page p{margin:0 0 11px}.gtr-pause{width:min(430px,100%)}.gtr-away .gtr-in{max-height:58vh;overflow:auto;scrollbar-width:thin}
+.gt-fishing-frenzy .gt-btn,.gt-p-fishing-frenzy .gt-btn,.gtr-page .gt-sw{font:600 18px/1.2 var(--ffh);color:#fff6e2;text-shadow:0 1px 2px rgba(20,12,6,.75);background:none;min-height:48px;border-style:solid;border-width:1px 28px;border-image:url(../assets/fishing/gui/plank.webp) 1 72 fill/1px 28px stretch;padding:8px 10px 10px;cursor:pointer;outline:0}
+.gt-fishing-frenzy .gt-btn:focus,.gt-p-fishing-frenzy .gt-btn:focus{border-image-source:url(../assets/fishing/gui/plank-navy.webp)}.gtr-page .gt-sw{min-width:118px;min-height:42px}.gtr-page .gt-sw.on{border-image-source:url(../assets/fishing/gui/plank-green.webp)}.gtr-page .gt-sw:focus-visible,.gtr-page .gt-sw:hover{filter:brightness(1.12)}
+.gtr-page .gt-ps{color:#5c5342;font-family:var(--ffh)}.gtr-page .gt-risk{color:var(--red)}
+.gtr-page input[type=range]{appearance:none;width:100%;height:10px;border-radius:8px;border:1.5px solid #8a7850;background:linear-gradient(90deg,#4f7fa6 var(--v),#fffdf5 var(--v));cursor:pointer}.gtr-page input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;border-radius:50%;border:2px solid #7a2418;background:linear-gradient(#fff 48%,#c43a2c 48%)}.gtr-page input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:2px solid #7a2418;background:linear-gradient(#fff 48%,#c43a2c 48%)}.gtr-page input[type=range]:focus-visible{outline:3px solid #24416b;outline-offset:3px}
+.gtr-vn{display:grid;grid-template-columns:170px 1fr;gap:28px;align-items:center}.gtr-vn img{width:100%;display:block}
+.gtr-bookp{display:flex;flex-direction:column;align-items:center}.gtr-bookp .gt-backb{margin-top:12px}.gtr-bookp,.ff-overin{width:100%}.ff-overin{display:grid;justify-items:center}
+
+/* ---- phones and tall windows ---- */
+@media (max-width:820px),(max-aspect-ratio:1/1){
+  .ff-trip{background:#0f3a44}.ff-view{top:92px;height:auto;bottom:74px;transition:bottom .35s}.busy .ff-view{bottom:51%}
+  .ff-hud{gap:6px;left:8px;right:8px;top:8px}.ff-hud .ff-btn{font-size:14px;min-height:38px;border-width:1px 20px;border-image-width:1px 20px}.ff-tag{font-size:12.5px;border-width:1px 6px 1px 32px;border-image-width:1px 6px 1px 32px;padding:8px 4px 9px 2px}.ff-tag b{font-size:14.5px}.ff-bobs{height:28px}.ff-bobs img{height:24px}
+  .ff-ask{left:10px;right:10px;top:50.5%;translate:none;width:auto;max-height:none;bottom:70px;padding:20px 20px 16px;--board-size:17.5px}.ff-ask .gf-a{padding:7px 10px;font-size:15px}.ff-ask .gf-k{width:28px;height:28px}.ff-ask .gf-ch{gap:7px}.ff-fb{font-size:15px;margin:10px 4px}
+  .ff-turn{left:10px;right:10px;width:auto;top:54%;bottom:auto}.ff-turn .ff-btn{font-size:17px;white-space:nowrap;border-width:1px 22px;border-image-width:1px 22px;padding:8px 0 10px}.ff-strands{top:calc(49% - 36px);right:12px;height:26px}
+  #ffTip .ff-tip{left:10px;right:10px;width:auto;bottom:74px;grid-template-columns:54px 1fr;padding:12px}.ff-tip i{width:54px;height:54px}.ff-tip .ff-btn{grid-column:1/-1;justify-self:end}.ff-tip p{font-size:15px}
+  .ff-toasts{top:104px}.ff-end{padding:12px;place-items:start center}.ff-end .rc-res{padding:30px 24px}.ff-card{padding:28px 26px 24px}.ff-card h3{font-size:24px}
+  .ff-shop{overflow:auto;background:#6e4826}.ff-shop::before{display:none}.ff-land{position:relative;left:0;top:0;transform:none;width:auto;aspect-ratio:auto;font-size:14px;display:flex;flex-direction:column;gap:14px;padding:64px 12px 170px;isolation:isolate}
+  .ff-bg{position:fixed;z-index:-1;background-size:cover;background-position:52% 50%;filter:brightness(.55)}
+  .ff-land>:not(.ff-bg){position:relative;left:auto;top:auto;bottom:auto;width:auto;height:auto}.ff-land .ff-board{min-height:250px;background:#5f9486;border:6px solid #b98448;border-radius:6px;max-height:380px}.ff-lure img,.many .ff-lure img{height:84px}.many{padding-bottom:.6em}
+  .ff-map{display:grid!important;grid-template-columns:1fr 1fr;background:#eadbb5;border-radius:8px;padding:8px;order:2}.ff-lunch{order:3;padding-top:8px}.ff-lunch img{margin-bottom:6px}.ff-land .ff-bookb{order:4;position:absolute;right:12px;top:10px;height:42px;padding:0 16px;background:#24416b}.ff-land .ff-start{order:5;position:fixed;left:0;right:0;bottom:0;padding:10px 10px 72px;background:linear-gradient(transparent,rgba(40,24,12,.92) 40%);flex-direction:column;gap:2px;z-index:4}.ff-start .big{min-height:52px;font-size:20px}
+  .ff-land .ff-nell{position:absolute;left:auto;right:130px;top:4px;width:54px;height:54px;border-radius:50%;overflow:hidden;background:#7fa5a4 url(../assets/fishing/nell.webp) 52% 1%/215% auto no-repeat}.ff-nell img{display:none}
+  .ff-words{position:fixed;left:10px;right:10px;width:auto;bottom:74px;padding:28px 26px 22px}.ff-words p{font-size:17px}
+  .ff-book{width:min(100%,560px);aspect-ratio:auto;background:#efe1c0;border:7px solid #4c7592;border-radius:8px;font-size:14.5px;display:flex;flex-direction:column;padding:14px;box-sizing:border-box;gap:12px}.ff-pgl,.ff-pgr{position:static;width:auto}.ff-kinds{grid-template-columns:repeat(3,1fr);grid-auto-rows:86px}.ff-pgr{border-top:2px solid rgba(120,96,56,.3);padding-top:12px}.ff-bigf{height:96px;width:70%}
+  .gt-fishing-frenzy>*{--bw:min(96cqw,60cqh);--bb:12cqh}.gtr-paint{background-position:50% 100%}.gtr-lamp,.gtr-ring{display:none}.gtr-page{padding:32px 26px 28px;font-size:16px}.gtr-vn{grid-template-columns:1fr}.gtr-vn img{width:92px;margin:0 auto}.ff-away li{grid-template-columns:84px 1fr;gap:12px}
+}
+/* short, wide windows (a phone on its side) */
+@media (max-height:560px) and (min-aspect-ratio:1/1){.ff-ask{top:8px;bottom:auto;left:auto;translate:none;max-height:calc(100dvh - 72px);width:50vw;right:10px;padding:18px 20px;--board-size:17px}.ff-view,.busy .ff-view{top:0;height:100%;bottom:0}.ff-turn{top:auto;left:auto;width:43vw;bottom:62px;right:10px}#ffTip .ff-tip{bottom:8px;left:8px;right:auto;width:calc(100vw - 230px)}}
+@media (prefers-reduced-motion:reduce){.ff-trip *,.ff-shop *{animation:none!important}}

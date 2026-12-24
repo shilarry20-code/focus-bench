@@ -16,7 +16,7 @@
 
 const SYNC_FILE = 'focus-bench-sync.json', SYNC_DESC = 'Focus Desk sync', SYNC_API = 'https://api.github.com';
 const SYNC_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=' + encodeURIComponent('Focus Desk sync');
-const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Dec 24 · 561';
+const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Dec 24 · 562';
 let syncRemoteSum = null;
 const RANKED_LOCAL = new Set(['cur', 'lastSim', 'lastSlice', 'simV', 'rar', 'rv', 'para', 'v', 'bots', 'prev', 'last']);
 let SYNC = store.get('fb.sync', {});                     // {token, gist, login, last, err}
@@ -77,12 +77,18 @@ const SECTIONS = {
     put: o => { if (typeof GM === 'undefined') return; const G = {}; Object.entries(o).forEach(([k, f]) => { const i = k.indexOf('|'); (G[k.slice(0, i)] || (G[k.slice(0, i)] = {}))[k.slice(i + 1)] = f; });
       (GM.rec['flower-hangman'] || (GM.rec['flower-hangman'] = {plays: 0})).garden = G; gmSave(); }
   },
+  fishing: {       // Fishing frenzy: one item per kind in the logbook and one per fish that got away
+    items: () => { const o = {}, F = typeof GM === 'undefined' ? null : GM.rec['fishing-frenzy']; if (!F) return o;
+      Object.entries(F.log || {}).forEach(([k, e]) => { o['log|' + k] = e; }); Object.entries(F.scars || {}).forEach(([g, s]) => Object.entries(s).forEach(([k, x]) => { o[`scar|${g}|${k}`] = x; })); return o; },
+    put: o => { if (typeof GM === 'undefined') return; const log = {}, scars = {}; Object.entries(o).forEach(([k, v]) => { const [t, a, ...b] = k.split('|'); if (t === 'log') log[a] = v; else if (t === 'scar') (scars[a] || (scars[a] = {}))[b.join('|')] = v; });
+      const F = GM.rec['fishing-frenzy'] || (GM.rec['fishing-frenzy'] = {plays: 0}); F.log = log; F.scars = scars; gmSave(); }
+  },
   guides: {
     items: () => { const o = {}; GUIDES.forEach(g => { if (g && g.id) o[g.id] = g; }); return o; },
     put: o => { const order = GUIDES.map(g => g.id); GUIDES.length = 0; Object.values(o).sort((a, b) => (order.indexOf(a.id) + 1 || 1e9) - (order.indexOf(b.id) + 1 || 1e9)).forEach(g => GUIDES.push(g)); saveGuidesRaw(); }
   }
 };
-const STORE_SECTION = {'fb.games': 'garden', 'fb.chal': 'chal', 'fb.coins': 'coins', 'fb.log': 'log', 'fb.notes': 'notes', 'fb.settings': 'settings', 'fb.ranked': 'ranked'};
+const STORE_SECTION = {'fb.games': ['garden', 'fishing'], 'fb.chal': 'chal', 'fb.coins': 'coins', 'fb.log': 'log', 'fb.notes': 'notes', 'fb.settings': 'settings', 'fb.ranked': 'ranked'};
 let syncFirstDone = false;     // Ranked waits for the first sync before bringing the world up to date
 
 // what each section looked like last time, to see which items changed
@@ -102,7 +108,7 @@ function noteChange(sec){
 }
 // watch every save
 const _storeSet = store.set;
-store.set = function(k, v){ _storeSet.call(store, k, v); if (STORE_SECTION[k]) noteChange(STORE_SECTION[k]); else if (k === 'fb.ach') noteChange('ach'); };
+store.set = function(k, v){ _storeSet.call(store, k, v); if (STORE_SECTION[k]) [].concat(STORE_SECTION[k]).forEach(noteChange); else if (k === 'fb.ach') noteChange('ach'); };
 const saveGuidesRaw = saveGuides;
 saveGuides = function(){ saveGuidesRaw(); noteChange('guides'); };
 
