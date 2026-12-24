@@ -100,9 +100,9 @@ FF_IDS.forEach(k => { FF_FISH[k].pulls = ffR(k).pulls; });
 // W, H: the painting's size; surf: its waterline; at: where the angler stands; swim: left, right, top and bottom of the
 // open water; need: kinds of fish in the logbook before it opens; hole: ice fishing goes straight down
 const FF_WATERS = [
-  {k: 'pond', n: 'Willow Pond', need: 0, W: 1584, H: 672, surf: 296, at: [532, 226], swim: [640, 1500, 350, 560], moon: [820, 70], water: [30, 98, 108]},
+  {k: 'pond', n: 'Willow Pond', need: 0, W: 1584, H: 672, surf: 296, at: [532, 207], swim: [640, 1500, 350, 560], moon: [820, 70], water: [30, 98, 108]},
   {k: 'river', n: 'Birch River', need: 6, W: 1376, H: 768, surf: 396, at: [452, 262], swim: [560, 1290, 452, 670], moon: [720, 52], water: [34, 104, 84]},
-  {k: 'pier', n: 'Lighthouse Pier', need: 16, W: 1584, H: 672, surf: 322, at: [556, 262], swim: [670, 1500, 376, 580], moon: [760, 70], lamp: [563, 84, 60], water: [18, 78, 140]},
+  {k: 'pier', n: 'Lighthouse Pier', need: 16, W: 1584, H: 672, surf: 322, at: [558, 252], swim: [670, 1500, 376, 580], moon: [760, 70], lamp: [563, 84, 60], water: [18, 78, 140]},
   {k: 'ice', n: 'Frost Lake', need: 28, W: 1408, H: 768, surf: 328, at: [396, 298], swim: [330, 1330, 440, 690], hole: 520, moon: [700, 66], lamp: [299, 236, 70], water: [20, 92, 112]},
 ];
 const ffW = k => FF_WATERS.find(w => w.k === k) || FF_WATERS[0];
@@ -262,8 +262,9 @@ GB[FF_ID] = (() => {
     const w = l.map(k => sight[k] ? 8 : ffLog()[k] ? 1 : 4); let x = Math.random() * w.reduce((a, b) => a + b, 0); return l.find((k, i) => (x -= w[i]) <= 0) || l[0];
   }
   // everything else clears out, a huge shadow goes past, and then it stays to have a look at you
-  function visit(k){
-    const r = R, sw = r.w.swim, F = FF_FISH[k]; r.big = k; r.col = 1; r.ph = 'wait'; tipOff(); r.fish.forEach(f => flee(f, rnd(260, 480))); cap(F.say, 5); sfx('deep');
+  async function visit(k){
+    const r = R; r.big = k; await load('fish/' + k); if (GMR !== r || r.done) return;   // its picture may be from another water
+    const sw = r.w.swim, F = FF_FISH[k]; r.col = 1; r.ph = 'wait'; tipOff(); r.fish.forEach(f => flee(f, rnd(260, 480))); cap(F.say, 5); sfx('deep');
     after(2.2, () => { const L = F.len, f = add(k, {in: 1, a: 1, x: r.cam + r.view.vw + L * .6, y: lerp(sw[2], sw[3], .55), dir: -1, st: 'cross', v: 190 + L * .12}); f.y0 = f.y; f.turn = -1; r.wob = .5; });
   }
   function settle(f){ const r = R; f.st = 'swim'; f.dir = 1; f.v = 26; f.x = r.w.hole ? 60 : r.w.at[0] + 40; f.a = 0; f.come = 0; f.y0 = f.y; r.ph = 'look'; hud(); tip('giant'); }
@@ -427,7 +428,7 @@ GB[FF_ID] = (() => {
     r.col = 0;
     if (r.fzNext && !r.done){ hud(); return frenzy(); }
     if (left() <= 0) return finish();
-    const g = giant(); if (g) return visit(g);
+    const g = giant(); if (g){ r.ph = 'wait'; return visit(g); }
     stock(); r.ph = 'look'; hud(); tip('look');
   }
   function castAt(id){
