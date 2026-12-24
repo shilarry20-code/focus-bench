@@ -291,6 +291,8 @@ GB[FF_ID] = (() => {
     r.view = {}; size(); r.ro = new ResizeObserver(size); r.ro.observe($s('#ffV')); r.timers.push(() => r.ro.disconnect());
     let last = performance.now(); const loop = now => { if (GMR !== r || r.stop) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!document.getElementById('gtPause')) tick(dt); draw(); r.raf = requestAnimationFrame(loop); }; r.raf = requestAnimationFrame(loop); r.timers.push(() => cancelAnimationFrame(r.raf));
     for (let i = 0; i < 4; i++) add(species(), {in: 1}); look();
+    // the two songs that start all of a sudden are fetched ahead of time
+    if (GSFX.on) gmLater(() => ['frenzy', 'giant'].forEach(k => fetch(GM_MUSIC[FF_ID][k].file).then(r => r.blob()).catch(() => {})), 4000);
   }
   function size(){
     const v = $s('#ffV'); if (!v) return; const w = v.clientWidth, h = v.clientHeight, d = Math.min(1.75, devicePixelRatio || 1); if (!w || !h) return; C.width = Math.round(w * d); C.height = Math.round(h * d);
