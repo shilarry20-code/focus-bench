@@ -932,7 +932,8 @@ GM_MUSIC['kingdom'] = {
     bass: [[0, 0, 3], [4, 0, 2], [8, 7, 3], [12, 0, 2]], bassType: 'tri',
     drums: {f: 'X..x..x.X..x..x.', j: '....x.......x...'}, drumVol: .6,
   },
-  grand: {
+  grand: {   // recorded: "Midnight Council", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/grand.mp3', from: 0, to: 179.55, fileVol: .45, fresh: 1,
     bpm: 58, lead: 'recorder', leadVol: .8, vol: .85,
     drone: {notes: ['D2', 'A2'], v: .024, lp: 360},
     arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 45, v: .04, voice: 'harp', up: 1},
