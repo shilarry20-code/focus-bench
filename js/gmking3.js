@@ -670,7 +670,7 @@
       watchtower: KG.bldLv(base, 'watchtower') >= 2, tower: KG.bldLv(base, 'watchtower'), chapelLv,
       cam: {x: 0, y: 0, z: 1, auto: 1}, drag: 0,
       utils, activeUtil: null, barricades: [], units: [...allies, ...foes], sel: allies[0].k, log: [war ? `The army reaches ${L.name}.` : isRaid ? `Raiders are sighted near ${L.name}.` : 'The drill begins.'], over: false};
-    KG.V = {screen: 'skirmish', sel: li};
+    KG.V = {screen: 'skirmish', sel: li, rid: war && war.rid};
     drawSkirmish();
   }
 

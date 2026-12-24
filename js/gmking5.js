@@ -157,6 +157,6 @@
     if (a !== 'heir' && a !== 'relic' && a !== 'crownnext' && K() && K().fallen && KG.V && !['fallen', 'council', 'summary'].includes(KG.V.screen) && !S().querySelector('.kg-modal')) fallen(); });
   KG.on.map.push(() => { const k = K(); if (k.fallen) return fallen();
     if (canCall() && !k.told){ k.told = 1; KG.save(); setTimeout(() => { if (KG.V && KG.V.screen === 'map' && !S().querySelector('.kg3-vnov,.kg-modal')) KG.talk4({img: 'advisors/aldric-pleased', who: 'Chancellor Aldric', sub: 'Every land on the map', line: '“I’ve looked twice, Your Majesty. Every land on this map is yours or has sworn to you. There’s nobody left to march on.”', note: 'You can call the Grand Council now, from the panel beside the map. Pass it and the realm enters its Golden Age.', btns: [{t: 'So it’s come to this', go: 1, fn: () => {}}]}); }, 900); } });
-  const mood0 = KG.mood; KG.mood = s => ({skirmish: 'war', grand: 'grand', golden: 'golden', fallen: 'fallen'})[s] || mood0(s);
+  const mood0 = KG.mood; KG.mood = s => ({skirmish: KG.V && KG.V.rid ? 'war:' + KG.V.rid : 'war', grand: 'grand', golden: 'golden', fallen: 'fallen'})[s] || mood0(s);
   Object.assign(KG, {RELIC, united, hardest, deeds, titleFor});
 })();
