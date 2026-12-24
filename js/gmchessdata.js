@@ -53,8 +53,8 @@ d4 Nf6=Indian Game|d4 Nf6 c4=Indian Game|d4 Nf6 Bg5=Trompowsky Attack|d4 Nf6 c4 
 c4 e5=English Opening: Reversed Sicilian|c4 c5=English Opening: Symmetrical|c4 Nf6=English Opening: Anglo-Indian|Nf3 d5=Réti Opening|Nf3 d5 c4=Réti Gambit|Nf3 d5 g3=King's Indian Attack|f4 d5=Bird's Opening: Dutch Variation|f4 e5=Bird's Opening: From's Gambit`
   .split(/[|\n]/).map(x => { const i = x.indexOf('='); return [x.slice(0, i).replace(/\+/g, ''), x.slice(i + 1)]; });
 const CHS_OPENM = new Map(CHS_OPEN);
-// the opening's name for these moves (as written, "Nf3"), or ''
-function chOpening(sans){ const s = sans.slice(0, 14).map(x => x.replace(/[+#]/g, '')); for (let n = s.length; n; n--){ const o = CHS_OPENM.get(s.slice(0, n).join(' ')); if (o) return o; } return ''; }
+// the opening's name for these moves (as written, "Nf3"), or '' (chOpening.len: how many moves of it matched)
+function chOpening(sans){ const s = sans.slice(0, 14).map(x => x.replace(/[+#]/g, '')); for (let n = s.length; n; n--){ const o = CHS_OPENM.get(s.slice(0, n).join(' ')); if (o){ chOpening.len = n; return o; } } return ''; }
 
 /* ---- sounds: wood on wood ---- */
 const chSnd = k => { try {
