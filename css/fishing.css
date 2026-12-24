@@ -53,6 +53,14 @@
 .ff-end .rc-paper{background:rgba(255,253,246,.7);border:1.5px solid #c9b891;border-radius:9px}
 .ff-end .rc-btns button{font:600 17px/1.2 var(--ffh);color:#fff6e2;text-shadow:0 1px 2px rgba(20,12,6,.75);background:none;box-shadow:none;border-radius:0;min-height:48px;border-style:solid;border-width:1px 28px;border-image:url(../assets/fishing/gui/plank.webp) 1 72 fill/1px 28px stretch;padding:8px 8px 10px}.ff-end .rc-btns .rc-go{border-image-source:url(../assets/fishing/gui/plank-navy.webp)}.ff-end .rc-btns button:hover{filter:brightness(1.1)}
 
+/* the corner buttons are brass portholes here, and the sound panel is sailcloth */
+body:has(.gm-fishing-frenzy) .gm-calcbtn{width:52px;height:52px;background:url(../assets/fishing/gui/porthole.webp) center/100% 100%;color:#fff3d6;box-shadow:none;border-radius:50%;filter:drop-shadow(0 3px 4px rgba(10,18,24,.45));transition:filter .15s,translate .15s}
+body:has(.gm-fishing-frenzy) .gm-calcbtn svg{width:21px;height:21px}
+body:has(.gm-fishing-frenzy) .gm-calcbtn:hover{transform:none;translate:0 -2px;filter:brightness(1.14) drop-shadow(0 4px 5px rgba(10,18,24,.5))}body:has(.gm-fishing-frenzy) .gm-calcbtn:focus-visible{outline:3px solid #ffd77a;outline-offset:2px}
+body:has(.gm-fishing-frenzy) .gm-snd{box-sizing:border-box;width:min(350px,calc(100vw - 32px));bottom:80px;background:none;border-radius:0;box-shadow:none;border:24px solid transparent;border-image:url(../assets/fishing/gui/panel.webp) 62 fill/28px stretch;padding:6px 10px;color:#2b2a2e;filter:drop-shadow(0 6px 10px rgba(10,20,26,.4))}
+body:has(.gm-fishing-frenzy) .gm-snd-h b{font:700 19px/1.2 "Source Serif 4",Georgia,serif;color:#24416b}body:has(.gm-fishing-frenzy) .gm-snd-row input{accent-color:#9c3527}body:has(.gm-fishing-frenzy) .gm-snd-on{background:rgba(120,96,56,.16)}body:has(.gm-fishing-frenzy) .gm-snd-on.on{background:#cfe0c8}body:has(.gm-fishing-frenzy) .gm-snd-fx{border-color:rgba(120,96,56,.35)}
+body:has(.gm-fishing-frenzy) .gm-sfxbtn[aria-pressed=false]{color:#93a5bd}
+
 /* ---- Nell's shop: everything sits on its spot in the painting ---- */
 .ff-shop{--w:max(100vw,183.34vh);position:absolute;inset:0;overflow:hidden;background:#8a5a30}
 .ff-land{position:absolute;left:50%;bottom:0;width:var(--w);aspect-ratio:1408/768;transform:translateX(-50%);font-size:calc(var(--w)*.0114)}
