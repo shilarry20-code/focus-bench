@@ -274,25 +274,38 @@ const gmChess = (() => {
   const modeName = m => MODES.find(x => x[0] === m)[1], tcKey = tc => tc ? `${tc.base}+${tc.inc}` : 'none';
   const gameRow = (x, i) => { const p = foe(x.p), four = x.mode === 'four', open = x.mode === 'turn' && x.mv.length;
     return `<${open ? `button data-cgame="${i}"` : 'div'} class="chs-row"><i class="${x.won ? 'w' : x.won === null ? 'd' : 'l'}">${x.won ? 'Won' : x.won === null ? 'Draw' : four ? gmOrd(x.place || 2) : 'Lost'}</i><span class="who">${p.b ? gmAv(p) : ''}<b>${esc(p.name)}</b>${four ? '<small>and 2 others</small>' : ''}</span><span class="md">${modeName(x.mode)}${x.mode === 'turn' ? `<small>${tcName(tcKey(x.tc))}</small>` : ''}</span><span class="nm">${x.q[0]}/${x.q[1]}<small>right</small></span><span class="nm">${x.mode === 'turn' ? Math.ceil(x.mv.length / 2) : gmClock(x.secs)}<small>${x.mode === 'turn' ? 'moves' : 'long'}</small></span><span class="dt">${ago(x.at)}</span></${open ? 'button' : 'div'}>`; };
-  // Paris, 1858: the game on the home board until you have one of your own
-  const OPERA = 'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#'.split(' ');
+  // what the home board plays: your last few games and the famous ones, taking turns, your newest first
+  function playlist(games){
+    const own = games.map((x, i) => ({x, i})).filter(o => o.x.mode === 'turn' && o.x.mv.length > 5).slice(0, 6).map(({x, i}) => ({mv: x.mv, mc: x.mc, op: foe(x.p), i}));
+    const fam = gmShuffle(CHS_FAMOUS).map(([w, b, at, mv]) => ({mv: mv.split(' '), mc: 'w', w, b, at})), out = [];
+    while (own.length || fam.length){ if (own.length) out.push(own.shift()); if (fam.length) out.push(fam.shift()); }
+    return out;
+  }
   function home(){
-    const r = R0, K = kept(), sv = saved(r.gid), last = K.games.findIndex(x => x.mode === 'turn' && x.mv.length > 5), L = !sv && last >= 0 ? K.games[last] : null, rec = (GM.rec.chess && GM.rec.chess.modes) || {}, m = GM.opt.chessMode || 'turn';
-    const line = (p, side) => `<div class="chs-hp">${p === 'me' ? myAvatar('gm-av') + '<b>You</b>' : typeof p === 'string' ? chPiece(side, 'k') + `<b>${p}</b>` : gmAv(p) + `<b>${esc(p.name)}</b>`}</div>`;
-    const mc = sv ? sv.mc : L ? L.mc : 'w', op = sv || L ? foe((sv || L).p) : null;
-    const mv = sv ? sv.mv : L ? L.mv : OPERA, n = Math.floor(sv ? sv.mv.length / 2 : 0) + 1;
-    ST.innerHTML = shell('home', `<div class="chs-h1"><div class="chs-col"><${sv || L ? `button class="chs-hb" ${sv ? 'data-cx="resume"' : `data-cgame="${last}"`} aria-label="${sv ? 'Continue your game' : 'Look at your last game'}"` : 'div class="chs-hb"'}>${line(op || 'Duke Karl and Count Isouard', 'b')}<div class="chs-bw"><div id="chBoard"></div></div>${line(op ? 'me' : 'Paul Morphy, Paris 1858', 'w')}</${sv || L ? 'button' : 'div'}></div>
+    const r = R0, K = kept(), sv = saved(r.gid), rec = (GM.rec.chess && GM.rec.chess.modes) || {}, m = GM.opt.chessMode || 'turn';
+    const op = sv ? foe(sv.p) : null, n = sv ? Math.floor(sv.mv.length / 2) + 1 : 0;
+    const line = (p, side) => p === 'me' ? myAvatar('gm-av') + '<b>You</b>' : typeof p === 'string' ? chPiece(side, 'k') + `<b>${p}</b>` : gmAv(p) + `<b>${esc(p.name)}</b>`;
+    ST.innerHTML = shell('home', `<div class="chs-h1"><div class="chs-col"><button class="chs-hb" id="chHB"><div class="chs-hp"></div><div class="chs-bw"><div id="chBoard"></div></div><div class="chs-hp"></div></button></div>
         <div class="chs-acts">${sv ? `<button class="chs-act hot" data-cx="resume"><span>${gmAv(op)}</span><b>Continue</b><small>${esc(op.name)}, move ${n}${sv.clock ? `, ${clockText(sv.clock[0])} left` : ''}</small></button>` : ''}
           <button class="chs-act${sv ? '' : ' hot'}" data-cx="quick"><span>${m === 'four' ? chPiece('r', 'k') : chPiece('w', m === 'live' ? 'n' : 'p')}</span><b>Play ${m === 'turn' ? (tcNow() === 'none' ? 'without a clock' : tcName(tcNow())) : modeName(m).toLowerCase()}</b><small>${m === 'four' ? 'Three players' : 'Someone'} near your rating</small></button>
           <button class="chs-act" data-cpage="new"><span>${ic('plus')}</span><b>New game</b><small>Mode, clock, color and what you study</small></button>
           <div class="chs-recs">${MODES.map(([k, t]) => { const x = rec[k] || {p: 0, w: 0}; return `<div><span>${modeArt(k)}</span><b>${x.w}<i> of ${x.p} won</i></b><small>${t}</small></div>`; }).join('')}</div></div></div>
       ${K.games.length ? `<section class="chs-sec"><h2>Past games${K.games.length > 5 ? '<button class="chs-link" data-cpage="games">See all</button>' : ''}</h2><div class="chs-rows">${K.games.slice(0, 5).map(gameRow).join('')}</div></section>` : ''}`, 'chs-home' + (K.games.length ? '' : ' first'));
     const flat = c => c.board().flat().map(p => p ? {a: p.color, k: p.type} : null), at = (k, G, anim) => { const c = k < 0 ? new Chess() : new Chess(G.moves[k].fen), l = k < 0 ? null : G.moves[k]; chsBoard.set({pcs: flat(c), last: l && l.from ? [sqI(l.from), sqI(l.to)] : null, anim}); };
-    chsBoard.make($('#chBoard'), 8, mc === 'b', null); const G = rebuild(mv, mc), end = G.moves.length - 1;
-    if (sv || GT.still || matchMedia('(prefers-reduced-motion: reduce)').matches){ at(end, G, false); return; }
-    // the board plays the game through, over and over
-    let k = -1, hold = 0; at(-1, G, false); const el = $('#chBoard');
-    const run = () => { if (!el.isConnected) return; if (hold){ hold--; } else if (k >= end){ k = -1; at(-1, G); hold = 1; } else { at(++k, G); if (k === end) hold = 3; } gmLater(run, 1300); };
+    // put a game on the board, from your side if it's yours; pressing the board opens it (or carries on with it)
+    const hb = $('#chHB'), names = hb.querySelectorAll('.chs-hp');
+    const show = o => { names[0].innerHTML = line(o.op || o.b, 'b'); names[1].innerHTML = o.op ? line('me') : line(o.w, 'w') + `<small>${o.at}</small>`;
+      delete hb.dataset.cx; delete hb.dataset.cgame; if (o.save) hb.dataset.cx = 'resume'; else if (o.op) hb.dataset.cgame = o.i;
+      hb.disabled = !o.op; hb.setAttribute('aria-label', o.save ? 'Continue your game' : o.op ? `Look at your game against ${o.op.name}` : `${o.w} against ${o.b}, ${o.at}`);
+      chsBoard.make($('#chBoard'), 8, o.mc === 'b', null); return rebuild(o.mv, o.mc); };
+    if (sv){ const G = show({...sv, op, save: 1}); at(G.moves.length - 1, G, false); return; }
+    const list = playlist(K.games); let q = 0, G = show(list[0]);
+    if (GT.still || matchMedia('(prefers-reduced-motion: reduce)').matches){ at(G.moves.length - 1, G, false); return; }
+    // each game plays through, rests on its last position, then makes way for the next
+    let k = -1; at(-1, G, false);
+    const run = () => { if (!hb.isConnected) return;
+      if (k < G.moves.length - 1){ at(++k, G); gmLater(run, k === G.moves.length - 1 ? 4500 : 1200); return; }
+      hb.classList.add('swap'); gmLater(() => { if (!hb.isConnected) return; q = (q + 1) % list.length; G = show(list[q]); k = -1; at(-1, G, false); hb.classList.remove('swap'); gmLater(run, 1500); }, 350); };
     gmLater(run, 1400);
   }
   function gamesPage(){
