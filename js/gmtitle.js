@@ -168,17 +168,18 @@ GM_TITLE['kingdom'] = (() => {
       K && {k: 'continue', t: 'Continue', s: K.realm, s2: line(K), ic: 'icons/icon-capital'}, {k: 'new', t: 'New realm', ic: 'icons/icon-land-claimed'}, o.length && {k: 'load', t: 'Realms', ic: 'icons/icon-land-unclaimed'},
       {k: 'records', t: 'Annals', ic: 'icons/icon-lore'}, {k: 'how', t: 'Ask Aldric', ic: 'icons/icon-council'}, {k: 'set', t: 'Settings', ic: 'icons/icon-lane-smith'}, {k: 'quit', t: 'Leave', ic: 'gui/util-horn'}].filter(Boolean); },
     item: (x, i) => `<button class="gtk-ban${x.k === 'continue' ? ' big' : i % 2 ? ' blue' : ''}" data-gt="${x.k}" style="--i:${i}"><i aria-hidden="true"></i><img src="${A(x.ic)}" alt=""><b>${esc(x.t)}</b>${x.s ? `<small class="nm">${esc(x.s)}</small>` : ''}${x.s2 ? `<small>${esc(x.s2)}</small>` : ''}</button>`,
-    fresh: g => { const K = of(g); return aldric('displeased', `<p>“A new realm? Then ${esc(K.realm)} ends, Your Majesty${held(K) > 1 ? `, and all ${held(K)} of its lands with it` : ''}.”</p><p>“Nothing is lost until you press the seal on Ilse’s table. Look at her chart first if you like.”</p>
+    fresh: g => { const K = of(g); return aldric('displeased', `<p>“Forgive me, Your Majesty, but if you found a new realm, you will lose ${esc(K.realm)}${held(K) > 1 ? ` and all ${held(K)} of its lands` : ''}. Are you certain?”</p><p>“You may look over the map table first. Nothing is given up until you press the royal seal.”</p>
       <div class="gt-btns"><button class="gt-btn" data-gt="back" data-auto>Keep my realm</button><button class="gt-btn" data-gt="new2">See Ilse’s table</button></div>`); },
     records: g => { const r = GM.rec['kingdom'] || {}, past = ((all()['line:' + g.id] || {}).past || []).slice().reverse();
       return `<div class="gtk-tally"><span><b>${r.plays || 0}</b>councils held</span><span><b>${r.best || 0}</b>most lands at once</span><span><b>${past.length}</b>rulers before you</span></div>
-        ${past.length ? `<ol class="gtk-past">${past.map(p => `<li><b>${esc(p.title)}</b><small>${esc(p.realm)} · ${p.years} year${p.years === 1 ? '' : 's'} · ${lands(p.lands)} · ${p.end === 'golden' ? 'ended in a Golden Age' : 'the realm fell'}</small></li>`).join('')}</ol>` : '<p class="gt-ps">No reign has ended yet. When one does, it’s written down here.</p>'}`; },
-    how: () => aldric('neutral', `<p>“Pick a land and hold council there. We bring you petitions, and each one is a question from your chronicles. Judge well and the land warms to you. At 60% it kneels. At 85% it flourishes.”</p>
-      <p>“Every council takes a month. Your lands pay their dues, Hesta’s crew builds, and you’ll want grain put by before winter.”</p>
-      <p>“Watch your borders. The rival realms push, and a land you never visit will drift to them. Answer their envoys, or let Rhea march.”</p>
-      <p>“When every land answers to you, call the Grand Council. Get through that and they’ll call it a Golden Age.”</p>`),
+        ${past.length ? `<ol class="gtk-past">${past.map(p => `<li><b>${esc(p.title)}</b><small>${esc(p.realm)} · ${p.years} year${p.years === 1 ? '' : 's'} · ${lands(p.lands)} · ${p.end === 'golden' ? 'ended in a Golden Age' : 'the realm fell'}</small></li>`).join('')}</ol>` : '<p class="gt-ps">Your finished realms will be listed here.</p>'}`; },
+    how: () => aldric('neutral', `<p>“Welcome, Your Majesty. I am Aldric, your chancellor. Our aim is to bring every land on this map under your crown. To win one over, choose it and hold a council there. Your advisors will put questions to you, drawn from your own quizzes.”</p>
+      <p>“Each right answer brings in gold and earns you the people’s loyalty. At 60% loyalty the land joins your kingdom, and at 85% it is truly thriving.”</p>
+      <p>“A council takes a month. When it ends, your lands pay their taxes and your people must be fed, so do store grain before winter. Visit your lands as well, and Hesta will build whatever they need.”</p>
+      <p>“Be wary of the rival kingdoms, for they want the lands along your border. Hold councils there to keep the people on your side, or send Captain Rhea with an army.”</p>
+      <p>“And never let your Favor sit at zero for two months, or you will lose the throne. Once every land is yours, call the Grand Council. Succeed there, sire, and your reign will be remembered as a Golden Age.”</p>`),
     page: (t, h, k) => `<div class="gtk-page gtk-${k}"><h2>${esc(t)}</h2><div class="gtk-in">${h}</div>${k === 'pause' || k === 'new' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
-    pause: {t: 'Court is in recess', risk: () => { const V = window.KG && KG.V; return V && KG.inFight && KG.inFight() ? 'If you go now, the field is lost.' : ''; }},
+    pause: {t: 'Court is in recess', risk: () => { const V = window.KG && KG.V; return V && KG.inFight && KG.inFight() ? 'If you leave now, Your Majesty, we lose this battle.' : ''; }},
     word: {resume: 'Return to court', leave: 'Leave the realm', fresh: 'Found a new realm?', load: 'Other realms', records: 'The royal annals', how: 'Ask Aldric'},
     fx: {move: () => gsNoise(0, .09, .05, 1900, .8, 'bandpass', 1100), pick: () => KG.fx('wood'), open: () => KG.fx('page'), back: () => KG.fx('page')},
   };
@@ -223,13 +224,14 @@ GM_TITLE['flower-hangman'] = (() => {
     records: g => { const F = up(g), all = mine(g), best = (GM.rec['flower-hangman'] || {}).best || 0, count = k => F.filter(f => f.k === k).length;
       return `<div class="gtf-tally"><span><b>${F.length}</b>in bloom</span><span><b>${F.filter(f => f.r === 2).length}</b>rare colors</span><span><b>${all.filter(f => f.w).length}</b>gone to seed</span><span><b>${best}</b>most in one go</span></div>
         <ul class="gtf-kinds">${FG_KINDS.map(k => `<li class="${count(k) ? '' : 'none'}"><span>${fgHead(k)}</span><b>${NAMES[k]}</b><small>${count(k) || 'none yet'}</small></li>`).join('')}</ul>`; },
-    how: () => alder(`<p>“I give you a meaning, you find the word, a letter at a time. Get a letter wrong and the flower drops a petal or two. Six wrong and it’s gone to seed.”</p>
-      <p>“Know it already? Then say it. The fewer letters you needed, the rarer the color. Say the wrong word and it costs you double.”</p>
-      <p>“Three in a row brings the bee, and she’ll find you a letter.”</p>
-      <p>“Whatever blooms goes out in the garden. It droops if you leave it too long, so come back and water it. A flower only wants its word.”</p>`),
+    how: () => alder(`<p>“Morning! I’m Mr. Alder. I’ve looked after this garden for about forty years, so I could use the help. I’ll give you a clue, and you guess the word one letter at a time. Every letter you get right helps the flower open.”</p>
+      <p>“Get a letter wrong and it’ll drop a few petals. Six wrong letters and we’ve lost that one, I’m afraid. Don’t worry, it happens to all of us.”</p>
+      <p>“If you already know the word, go ahead and type the whole thing. The fewer letters you needed, the rarer the color you’ll get. Just be sure of it, because a wrong guess counts as two wrong letters.”</p>
+      <p>“Get three in a row and one of my bees will come over. Give her a click and she’ll find you a letter.”</p>
+      <p>“When a flower blooms, we plant it out in your garden. They do get thirsty after a day or so, so stop by and water them. You just type the word again, and it helps you remember it too.”</p>`),
     page: (t, h, k) => `<div class="gtf-page gtf-${k}"><h2>${esc(t)}</h2><div>${h}</div>${k === 'pause' ? '' : '<button class="gt-btn gt-backb" data-gt="back">Back</button>'}</div>`,
-    pause: {t: 'Tea break', risk: () => GB['flower-hangman'] && GMR && !GMR.done && GMR.cur && !GMR.over && !GMR.beds ? 'The word in the pot won’t keep if you go now. The ones you’ve finished will.' : ''},
-    word: {resume: 'Back to it', leave: 'Leave', records: 'The almanac', how: 'Mr. Alder'},
+    pause: {t: 'Tea break', risk: () => GB['flower-hangman'] && GMR && !GMR.done && GMR.cur && !GMR.over && !GMR.beds ? 'If you leave now, you’ll lose the word you’re on. The ones you’ve finished are saved.' : ''},
+    word: {resume: 'Back to the garden', leave: 'Leave', records: 'The almanac', how: 'Mr. Alder'},
     fx: {move: () => gsNoise(0, .07, .035, 2600, .9, 'bandpass', 1500), pick: () => { gsNoise(0, .12, .08, 700, .7, 'lowpass', 300); const b = document.activeElement; if (b && b.matches('.gtf-p')) b.classList.add('pluck'); }, open: () => gsNoise(0, .2, .05, 1500, .6, 'bandpass', 900), back: () => gsNoise(0, .14, .05, 900, .6, 'bandpass', 500)},
   };
 })();

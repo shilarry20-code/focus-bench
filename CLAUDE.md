@@ -22,6 +22,9 @@
    pick and a different way of opening. Don't fall back on "logo at the top left, a row of items along the bottom".
    Used so far: Kingdom (a row of banners hanging from a pole), Flower hangman (one giant flower whose petals are the
    options, with the name in its middle).
+   What characters say should fit who they are and the time and place they're from (a chancellor is formal, an old
+   gardener is warm), but every line has to be something a real person in that role would actually say out loud, and
+   make sense the first time you hear it. No riddles, no clipped half-sentences, no made-up sayings, no poetic hints.
 6. Never paste secrets (keys, tokens). The Firebase service-account JSON lives only in the GitHub secret `FIREBASE_SA`.
 
 ## Where things are
