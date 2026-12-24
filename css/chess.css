@@ -53,9 +53,6 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-clock { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 98px; text-align: right; padding: 6px 12px; border-radius: 6px; opacity: .55; background: #12151a; color: #eef0f3; } .chs-clock.w { background: #eef0f3; color: #1c2026; }
 .chs-clock.run { opacity: 1; } .chs-clock.run.low { background: #cf3a2c; color: #fff; }
 
-/* a king that can't be taken yet stands in a ring */
-.chs-p.safe::before { content: ''; position: absolute; inset: 5%; border-radius: 50%; border: 2px solid var(--go); background: rgba(226, 166, 61, .22); }
-.chs-truce { grid-column: 1 / -1; font-size: 13px; color: var(--mut); } .chs-truce b { color: var(--go); font-variant-numeric: tabular-nums; }
 /* ratings, and the questions missed in a past game */
 .chs-pn > b small, .chs-foe small { margin-left: 7px; font-size: 13px; font-weight: 500; color: var(--mut); font-variant-numeric: tabular-nums; } .chs-foe small { margin-left: -2px; }
 .chs-rate { margin-top: 12px; text-align: center; font-size: 14px; color: var(--mut); } .chs-rate b { font-size: 20px; color: var(--tx); margin: 0 4px; } .chs-rate i, .chs-row .dt i { font-style: normal; font-weight: 700; } .chs-row .dt i { margin-right: 8px; } .gm-chess i.up { color: var(--ok); } .gm-chess i.down { color: var(--no); }

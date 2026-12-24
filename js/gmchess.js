@@ -7,7 +7,7 @@
    - Real time: no turns. Answer right, then you have 10 seconds to move any piece that isn't resting; each piece
      rests 8 seconds after it moves. No check rule: take the king to win.
    - 4 players: four armies on a cross-shaped board, always real time. Take a king to knock that player out (their
-     pieces leave the board). Kings can't be taken in the first minute. Last king standing wins.
+     pieces leave the board). Last king standing wins.
    You have a chess rating for each mode (it starts at 900 and moves with every result), and the other players are real
    players with a chess rating near it, or below or above it if you pick that. In the 2-player modes they play with Stockfish (GPL-3.0,
    assets/stockfish), set weaker or stronger by their rating; Stockfish isn't built for 4 players, so there they play
@@ -140,7 +140,7 @@ const chsBoard = (() => {
     gone.forEach(([, x]) => { if (drag && drag.x === x) dragEnd(); if (o.anim === false) x.el.remove(); else { x.el.classList.add('out'); setTimeout(() => x.el.remove(), 170); } });
     BD.snap = false;
     o.pcs.forEach((p, i) => { const x = p && BD.els.get(i); if (!x) return;
-      x.el.classList.toggle('safe', !!p.safe); let c = x.el.querySelector('.chs-cool'); if (!p.cool){ if (c){ c.remove(); x.el.classList.remove('rest'); } return; }
+      let c = x.el.querySelector('.chs-cool'); if (!p.cool){ if (c){ c.remove(); x.el.classList.remove('rest'); } return; }
       if (!c){ x.el.classList.add('rest'); x.el.insertAdjacentHTML('beforeend', '<span class="chs-cool"><b></b></span>'); c = x.el.lastChild; }
       c.style.setProperty('--a', Math.round(p.cool[1] * 360) + 'deg'); c.firstChild.textContent = p.cool[0]; });
     const dots = new Set(o.dots || []);
@@ -230,7 +230,7 @@ const chReact = p => Math.min(8200, (900 + Math.random() * 1500 + (Math.random()
 const gmChess = (() => {
   let R0, ST;
   const MODES = [['turn', 'Turn by turn', 'Checkmate wins'], ['live', 'Real time', 'No turns, take the king'], ['four', '4 players', 'Last king standing']];
-  const REST = 8000, MOVE_WIN = 10000, LIMIT = 15 * 60 * 1000, ARMY4 = 'ruyg', TRUCE = 60 * 1000;
+  const REST = 8000, MOVE_WIN = 10000, LIMIT = 15 * 60 * 1000, ARMY4 = 'ruyg';
   // turn by turn time controls: minutes | seconds added after each turn
   const TCS = [['Bullet', [['1 min', '1+0'], ['1 | 1', '1+1'], ['2 | 1', '2+1']]], ['Blitz', [['3 min', '3+0'], ['3 | 2', '3+2'], ['5 min', '5+0']]], ['Rapid', [['10 min', '10+0'], ['15 | 10', '15+10'], ['30 min', '30+0']]]];
   const tcNow = () => GM.opt.chessTC || '10+0', sideNow = () => GM.opt.chessSide || 'w';
@@ -409,7 +409,7 @@ const gmChess = (() => {
   // whatever the mode: is this a piece I can move right now, where can it go, and moving it
   const turnMode = () => R0.mode === 'turn';
   function mine(i){ const r = R0; if (r.phase !== 'move' || r.done) return false; if (turnMode()){ const p = r.c.get(sqName(i)); return !!p && p.color === r.mc; } const P = r.B.cells[i]; return !!P && P.s === 0 && !resting(P); }
-  function targets(i){ if (!mine(i)) return []; return turnMode() ? [...new Set(R0.c.moves({square: sqName(i), verbose: true}).map(m => sqI(m.to)))] : movesOf(R0.B, i); }
+  function targets(i){ if (!mine(i)) return []; return turnMode() ? [...new Set(R0.c.moves({square: sqName(i), verbose: true}).map(m => sqI(m.to)))] : chMoves(R0.B, i); }
   const redraw = () => turnMode() ? turnDraw() : liveDraw();
   function tryMove(a, b){
     const r = R0;
@@ -620,8 +620,6 @@ const gmChess = (() => {
     r.ps.forEach((p, s) => { if (!p.me) gmLater(() => botLive(p, s), gmBotDelay(p) + 900); });
     liveAsk(); gmEvery(liveTick, 250);
   }
-  const truce = () => R0.mode === 'four' ? Math.max(0, TRUCE - (Date.now() - R0.t0)) : 0;
-  const movesOf = (B, i) => { const l = chMoves(B, i); return truce() ? l.filter(t => !B.cells[t] || B.cells[t].k !== 'k') : l; };
   const resting = P => P.rest && P.rest > Date.now();
   function liveAsk(){
     const r = R0; if (r.done) return;
@@ -631,7 +629,7 @@ const gmChess = (() => {
     const r = R0; if (r.phase !== 'q' || r.done) return;
     const ok = gmRecord(r.q, i); markAns(i);
     if (ok){
-      const movable = r.B.cells.some((P, k) => P && P.s === 0 && !resting(P) && movesOf(r.B, k).length);
+      const movable = r.B.cells.some((P, k) => P && P.s === 0 && !resting(P) && chMoves(r.B, k).length);
       if (!movable){ r.phase = 'wait'; msg('Every piece you could move is resting.', 'ok'); gmLater(liveAsk, 1200); return; }
       r.phase = 'move'; r.until = Date.now() + MOVE_WIN;
       msg('<b>Your move.</b><b class="chs-win" id="chWin">10</b>', 'ok'); liveDraw(); return;
@@ -673,19 +671,17 @@ const gmChess = (() => {
     finish(best === 0, `Time’s up. ${best === 0 ? 'You' : esc(r.ps[best].name)} had the most pieces left.`);
   }
   function liveDraw(){
-    const r = R0, B = r.B, now = Date.now(), safe = truce();
-    // your king: red, with a sound the moment it's attacked (in 4 players, once kings can be taken or nearly)
-    const hit = !r.done && !B.out.includes(0) && safe < 10000 && kingHit(B, 0); if (hit && !r.hit) chSnd('alarm'); r.hit = hit;
-    if (r.mode === 'four' && !safe && !r.truceOver){ r.truceOver = 1; chSnd('offer'); log('Kings can be taken now'); }
-    chsBoard.set({pcs: B.cells.map(P => P ? {a: army(P.s), k: P.k, safe: P.k === 'k' && safe > 0, cool: !r.done && resting(P) ? [Math.ceil((P.rest - now) / 1000), (P.rest - now) / REST] : null} : null),
+    const r = R0, B = r.B, now = Date.now();
+    // your king: red, with a sound the moment it's attacked
+    const hit = !r.done && !B.out.includes(0) && kingHit(B, 0); if (hit && !r.hit) chSnd('alarm'); r.hit = hit;
+    chsBoard.set({pcs: B.cells.map(P => P ? {a: army(P.s), k: P.k, cool: !r.done && resting(P) ? [Math.ceil((P.rest - now) / 1000), (P.rest - now) / REST] : null} : null),
       last: r.last ? [r.last.from, r.last.to] : null, sel: r.sel, dots: r.sel == null ? [] : targets(r.sel), check: hit ? B.cells.findIndex(P => P && P.s === 0 && P.k === 'k') : -1, grab: mine});
     if (B.n === 8) capDraw(B.cells.filter(Boolean).map(P => [P.k, P.s]));
     const pl = $('#chPlayers');
     if (pl){
       const h = r.ps.map((p, s) => { const out = B.out.includes(s), cnt = B.cells.filter(P => P && P.s === s).length, st = out ? 'Out' : r.done ? '' : p.me ? (hit ? 'King attacked' : r.phase === 'move' ? 'Your move' : '') : p.st === 'Missed a question' ? 'Missed' : '';
         return `<div class="chs-pl${out ? ' out' : ''}" style="--c:${CHS_DOT[ARMY4[s]]}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<b>${p.me ? 'You' : esc(p.name)}</b><small>${st || cnt}</small></div>`; }).join('');
-      const top = safe && !r.done ? `<div class="chs-truce">Kings are safe for <b>${gmClock(Math.ceil(safe / 1000))}</b></div>` : '';
-      if (pl._h !== top + h){ pl._h = top + h; pl.innerHTML = top + h; }
+      if (pl._h !== h){ pl._h = h; pl.innerHTML = h; }
     }
     if (r.mode === 'live' && !r.done){ pstat(0, hit ? 'King attacked' : r.phase === 'move' ? 'Your move' : '', hit ? 'no' : 'go'); pstat(1, r.ps[1].st === 'Missed a question' ? 'Missed' : 'Answering', r.ps[1].st === 'Missed a question' ? 'no' : ''); }
   }
@@ -700,11 +696,11 @@ const gmChess = (() => {
   function botPick(p, s, again){
     const r = R0; if (r.done || r.B.out.includes(s)) return;
     const B = r.B; let opts = [];
-    B.cells.forEach((P, i) => { if (P && P.s === s && !resting(P)) movesOf(B, i).forEach(t => opts.push([i, t])); });
+    B.cells.forEach((P, i) => { if (P && P.s === s && !resting(P)) chMoves(B, i).forEach(t => opts.push([i, t])); });
     if (!opts.length){ p.st = 'Waiting'; again(); return; }
     // a king they can take, they take
     const kill = opts.find(([, t]) => B.cells[t] && B.cells[t].k === 'k');
-    const done = mv => { if (r.done || R0 !== r || GMR !== r) return; const P = mv && B.cells[mv[0]]; if (P && P.s === s && !resting(P) && movesOf(B, mv[0]).includes(mv[1])) liveMove(s, mv[0], mv[1]); p.st = 'Answering…'; again(); };
+    const done = mv => { if (r.done || R0 !== r || GMR !== r) return; const P = mv && B.cells[mv[0]]; if (P && P.s === s && !resting(P) && chMoves(B, mv[0]).includes(mv[1])) liveMove(s, mv[0], mv[1]); p.st = 'Answering…'; again(); };
     if (kill){ done(kill); return; }
     // their own king is attacked: they usually see it, and only look at moves that save it
     if (kingHit(B, s) && Math.random() < .5 + p.acc * .5){ const safe = opts.filter(m => !kingHitAfter(B, s, m)); if (safe.length) opts = safe; }
