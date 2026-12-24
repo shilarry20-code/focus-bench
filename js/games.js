@@ -248,7 +248,7 @@ function gmOpenPick(gameId){
     ${terms.length ? `<div class="gm-pick-sec"><div class="gm-pick-sh"><b>From the guide</b></div>${terms.map(row).join('')}</div>` : ''}
     ${!src.length ? '<p class="hint">This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>' : ''}
     ${lens ? `<div class="gm-pick-sec"><b class="gm-pick-lab">${gameId === 'match' ? 'Size' : gameId === 'tug-of-war' ? 'Rope length' : gameId === 'paper-planes' ? 'Flight time (seconds)' : gameId === 'swim-relay' ? 'Relay length' : 'Race length'}</b><div class="gm-lens">${lens.map(([l, v]) => `<button class="small-btn" data-glen="${v}" aria-pressed="${v === len}">${l} · ${v}</button>`).join('')}</div></div>` : ''}
-    <div class="gm-pick-f"><small class="hint" id="gmPickN"></small><span class="g-bar-sp"></span><button class="small-btn" data-gm="pickx">Cancel</button>${x ? `<button class="small-btn accent" data-gm="go">${gameId === 'boat-race' ? 'Start race' : gameId === 'chess' ? 'Next: pick a mode' : 'Start'}</button>` : '<button class="small-btn accent" data-gm="pickx">Done</button>'}</div></div>`;
+    <div class="gm-pick-f"><small class="hint" id="gmPickN"></small><span class="g-bar-sp"></span><button class="small-btn" data-gm="pickx">Cancel</button>${x ? `<button class="small-btn accent" data-gm="go">${gameId === 'boat-race' ? 'Start race' : gameId === 'chess' ? 'Open chess' : 'Start'}</button>` : '<button class="small-btn accent" data-gm="pickx">Done</button>'}</div></div>`;
   m.hidden = false; gmPickCount();
 }
 function gmPickCount(){
@@ -329,7 +329,7 @@ function gmPlay(g, id, st, replay){
   if (GMR.fresh && GM_TITLE[id]) GM_TITLE[id].wipe(g);   // a new game replaces the saved one only now that it starts
   GMR.fresh = false; GMR.at = 'play'; if (typeof gtChrome === 'function') gtChrome();
   delete GMR.mood;   // the start scene's song ends; the game says which of its songs fits from here
-  if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); gsPlay('start'); }
+  if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); if (id !== 'chess') gsPlay('start'); }
   GM_PLAYS[id]().start(GMR, st);
   if (typeof GMUS === 'object') GMUS.start(id);
 }
