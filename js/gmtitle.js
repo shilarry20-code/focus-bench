@@ -203,11 +203,14 @@ GM_TITLE['flower-hangman'] = (() => {
     set: im('gui/fork', 't1') + im('gui/trowel', 't2'),
     quit: im('gui/gate', 'g1') + im('gui/gate-open', 'g2'),
   }).map(([k, h]) => [k, `<i class="gtf-ic ${k}" aria-hidden="true">${h}</i>`]));
+  // where your flowers grow by the shed: loose clumps at different depths (x across the bed, y how far back, a lean, and which way
+  // the head is turned and by how much)
+  const BED = [[.30, .28, -4, -24, .8], [.72, .16, 5, 20, .86], [.42, .06, 6, 8, .74], [.86, .44, -3, -30, .78], [.17, .52, 4, 26, .82], [.60, .60, -6, -12, .7], [.08, .10, -7, -34, .84], [.96, .08, 8, 34, .76], [.50, .40, 2, -8, .9]];
   const NAMES = {cosmos: 'Cosmos', poppy: 'Poppies', lily: 'Lilies', anemone: 'Anemones', daisy: 'Daisies', clematis: 'Clematis'};
   return {
-    scene: g => { const F = up(g).filter(f => !fgDry(f)).sort((a, b) => (b.r || 0) - (a.r || 0) || b.t - a.t).slice(0, 5);
-      return `<div class="gtf-bg" aria-hidden="true"><div class="gtf-paint"></div><div class="gtf-mine">${F.map((f, i) => `<span class="gtf-own" style="--i:${i};--s:${1 + (i * 7 % 4) * .05}">${stalk(f.k, {open: 1, rare: f.r || 0})}</span>`).join('')}</div>
-        <div class="gtf-big"><img class="gtf-stem" src="${D}stem.webp" alt=""><img class="gtf-lf a" src="${D}leaf-broad.webp" alt=""><img class="gtf-lf b" src="${D}leaf-broad.webp" alt="">${[30, 90, 150, -150, -90, -30].map(a => `<img class="gtf-back" style="--a:${a}deg" src="${D}flowers/cosmos-a.webp" alt="">`).join('')}</div></div><img class="gtf-bee" src="${D}bee.webp" alt="">`; },
+    scene: g => { const F = up(g).filter(f => !fgDry(f)).sort((a, b) => (b.r || 0) - (a.r || 0) || b.t - a.t).slice(0, 9);
+      return `<div class="gtf-bg" aria-hidden="true"><div class="gtf-paint"></div><div class="gtf-mine">${F.map((f, i) => { const [x, y, t, r, q] = BED[i]; return `<span class="gtf-own" style="--i:${i};--x:${x};--y:${y};--t:${t}deg;--r:${r}deg;--q:${q};z-index:${Math.round(99 - y * 100)}"><i class="gtf-soil"></i>${stalk(f.k, {open: 1, rare: f.r || 0})}</span>`; }).join('')}</div>
+        <div class="gtf-big"><i class="gtf-soil"></i><img class="gtf-stem" src="${D}stem.webp" alt=""><img class="gtf-lf a" src="${D}leaf-broad.webp" alt=""><img class="gtf-lf b" src="${D}leaf-broad.webp" alt="">${[30, 90, 150, -150, -90, -30].map(a => `<img class="gtf-back" style="--a:${a}deg" src="${D}flowers/cosmos-a.webp" alt="">`).join('')}</div></div><img class="gtf-bee" src="${D}bee.webp" alt="">`; },
     logo: '<img class="gtf-mid" src="assets/garden/flowers/cosmos-c.webp" alt=""><h1 class="gtf-logo"><img src="assets/garden/gui/logo.webp" alt="Flower Hangman"></h1>',
     saved: () => null, others: () => [], wipe: () => {}, fresh: () => '',
     items: g => { const F = mine(g), dry = F.filter(fgDry).length; return [{k: 'new', t: 'Plant'}, {k: 'garden', t: 'Garden', s: !F.length ? 'nothing yet' : dry ? `${dry} need${dry === 1 ? 's' : ''} water` : n(up(g).length, 'flower'), off: !F.length, dry},

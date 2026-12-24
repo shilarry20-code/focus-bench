@@ -135,9 +135,14 @@ body.gt-title .gm-calcbtn{display:none}
 .gt-flower-hangman:not([data-at=press]) .gtf-logo{width:calc(var(--d)*.305)}
 .gt-flower-hangman[data-at=press] .gtf-logo{top:-24cqh}
 .gt-flower-hangman .gt-press{left:var(--cx);right:auto;translate:-50% 0;bottom:4cqh;white-space:nowrap;padding:3px 14px;border-style:solid;border-width:10px 15px 12px;border-image:url(../assets/garden/gui/btn-cream.webp) 26 40 30 40 fill/10px 15px 12px stretch;font:600 max(18px,2.8cqh)/1.2 Lora,Georgia,serif;color:#4a3626;animation:gtfHint 2.4s ease-in-out infinite;outline:0;z-index:4}
-/* your own flowers, in the bed by the shed */
-.gtf-mine{position:absolute;left:60cqw;right:3cqw;bottom:calc(var(--ph)*.055);height:calc(var(--ph)*.2);display:flex;justify-content:space-around}
-.gtf-own{position:relative;display:block;width:calc(var(--ph)*.115);height:calc(100%*var(--s));align-self:flex-end;flex:none}.gtf-own .fg-stalk{display:block;inset:0;animation-delay:calc(var(--i)*-1.7s)}.gtf-own .fg-stem{display:block;height:71%}.gtf-own .fg-hold{display:block}
+/* your own flowers, growing in the bed by the shed: smaller and paler further back, each in its own bit of turned soil */
+.gtf-mine{position:absolute;left:60cqw;right:6cqw;bottom:calc(var(--ph)*.025);height:calc(var(--ph)*.13)}
+.gtf-own{--k:calc(1 - var(--y)*.42);position:absolute;left:calc(var(--x)*100%);bottom:calc(var(--y)*100%);width:calc(var(--ph)*.125*var(--k));height:calc(var(--ph)*.215*var(--k));margin-left:calc(var(--ph)*-.0625*var(--k));filter:saturate(calc(1 - var(--y)*.3)) brightness(calc(1 + var(--y)*.06))}
+.gtf-own .fg-stalk{display:block;inset:0;rotate:var(--t);transform-origin:50% 100%;animation-duration:calc(5s + var(--i)*.4s);animation-delay:calc(var(--i)*-1.7s)}.gtf-own .fg-stem{display:block;height:71%}.gtf-own .fg-hold{display:block;transform:rotate(var(--r)) scaleY(var(--q))}
+.gtf-soil{position:absolute;left:50%;bottom:-3.500%;width:62%;height:11%;transform:translateX(-50%)}
+.gtf-soil:before{content:"";position:absolute;left:12%;top:30%;width:135%;height:62%;border-radius:50%;background:radial-gradient(closest-side,rgba(84,54,34,.42),transparent);transform:rotate(3deg)}
+.gtf-soil:after{content:"";position:absolute;inset:0;z-index:1;border-radius:50% 50% 46% 54%/78% 72% 30% 34%;background:radial-gradient(ellipse at 38% 20%,#c49c74,#a97d58 75%);border:1.3px solid rgba(90,58,36,.6);border-bottom-color:transparent}
+.gtf-big .gtf-soil{left:0;bottom:auto;top:calc(100cqh - var(--cy) - var(--ph)*.092);width:calc(var(--ph)*.15);height:calc(var(--ph)*.034)}.gt-flower-hangman[data-at=press] .gtf-big .gtf-soil{opacity:0}.gtf-big .gtf-soil{transition:opacity .4s .5s}
 .gtf-bee{position:absolute;left:58cqw;top:26cqh;width:calc(var(--ph)*.075);translate:-50% -50%;transform:scaleX(-1);transition:left .9s cubic-bezier(.4,.1,.3,1),top .9s cubic-bezier(.4,-.4,.4,1.3);animation:gtfBob 2.6s ease-in-out infinite;z-index:4;pointer-events:none}.gtf-bee.flip{transform:none}
 @keyframes gtfHint{50%{transform:translateY(-5px)}}
 @keyframes gtfBob{50%{margin-top:-12px}}
