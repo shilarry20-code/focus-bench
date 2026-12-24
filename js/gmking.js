@@ -989,7 +989,8 @@ GM_MUSIC['kingdom'] = {
   },
   // Hesta's site, in words: honest work, steady and stubborn, a little proud; a hurdy-gurdy tune in D Dorian over its own
   // drone, the mason's hammer keeping time in 4/4, no hurry, every beat a stone set.
-  build: {
+  build: {   // recorded: "Stone Mason's Work", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/site.mp3', from: 0, to: 175.40, fileVol: .45,
     bpm: 92, lead: 'hurdy', leadVol: .8, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .028, lp: 500},
     chords: ['Dm', 'C', 'Dm', 'Am', 'Dm', 'G', 'C', 'Dm'],
