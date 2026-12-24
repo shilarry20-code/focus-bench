@@ -228,3 +228,5 @@ body:has(.gm-flower-hangman) .gm-snd{box-sizing:border-box;width:min(340px,calc(
   body:has(.gm-flower-hangman):not(:has(#gmFs)) .gm-menub{right:122px}
   body:has(.gm-flower-hangman) .gm-snd{top:66px;bottom:auto}
 }
+/* the painting is wider than some screens: nothing may scroll it sideways when the results come into view */
+.fg-room:not(.fg-garden){overflow:clip}
