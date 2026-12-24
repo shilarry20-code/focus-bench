@@ -15,12 +15,12 @@ const hkClamp = s => {
 
 // how hard and at what slope the perfect shot leaves the hand from distance d, let go at height h0
 function hkPerfect(d, h0){
-  const th = (d < 3 ? 60 : d < 8 ? 55 : 51) * Math.PI / 180, h = HK.RIM - h0;
+  const h = HK.RIM - h0, th = Math.atan(1.12 - Math.min(12, d) * .02 + 2 * h / d); // so it always comes down into the ring at about 45 degrees
   return {th, v: Math.sqrt(HK.G * d * d / (2 * Math.cos(th) ** 2 * (d * Math.tan(th) - h)))};
 }
 // how the pull (in screen heights) turns into a throw. Farther out you pull farther, and each bit of the pull counts for more
 function hkThrow(spot, px, py){
-  const d = hkDist(spot), h0 = 2.05, P = hkPerfect(d, h0), best = .13 + Math.min(d, 13) * .0105, tol = d < 3 ? .042 : .034 - Math.min(9, d - 3) * .0021;
+  const d = hkDist(spot), h0 = 1.5, P = hkPerfect(d, h0), best = .13 + Math.min(d, 13) * .0105, tol = d < 3 ? .042 : .034 - Math.min(9, d - 3) * .0021;
   const dv = .15 * P.v / (2 * d), da = Math.atan(.13 / d);
   return {th: P.th, h0, best, v: Math.max(1.5, P.v + (py - best) / tol * dv), yaw: px / tol * da};
 }
@@ -55,7 +55,7 @@ function hkSim(spot, t){
   return out;
 }
 function hkBall(spot, t){
-  const a = Math.atan2(-spot.x, -spot.z) - t.yaw, c = t.v * Math.cos(t.th);
+  const a = Math.atan2(-spot.x, -spot.z) + t.yaw, c = t.v * Math.cos(t.th);
   return {x: spot.x, y: t.h0, z: spot.z, py: t.h0, vx: Math.sin(a) * c, vy: Math.sin(t.th) * t.v, vz: Math.cos(a) * c};
 }
 
@@ -85,8 +85,11 @@ function hkCourt(cv, opts){
   const eye = () => { if (glide >= 1) return spot; const e = glide * glide * (3 - 2 * glide); return {x: from.x + (spot.x - from.x) * e, z: from.z + (spot.z - from.z) * e}; };
   let V = null;
   function view(){
-    const s = eye(), d = hkDist(s), ux = -s.x / d, uz = -s.z / d, bk = 1.65; // looking straight at the hoop from just behind the shooter
-    V = {s, d, ux, uz, cx: s.x - ux * bk, cz: s.z - uz * bk, f: H * .89 * Math.sqrt((d + bk) / 3.6), hy: H * .63 + tilt};
+    // over the shooter's shoulder, a step back and to the right, so the ball's path is seen from the side as an arc.
+    // the lens is set so the ball in your hands is always the same size, in the same place
+    const s = eye(), d = hkDist(s); let f = 1; for (let i = 0; i < 6; i++) f = .8 * Math.sqrt((d + 1.5 * f) / 3.6);
+    const ax = -s.x / d, az = -s.z / d, bk = 1.5 * f, sd = 1.5 * Math.min(.56, .37 * W / H), cx = s.x - ax * bk - az * sd, cz = s.z - az * bk + ax * sd, D = Math.hypot(cx, cz);
+    V = {s, d: D - 1.65, D, ux: -cx / D, uz: -cz / D, cx, cz, f: H * f, hy: H * .62 + tilt};
   }
   function P(x, y, z){
     const dx = x - V.cx, dz = z - V.cz, zc = dx * V.ux + dz * V.uz, xc = -dx * V.uz + dz * V.ux; if (zc < .15) return null;
@@ -125,13 +128,13 @@ function hkCourt(cv, opts){
   }
   // half of the rim: the far half goes behind the ball, the near half in front of it
   function ring(far){
-    const n = 40, a0 = Math.atan2(V.s.x, V.s.z) + (far ? Math.PI / 2 : -Math.PI / 2), pts = Array.from({length: n + 1}, (_, i) => { const a = a0 + Math.PI * i / n; return [Math.sin(a) * HK.RR, HK.RIM - shake * .02, Math.cos(a) * HK.RR]; });
+    const n = 40, a0 = Math.atan2(V.cx, V.cz) + (far ? Math.PI / 2 : -Math.PI / 2), pts = Array.from({length: n + 1}, (_, i) => { const a = a0 + Math.PI * i / n; return [Math.sin(a) * HK.RR, HK.RIM - shake * .02, Math.cos(a) * HK.RR]; });
     strings(far); c.lineCap = 'round'; const w = Math.max(3, .038 * V.f / V.d);
     if (far){ c.strokeStyle = '#a5401c'; c.lineWidth = w * 1.5; line([[0, HK.RIM - .02, HK.BZ], [0, HK.RIM - .02, -HK.RR]]); c.stroke(); }
     c.strokeStyle = far ? '#b4461d' : '#ee6a2c'; c.lineWidth = w; line(pts); c.stroke(); if (!far){ c.strokeStyle = 'rgba(255,214,170,.7)'; c.lineWidth = w * .3; line(pts.map(p => [p[0], p[1] + .012, p[2]])); c.stroke(); }
   }
   function strings(far){
-    const n = 12, a0 = Math.atan2(V.s.x, V.s.z), rows = 5, pt = (i, r) => { const a = a0 + i * Math.PI * 2 / n + (r % 2) * Math.PI / n, t = r / (rows - 1), bulge = kick * Math.sin(t * Math.PI) * .07, R = HK.RR * (1 - .42 * t ** .8) + bulge; return [Math.sin(a) * R + sag * t * .05, HK.RIM - t * (.43 + sag * .09), Math.cos(a) * R, Math.cos(a - a0)]; };
+    const n = 12, a0 = Math.atan2(V.cx, V.cz), rows = 5, pt = (i, r) => { const a = a0 + i * Math.PI * 2 / n + (r % 2) * Math.PI / n, t = r / (rows - 1), bulge = kick * Math.sin(t * Math.PI) * .07, R = HK.RR * (1 - .42 * t ** .8) + bulge; return [Math.sin(a) * R + sag * t * .05, HK.RIM - t * (.43 + sag * .09), Math.cos(a) * R, Math.cos(a - a0)]; };
     c.strokeStyle = far ? 'rgba(226,218,214,.6)' : 'rgba(255,253,248,.95)'; c.lineWidth = Math.max(1, .011 * V.f / V.d); c.lineCap = 'round';
     for (let r = 0; r < rows - 1; r++) for (let i = 0; i < n; i++) (r % 2 ? [0, 1] : [0, -1]).forEach(o => { const a = pt(i, r), b = pt(i + o, r + 1); if ((a[3] + b[3] < 0) !== far) return; line([a, b]); c.stroke(); });
   }
@@ -149,16 +152,19 @@ function hkCourt(cv, opts){
     const g = c.createRadialGradient(-r * .35, -r * .45, r * .1, 0, 0, r * 1.05); g.addColorStop(0, 'rgba(255,225,170,.5)'); g.addColorStop(.45, 'rgba(255,200,140,0)'); g.addColorStop(1, 'rgba(50,10,30,.55)'); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore();
   }
   // the ball in your hands
-  const hand = () => ({x: W / 2, y: H * .72, r: H * .058});
+  const hand = () => { if (!V) view(); const s = V.s, p = P(s.x, 1.5, s.z); return {x: p.x, y: p.y, r: HK.BR * p.k}; };
+  const pulled = h => ({x: h.x + pull.x * .5, y: Math.min(H - h.r * .7, h.y + pull.y * .5)});
   function sway(){ const k = Math.max(0, hkDist(spot) - 5) * .0011 * (hot >= 3 ? .5 : 1); return [Math.sin(time * 1.9) * k + Math.sin(time * 3.1) * k * .4, Math.cos(time * 2.3) * k * .7]; }
   function aim(){ const s = sway(), px = pull ? pull.x / H : 0, py = pull ? pull.y / H : 0; return hkThrow(spot, px + s[0], py + s[1]); }
   function held(){
-    const h = hand(); let x = h.x, y = h.y + Math.sin(time * 2) * H * .004;
+    const h = hand(); let x = h.x, y = h.y + (pull ? 0 : Math.sin(time * 2) * H * .004);
+    if (pull) ({x, y} = pulled(h));
     if (pull && pull.y > H * .03){
-      const t = aim(), b = hkBall(spot, t), show = hkDist(spot) < 3 ? .5 : hkDist(spot) < HK.ARC ? .4 : .3, T = 2 * t.v * Math.sin(t.th) / HK.G * show, a = {x: h.x + pull.x * .55, y: h.y + pull.y * .55};
-      for (let i = 1; i <= 11; i++){ const u = i / 11, tt = T * u, p = P(b.x + b.vx * tt, b.y + b.vy * tt - HK.G / 2 * tt * tt, b.z + b.vz * tt); if (!p) continue; const m = Math.min(1, u * 2.2); c.fillStyle = `rgba(255,250,235,${.95 - u * .7})`; c.beginPath(); c.arc(a.x + (p.x - a.x) * m, a.y + (p.y - a.y) * m, H * (.0085 - u * .004), 0, 7); c.fill(); }
-      x = a.x; y = a.y;
-    } else if (pull){ x += pull.x * .55; y += pull.y * .55; }
+      // the real path, from the hand up over the top and part of the way down; from far out you see less of the way down
+      const b = hkBall(spot, aim()), d = hkDist(spot), show = d < 3 ? .86 : d < HK.ARC ? .78 : d < 10 ? .7 : .62, T = 2 * b.vy / HK.G * show, n = 20;
+      c.lineCap = 'round'; c.strokeStyle = 'rgba(255,250,235,.45)'; c.lineWidth = H * .005; c.beginPath(); c.moveTo(x, y); c.lineTo(h.x, h.y); c.stroke();
+      for (let i = 0; i <= n; i++){ const u = i / n, t = T * u, p = P(b.x + b.vx * t, b.y + b.vy * t - HK.G / 2 * t * t, b.z + b.vz * t); if (!p) continue; c.fillStyle = `rgba(255,250,235,${u < .7 ? .95 : .95 - (u - .7) * 2.6})`; c.beginPath(); c.arc(p.x, p.y, H * (.0095 - u * .0045), 0, 7); c.fill(); }
+    }
     ballAt(x, y, h.r, (x - h.x) / h.r * .5);
   }
   function hit(w, v){
@@ -167,14 +173,16 @@ function hkCourt(cv, opts){
   }
   function settle(){ if (res.told) return; res.told = true; const pts = hkPts(spot), out = {in: res.in, pts: res.in ? pts : 0, swish: res.in && !res.rim && !res.board, bank: res.in && res.board > 0, rim: res.rim, d: hkDist(spot)}; hot = res.in ? hot + 1 : 0; wait = res.in ? 1.25 : .9; if (opts.onShot) opts.onShot(out, hot); }
   function shoot(){
-    const t = aim(); pull = null; ball = hkBall(spot, t); res = {in: false, rim: 0, board: 0}; state = 'fly'; acc = 0; trail = []; HKS.play('throw', 3);
-    const p = P(ball.x, ball.y, ball.z), h = hand(); back = 1; ball.hx = h.x; ball.hy = h.y; if (!p) back = 0;
+    const t = aim(), h = hand(), q = pulled(h); pull = null; ball = hkBall(spot, t); res = {in: false, rim: 0, board: 0}; state = 'fly'; acc = 0; trail = []; HKS.play('throw', 3);
+    back = 1; ball.hx = q.x; ball.hy = q.y;
   }
   function tick(now){
     if (dead) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; time += dt;
     if (cv.clientWidth !== W || cv.clientHeight !== H) size(); if (glide < 1) glide = Math.min(1, glide + dt / .75);
     if (state === 'fly'){ acc += dt; while (acc > 1 / 240){ hkStep(ball, 1 / 240, hit); acc -= 1 / 240; } spin -= dt * 7; back = Math.max(0, back - dt / .16); if (ball.floor && !res.told) settle(); if (res.told){ wait -= dt; if (wait <= 0){ state = 'ready'; ball = null; } } }
-    if (V){ const p = ball && !ball.in && P(ball.x, ball.y, ball.z), want = p ? Math.min(H * .3, Math.max(0, H * .1 - (p.y - tilt))) : 0; tilt += (want - tilt) * (1 - Math.exp(-dt * (want > tilt ? 14 : 5))); }
+    if (V){ // look up a little when the ball, or the arc you're aiming, goes higher than the screen
+      let p = ball && !ball.in && P(ball.x, ball.y, ball.z); if (state === 'ready' && pull && pull.y > H * .03){ const b = hkBall(spot, aim()), t = b.vy / HK.G * .9; p = P(b.x + b.vx * t, b.y + b.vy * t - HK.G / 2 * t * t, b.z + b.vz * t); }
+      const want = p ? Math.min(H * (ball ? .3 : .14), Math.max(0, H * .07 - (p.y - tilt))) : 0; tilt += (want - tilt) * (1 - Math.exp(-dt * (want > tilt ? 12 : 5))); }
     kick *= Math.exp(-dt * 5); sagV += (-sag * 210 - sagV * 9) * dt; sag += sagV * dt; shakeV += (-shake * 900 - shakeV * 13) * dt; shake += shakeV * dt;
     draw(); requestAnimationFrame(tick);
   }
@@ -182,7 +190,7 @@ function hkCourt(cv, opts){
     c.setTransform(dpr, 0, 0, dpr, 0, 0); view(); scene();
     // the ball is drawn before or after the board and the rim, depending on where it is
     const b = ball, behind = b && b.z < HK.BZ - .05 && b.y < 4.4; if (behind) flying(); hoopBack();
-    const depth = b && ((b.x - V.cx) * V.ux + (b.z - V.cz) * V.uz) - V.d - 1.65, front = b && !behind && depth < -HK.RR * .9 && !(b.in && b.y > HK.RIM - .5);
+    const depth = b && ((b.x - V.cx) * V.ux + (b.z - V.cz) * V.uz) - V.D, front = b && !behind && depth < -HK.RR * .9 && !(b.in && b.y > HK.RIM - .5);
     if (b && !behind && !front) flying(); ring(false); if (front) flying(); if (state === 'ready' && open) held();
   }
   function flying(){ const p = P(ball.x, ball.y, ball.z); if (back > 0 && p){ const e = back * back, r = HK.BR * p.k; ballAt(p.x + (ball.hx - p.x) * e, p.y + (ball.hy - p.y) * e, r + (hand().r - r) * e, spin); } else drawBall(ball); }
@@ -195,7 +203,7 @@ function hkCourt(cv, opts){
   size(); requestAnimationFrame(t => { last = t; tick(t); });
   return {
     go(s){ if (state !== 'ready') return false; from = eye(); spot = hkClamp(s); glide = 0; if (opts.onSpot) opts.onSpot(spot); return true; },
-    get spot(){ return spot; }, get busy(){ return state !== 'ready'; }, hold(v){ open = v; }, art(a){ Object.assign(art, a); }, stop(){ dead = true; },
+    get hand(){ return hand(); }, get spot(){ return spot; }, get busy(){ return state !== 'ready'; }, hold(v){ open = v; }, art(a){ Object.assign(art, a); }, stop(){ dead = true; },
     // for tests: shoot with a pull given in screen heights
     fire(px, py){ pull = {x: px * H, y: py * H}; shoot(); }
   };
