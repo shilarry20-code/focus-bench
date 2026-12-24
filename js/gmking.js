@@ -910,7 +910,8 @@ GM_HOW['kingdom'] = 'Your questions become a realm. Pick how big the world is on
 //   a hammered dulcimer over harp in G Mixolydian (the flat seventh keeps it old rather than grand), a deep open drone,
 //   and a frame drum pacing like a slow procession.
 GM_MUSIC['kingdom'] = {
-  title: {
+  title: {   // recorded: "Sunrise Over Stone", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/title.mp3', from: 0, to: 121.03, fileVol: .45,
     bpm: 72, lead: 'dulcimer', leadVol: .9, vol: .9,
     drone: {notes: ['G2', 'D3'], v: .022, lp: 480},
     arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 48, v: .042, voice: 'harp', up: 1},
