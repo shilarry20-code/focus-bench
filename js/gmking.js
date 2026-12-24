@@ -919,7 +919,8 @@ GM_MUSIC['kingdom'] = {
       'E5:6 D5:2 C5:4 G4:4', 'B4:4 D5:4 G5:8', 'F5:6 E5:2 C5:4 A4:4', 'D5:8 A4:8', 'E5:4 G5:4 E5:4 C5:4', 'A4:6 C5:2 F5:8', 'D5:4 B4:4 A4:4 G4:4', 'G4:12 r:4'],
     drums: {f: 'X.......x...x...'}, drumVol: .4,
   },
-  war: {
+  war: {   // recorded: "Cold Ground", Google Flow Music (Dec 24)
+    file: 'assets/kingdom/music/battle.mp3', from: 0, to: 172.19, fileVol: .45, fresh: 1,
     bpm: 126, lead: 'hurdy', leadVol: .85, vol: .85,
     drone: {notes: ['D2', 'A2'], v: .03, lp: 460},
     chords: ['Dm', 'Dm', 'C', 'Dm', 'Bb', 'C', 'Gm', 'A', 'Dm', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Dm'],
