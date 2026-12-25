@@ -44,14 +44,12 @@
 - Code: this GitHub repo. Start from the latest `main` here, not from a copy on the owner's computer.
 - Planning notes: the owner's Obsidian vault is the Google Drive folder "Focus Bench code" (id `1naLW8dGif1AdIl0trutXH_1dvgvSpEgZ`),
   and the notes are in "Focus Bench notes" inside it (id `1e9HSqsriHO5u1TTWalHBRlBh1seT2HvA`). Google Drive for desktop puts it on the
-  computer, on the laptop at `G:\My Drive\Focus Bench code` (the drive letter can differ), and syncs it by itself.
+  computer, on both the laptop and the PC at `G:\My Drive\Focus Bench code`, and syncs it by itself.
   - Read the notes there before starting, and update them there in the same turn as the work. A task isn't finished until they are.
   - With a computer connected, ask for that folder and edit the files in place. Without one, use the Google Drive connector: trash the
     old file first, then create the new one. Never have two files with the same name at once: Drive renames one "Games (1).md" and
     links to it break.
-  - `Documents\Focus Bench` is the old place for the notes. Don't update it. The other computer (user folder `memes`) still has notes
-    in it that were never in Drive (Pirate, Fishing, Basketball and Tower design, a newer Kingdom design, maybe more): the first time
-    it can be reached, or its Documents show up in Drive, merge them into the Drive notes without dropping lines, then delete this sentence.
+  - `Documents\Focus Bench` on either computer is the old place for the notes. Everything in it was merged into Drive on Dec 25; don't read or update it.
   - Never open or ask for the antigravity folder (`.gemini\antigravity\scratch\focus-bench`); it's an old copy the owner doesn't want used.
 - The same Drive folder holds the code and art zips. After every merge to `main`, replace the code zip, and the art zip when art changed.
 - Fishing frenzy: the trip, fish table and logbook are in `js/gmfishing.js`, the aquarium in `js/gmaquarium.js`, the art script is
