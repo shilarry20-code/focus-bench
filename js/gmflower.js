@@ -263,6 +263,9 @@ GM_MENU['flower-hangman'].upd = (st, n, g) => {
 //   clarinet waltz over an oom-pah-pah guitar, G major, unhurried.
 // The windowsill, in words: still, morning-bright, patient, room to think; a fingerpicked guitar with a few music box
 //   notes hanging over it, A major, slow, no drums at all.
+// The windowsill in the rain, in words: cozy, drizzle on the glass, a little wistful; lo-fi jazz on a worn electric piano.
+// What holds the recordings together: warm, old-record jazz in a small room. The style and the lead change from place to
+//   place, but they should sound like one band on one album.
 // The garden, in words: grown, sunlit, swaying, a little proud; music box runs like light through leaves and a long,
 //   warm clarinet line, C major in a gentle six-eight.
 // The title, in words: the garden gate before anyone's up, dew, first light, a kettle not on yet; a slow rolling guitar
@@ -282,7 +285,7 @@ menu: {
     'D4:4 G4:4 B4:4', 'D5:8 G5:4', 'E5:4 D5:4 C5:4', 'D#5:4 C5:8', 'B4:4 D5:4 G4:4', 'A4:4 B4:2 A4:2 F#4:4', 'G4:12', 'r:12'],
 },
 main: {   // recorded: "Morning Window", Google Flow Music (Dec 24): sunny 1960s bossa nova, nylon guitar, upright bass, brushes
-  file: 'assets/garden/music/morning.mp3', from: 0.2, to: 179.17, fileVol: .45,
+  file: 'assets/garden/music/morning.mp3', from: 0.2, to: 179.17, fileVol: .45, turns: 'rain',
   bpm: 66, lead: 'musicbox', leadVol: .5, vol: .85, bassType: 'gut', bass: [[0, 0, 12]],
   arp: {at: [2, 4, 6, 8, 10, 12, 14], lo: 52, v: .062, voice: 'guitar', up: 1},
   chords: ['A', 'F#m', 'D', 'E', 'A', 'C#m', 'D', 'Esus4|E', 'F#m', 'C#m', 'D', 'A', 'Bm', 'E7', 'A', 'A'],
@@ -296,6 +299,8 @@ garden: {
   mel: ['E4:6 G4:6', 'C5:10 B4:2', 'A4:6 C5:6', 'B4:4 A4:2 G4:6', 'E4:6 G4:6', 'B4:8 D5:4', 'C5:6 A4:6', 'G4:12',
     'C5:6 E5:6', 'D5:4 B4:2 G4:6', 'A4:6 F4:6', 'E4:4 F4:2 G4:6', 'A4:6 D5:6', 'B4:4 C5:2 D5:6', 'C5:12', 'r:12'],
 }};
+// recorded: "Rainy Afternoon", Google Flow Music (Dec 24): takes turns with Morning Window on the windowsill
+GM_MUSIC['flower-hangman'].rain = {...GM_MUSIC['flower-hangman'].main, file: 'assets/garden/music/rain.mp3', from: 0, to: 175.03, fileVol: 0.79, turns: 'main'};
 
 /* ---- Mr. Alder, who looks after the shed: he stands by the door, tells you how things go the first time you come in,
    and has a word about your garden after that ---- */
