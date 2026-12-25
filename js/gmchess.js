@@ -364,9 +364,9 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   }
   function judge(){ const r = R0, rv = r.rv; for (let k = rv.j.length; k < r.moves.length && rv.ev[k + 1]; k++) rv.j[k] = chrJudge(r.moves, rv.ev, r.fen0, k, rv.j[k - 1], r.mode); }
   const mineAt = k => { if (R0.lr) return R0.moves[k].s === 0; const f = (k ? R0.moves[k - 1].fen : R0.fen0).split(' ')[1]; return f === R0.mc; };
-  const bestSan = k => { const u = R0.rv.ev[k] && R0.rv.ev[k].best; if (!u) return ''; const m = chGame(R0.mode, k ? R0.moves[k - 1].fen : R0.fen0).move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]}); return m ? m.san : ''; };
-  // a move as written; in a themed mode the piece's letter is its picture
-  const sanH = (m, side) => { const T = th(); if (!T || m.skip) return m.t; const a = army(m.s != null ? m.s : side); return m.t.replace(/^[A-Z](?!-)|=[A-Z]/, x => (x[0] === '=' ? '=' : '') + chPiece(a, x[x.length - 1].toLowerCase(), T.set)); };
+  const bestSan = k => { const u = R0.rv.ev[k] && R0.rv.ev[k].best; if (!u) return ''; const m = chGame(R0.mode, k ? R0.moves[k - 1].fen : R0.fen0).move(chUci(u)); return m ? m.san : ''; };
+  // a move as written; in a themed mode the piece's letter is its picture, and ↓ is a piece being placed
+  const sanH = (m, side) => { const T = th(); if (!T || m.skip) return m.t; const a = army(m.s != null ? m.s : side); return m.t.replace(/^[A-Z](?!-)|=[A-Z]/, x => (x[0] === '=' ? '=' : '') + chPiece(a, x[x.length - 1].toLowerCase(), T.set)).replace('@', '↓'); };
   const curMove = () => R0.view == null ? R0.moves.length - 1 : R0.view;
   function reviewDraw(){
     const r = R0, rv = r.rv, el = $('#chRv'); if (!rv || !el) return; const n = r.moves.length, k = curMove(), done = rv.j.length === n && rv.ev.length === n + 1, T = r.retry;
@@ -403,15 +403,16 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     // on the board: the move's label on its square, and an arrow for what was better
     const j = rv.j[k], m = r.moves[k], b = rv.ev[k] && rv.ev[k].best;
     if (T || r.tab === 'over' || !j || m.skip) chsBoard.badge(null); else chsBoard.badge(sqI(m.to), chrIcon(j.l));
-    if (!T && r.tab === 'move' && j && CHR_BAD.includes(j.l) && b) chsBoard.arrow(sqI(b.slice(0, 2)), sqI(b.slice(2, 4))); else if (T && T.show && b) { const u = rv.ev[T.k].best; chsBoard.arrow(sqI(u.slice(0, 2)), sqI(u.slice(2, 4))); } else chsBoard.arrow(null);
+    const put = u => u[1] === '@';
+    if (!T && r.tab === 'move' && j && CHR_BAD.includes(j.l) && b && !put(b)) chsBoard.arrow(sqI(b.slice(0, 2)), sqI(b.slice(2, 4))); else if (T && T.show && b && !put(rv.ev[T.k].best)) { const u = rv.ev[T.k].best; chsBoard.arrow(sqI(u.slice(0, 2)), sqI(u.slice(2, 4))); } else chsBoard.arrow(null);
   }
   // your next bad move after k (then round to the first)
   function nextBad(k){ const r = R0, l = r.rv.j.map((j, i) => i).filter(i => mineAt(i) && ['miss', 'mistake', 'blunder'].includes(r.rv.j[i].l)); if (!l.length) return; const to = l.find(i => i > k); r.tab = 'move'; r.retry = null; viewAt(to == null ? l[0] : to); }
   // trying a bad move again: the board goes back to just before it and takes your move
   function retry(k){ const r = R0; if (r.lr) return lrRetry(k); r.retry = {k, c: chGame(r.mode, k ? r.moves[k - 1].fen : r.fen0)}; r.sel = null; turnDraw(); }
   function retryMove(a, b, promotion){
-    const r = R0, T = r.retry, res = T.c.move({from: sqName(a), to: sqName(b), promotion: promotion || (th() ? th().up[0] : 'q')}); if (!res) return false;
-    const E0 = r.rv.ev[T.k], uci = res.from + res.to + (res.promotion || ''), s = r.mc === 'w' ? 1 : -1, win = cp => s > 0 ? chrWin(cp) : 100 - chrWin(cp);
+    const r = R0, T = r.retry, res = T.c.move(a[0] === '@' ? {from: '@', drop: a[1], to: sqName(b)} : {from: sqName(a), to: sqName(b), promotion: promotion || (th() ? th().up[0] : 'q')}); if (!res) return false;
+    const E0 = r.rv.ev[T.k], uci = chToUci(res), s = r.mc === 'w' ? 1 : -1, win = cp => s > 0 ? chrWin(cp) : 100 - chrWin(cp);
     T.san = res.san; T.last = res; T.show = 0; T.lock = 1; r.sel = null; chSnd(T.c.in_check() ? 'check' : res.captured ? 'take' : 'move');
     const end = (ok, best) => { if (R0 !== r || r.retry !== T) return; T.busy = 0; T.ok = ok; T.best = best; if (ok) chSnd('promo'); else { chSnd('no'); gmLater(() => { if (r.retry === T && !T.ok){ T.c.undo(); T.last = null; T.lock = 0; turnDraw(); } }, 900); } turnDraw(); };
     if (uci === E0.best || T.c.in_checkmate() || (T.c.goal && T.c.goal())) end(true, true);
@@ -590,7 +591,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     foot(); ST.scrollTop = 0;
     r.peek = null; chsBoard.make($('#chBoard'), four ? 14 : 8, !four && r.mc === 'b', four ? offFour : null, {
       sel: () => r.sel,
-      down(i){ if (r.view != null && !r.retry && !r.past){ viewAt(null); return; } if (r.sel != null && targets(r.sel).includes(i)){ tryMove(r.sel, i); return; }
+      down(i){ if (r.view != null && !r.retry && !r.past){ viewAt(null); return; } if (r.drop){ const k = r.drop, ok = dropAt(k).includes(i); r.drop = null; if (ok){ if (r.retry) retryMove('@' + k, i); else turnMove({from: '@', drop: k, to: sqName(i)}, true); return; } } if (r.sel != null && targets(r.sel).includes(i)){ tryMove(r.sel, i); return; }
         const g = mine(i); if (g && r.sel !== i) chSnd('lift'); r.sel = g ? i : null; r.peek = T && !g && r.peek !== i && shown().b[i] ? i : null;   // in a themed mode, tapping a piece you can't move shows where it goes
         redraw(); return g ? 'grab' : ''; },
       drop(){ r.sel = null; redraw(); },
@@ -609,6 +610,9 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   const rookOf = m => sqI((m.flags.includes('k') ? 'h' : 'a') + m.from[1]);
   function castleTo(c, a, b){ const m = c.moves({square: sqName(a), verbose: true}).find(x => /[kq]/.test(x.flags) && rookOf(x) === b); return m ? sqI(m.to) : b; }
   function targets(i){ if (!mine(i)) return []; if (R0.lr) return chMoves(R0.retry.B, i); return turnMode() ? [...new Set((R0.retry ? R0.retry.c : R0.c).moves({square: sqName(i), verbose: true}).flatMap(m => /[kq]/.test(m.flags) ? [sqI(m.to), rookOf(m)] : [sqI(m.to)]))] : chMoves(R0.B, i); }
+  // a taken piece waiting to be placed (themes with a hand): where it can go
+  const handOn = () => { const r = R0, T = r.retry; return !!(th() && th().hand) && (T ? !T.ok && !T.lock : r.phase === 'move' && !r.done && r.view == null); };
+  const dropAt = k => handOn() ? shown().list().filter(m => m.drop === k).map(m => sqI(m.to)) : [];
   const redraw = () => turnMode() ? turnDraw() : liveDraw();
   function tryMove(a, b){
     const r = R0;
@@ -643,6 +647,13 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
 
   // what each side has taken (from the pieces missing off the board) and who's ahead on material
   const CAP_START = {p: 8, n: 2, b: 2, r: 2, q: 1};
+  // the pieces each side has taken and can place; yours can be picked up
+  function handDraw(c){
+    const T = th(), can = handOn() && c.turn() === R0.mc;
+    [0, 1].forEach(sd => { const el = ST.querySelector(`[data-cap="${sd}"]`), a = army(sd), h = c.hand[a]; if (!el) return;
+      const x = [...T.hand].filter(k => h[k]).map(k => { const pic = chPiece(a, k, T.set) + (h[k] > 1 ? `<b>${h[k]}</b>` : ''); return sd ? `<span class="cht-pk">${pic}</span>` : `<button class="cht-pk${R0.drop === k ? ' on' : ''}" data-pocket="${k}" ${can ? '' : 'disabled'} aria-pressed="${R0.drop === k}" title="Place a ${T.names[a][k]}">${pic}</button>`; }).join('');
+      if (el._h !== x){ el._h = x; el.innerHTML = x; } });
+  }
   function capDraw(pieces){
     const n = [{}, {}], mat = [0, 0], T = th(), from = T ? T.count : CAP_START, set = T && T.set;
     pieces.forEach(([k, sd]) => { if (k === 'k') return; n[sd][k] = (n[sd][k] || 0) + 1; mat[sd] += CHS_VAL[k]; });
@@ -694,11 +705,11 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   const shown = () => { const r = R0; return r.retry ? r.retry.c : r.view != null ? chGame(r.mode, r.view < 0 ? r.fen0 : r.moves[r.view].fen) : r.c; };
   const armyOf = k => { const f = (k ? R0.moves[k - 1].fen : R0.fen0).split(' ')[1]; return f === R0.mc ? 0 : 1; };   // whose move k was
   function turnDraw(){
-    const r = R0, T = r.retry, view = r.view != null, c = shown(); if (r.peek != null && (r.sel != null || !c.b[r.peek])) r.peek = null;
+    const r = R0, T = r.retry, view = r.view != null, c = shown(); if (r.peek != null && (r.sel != null || !c.b[r.peek])) r.peek = null; if (r.drop && (r.sel != null || r.peek != null || !handOn() || !c.hand[r.mc][r.drop])) r.drop = null;
     const flat = c.board().flat(), last = T ? T.last : view ? (r.view >= 0 ? r.moves[r.view] : null) : r.last;
     const chk = c.in_check() ? flat.findIndex(p => p && p.type === 'k' && p.color === c.turn()) : -1;
-    chsBoard.set({pcs: flat.map(p => p ? {a: p.color, k: p.type} : null), last: last && last.from ? [sqI(last.from), sqI(last.to)] : null, sel: r.peek != null ? r.peek : r.sel, peek: r.peek != null, dots: r.peek != null ? c.reach(r.peek) : (view && !T) || r.sel == null ? [] : targets(r.sel), check: chk, grab: i => (!view || T) && mine(i)});
-    capDraw(flat.filter(Boolean).map(p => [p.type, p.color === r.mc ? 0 : 1]));
+    chsBoard.set({pcs: flat.map(p => p ? {a: p.color, k: p.type} : null), last: last && last.from ? [sqI(last.from === '@' ? last.to : last.from), sqI(last.to)] : null, sel: r.peek != null ? r.peek : r.sel, peek: r.peek != null, dots: r.drop ? dropAt(r.drop) : r.peek != null ? c.reach(r.peek) : (view && !T) || r.sel == null ? [] : targets(r.sel), check: chk, grab: i => (!view || T) && mine(i)});
+    if (c.hand) handDraw(c); else capDraw(flat.filter(Boolean).map(p => [p.type, p.color === r.mc ? 0 : 1]));
     if (c.chk) [0, 1].forEach(sd => { const e = ST.querySelector(`[data-chk="${sd}"]`), n = th().checks, k = Math.min(n, n - c.chk[army(sd)]); if (!e || e._k === k) return; e._k = k; e.title = `Checks given: ${k} of ${n}`; e.setAttribute('aria-label', e.title); e.innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join(''); });
     const el = $('#chLog'); if (!el) return;
     // every move, scrollable; tap one to see the board as it was then
@@ -754,7 +765,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const r = R0, res = r.c.move(m); if (!res) return false;
     clockStop(true);
     r.sel = null; r.last = res; r.view = null; r.moves.push({t: res.san, fen: r.c.fen(), from: res.from, to: res.to}); r.phase = 'wait';
-    r.peek = null; chsBoard.clearMarks(); chSnd(r.c.goal && r.c.goal() ? 'throne' : r.c.in_check() ? 'check' : res.promotion ? 'promo' : res.captured ? 'take' : /[kq]/.test(res.flags) ? 'castle' : 'move');
+    r.peek = r.drop = null; chsBoard.clearMarks(); chSnd(r.c.goal && r.c.goal() ? 'throne' : r.c.in_check() ? 'check' : res.drop ? 'drop' : res.promotion ? 'promo' : res.captured ? 'take' : /[kq]/.test(res.flags) ? 'castle' : 'move');
     if (mine) pstat(0, ''); turnDraw(); saveGame();
     if (turnOver(mine)) return true;
     if (mine) gmLater(turnTheirs, 500); else gmLater(turnMine, 500);
@@ -782,12 +793,12 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
       think(r.c.fen(), sk, Math.round(r.tc ? Math.min(300 + sk * 60, Math.max(80, left / 60)) : 300 + sk * 60), uci => {
         if (R0 !== r || GMR !== r || r.done) return;
         const legal = r.c.moves({verbose: true});
-        let m = uci && legal.find(x => x.from === uci.slice(0, 2) && x.to === uci.slice(2, 4) && (!x.promotion || x.promotion === (uci[4] || (th() ? th().up[0] : 'q'))));
+        let m = uci && legal.find(x => th() ? chToUci(x) === uci : x.from === uci.slice(0, 2) && x.to === uci.slice(2, 4) && (!x.promotion || x.promotion === (uci[4] || (th() ? th().up[0] : 'q'))));
         if (!m) m = legal.slice().sort((a, b) => (b.captured ? CHS_VAL[b.captured] : 0) - (a.captured ? CHS_VAL[a.captured] : 0) || Math.random() - .5)[0];
         if (!m) return;
         const sk0 = r.moves.some(x => x.skip), line = r.moves.map(x => x.t);
         const ms = chThink(p, {tc: r.tc, left: r.tc ? clockLeft(1) : 0, n: r.moves.length, book: !th() && !sk0 && r.moves.length < 12 && !!chOpening(line.concat(m.san)) && chOpening.len === line.length + 1, only: legal.length === 1, retake: !!(m.captured && r.last && r.last.captured && r.last.to === m.to), check: r.c.in_check(), tense: legal.filter(x => x.captured).length > 3});
-        gmLater(() => { if (!r.done) turnMove({from: m.from, to: m.to, promotion: m.promotion}, false); }, Math.max(0, ms - (Date.now() - t1)));
+        gmLater(() => { if (!r.done) turnMove({from: m.from, to: m.to, promotion: m.promotion, drop: m.drop}, false); }, Math.max(0, ms - (Date.now() - t1)));
       });
     }, hurry(gmBotDelay(p)));
   }
@@ -985,6 +996,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
       if (b.dataset.cset) GM.opt.chessPieces = b.dataset.cset; else GM.opt.chessBoard = b.dataset.cbd; gmSave(); theme(); chSnd('move');
       if (!r.ps) return lookPage();
       chsBoard.restyle(); ST.querySelectorAll('[data-cap]').forEach(x => { x._h = null; }); redraw(); $('#chLook').innerHTML = looks(); return; }
+    if (b = q('[data-pocket]')){ r.drop = r.drop === b.dataset.pocket ? null : b.dataset.pocket; r.sel = r.peek = null; if (r.drop) chSnd('lift'); return redraw(); }
     if (b = q('[data-ctab]')){ r.tab = b.dataset.ctab; r.retry = null; return redraw(); }
     if (b = q('[data-clab]')){ const [l, me] = b.dataset.clab.split(':'), hit = i => r.lr ? r.moves[i].s === +me : mineAt(i) === (me === '1'), from = r.tab === 'move' ? curMove() : -1; let f = r.rv.j.findIndex((j, i) => i > from && j.l === l && hit(i)); if (f < 0) f = r.rv.j.findIndex((j, i) => j.l === l && hit(i)); if (f >= 0) viewAt(f); return; }
     if (b = q('#chGraph')){ const a = b.getBoundingClientRect(); if (r.lr){ const t = (e.clientX - a.left) / a.width * r.lr.end; let k = -1; r.moves.forEach((m, i) => { if (m.t <= t) k = i; }); return viewAt(k); } return viewAt(Math.round((e.clientX - a.left) / a.width * r.moves.length) - 1); }

@@ -1,11 +1,13 @@
 """The art of chess's themed modes, made from Gemini sheets (magenta background). Needs pillow and numpy.
   pieces: a 3x2 sheet per side, in the order king, chancellor (rook + knight), champion, wizard, knight, pawn
      python3 tools/chess-theme.py pieces OUT white.png black.png [row line of each sheet, 421 when left out] [the pieces' letters in
-     sheet order, kcmznp when left out; Superheroes: 437 439 kasgbp]
+     sheet order, kcmznp when left out; Superheroes: 437 439 kasgbp, Cyberpunk: 421 446 kqrhip]
   fantasy: its stone squares (3 light, 3 dark), its frame (with the seal in the middle) and the lands around it
      python3 tools/chess-theme.py fantasy OUT tiles.png frame.png scene-white.png [scene-black.png]
   heroes: its comic squares, its frame and the city around it
      python3 tools/chess-theme.py heroes OUT tiles.png frame.png scene-white.png [scene-black.png]
+  cyber: its metal and glass squares, its frame and the city seen from above, whose halves are swapped for the other side
+     python3 tools/chess-theme.py cyber OUT tiles.png frame.png scene.png
 Pieces stay inside their square: all twelve are scaled by the same number, then the tall ones a little more until they fit."""
 import random, sys
 import numpy as np
@@ -101,4 +103,32 @@ def heroes(out, tl, fr, scene, scene2=None):
     put(l, -sh, -sh); put(r, full - sh - r.width, -sh); put(u, -sh, -sh); put(v, -sh, full - sh - v.height)
     O.paste((0, 0, 0, 0), (M, M, M + N, M + N)); O.save(f'{out}/frame.webp', quality=90, method=6); scenes(out, scene, scene2)
 
-{'pieces': pieces, 'fantasy': fantasy, 'heroes': heroes}[sys.argv[1]](*sys.argv[2:])
+def cyber(out, tl, fr, scene):
+    t = Image.open(tl).convert('RGB'); a = np.asarray(t).astype(int); g = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) <= 90; S, N, M = 150, 1200, 125
+    run = lambda v: [(int(r[0]), int(r[-1]) + 1) for r in np.split(v, np.where(np.diff(v) > 5)[0] + 1)]
+    X, Y = run(np.where(g.mean(0) > .3)[0]), run(np.where(g.mean(1) > .3)[0]); T = [[t.crop((x[0] + 3, y[0] + 3, x[1] - 3, y[1] - 3)).resize((S, S), L) for x in X] for y in Y]
+    # turned so the circuits aren't always in the same corner; the light on the metal always runs the same way, so those only flip across it
+    T = [[q for p in T[0] for q in (p, p.transpose(Image.TRANSPOSE))], [q for p in T[1] for q in (p, p.transpose(Image.ROTATE_90), p.transpose(Image.ROTATE_180), p.transpose(Image.ROTATE_270))]]
+    W = [[2] * 6, [1] * 4 + [2] * 4 + [3] * 4]; random.seed(6); b = Image.new('RGB', (N, N)); seen = {}
+    for r in range(8):
+        for c in range(8):
+            k = (r + c) % 2; n = 4 if k else 2; near = {seen.get(q) for q in ((r - 1, c - 1), (r - 1, c + 1))}; o = [i for i in range(len(T[k])) if i // n not in near] or list(range(len(T[k])))
+            i = random.choices(o, [W[k][j] for j in o])[0]; seen[r, c] = i // n; b.paste(T[k][i], (c * S, r * S))
+    b.save(f'{out}/board.webp', quality=90, method=6)
+    # the frame made longer where the metal is plain and the cables run straight
+    F = cut(Image.open(fr)); k = .965; W = N + 2 * M; sh = round(157 * k - M); full = W + 2 * sh; O = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+    def side(im, ax, c1, c2):
+        a, m, e = round(c1 * k), round((c2 - c1) * k), round((1024 - c2) * k); g1 = round(full / 2 - (512 - c1) * k - a); o = Image.new('RGBA', (full, round(im.height * k)) if ax else (round(im.width * k), full)); x = 0
+        for u, v, l in ((0, c1, a), (c1 - 1, c1, g1), (c1, c2, m), (c2 - 1, c2, full - a - m - e - g1), (c2, 1024, e)):
+            o.paste(im.crop((u, 0, v, im.height) if ax else (0, u, im.width, v)).resize((l, o.height) if ax else (o.width, l), L), (x, 0) if ax else (0, x)); x += l
+        return o
+    def put(q, x, y): O.alpha_composite(q.crop((max(0, -x), max(0, -y), min(q.width, W - x), min(q.height, W - y))), (max(0, x), max(0, y)))
+    l, r, u, v = side(F.crop((0, 0, 215, 1024)), 0, 390, 620), side(F.crop((809, 0, 1024, 1024)), 0, 390, 620), side(F.crop((0, 0, 1024, 215)), 1, 440, 585), side(F.crop((0, 809, 1024, 1024)), 1, 390, 712)
+    put(l, -sh, -sh); put(r, full - sh - r.width, -sh); put(u, -sh, -sh); put(v, -sh, full - sh - v.height)
+    O.paste((0, 0, 0, 0), (M, M, M + N, M + N)); O.save(f'{out}/frame.webp', quality=90, method=6)
+    a = Image.open(scene).convert('RGB'); w, h = a.size; o = Image.new('RGB', (w, h)); y = 0
+    for p, q in ((449, h), (297, 449), (0, 297)): o.paste(a.crop((0, p, w, q)), (0, y)); y += q - p     # houses, street, houses
+    o.paste(o.crop((1255, 446, 1281, 466)).transpose(Image.FLIP_LEFT_RIGHT), (1283, 446))               # the tip of an antenna left on the street
+    for n, q in (('w', a), ('b', o)): q.resize((1920, round(h * 1920 / w)), L).save(f'{out}/scene-{n}.webp', quality=84, method=6)
+
+{'pieces': pieces, 'fantasy': fantasy, 'heroes': heroes, 'cyber': cyber}[sys.argv[1]](*sys.argv[2:])

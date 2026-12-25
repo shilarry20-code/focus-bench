@@ -69,7 +69,7 @@ function chrJudge(moves, ev, fen0, k, prev, mode){
   const m = moves[k], A = ev[k], B = ev[k + 1], before = k ? moves[k - 1].fen : fen0, c = chGame(mode, before), T = CHS_THEMES[mode], won = () => c.in_checkmate() || (T && !!c.goal()), mover = c.turn(), s = mover === 'w' ? 1 : -1;
   const wa = s > 0 ? chrWin(A.cp) : 100 - chrWin(A.cp), wb = s > 0 ? chrWin(B.cp) : 100 - chrWin(B.cp), loss = Math.max(0, wa - wb);
   if (m.skip) return {l: 'skip', loss}; if (m.forced) return {l: 'forced', loss};
-  const legal = c.moves({verbose: true}), mv = c.move(m.t), uci = mv.from + mv.to + (mv.promotion || ''), isBest = uci === A.best || won(), out = l => ({l, loss: isBest ? 0 : loss, why: CHR_BAD.includes(l) ? chrWhy(moves, ev, k, c, mv, s, mode) : ''});
+  const legal = c.moves({verbose: true}), mv = c.move(m.t), uci = chToUci(mv), isBest = uci === A.best || won(), out = l => ({l, loss: isBest ? 0 : loss, why: CHR_BAD.includes(l) ? chrWhy(moves, ev, k, c, mv, s, mode) : ''});
   if (!T && k < 14 && !moves.slice(0, k + 1).some(x => x.skip || x.forced) && chrBook(moves.slice(0, k + 1).map(x => x.t.replace(/[+#]/g, '')))) return out('book');
   if (isBest || loss < 1.5){
     const gave = mv.piece !== 'p' && mv.piece !== 'k' && !won() ? chrHangs(c, mv.to) - (mv.captured ? CHS_VAL[mv.captured] : 0) : 0;
@@ -84,7 +84,7 @@ function chrJudge(moves, ev, fen0, k, prev, mode){
 }
 // why a move was bad, in a few words: what the other side gets, or what was there to take
 function chrWhy(moves, ev, k, c, mv, s, mode){
-  const A = ev[k], B = ev[k + 1], from = u => ({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]}), T = CHS_THEMES[mode], nm = (t, col) => chName(mode, t, col), you = mv.color, them = you === 'w' ? 'b' : 'w';
+  const A = ev[k], B = ev[k + 1], from = chUci, T = CHS_THEMES[mode], nm = (t, col) => chName(mode, t, col), you = mv.color, them = you === 'w' ? 'b' : 'w';
   if (B.cp * s < -9000){ const n = 10000 - Math.abs(B.cp); let king = false; if (T && T.goal && B.pv){ const d = chGame(mode, c.fen()); B.pv.every(u => d.move(from(u))); king = !!d.goal(); }
     return king ? n <= 1 ? 'It lets the other king step onto the throne.' : 'It lets the other king get to the throne.' : n <= 1 && T && T.checks ? 'It lets the other side win on the next move.' : n <= 1 ? 'It allows checkmate in one.' : T ? 'It lets the other side force a win.' : 'It lets the other side force checkmate.'; }
   if (A.cp * s > 9000) return T ? 'There was a forced win here.' : 'There was a forced checkmate here.';
