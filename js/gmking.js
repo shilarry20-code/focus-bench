@@ -921,7 +921,7 @@ GM_MUSIC['kingdom'] = {
     drums: {f: 'X.......x...x...'}, drumVol: .4,
   },
   war: {   // recorded: "Cold Ground", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/battle.mp3', from: 0, to: 172.19, fileVol: .45, fresh: 1,
+    file: 'assets/kingdom/music/battle.mp3', from: 0.65, to: 172.19, fileVol: .45, fresh: 1,
     bpm: 126, lead: 'hurdy', leadVol: .85, vol: .85,
     drone: {notes: ['D2', 'A2'], v: .03, lp: 460},
     chords: ['Dm', 'Dm', 'C', 'Dm', 'Bb', 'C', 'Gm', 'A', 'Dm', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A', 'Dm'],
@@ -943,7 +943,7 @@ GM_MUSIC['kingdom'] = {
     drums: {f: 'x.x.............'}, drumVol: .5,
   },
   golden: {   // recorded: "Realm of Joy", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/golden.mp3', from: 0, to: 119.66, fileVol: .45, fresh: 1,
+    file: 'assets/kingdom/music/golden.mp3', from: 0.5, to: 119.66, fileVol: .45, fresh: 1,
     bpm: 98, n: 12, lead: 'dulcimer', leadVol: .95, vol: .9,
     drone: {notes: ['D3', 'A3'], v: .018, lp: 620},
     arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .05, voice: 'harp', up: 1},
@@ -953,14 +953,14 @@ GM_MUSIC['kingdom'] = {
     drums: {f: 'x.....x.....', j: 'x...x.x...x.'}, drumVol: .45,
   },
   fallen: {   // recorded: "Empty Hall", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/fallen.mp3', from: 0, to: 117.63, fileVol: .36, fresh: 1,
+    file: 'assets/kingdom/music/fallen.mp3', from: 0.65, to: 117.63, fileVol: .36, fresh: 1,
     bpm: 50, lead: 'recorder', leadVol: .75, vol: .75,
     drone: {notes: ['D2'], v: .02, lp: 300},
     chords: ['Dm', 'Dm', 'Bb', 'Dm', 'Gm', 'Dm', 'A', 'Dm'],
     mel: ['A4:8 G4:4 F4:4', 'D4:12 r:4', 'F4:6 G4:2 D4:8', 'r:16', 'Bb4:8 A4:4 G4:4', 'F4:12 r:4', 'E4:6 F4:2 C#4:8', 'D4:12 r:4'],
   },
   menu: {   // recorded: "Royal Cartography", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/setup.mp3', from: 0, to: 114.94, fileVol: .4,
+    file: 'assets/kingdom/music/setup.mp3', from: 0.95, to: 114.94, fileVol: .4,
     bpm: 66, lead: 'recorder', leadVol: .7, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .02, lp: 380},
     arp: {at: [0, 2, 4, 6, 8, 10, 12, 14], lo: 50, v: .04, voice: 'harp', up: 1},
@@ -982,7 +982,7 @@ GM_MUSIC['kingdom'] = {
   // A province, in words: a green valley at work, morning, unhurried and content; a hammered dulcimer over a harp, in
   // G Mixolydian (bright, with a folk flat seventh), a lilting 6/8, frame drum on one and four.
   prov: {   // recorded: "Green Valley Morning", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/province.mp3', from: 0, to: 177.43, fileVol: .45,
+    file: 'assets/kingdom/music/province.mp3', from: 0.7, to: 177.43, fileVol: .45,
     bpm: 84, n: 12, lead: 'dulcimer', leadVol: .85, vol: .85,
     drone: {notes: ['G2', 'D3'], v: .02, lp: 420},
     arp: {at: [0, 3, 6, 9], lo: 55, v: .045, voice: 'harp'},
@@ -995,7 +995,7 @@ GM_MUSIC['kingdom'] = {
   // Hesta's site, in words: honest work, steady and stubborn, a little proud; a hurdy-gurdy tune in D Dorian over its own
   // drone, the mason's hammer keeping time in 4/4, no hurry, every beat a stone set.
   build: {   // recorded: "Stone Mason's Work", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/site.mp3', from: 0, to: 175.40, fileVol: .45,
+    file: 'assets/kingdom/music/site.mp3', from: 0.45, to: 175.40, fileVol: .45,
     bpm: 92, lead: 'hurdy', leadVol: .8, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .028, lp: 500},
     chords: ['Dm', 'C', 'Dm', 'Am', 'Dm', 'G', 'C', 'Dm'],
@@ -1005,7 +1005,7 @@ GM_MUSIC['kingdom'] = {
     drums: {a: 'x...x...x...x...', f: 'x.......x.......'}, drumVol: .45,
   },
   council: {   // recorded: "Throne Room", Google Flow Music (Dec 24)
-    file: 'assets/kingdom/music/council.mp3', from: 0, to: 184.02, fileVol: .45,
+    file: 'assets/kingdom/music/council.mp3', from: 0.85, to: 184.02, fileVol: .45,
     bpm: 62, lead: 'lute', leadVol: 1.1, vol: .8,
     drone: {notes: ['D2', 'A2'], v: .026, lp: 420},
     chords: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Gm', 'A', 'Dm'],
