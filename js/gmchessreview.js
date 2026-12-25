@@ -85,8 +85,8 @@ function chrJudge(moves, ev, fen0, k, prev, mode){
 // why a move was bad, in a few words: what the other side gets, or what was there to take
 function chrWhy(moves, ev, k, c, mv, s, mode){
   const A = ev[k], B = ev[k + 1], from = chUci, T = CHS_THEMES[mode], nm = (t, col) => chName(mode, t, col), you = mv.color, them = you === 'w' ? 'b' : 'w';
-  if (B.cp * s < -9000){ const n = 10000 - Math.abs(B.cp); let king = false; if (T && T.goal && B.pv){ const d = chGame(mode, c.fen()); B.pv.every(u => d.move(from(u))); king = !!d.goal(); }
-    return king ? n <= 1 ? 'It lets the other king step onto the throne.' : 'It lets the other king get to the throne.' : n <= 1 && T && T.checks ? 'It lets the other side win on the next move.' : n <= 1 ? 'It allows checkmate in one.' : T ? 'It lets the other side force a win.' : 'It lets the other side force checkmate.'; }
+  if (B.cp * s < -9000){ const n = 10000 - Math.abs(B.cp); let king = false; if (T && (T.goal || T.home) && B.pv){ const d = chGame(mode, c.fen()); B.pv.every(u => d.move(from(u))); king = !!d.goal(); }
+    return king && T.home ? n <= 1 ? 'It lets the other captain reach your treasure.' : 'It lets the other captain get to your treasure.' : king ? n <= 1 ? 'It lets the other king step onto the throne.' : 'It lets the other king get to the throne.' : n <= 1 && T && T.checks ? 'It lets the other side win on the next move.' : n <= 1 ? 'It allows checkmate in one.' : T ? 'It lets the other side force a win.' : 'It lets the other side force checkmate.'; }
   if (A.cp * s > 9000) return T ? 'There was a forced win here.' : 'There was a forced checkmate here.';
   if (B.best){ const r = c.move(from(B.best));
     if (r){ const back = c.moves({verbose: true}).some(x => x.to === r.to && x.captured), net = r.captured ? CHS_VAL[r.captured] - (back ? CHS_VAL[r.piece] : 0) - (r.to === mv.to && mv.captured ? CHS_VAL[mv.captured] : 0) : 0; c.undo();

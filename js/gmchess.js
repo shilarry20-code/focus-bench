@@ -746,7 +746,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   }
   // a question missed while in check: the king runs wherever it can (or something gets in the way, if it can't move)
   function kingRuns(me, miss){
-    const r = R0, all = r.c.moves({verbose: true}), run = all.filter(m => m.piece === 'k' && !(th() && th().goal && th().goal.includes(m.to))), l = run.length ? run : all, res = r.c.move(l[Math.floor(Math.random() * l.length)]);
+    const r = R0, all = r.c.moves({verbose: true}), run = all.filter(m => m.piece === 'k' && !(th() && ((th().goal && th().goal.includes(m.to)) || (th().home && m.to[1] === (m.color === 'w' ? '8' : '1'))))), l = run.length ? run : all, res = r.c.move(l[Math.floor(Math.random() * l.length)]);
     r.sel = null; r.view = null; r.last = res; r.moves.push({t: res.san, forced: true, me, miss, fen: r.c.fen(), from: res.from, to: res.to});
     chSnd(res.captured ? 'take' : 'move'); pstat(me ? 0 : 1, run.length ? 'King had to run' : 'Forced to block', 'no'); turnDraw(); saveGame();
   }

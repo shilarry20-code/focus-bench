@@ -248,3 +248,15 @@ body:has(.chs-th-heroes .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgb
 .gm-chess.chs-th-cyber :is(.chs-btn.hot, .chs-go) { color: #06282a; } .gm-chess.chs-th-cyber :is(.chs-btn.hot, .chs-go):hover { background: #7bf3f1; }
 .chs-th-cyber .chs-promo { background: #0e1620; box-shadow: 0 0 0 2px #2fe3e0, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-cyber .chs-promo button:hover { background: #234055; } .gm-chess.chs-th-cyber .chs-promo .x { background: #060b11; color: #6ff0ee; }
 .gm-chess.chs-th-cyber :is(.chs-mode, .chs-seg).on { background: #123c47; }
+
+/* Pirates: a treasure island and a haunted coast, a panel of dark ship wood with a brass edge */
+.chs-board.th-pirates, .chs-th-pirates { --board: url(../assets/chess/pirates/board.webp); --frame: url(../assets/chess/pirates/frame.webp); --sq-l: #eac699; --sq-d: #4688a8; }
+.chs-board.th-pirates .chs-sq.l { --o: #8a5f38; } .chs-board.th-pirates .chs-sq.d { --o: #f9e6c6; } .chs-board.th-pirates .chs-sq i { margin: 5px; }
+.gm-chess.chs-th-pirates { --pn: rgba(38, 24, 16, .95); --pn2: rgba(152, 106, 66, .27); --ln: rgba(184, 134, 86, .42); --go: #efbe4c; --mut: #d3bb9f; background: #2f9c9d url(../assets/chess/pirates/scene-w.webp) center / cover fixed no-repeat; }
+.gm-chess.chs-th-pirates.chs-thb { background-image: url(../assets/chess/pirates/scene-b.webp); }
+.chs-th-pirates .chs-side { box-shadow: 0 0 0 2px #2a170d, 0 0 0 6px #d9a53c, 0 0 0 8px #2a170d, 0 14px 30px rgba(0, 0, 0, .45); } .chs-th-pirates .chs-mvs { background: rgba(16, 8, 4, .4); } .chs-th-pirates .chs-nav { background: rgba(31, 19, 12, .96); }
+.chs-th-pirates .chs-pop { background: #2b1b11; border: 3px solid #d9a53c; }
+.chs-th-pirates :is(.cht-t h2, .chs-t b, .chs-rh h2, .cht-rule b) { font-family: 'Pirata One', Fraunces, Georgia, serif; font-weight: 400; } .chs-th-pirates .cht-t h2 { font-size: 44px; } .chs-th-pirates .chs-t b { font-size: 24px; } .chs-th-pirates .chs-rh h2 { font-size: 37px; } .chs-th-pirates .cht-rule b { font-size: 24px; }
+.chs-th-pirates .chs-play .chs-bar { background: linear-gradient(rgba(34, 20, 12, .88), rgba(34, 20, 12, .66)); margin-bottom: 8px; } .gm-chess.chs-th-pirates .chs-bar .chs-ib, body:has(.chs-th-pirates) :is(.gm-calcbtn, .gm-sfxbtn) { color: #f6d37c; } .chs-th-pirates .chs-t small { color: #ecdcc4; }
+body:has(.chs-th-pirates .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgba(38, 24, 16, .92); } .gm-chess.chs-th-pirates :is(.chs-mode, .chs-seg).on { background: #57391f; }
+.chs-th-pirates .chs-promo { background: #2b1b11; box-shadow: 0 0 0 3px #d9a53c, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-pirates .chs-promo button:hover { background: #6a4727; } .gm-chess.chs-th-pirates .chs-promo .x { background: #180d07; color: #f6d37c; }

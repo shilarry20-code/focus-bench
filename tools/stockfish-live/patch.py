@@ -86,8 +86,21 @@ inline Bitboard hop_lines(Square s, Bitboard occupied, int from, int to) {   // 
             }
     return b;
 }
+inline Bitboard shot_lines(Square s, Bitboard occupied, int from, int to) {  // cannons: everything behind the first piece, up to the next one
+    static constexpr int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    Bitboard b = 0; const int f0 = s % 14, r0 = s / 14;
+    for (int i = from; i < to; ++i) {
+        bool over = false;
+        for (int f = f0 + D[i][0], r = r0 + D[i][1]; f >= 0 && r >= 0 && f < 14 && r < 14; f += D[i][0], r += D[i][1]) {
+            const Bitboard q = Bitboard(1) << (r * 14 + f); if (over) b |= q; if (occupied & q) { if (over) break; over = true; }
+        }
+    }
+    return b;
+}
 template<RiderType R>
 inline Bitboard rider_attacks_bb(Square s, Bitboard occupied) {
+    if (R == RIDER_CANNON_H) return shot_lines(s, occupied, 0, 2);
+    if (R == RIDER_CANNON_V) return shot_lines(s, occupied, 2, 4);
     if (R == RIDER_NIGHTRIDER) return jump_lines(s, occupied);
     if (R == RIDER_GRASSHOPPER_H) return hop_lines(s, occupied, 0, 2);
     if (R == RIDER_GRASSHOPPER_V) return hop_lines(s, occupied, 2, 4);
@@ -99,7 +112,8 @@ inline Bitboard rider_attacks_bb(RiderType R, Square s, Bitboard occupied) {
     return R == RIDER_ROOK_H ? rider_attacks_bb<RIDER_ROOK_H>(s, occupied) : R == RIDER_ROOK_V ? rider_attacks_bb<RIDER_ROOK_V>(s, occupied)
          : R == RIDER_BISHOP ? rider_attacks_bb<RIDER_BISHOP>(s, occupied) : R == RIDER_NIGHTRIDER ? jump_lines(s, occupied)
          : R == RIDER_GRASSHOPPER_H ? hop_lines(s, occupied, 0, 2) : R == RIDER_GRASSHOPPER_V ? hop_lines(s, occupied, 2, 4)
-         : R == RIDER_GRASSHOPPER_D ? hop_lines(s, occupied, 4, 8) : Bitboard(0);
+         : R == RIDER_GRASSHOPPER_D ? hop_lines(s, occupied, 4, 8)
+         : R == RIDER_CANNON_H ? shot_lines(s, occupied, 0, 2) : R == RIDER_CANNON_V ? shot_lines(s, occupied, 2, 4) : Bitboard(0);
 }
 
 
