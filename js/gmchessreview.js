@@ -8,7 +8,28 @@ const CHR = {   // label: name, color, mark, what the card says
   inaccuracy: ['Inaccuracy', '#e8b93a', '?!', 'is an inaccuracy'], miss: ['Miss', '#e8785a', '×', 'is a missed chance'], mistake: ['Mistake', '#e08a3a', '?', 'is a mistake'], blunder: ['Blunder', '#d8433a', '??', 'is a blunder'],
   forced: ['Forced', '#8b93a0', '–', 'was forced by a missed question'], skip: ['Missed question', '#8b93a0', '–', '']};
 const CHR_BAD = ['inaccuracy', 'miss', 'mistake', 'blunder'];
-const chrIcon = (l, cls) => `<i class="chr ${cls || ''}" style="--c:${CHR[l][1]}" title="${CHR[l][0]}">${CHR[l][2]}</i>`;
+/* the icons: each label has its own shape as well as its own color, so they can be told apart small and without color. Good moves are
+   round or shiny (gem, seal, coin), bad ones are road signs (square, diamond, stop sign). Every body is lit from the top left */
+const CHR_ART = (() => {
+  const bang = (x, y) => `<path d="M${x - 1.45} ${y - 5.2}a1.45 1.45 0 0 1 2.9 0l-.5 5.6a.95.95 0 0 1-1.9 0Z"/><circle cx="${x}" cy="${y + 4}" r="1.4"/>`;
+  const ask = (x, y) => `<path d="M${x - 2.5} ${y - 3.4}a2.6 2.6 0 1 1 3.9 2.3q-1.4.8-1.4 2.2" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><circle cx="${x}" cy="${y + 4.2}" r="1.35"/>`;
+  const line = (d, w) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w || 2.6}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const coin = '<circle class="b" cx="12" cy="12" r="11"/><path class="h" d="M12 1a11 11 0 0 0-11 11q3-7 11-7t11 7a11 11 0 0 0-11-11Z"/>';
+  return {
+    brilliant: '<path class="b" d="M6.6 2h10.8L23 9.2 12 23 1 9.2Z"/><path class="h" d="M6.6 2h5.4L7.2 9.2H1Z"/><path class="h2" d="M12 2h5.4L16.8 9.2H7.2Z"/><path class="s" d="M16.8 9.2H23L12 23Z"/>' + bang(9.6, 10.2) + bang(14.4, 10.2),
+    great: '<polygon class="b" points="12.0,1.0 14.8,3.3 18.5,3.1 19.4,6.7 22.5,8.6 21.1,12.0 22.5,15.4 19.4,17.3 18.5,20.9 14.8,20.7 12.0,23.0 9.2,20.7 5.5,20.9 4.6,17.3 1.5,15.4 2.9,12.0 1.5,8.6 4.6,6.7 5.5,3.1 9.2,3.3"/><circle class="h2" cx="12" cy="12" r="7.6"/>' + bang(12, 12.2),
+    best: coin + '<polygon points="12.0,5.8 13.7,10.1 18.3,10.4 14.8,13.3 15.9,17.7 12.0,15.3 8.1,17.7 9.2,13.3 5.7,10.4 10.3,10.1"/>',
+    excellent: coin + line('M4.6 12.6l3.5 3.6 6-7.4M12.2 15.9l.6.4 6.4-7.6', 2.3),
+    good: coin + line('M7 12.6l3.6 3.7 6.6-8'),
+    book: coin + '<path d="M11.4 8.3Q8.7 6.5 5.2 7.1V16.3q3.5-.6 6.2 1.2ZM12.6 8.3q2.7-1.8 6.2-1.2V16.3q-3.5-.6-6.2 1.2Z"/>',
+    inaccuracy: '<rect class="b" x="1.5" y="1.5" width="21" height="21" rx="5.5"/><path class="h" d="M7 1.5h10a5.5 5.5 0 0 1 5.5 5.5q-10.5-3-21 0a5.5 5.5 0 0 1 5.5-5.5Z"/>' + ask(8.6, 11.8) + bang(16.4, 12),
+    miss: '<circle class="b" cx="12" cy="12" r="11"/><circle class="r" cx="12" cy="12" r="7.4"/>' + line('M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6', 2.7),
+    mistake: '<rect class="b" x="3.7" y="3.7" width="16.6" height="16.6" rx="3.4" transform="rotate(45 12 12)"/><path class="h" d="M3.76 8.5L9.6 2.66a3.4 3.4 0 0 1 4.8 0L20.24 8.5Q12 5 3.76 8.5Z"/>' + ask(12, 12.4),
+    blunder: '<polygon class="b" points="22.5,16.4 16.4,22.5 7.6,22.5 1.5,16.4 1.5,7.6 7.6,1.5 16.4,1.5 22.5,7.6"/><path class="h" d="M7.6 1.5h8.8l6.1 6.1v1.9Q12 4 1.5 9.5V7.6Z"/>' + ask(8.1, 12) + ask(15.9, 12),
+    forced: coin + line('M6.5 12h10.5M12.9 7.7l4.3 4.3-4.3 4.3', 2.4),
+    skip: '<rect class="b" x="3" y="1.5" width="18" height="21" rx="4"/><path class="h" d="M7 1.5h10a4 4 0 0 1 4 4q-9-2-18 0a4 4 0 0 1 4-4Z"/>' + line('M8.7 8.8l6.6 6.6M15.3 8.8l-6.6 6.6', 2.5)};
+})();
+const chrIcon = (l, cls) => `<i class="chr ${cls || ''}" style="--c:${CHR[l][1]}" title="${CHR[l][0]}"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">${CHR_ART[l]}</svg></i>`;
 // chance to win, 0 to 100 for White, from a score in hundredths of a pawn (±10000 minus n = mate in n)
 const chrWin = cp => cp > 9000 ? 100 : cp < -9000 ? 0 : 50 + 50 * (2 / (1 + Math.exp(-.00368208 * cp)) - 1);
 const chrScore = cp => Math.abs(cp) === 10000 ? '' : Math.abs(cp) > 9000 ? 'M' + (10000 - Math.abs(cp)) : (Math.abs(cp) / 100).toFixed(1);

@@ -455,15 +455,15 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const bad = !T && r.tab === 'move' && j && CHR_BAD.includes(j.l), show = bad ? j.best : T && T.show ? r.rv.j[T.k].best : null; if (show) chsBoard.arrow(...show); else chsBoard.arrow(null);
     ST.querySelector('.chs').classList.toggle('viewing', r.view != null);
     const pl = $('#chPlayers'); if (pl) pl.innerHTML = r.ps.map((p, s) => `<div class="chs-pl${B.out.includes(s) ? ' out' : ''}" style="--c:${CHS_DOT[army(s)]}">${p.me ? myAvatar('gm-av') : gmAv(p)}<b>${lrName(s)}</b><small>${B.out.includes(s) ? 'Out' : B.cells.filter(P => P && P.s === s).length}</small></div>`).join('');
+    ST.querySelector('.chs').classList.toggle('taball', r.tab === 'over');
+    lrPanel();
     // the list: every move with its time; "Only your moves" thins it out, for the arrows too
     const el = $('#chLog'), rows = r.moves.map((x, i) => r.only && x.s ? '' : `<button class="chs-lm${x.from == null ? ' skip' : ''}${i === k ? ' on' : ''}" data-cmv="${i}"><span>${clock10(x.t)}</span>${lrDot(x.s)}<em>${lrText(x)}</em>${r.rv.j[i] && ['great', 'inaccuracy', 'miss', 'mistake', 'blunder'].includes(r.rv.j[i].l) ? chrIcon(r.rv.j[i].l) : ''}</button>`).join('');
     const h = `<button class="chs-only${r.only ? ' on' : ''}" data-conly aria-pressed="${!!r.only}">Only your moves</button><div>${rows}</div>`;
-    if (el._h !== h){ const top = el.scrollTop; el._h = h; el.innerHTML = h; el.scrollTop = top; const on = el.querySelector('.on.chs-lm'); if (on){ const y = on.offsetTop - el.offsetTop; if (y < el.scrollTop + 40 || y + on.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = y - el.clientHeight / 2; } }
-    lrPanel();
+    if (el._h !== h){ const top = el.scrollTop; el._h = h; el.innerHTML = h; el.scrollTop = top; const on = el.querySelector('.on.chs-lm'); if (on) keepSeen(el, on); }
   }
   function lrPanel(){
     const r = R0, L = r.lr, x = r.past, n = r.moves.length, k = curMove(), J = r.rv.j, T = r.retry, four = r.mode === 'four', N = r.ps.length, el = $('#chRv'); if (!el) return;
-    ST.querySelector('.chs').classList.toggle('taball', r.tab === 'over');
     ST.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === r.tab); b.setAttribute('aria-pressed', b.dataset.ctab === r.tab); });
     // who stands how strong: the bar beside the board and the graph over time (White's share, or a line for each player)
     const share = v => v, st = L.str[(T ? T.k - 1 : k) + 1], bar = $('#chEval');
@@ -653,6 +653,8 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     if (r.phase === 'promo'){ chsBoard.promoOff(); r.phase = 'move'; }
     r.sel = null; redraw();
   }
+  // scroll a move list so the selected move is in view (40: what sits on top of the list)
+  function keepSeen(el, on){ const b = el.getBoundingClientRect(), o = on.getBoundingClientRect(), y = o.top - b.top; if (y < 40 || y + o.height > b.height) el.scrollTop += y - b.height / 2; }
   function turnDraw(){
     const r = R0, T = r.retry, view = r.view != null, c = T ? T.c : view ? new Chess(r.view < 0 ? r.fen0 : r.moves[r.view].fen) : r.c;
     const flat = c.board().flat(), last = T ? T.last : view ? (r.view >= 0 ? r.moves[r.view] : null) : r.last;
@@ -664,10 +666,11 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const cell = k => { const m = r.moves[k]; if (!m) return '<span></span>'; return `<button class="chs-mv${m.skip ? ' skip' : m.forced ? ' forced' : ''}${(view ? r.view : r.moves.length - 1) === k ? ' on' : ''}" data-cmv="${k}"${m.skip || m.forced ? ` title="${m.me ? 'You' : esc(r.ps[1].name)} missed a question"` : ''}>${m.t}${r.rv && r.rv.j[k] && !['skip', 'forced', 'excellent', 'good', 'best', 'book'].includes(r.rv.j[k].l) ? chrIcon(r.rv.j[k].l) : ''}</button>`; };
     const rows = []; for (let k = 0; k < r.moves.length; k += 2) rows.push(`<span class="n">${k / 2 + 1}</span>${cell(k)}${cell(k + 1)}`);
     const h = rows.join(''); if (el._h !== h){ el._h = h; el.innerHTML = h; }
-    const on = el.querySelector('.on'); if (on && (on !== el._on)){ el._on = on; const a = on.offsetTop - el.offsetTop; if (a < el.scrollTop || a + on.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = a - el.clientHeight / 2; }
     const upto = view ? r.moves.slice(0, r.view + 1) : r.moves, sk = upto.findIndex(m => m.skip), name = chOpening((sk < 0 ? upto : upto.slice(0, sk)).map(m => m.t));
     const o = $('#chOpen'); if (o && name) o.textContent = name; if (o) o.hidden = !(name || o.textContent) || !upto.length;
     ST.querySelector('.chs').classList.toggle('viewing', view); missDraw(view ? r.view : r.moves.length - 1); reviewDraw();
+    // last, once the panel above has its new height
+    const on = el.querySelector('.on'); if (on && (on !== el._on)){ el._on = on; keepSeen(el, on); }
   }
   // stepping through a past game: the question behind a lost turn, or the list of them
   function missDraw(k){
