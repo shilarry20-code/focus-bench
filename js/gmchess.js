@@ -579,7 +579,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   /* ---- the game screen: names and clocks around the board; question, moves and buttons beside it ---- */
   function plate(side){
     const r = R0, p = r.ps[side];
-    return `<div class="chs-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="chs-pn"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}<small>${p.me ? (r.past ? '' : myRating(r.mode)) : p.r}</small></b><span class="chs-cap" data-cap="${side}"></span></div>${th() && th().checks ? `<span class="cht-ck" data-chk="${side}"></span>` : ''}<span class="chs-ps" data-pstat="${side}"></span>${chTurns(r.mode) && r.tc ? `<span class="chs-clock ${army(side)}" data-clock="${side}">${clockText(r.clock[side])}</span>` : ''}</div>`;
+    return `<div class="chs-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="chs-pn"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}<small>${p.me ? (r.past ? '' : myRating(r.mode)) : p.r}</small></b><span class="chs-cap" data-cap="${side}"></span></div>${th() && th().checks ? `<span class="cht-ck" data-chk="${side}"></span>` : ''}${th() && th().crew ? `<span class="cht-cr">Pieces<b data-crew="${side}"></b></span>` : ''}<span class="chs-ps" data-pstat="${side}"></span>${chTurns(r.mode) && r.tc ? `<span class="chs-clock ${army(side)}" data-clock="${side}">${clockText(r.clock[side])}</span>` : ''}</div>`;
   }
   function layout(title, sub){
     const r = R0, four = r.mode === 'four', turn = chTurns(r.mode), T = th(), b = (a, t, i) => `<button class="chs-ib" data-cnav="${a}" title="${t}" aria-label="${t}">${ic(i)}</button>`;
@@ -710,6 +710,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const chk = c.in_check() ? flat.findIndex(p => p && p.type === 'k' && p.color === c.turn()) : -1;
     chsBoard.set({pcs: flat.map(p => p ? {a: p.color, k: p.type} : null), last: last && last.from ? [sqI(last.from === '@' ? last.to : last.from), sqI(last.to)] : null, sel: r.peek != null ? r.peek : r.sel, peek: r.peek != null, dots: r.drop ? dropAt(r.drop) : r.peek != null ? c.reach(r.peek) : (view && !T) || r.sel == null ? [] : targets(r.sel), check: chk, grab: i => (!view || T) && mine(i)});
     if (c.hand) handDraw(c); else capDraw(flat.filter(Boolean).map(p => [p.type, p.color === r.mc ? 0 : 1]));
+    if (th() && th().crew) [0, 1].forEach(sd => { const e = ST.querySelector(`[data-crew="${sd}"]`), n = flat.filter(p => p && p.color === army(sd)).length; if (e){ e.textContent = n; e.classList.toggle('low', n <= th().crew + 2); } });
     if (c.chk) [0, 1].forEach(sd => { const e = ST.querySelector(`[data-chk="${sd}"]`), n = th().checks, k = Math.min(n, n - c.chk[army(sd)]); if (!e || e._k === k) return; e._k = k; e.title = `Checks given: ${k} of ${n}`; e.setAttribute('aria-label', e.title); e.innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join(''); });
     const el = $('#chLog'); if (!el) return;
     // every move, scrollable; tap one to see the board as it was then

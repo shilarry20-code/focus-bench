@@ -1,7 +1,7 @@
 """The art of chess's themed modes, made from Gemini sheets (magenta background). Needs pillow and numpy.
   pieces: a 3x2 sheet per side, in the order king, chancellor (rook + knight), champion, wizard, knight, pawn
      python3 tools/chess-theme.py pieces OUT white.png black.png [row line of each sheet, 421 when left out] [the pieces' letters in
-     sheet order, kcmznp when left out; Superheroes: 437 439 kasgbp, Cyberpunk: 421 446 kqrhip, Pirates: 440 440 kcrtop]
+     sheet order, kcmznp when left out; Superheroes: 437 439 kasgbp, Cyberpunk: 421 446 kqrhip, Pirates: 440 440 kcrtop, Space: 437 437 kurvyp]
   fantasy: its stone squares (3 light, 3 dark), its frame (with the seal in the middle) and the lands around it
      python3 tools/chess-theme.py fantasy OUT tiles.png frame.png scene-white.png [scene-black.png]
   heroes: its comic squares, its frame and the city around it
@@ -10,6 +10,8 @@
      python3 tools/chess-theme.py cyber OUT tiles.png frame.png scene.png
   pirates: its deck planks, its ship frame and the two coasts; the Ghost crew's side is put together here with a new shoreline
      python3 tools/chess-theme.py pirates OUT tiles.png frame.png scene.png
+  space: its moon rock and glass squares, its frame and the two halves of space, swapped here for the Aliens' side
+     python3 tools/chess-theme.py space OUT tiles.png frame.png scene.png
 Pieces stay inside their square: all twelve are scaled by the same number, then the tall ones a little more until they fit."""
 import random, sys
 import numpy as np
@@ -171,4 +173,27 @@ def pirates(out, tl, fr, scene):
     g = np.full((night.height, w), 255.); g[:38] = np.linspace(0, 255, 38)[:, None]; o.paste(night, (0, h - night.height), Image.fromarray(g.astype('uint8')))
     for n, q in (('w', a), ('b', o)): q.resize((1920, round(h * 1920 / w)), L).save(f'{out}/scene-{n}.webp', quality=84, method=6)
 
-{'pieces': pieces, 'fantasy': fantasy, 'heroes': heroes, 'cyber': cyber, 'pirates': pirates}[sys.argv[1]](*sys.argv[2:])
+def space(out, tl, fr, scene):
+    t = Image.open(tl).convert('RGB'); a = np.asarray(t).astype(int); g = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) <= 90; S, N, T = 150, 1200, []
+    run = lambda v: [(int(r[0]), int(r[-1]) + 1) for r in np.split(v, np.where(np.diff(v) > 5)[0] + 1)]
+    X, Y = run(np.where(g.mean(0) > .3)[0]), run(np.where(g.mean(1) > .3)[0])
+    for y in Y:
+        row = []
+        for x in X:
+            z = a[y[0] + 4:y[1] - 4, x[0] + 4:x[1] - 4].copy(); z[(np.minimum(z[..., 0], z[..., 2]) - z[..., 1]) > 40] = (52, 28, 18)     # behind the round corners
+            q = Image.fromarray(z.astype('uint8')).resize((S, S), L); row += [q, q.transpose(Image.FLIP_LEFT_RIGHT)]
+        T.append(row)
+    W = [[2] * 8, [3, 3, 1, 1, 4, 4, 1, 1]]; random.seed(3); b = Image.new('RGB', (N, N)); seen = {}
+    for r in range(8):
+        for c in range(8):
+            k = (r + c) % 2; near = {seen.get(q) for q in ((r - 1, c - 1), (r - 1, c + 1), (r, c - 2), (r - 2, c))}; kinds = {n // 2 for n in near if n is not None}
+            o = [i for i in range(8) if i // 2 not in kinds] or [i for i in range(8) if i not in near]; i = random.choices(o, [W[k][j] for j in o])[0]; seen[r, c] = i; b.paste(T[k][i], (c * S, r * S))
+    b.save(f'{out}/board.webp', quality=90, method=6); longer(cut(Image.open(fr)), out, .68, 258, 258, [(385, 635)] * 4)
+    # the scene without the thin border it was drawn with; for the Aliens the blue half goes on top, with a soft change of color between
+    a = Image.open(scene).convert('RGB'); a = a.crop((9, 6, a.width - 9, a.height - 6)); w, h = a.size; A = np.asarray(a).astype(float); blue, green = A[425:], A[:318]
+    def fade(top, bot, n): t = np.linspace(0, 1, n)[:, None, None]; t = t * t * (3 - 2 * t); return np.vstack([top[:-n], top[-n:] * (1 - t) + bot[:n] * t, bot[n:]])
+    n = h + 120 - len(blue) - len(green); t = np.linspace(0, 1, n)[:, None, None]; band = blue[-60:].mean((0, 1)) * (1 - t) + green[:30].mean((0, 1)) * t + np.array([8, 34, 26]) * np.sin(np.pi * t) ** 2; o = fade(fade(blue, np.repeat(band, w, 1), 60), green, 60)
+    o = (o + np.random.default_rng(1).uniform(-.7, .7, o.shape)).clip(0, 255)                                                                # a touch of noise, so the dark colors don't show as stripes
+    for n, q in (('w', a), ('b', Image.fromarray(o.astype('uint8')))): q.resize((1920, round(h * 1920 / w)), L).save(f'{out}/scene-{n}.webp', quality=86, method=6)
+
+{'pieces': pieces, 'fantasy': fantasy, 'heroes': heroes, 'cyber': cyber, 'pirates': pirates, 'space': space}[sys.argv[1]](*sys.argv[2:])

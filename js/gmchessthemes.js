@@ -18,10 +18,12 @@ const CHT_MOVES = {
   g: {jump: [...CHT_ORTH, ...CHT_DIAG]},                             // guard: a king that can be taken
   a: {jump: chtJump(2, 1), slide: CHT_DIAG},                         // archbishop: bishop and knight
   q: {slide: [...CHT_ORTH, ...CHT_DIAG]}, i: {slide: chtJump(2, 1)}, // nightrider: a knight that can keep going
+  u: {slide: [...CHT_DIAG, ...chtJump(2, 1)]}, y: {jump: chtJump(3, 2)},   // unicorn: bishop and nightrider; zebra
+  v: {jump: [...CHT_ORTH, ...CHT_DIAG, ...chtJump(2, 0), ...chtJump(2, 2)]},                 // floater: one or two squares, over anything
   t: {shoot: CHT_ORTH},                                              // cannon: moves like a rook, takes over exactly one piece
   o: {jump: chtJump(3, 1)},                                          // camel
   h: {hop: [...CHT_ORTH, ...CHT_DIAG]}};                             // grasshopper: over the first piece in its way, landing right behind it
-Object.assign(CHS_NAME, {m: 'champion', z: 'wizard', c: 'chancellor', s: 'squirrel', g: 'guard', a: 'archbishop', i: 'nightrider', h: 'grasshopper', t: 'cannon', o: 'camel'}); Object.assign(CHS_VAL, {m: 4, z: 4, c: 8, s: 6, g: 4, a: 8, i: 5, h: 3, t: 4, o: 3});
+Object.assign(CHS_NAME, {m: 'champion', z: 'wizard', c: 'chancellor', s: 'squirrel', g: 'guard', a: 'archbishop', i: 'nightrider', h: 'grasshopper', t: 'cannon', o: 'camel', u: 'unicorn', y: 'zebra', v: 'floater'}); Object.assign(CHS_VAL, {m: 4, z: 4, c: 8, s: 6, g: 4, a: 8, i: 5, h: 3, t: 4, o: 3, u: 9, y: 3, v: 6});
 
 const CHS_THEMES = {
   fantasy: {
@@ -166,6 +168,45 @@ flagRegionBlack = *1`,
       else if (k === 'throne'){ bell(0, 1); for (let i = 0; i < 14; i++) gsTone(2300 + Math.random() * 2300, 'sine', .12 + i * .05 + Math.random() * .03, .12, .075); [392, 494, 587, 784].forEach((f, i) => gsTone(f, 'triangle', .25 + i * .12, i < 3 ? .16 : .7, .2)); }
       else return false;
       return true;
+    }},
+  space: {
+    id: 'space', n: 'Space', sides: {w: 'Astronauts', b: 'Aliens'}, set: {id: 'space'}, first: 'The Astronauts move',
+    // a capsule and an astronaut trade places on the king's side: that leaves 3 ways to checkmate in three moves instead of 47
+    back: 'ryvukyvr', corner: 'r', up: 'urvy', count: {p: 8, y: 2, v: 2, r: 2, u: 1}, pawn: 'footman', crew: 5,
+    rule: ['Evacuate', 'A side that’s down to 5 pieces has to leave, and the other side wins. The leader counts as one of them. Checkmate wins too.'], goalWhy: 'by evacuation, with 5 pieces left',
+    names: {w: {k: 'commander', u: 'space station', r: 'rocket', v: 'astronaut', y: 'space capsule', p: 'robot'}, b: {k: 'alien emperor', u: 'mothership', r: 'alien fighter', v: 'alien guard', y: 'egg pod', p: 'space slug'}},
+    how: [['k', 'One square in any direction.'], ['u', 'Any distance diagonally, or a knight’s jump that can keep going the same way while the squares are empty.'], ['r', 'Any distance in a straight line.'], ['v', 'One or two squares in any direction, over anything in between.'], ['y', 'Jumps three squares and two to the side.'], ['p', 'One square forward or sideways, and it takes the same way. Two forward from its starting square. On the last row it becomes one of your other pieces.']],
+    ini: `[space:chess]
+pawn = -
+knight = -
+bishop = -
+queen = -
+customPiece1 = p:fsWimfR2
+customPiece2 = u:BNN
+customPiece3 = v:WFDA
+customPiece4 = y:Z
+promotionPawnTypes = p
+nMoveRuleTypes = p
+enPassantRegion = -
+castlingRookPieces = r
+promotionPieceTypes = urvy
+extinctionValue = loss
+extinctionPieceTypes = *
+extinctionPieceCount = 5
+startFen = ryvukyvr/pppppppp/8/8/8/8/PPPPPPPP/RYVUKYVR w KQkq - 0 1`,
+    // soft thrusters, radio beeps and laser shots
+    snd(k){
+      const puff = (at, v) => { gsNoise(at, .1, .28 * v, 1700, .7, 'bandpass', 520); gsTone(330, 'sine', at, .09, .32 * v, 205); gsTone(118, 'sine', at + .03, .12, .5 * v, 82); };
+      const beep = (at, f, d, v) => { gsTone(f, 'sine', at, d, .2 * v); gsTone(f * 2, 'sine', at, d, .045 * v); };
+      const laser = (at, v) => { gsTone(2350, 'square', at, .15, .085 * v, 230); gsTone(2650, 'sine', at, .17, .17 * v, 190); };
+      if (k === 'start'){ [0, .26, .52].forEach(t => beep(t, 587, .1, 1)); beep(.8, 1175, .4, 1); gsNoise(.8, .8, .32, 260, .6, 'lowpass', 1100); }
+      else if (k === 'move') puff(0, 1);
+      else if (k === 'take'){ laser(0, 1); gsNoise(.1, .2, .5, 620, .7, 'bandpass', 150); gsTone(120, 'sine', .1, .17, .55, 52); }
+      else if (k === 'castle'){ puff(0, .9); puff(.16, 1); }
+      else if (k === 'check'){ puff(0, .9); beep(.07, 1319, .08, 1); beep(.18, 988, .08, 1); beep(.29, 1319, .13, 1); }
+      else if (k === 'promo'){ puff(0, .8); gsTone(196, 'sine', .04, .6, .2, 1568); gsTone(294, 'triangle', .04, .6, .08, 2349); beep(.62, 1568, .26, .9); }
+      else return false;
+      return true;
     }}};
 
 /* the rules. Squares are counted 0 to 63 from a8, as chess.js's board() lists them */
@@ -193,6 +234,10 @@ class ChsGame {
     const p = this.b[i]; if (!p) return []; const r = i >> 3, c = i & 7, out = [], free = j => !this.b[j], foe = j => this.b[j] && this.b[j].color !== p.color;
     if (p.type === 'p'){
       const d = p.color === 'w' ? -1 : 1, r1 = r + d; if ((r1 < 0 || r1 > 7) && this.T.pawn !== 'steward') return out;
+      if (this.T.pawn === 'footman'){       // walks and takes forward or sideways
+        for (const j of [r1 * 8 + c, ...(c ? [i - 1] : []), ...(c < 7 ? [i + 1] : [])]) if (attack || free(j) || foe(j)) out.push(j);
+        if (!attack && r === (d < 0 ? 6 : 1) && free(r1 * 8 + c) && free((r1 + d) * 8 + c)) out.push((r1 + d) * 8 + c); return out;
+      }
       if (this.T.pawn === 'steward'){       // walks straight any way, takes diagonally any way
         for (const [y, x] of CHT_DIAG){ const j = (r + y) * 8 + c + x; if (r + y >= 0 && r + y < 8 && c + x >= 0 && c + x < 8 && (attack || foe(j))) out.push(j); }
         if (!attack){ for (const [y, x] of CHT_ORTH){ const j = (r + y) * 8 + c + x; if (r + y >= 0 && r + y < 8 && c + x >= 0 && c + x < 8 && free(j)) out.push(j); } if (r === (d < 0 ? 6 : 1) && free(r1 * 8 + c) && free((r1 + d) * 8 + c)) out.push((r1 + d) * 8 + c); }
@@ -216,7 +261,7 @@ class ChsGame {
   hit(i, by){ for (let j = 0; j < 64; j++) if (this.b[j] && this.b[j].color === by && this.reach(j, true).includes(i)) return true; return false; }
   safe(color){ const k = this.b.findIndex(p => p && p.type === 'k' && p.color === color); return k < 0 || !this.hit(k, color === 'w' ? 'b' : 'w'); }
   // who has won by the theme's extra rule (a king on the throne, the third check), or ''
-  goal(){ if (this.chk) return this.chk.w <= 0 ? 'w' : this.chk.b <= 0 ? 'b' : ''; if (this.T.home){ const k = this.b.findIndex((p, i) => p && p.type === 'k' && (p.color === 'w' ? i < 8 : i > 55)); return k < 0 ? '' : this.b[k].color; } if (!this.T.goal) return ''; for (const s of this.T.goal){ const p = this.get(s); if (p && p.type === 'k') return p.color; } return ''; }
+  goal(){ if (this.chk) return this.chk.w <= 0 ? 'w' : this.chk.b <= 0 ? 'b' : ''; if (this.T.crew){ const n = {w: 0, b: 0}; for (const p of this.b) if (p) n[p.color]++; return n.b <= this.T.crew ? 'w' : n.w <= this.T.crew ? 'b' : ''; } if (this.T.home){ const k = this.b.findIndex((p, i) => p && p.type === 'k' && (p.color === 'w' ? i < 8 : i > 55)); return k < 0 ? '' : this.b[k].color; } if (!this.T.goal) return ''; for (const s of this.T.goal){ const p = this.get(s); if (p && p.type === 'k') return p.color; } return ''; }
   play(m){
     const b = this.b, a = m.drop ? -1 : ChsGame.ix(m.from), z = ChsGame.ix(m.to), p = b[a], home = m.color === 'w' ? 56 : 0;
     this.log.push({m, b: b.slice(), t: this.t, cr: this.cr, ep: this.ep, half: this.half, full: this.full, chk: this.chk && {...this.chk}, hand: this.hand && {w: {...this.hand.w}, b: {...this.hand.b}}});
@@ -253,7 +298,7 @@ class ChsGame {
   name(m, all){
     if (m.flags === 'k' || m.flags === 'q') return this.tail(m, m.flags === 'k' ? 'O-O' : 'O-O-O');
     if (m.drop) return this.tail(m, m.drop.toUpperCase() + '@' + m.to);
-    const x = m.captured ? 'x' : ''; if (m.piece === 'p' && this.T.pawn === 'steward'){ const l = (all || this.list()).filter(o => o.piece === 'p' && !o.drop && o.to === m.to && o.from !== m.from); return this.tail(m, (l.length || x ? m.from : '') + x + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : '')); }
+    const x = m.captured ? 'x' : ''; if (m.piece === 'p' && ['steward', 'footman'].includes(this.T.pawn)){ const l = (all || this.list()).filter(o => o.piece === 'p' && !o.drop && o.to === m.to && o.from !== m.from); return this.tail(m, (l.length || x ? m.from : '') + x + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : '')); }
     if (m.piece === 'p' && this.T.pawn){ const more = !x && (all || this.list()).some(o => o.piece === 'p' && !o.captured && o.to === m.to && o.from !== m.from); return this.tail(m, x + (more ? m.from[0] : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : '')); }
     if (m.piece === 'p') return this.tail(m, (x ? m.from[0] + 'x' : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : ''));
     const twin = (all || this.list()).filter(o => o.piece === m.piece && !o.drop && o.to === m.to && o.from !== m.from);
@@ -273,7 +318,7 @@ class ChsGame {
   mated(){ const k = this.chk; if (k) this.chk = {w: 9, b: 9}; const m = this.in_checkmate(); if (k) this.chk = k; return m; }     // checkmate that is also the last check
   in_checkmate(){ return !this.goal() && this.in_check() && !this.list(null, true).length; }
   in_stalemate(){ return !this.goal() && !this.in_check() && !this.list(null, true).length; }
-  insufficient_material(){ return !this.T.goal && !this.T.home && !(this.hand && [this.hand.w, this.hand.b].some(h => Object.values(h).some(Boolean))) && this.b.filter(Boolean).length < 3; }     // two kings alone can still race for the throne
+  insufficient_material(){ return !this.T.goal && !this.T.home && !this.T.crew && !(this.hand && [this.hand.w, this.hand.b].some(h => Object.values(h).some(Boolean))) && this.b.filter(Boolean).length < 3; }     // two kings alone can still race for the throne
   in_threefold_repetition(){ const key = o => o.b.map(p => p ? p.color + p.type : '-').join('') + o.t + o.cr + o.ep + (o.chk ? o.chk.w + '+' + o.chk.b : '') + (o.hand ? JSON.stringify([...'pihrq'].map(k => [o.hand.w[k] || 0, o.hand.b[k] || 0])) : ''), now = key(this); return this.log.filter(h => key(h) === now).length >= 2; }
   in_draw(){ return this.half >= 100 || this.in_stalemate() || this.insufficient_material() || this.in_threefold_repetition(); }
 }
@@ -306,10 +351,11 @@ function chtHow(T, k, a){
   const at = (x, y) => `${3.5 + x} ${3.5 + y}`, dot = (x, y) => `<circle cx="${3.5 + x}" cy="${3.5 + y}" r=".24"/>`; let h = '';
   for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) h += `<rect x="${c}" y="${r}" width="1" height="1" fill="${(r + c) % 2 ? 'var(--sq-d)' : 'var(--sq-l)'}"/>`;
   const M = CHT_MOVES[k], cross = l => l.map(([x, y]) => `<path class="x" d="M${3.28 + x} ${3.28 + y}l.44.44m0-.44l-.44.44"/>`).join('');
-  const g = k === 'p' && T.pawn === 'steward' ? CHT_ORTH.map(([y, x]) => dot(x, y)).join('') + '<circle cx="3.5" cy="1.5" r=".19" class="o"/>' + cross(CHT_DIAG)
+  const hops = l => l.map(([y, x]) => `<path class="t" d="M${at(x * .35, y * .35)}L${at(x * 1.75, y * 1.75)}"/>` + dot(x, y)).join(''), ray = ([y, x]) => `<path d="M${at(x * .65, y * .65)}L${at(x * 3, y * 3)}"/>`;
+  const g = k === 'u' ? CHT_DIAG.map(ray).join('') + hops(chtJump(2, 1)) : k === 'p' && T.pawn === 'footman' ? [[-1, 0], [0, -1], [0, 1]].map(([y, x]) => dot(x, y)).join('') + '<circle cx="3.5" cy="1.5" r=".19" class="o"/>' : k === 'p' && T.pawn === 'steward' ? CHT_ORTH.map(([y, x]) => dot(x, y)).join('') + '<circle cx="3.5" cy="1.5" r=".19" class="o"/>' + cross(CHT_DIAG)
     : k === 't' ? M.shoot.map(([y, x]) => `<path d="M${at(x * .65, y * .65)}L${at(x * 1.5, y * 1.5)}"/><rect class="b" x="${3.24 + 2 * x}" y="${3.24 + 2 * y}" width=".52" height=".52" rx=".1"/>`).join('') + cross(M.shoot.map(([y, x]) => [3 * x, 3 * y]))
     : M && M.hop ? M.hop.map(([y, x]) => `<rect class="b" x="${3.24 + 2 * x}" y="${3.24 + 2 * y}" width=".52" height=".52" rx=".1"/><path d="M${at(x * .7, y * .7)}L${at(x * 1.55, y * 1.55)}"/>` + dot(x * 3, y * 3)).join('')
-    : k === 'i' ? M.slide.map(([y, x]) => `<path class="t" d="M${at(x * .35, y * .35)}L${at(x * 1.75, y * 1.75)}"/>` + dot(x, y)).join('')
+    : k === 'i' ? hops(M.slide)
     : k === 'p' && T.pawn ? dot(-1, -1) + dot(1, -1) + [-2, 2].map(x => `<circle cx="${3.5 + x}" cy="1.5" r=".19" class="o"/>`).join('') + '<path class="x" d="M3.28 2.28l.44.44m0-.44l-.44.44"/>' : k === 'p' ? dot(0, -1) + `<circle cx="3.5" cy="1.5" r=".19" class="o"/>` + [-1, 1].map(x => `<path class="x" d="M${3.28 + x} 2.28l.44.44m0-.44l-.44.44"/>`).join('')
     : (M.jump || []).map(([y, x]) => dot(x, y)).join('') + (M.slide || []).map(([y, x]) => `<path d="M${at(x * .65, y * .65)}L${at(x * 3, y * 3)}"/><path class="h" d="M${at(x * 3.42, y * 3.42)}L${at(x * 2.95 + y * .28, y * 2.95 + x * .28)}L${at(x * 2.95 - y * .28, y * 2.95 - x * .28)}Z"/>`).join('');
   return `<svg class="cht-how" viewBox="0 0 7 7" aria-hidden="true">${h}<g>${g}</g><image href="${chSrc(a, k, T.set)}" x="2.8" y="2.65" width="1.4" height="1.4"/></svg>`;
