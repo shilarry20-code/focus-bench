@@ -229,3 +229,4 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-th-heroes .chs-play .chs-bar { background: linear-gradient(rgba(14, 15, 30, .8), rgba(14, 15, 30, .5)); margin-bottom: 8px; } .gm-chess.chs-th-heroes .chs-bar .chs-ib, body:has(.chs-th-heroes) :is(.gm-calcbtn, .gm-sfxbtn) { color: #ffd21f; } .chs-th-heroes .chs-t small { color: #d5daf0; }
 body:has(.chs-th-heroes .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgba(22, 25, 45, .9); }
 .chs-th-heroes .chs-promo { background: #1a1d34; box-shadow: 0 0 0 3px #ffd21f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-heroes .chs-promo button:hover { background: #3d4680; } .gm-chess.chs-th-heroes .chs-promo .x { background: #0f1122; color: #ffd21f; }
+.gm-chess.chs-th-heroes.chs-thb { background-image: url(../assets/chess/heroes/scene-b.webp); }   /* playing as Villains: their city is the near one */
