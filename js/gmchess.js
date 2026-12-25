@@ -561,7 +561,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     chsBoard.make($('#chBoard'), four ? 14 : 8, !four && r.mc === 'b', four ? offFour : null, {
       sel: () => r.sel,
       down(i){ if (r.view != null && !r.retry && !r.past){ viewAt(null); return; } if (r.sel != null && targets(r.sel).includes(i)){ tryMove(r.sel, i); return; }
-        const g = mine(i); if (g && r.sel !== i) chSnd('lift'); r.sel = g ? i : null; redraw(); return g ? 'grab' : ''; },
+        const g = mine(i); if (g && r.sel !== i) chSnd('lift'); r.sel = g ? i : null; redraw(); if (!r.past) castleNote(g ? i : -1); return g ? 'grab' : ''; },
       drop(){ r.sel = null; redraw(); },
       move(a, b){ if ((r.view != null && !r.retry) || !mine(a) || !targets(a).includes(b)){ chSnd('no'); return false; } return tryMove(a, b); }});
     r.flipped = false;
@@ -599,6 +599,34 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     $('#chQ').scrollTop = 0;
   }
   const wait = h => { const q = $('#chQ'); if (q) q.innerHTML = `<div class="chs-wait">${gmAv(R0.ps[1])}<span>${h}</span></div>`; };
+  // picking up a king that looks ready to castle but can't: say what's stopping it (i: the piece picked up, -1 for none)
+  function castleNote(i){
+    const m = $('#chMsg'); if (!m) return; const old = m.querySelector('.chs-note'); if (old) old.remove(); const why = i < 0 ? [] : turnMode() ? castleWhy(i) : liveWhy(i);
+    if (why.length) m.insertAdjacentHTML('beforeend', `<span class="chs-note">${why.map(w => `<span>${w}</span>`).join('')}</span>`);
+  }
+  function liveWhy(i){
+    const B = R0.B, K = B.cells[i], n = B.n; if (K.k !== 'k' || K.moved) return [];
+    const near = CC_ORTH.some(([dr, dc]) => { let r = Math.floor(i / n) + dr, c = i % n + dc; while (chOn(B, r, c) && !B.cells[r * n + c]){ r += dr; c += dc; } const P = chOn(B, r, c) && B.cells[r * n + c]; return P && P.s === 0 && P.k === 'r' && !P.moved; });
+    return near ? [`There’s no castling in ${R0.mode === 'four' ? '4 players' : 'Real time'}.`] : [];
+  }
+  function castleWhy(i){
+    const r = R0, c = r.c, me = r.mc, row = me === 'w' ? '1' : '8', K = c.get(sqName(i)), out = []; if (K.type !== 'k' || sqName(i) !== 'e' + row) return out;
+    const legal = c.moves({square: 'e' + row, verbose: true}), ran = r.moves.find(m => m.from === 'e' + row && m.t && !m.skip && (m.forced && m.me)), moved = r.moves.some(m => m.from === 'e' + row && /^K|^O/.test(m.t));
+    // the same position as a board of plain pieces, to see who attacks a square
+    const B = {n: 8, cells: c.board().flat().map(p => p ? {k: p.type, s: p.color === me ? 0 : 1} : null), dir: me === 'w' ? [[-1, 0], [1, 0]] : [[1, 0], [-1, 0]], out: []}, foe = q => B.cells.find((P, j) => P && P.s === 1 && chMoves(B, j, true).includes(sqI(q + row)));
+    [['h', 'fg', 'k', 'short'], ['a', 'dcb', 'q', 'long']].forEach(([f, path, flag, name]) => {
+      if (legal.some(m => m.flags.includes(flag))) return; const R = c.get(f + row); if (!R || R.type !== 'r' || R.color !== me) return;
+      const block = [...path].filter(q => c.get(q + row)); if (block.length && block.join() !== 'b') return;
+      const say = t => out.push(`You can’t castle ${name}: ${t}`);
+      if (c.fen().split(' ')[2].includes(me === 'w' ? flag.toUpperCase() : flag)){
+        if (c.in_check()) return say('you’re in check.');
+        if (block.length){ const P = c.get('b' + row); return say(`the ${CHS_NAME[P.type]} on b${row} is in the way.`); }
+        const q = [...path.slice(0, 2)].find(foe); if (q) say(`their ${CHS_NAME[foe(q).k]} attacks ${q}${row}, which your king has to cross${q === 'c' || q === 'g' ? ' to' : ''}.`.replace('has to cross to', 'would land on'));
+      } else say(ran ? 'your king had to run earlier, so it has already moved.' : moved ? 'your king has already moved.' : 'that rook has already moved.');
+    });
+    // the same reason for both sides only needs saying once
+    const [a, b] = out.map(t => t.split(': ')[1]); return a && a === b && !/rook has/.test(a) ? ['You can’t castle: ' + a] : out;
+  }
   function msg(h, cls){ const m = $('#chMsg'); if (m){ m.innerHTML = h; m.className = 'chs-msg' + (cls ? ' ' + cls : ''); } }
   function markAns(i){
     const q = R0.q, ok = i === q.ok;
