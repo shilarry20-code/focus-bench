@@ -231,8 +231,8 @@ body:has(.chs-th-heroes .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgb
 .chs-th-heroes .chs-promo { background: #1a1d34; box-shadow: 0 0 0 3px #ffd21f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-heroes .chs-promo button:hover { background: #3d4680; } .gm-chess.chs-th-heroes .chs-promo .x { background: #0f1122; color: #ffd21f; }
 .gm-chess.chs-th-heroes.chs-thb { background-image: url(../assets/chess/heroes/scene-b.webp); }   /* playing as Villains: their city is the near one */
 /* taken pieces that can be placed (Cyberpunk) */
-.gm-chess .cht-pk { display: flex; align-items: center; gap: 3px; height: 38px; padding: 0 7px 0 3px; border: 0; border-radius: 7px; background: var(--pn2); color: var(--tx); } .gm-chess.chs-th .chs-cap .cht-pk .chs-pc { width: 38px; height: 38px; margin: 0; } .chs-th .chs-cap .cht-pk b { margin: 0; font-size: 13px; color: var(--tx); }
-.gm-chess button.cht-pk:not(:disabled) { box-shadow: inset 0 0 0 1px var(--go); cursor: pointer; } .gm-chess button.cht-pk:not(:disabled):hover { background: var(--ln); } .gm-chess button.cht-pk.on { background: var(--go); } .gm-chess button.cht-pk.on b { color: #10151c; }
+.gm-chess .chs-cap :is(button, span).cht-pk { text-decoration: none; display: flex; align-items: center; gap: 3px; height: 38px; padding: 0 7px 0 3px; border: 0; border-radius: 7px; background: var(--pn2); color: var(--tx); } .gm-chess.chs-th .chs-cap .cht-pk .chs-pc { width: 38px; height: 38px; margin: 0; } .chs-th .chs-cap .cht-pk b { margin: 0; font-size: 13px; color: var(--tx); }
+.gm-chess .chs-cap button.cht-pk:not(:disabled) { box-shadow: inset 0 0 0 1px var(--go); cursor: pointer; } .gm-chess .chs-cap button.cht-pk:not(:disabled):hover { background: var(--ln); } .gm-chess .chs-cap button.cht-pk.on:not(:disabled) { background: var(--go); } .gm-chess.chs-th .chs-cap button.cht-pk.on b { color: #10151c; }
 .chs-th .chs-cap:has(.cht-pk) { height: 40px; } .chs-th-cyber .chs-side > .chs-plate { height: 82px; }
 .cht-how rect.b { fill: #6d7480; } .cht-how path.t { stroke-width: .09; opacity: .75; }
 
