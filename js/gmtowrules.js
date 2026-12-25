@@ -1,12 +1,12 @@
 /* ---------- Tower: the rules ----------
    Everything that decides whether a tower stands, with no drawing in it (js/gmtower.js draws). The plan is "Tower design" in
-   the notes. A tower leans by each floor's weight times how far out it sits. It holds TW.lim of lean, less one for each size
-   of crack. A storm comes every TW.every turns; both towers on the street go through the same ones. */
-const TW = {lim: 12, every: 6, over: [1, 1.4, 1.8], roofAt: 8, wait: 3};
+   the notes. No floor sits level: each one hangs out over one side, and you only choose which. The tower leans by all those
+   pulls added up. It holds TW.lim of lean, less one for each size of crack. The richer finished tower wins the block. A storm comes every TW.every turns; both towers on the street go through the same ones. */
+const TW = {lim: 12, every: 6, roofAt: 6, wait: 3};
 const TW_LIKES = {Homes: ['Food', 'Nature'], Food: ['Homes', 'Work'], Work: ['Food', 'Nature'], Nature: ['Homes', 'Work'], Fun: ['Odd'], Odd: ['Fun']};
 const TW_HATES = {Homes: 'Fun', Food: 'Nature', Work: 'Odd', Nature: 'Food', Fun: 'Homes', Odd: 'Work'};
-// w: weight, r: rent, c: how big a crack it leaves if it hits the tower, p: how often it's on a truck
-const TW_TIERS = [{w: 1, r: 10, c: 1, p: .40}, {w: 2, r: 12, c: 1, p: .22}, {w: 2, r: 18, c: 1, p: .18}, {w: 3, r: 20, c: 1, p: .12}, {w: 3, r: 30, c: 2, p: .08}];
+// w: how hard it pulls to its side, r: rent, out: how far it's drawn hanging out (in steps), c: how big a crack it leaves if it hits the tower, p: how often it's on a truck
+const TW_TIERS = [{w: 2, r: 10, c: 1, p: .36, out: .6}, {w: 3, r: 16, c: 1, p: .22, out: 1}, {w: 3, r: 18, c: 1, p: .18, out: 1}, {w: 4, r: 28, c: 1, p: .15, out: 1.5}, {w: 6, r: 48, c: 2, p: .09, out: 2.1}];
 // each kind: two light, a plain and a fancy medium, a heavy, a special
 const TW_FLOORS = {
   Homes: [['Studio flat', '🛏️'], ['Student digs', '🎒'], ['Family flat', '🧸'], ['Artist’s loft', '🎨'], ['Grandma’s parlor', '🪑'], ['Penthouse', '🛁']],
@@ -28,12 +28,10 @@ function twOffer(rnd, t){
 }
 const twNew = () => ({lean: 0, floors: [], cracks: [], rent: 0, stood: false, state: 'up'});
 const twLimit = t => TW.lim - t.cracks.reduce((a, c) => a + c.sz, 0);
-const twStorm = k => { const t = ['gale', 'quake', 'freeze'][k % 3]; return {t, s: t === 'quake' ? 4 + k : 5 + 2.5 * k}; };
+const twStorm = k => { const t = ['gale', 'quake', 'freeze'][k % 3]; return {t, s: t === 'quake' ? 8 + .5 * k : 7 + 2 * k}; };
 const twMood = (a, b) => !a ? 0 : TW_LIKES[a.kind].includes(b.kind) ? 1 : TW_HATES[a.kind] === b.kind ? -1 : 0;
 const twTop = t => t.floors[t.floors.length - 1];
-// how far out the next floor can go, from the one under it
-const twSpan = t => { const p = t.floors.length ? twTop(t).pos : 0; return [Math.max(-2, p - 2), Math.min(2, p + 2)]; };
-const twRent = (t, f, pos) => Math.round(f.r * TW.over[Math.abs(pos)] * (1 + .25 * twMood(twTop(t), f)) * (1 + .25 * Math.floor(t.floors.length / 8)));
+const twRent = (t, f) => Math.round(f.r * (1 + .25 * twMood(twTop(t), f)) * (1 + .25 * Math.floor(t.floors.length / 8)));
 // where a storm takes the lean: one place for a gale, both ways for a quake, further the way it leans already for a freeze
 function twReach(lean, st, dir){
   if (st.t === 'gale') return [lean + dir * st.s];
@@ -41,8 +39,8 @@ function twReach(lean, st, dir){
   return [(lean < 0 ? -1 : 1) * (Math.abs(lean) + st.s * .35)];
 }
 const twOverLimit = (lean, lim) => Math.abs(lean) > lim + 1e-9;
-const twGrow = t => t.cracks.forEach(c => { c.sz = Math.min(3, c.sz + 1); });
-function twAdd(t, f, pos){ const rent = twRent(t, f, pos), mood = twMood(twTop(t), f); t.floors.push({...f, pos, rent, mood}); t.lean += f.w * pos; t.rent += rent; return rent; }
+const twGrow = t => t.cracks.forEach(c => { c.sz = Math.min(2, c.sz + 1); });
+function twAdd(t, f, pos){ const rent = twRent(t, f), mood = twMood(twTop(t), f); t.floors.push({...f, pos, rent, mood}); t.lean += f.w * pos; t.rent += rent; return rent; }
 function twCrack(t, sz, q, rnd){ const c = {sz, wait: TW.wait + 1, q, at: t.floors.length ? Math.max(0, t.floors.length - 1 - Math.floor(rnd() * Math.min(4, t.floors.length))) : 0}; t.cracks.push(c); return c; }
 const twWork = t => t.cracks.forEach(c => { if (c.wait > 0) c.wait--; });   // the end of a turn: scaffolding goes up
 // the storm hits: a freeze opens the cracks first. Says how far it leaned and whether it held
@@ -57,14 +55,14 @@ function twRight(t){ t.stood = true; t.lean /= 2; t.cracks.sort((a, b) => a.sz -
 function twRivalPlan(t, w, b, you){
   const st = twStorm(w.k), left = TW.every - w.turn % TW.every, lim = twLimit(t), ready = t.cracks.filter(c => c.wait <= 0);
   const sum = TW.lim - lim, worst = l => Math.max(...twReach(l, st, w.dir).map(Math.abs));
-  const n = t.floors.length, want = you.state === 'done' ? n > you.floors.length || w.k >= 6 : you.state === 'fell' ? true : w.k >= b.roofAfter;
+  const n = t.floors.length, want = you.state === 'done' ? t.rent > you.rent || w.k >= 6 : you.state === 'fell' ? true : w.k >= b.roofAfter;
   if (n >= TW.roofAt && want) return {do: 'roof'};
   if (ready.length && (sum >= 2 || (left <= 3 && worst(t.lean) > lim - 2 - (st.t === 'freeze' ? 2 : 0)))) return {do: 'mend', c: ready.sort((a, c) => c.sz - a.sz)[0]};
-  let best = null; const [lo, hi] = twSpan(t);
-  for (const f of b.offer) for (let p = lo; p <= hi; p++){
+  let best = null;
+  for (const f of b.offer) for (const p of [-1, 1]){
     const nl = t.lean + f.w * p, u = Math.max(0, 1 - (left - 1) / 6), goal = st.t === 'gale' ? -w.dir * st.s * .6 : 0;
     const room = left <= 4 ? lim - worst(nl) : lim - Math.abs(nl) - 3;
-    const sc = twRent(t, f, p) / (1 + .25 * Math.floor(n / 8)) * b.acc * b.nerve - Math.abs(nl - goal * u) * (1.2 + 2 * u) - 25 * Math.max(0, 2 - room);
+    const sc = twRent(t, f) / (1 + .25 * Math.floor(n / 8)) * b.acc * b.nerve - Math.abs(nl - goal * u) * (1.2 + 2 * u) - 25 * Math.max(0, 2 - room);
     if (!best || sc > best.sc) best = {do: 'build', f, p, sc};
   }
   return best;
@@ -78,4 +76,4 @@ function twRivalTurn(t, w, b, you, rnd){
   else { if (ok) twAdd(t, a.f, a.p); else twCrack(t, a.f.c, null, rnd); b.offer = twOffer(rnd, t); }
   return {...a, ok};
 }
-if (typeof module !== 'undefined') module.exports = {TW, twOffer, twNew, twLimit, twStorm, twHit, twOverLimit, twGrow, twWork, twRight, twRivalTurn, TW_FLOORS, twReach, twSpan, twAdd, twCrack, twRent};
+if (typeof module !== 'undefined') module.exports = {TW, twOffer, twNew, twLimit, twStorm, twHit, twOverLimit, twGrow, twWork, twRight, twRivalTurn, TW_FLOORS, twReach, twAdd, twCrack, twRent};

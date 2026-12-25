@@ -27,10 +27,11 @@ const fx = {thud: w => noise(.28, 130 + 60 * (3 - w), .5 + .15 * w), crack: () =
 const side = t => ({t, lean: 0, tilt: 0, shake: 0, bits: null, drop: null, puff: []});
 function fresh(){
   const acc = save.acc.length > 5 ? save.acc.reduce((a, b) => a + b, 0) / save.acc.length : .72;
-  G = {me: side(twNew()), ri: side(twNew()), w: {k: 0, turn: 0, dir: rnd() < .5 ? -1 : 1}, offer: twOffer(rnd), deck: [], held: null, pos: 0, busy: false, sc: 1.1, dark: 0, snow: 0, gust: 0, missed: [], asked: 0, right: 0, over: false,
+  G = {me: side(twNew()), ri: side(twNew()), w: {k: 0, turn: 0, dir: rnd() < .5 ? -1 : 1}, offer: twOffer(rnd), deck: [], held: null, pos: 1, busy: false, sc: 1.1, dark: 0, snow: 0, gust: 0, missed: [], asked: 0, right: 0, over: false,
     bot: {acc: clamp(acc - .03 + (rnd() - .5) * .16, .5, .92), roofAfter: 2 + Math.floor(rnd() * 3), nerve: .8 + rnd() * .5, offer: twOffer(rnd)}, note: null};
   hud();
 }
+const off = f => f.pos * f.out;   // how far out a floor is drawn
 const T = () => G.me.t, storm = () => twStorm(G.w.k);
 function nextQ(){
   const out = new Set(T().cracks.map(c => c.q && c.q.id));
@@ -74,7 +75,7 @@ async function mend(c){
 async function roof(){
   if (G.busy || T().floors.length < TW.roofAt) return; G.busy = true; G.held = null; const g = G; hud();
   const ok = await ask(nextQ(), 'The roof'); if (G !== g) return;
-  if (ok){ G.me.drop = {roof: 1, y: 1, pos: twTop(T()).pos}; await tween(900, k => { G.me.drop.y = 1 - k; }); G.me.drop = null; T().state = 'done'; fx.thud(3); G.me.shake = .4; await say('The roof is on!', 1600); return finish(g); }
+  if (ok){ G.me.drop = {roof: 1, y: 1, pos: off(twTop(T()))}; await tween(900, k => { G.me.drop.y = 1 - k; }); G.me.drop = null; T().state = 'done'; fx.thud(3); G.me.shake = .4; await say('The roof is on!', 1600); return finish(g); }
   twCrack(T(), 1, G.lastMiss, rnd); fx.crack(); G.me.shake = .8; await endTurn(g);
 }
 function thump(s, f){ fx.thud(f.w); s.shake = .25 * f.w; s.puff.push({k: 0}); }
@@ -109,7 +110,7 @@ function calm(k){ G.dark = Math.min(G.dark, k); G.gust *= k; G.snow = Math.min(G
 function rivalGo(){
   const s = G.ri; if (s.t.state !== 'up') return; const a = twRivalTurn(s.t, G.w, G.bot, T(), rnd);
   if (a.do === 'build' && a.ok) thump(s, a.f); else if (!a.ok){ s.shake = .6; }
-  if (s.t.state === 'done') say('They got their roof on, at ' + s.t.floors.length + ' floors', 2200);
+  if (s.t.state === 'done') say('They got their roof on, for $' + s.t.rent, 2200);
 }
 function rivalTip(){
   const s = G.ri, t = s.t; if (!t.stood && rnd() < G.bot.acc ** 3){ twRight(t); s.shake = 1; return; }
@@ -145,14 +146,14 @@ async function finish(g, lost){
   }
   if (ri.state === 'up') ri.state = 'done';
   const up = me.state === 'done', n = me.floors.length, m = ri.floors.length, his = ri.state === 'done';
-  const vs = up ? (!his ? 'Their tower fell, so the block is yours.' : n > m ? `Theirs stopped at ${m}. The block is yours.` : n === m ? 'Theirs is exactly as tall. Neither of you gets the block.' : `Theirs went up to ${m}, so they take the block.`) : his ? `Across the street, theirs is finished at ${m} floors.` : 'Theirs came down too. The whole block is rubble.';
+  const vs = up ? (!his ? 'Their tower fell, so the block is yours.' : me.rent > ri.rent ? `Theirs only makes $${ri.rent}, so the block is yours.` : me.rent === ri.rent ? 'Theirs makes exactly the same. Neither of you gets the block.' : `Theirs makes $${ri.rent}, so they take the block.`) : his ? `Across the street, theirs is finished and making $${ri.rent}.` : 'Theirs came down too. The whole block is rubble.';
   const rec = up && me.rent > save.best; if (rec) save.best = me.rent;
   save.city = [...save.city, up ? {c: me.floors.map(f => f.kind)} : {r: 1}].slice(-14); store.set('tw.rough', save); await wait(700); if (G !== g) return;
   card(`<h1>${up ? 'It’s finished' : 'It all came down'}</h1><div class="nums"><div><b>${n}</b>floors</div><div><b>$${up ? me.rent : lost}</b>${up ? 'rent, yours for good' : 'rent, gone'}</div><div><b>${G.right} of ${G.asked}</b>answered right</div></div><p>${vs}${rec ? ' It’s also your best tower yet.' : save.best ? ` Your best finished tower made $${save.best}.` : ''}</p>${G.missed.length ? `<ul>${G.missed.map(q => `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : ''}<button class="go" data-a="new">Build another</button>`);
 }
 function card(h){ $('#card').innerHTML = h; $('#over').classList.add('on'); const b = $('#card .go'); b.focus({preventScroll: true}); }
 $('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; $('#over').classList.remove('on'); if (a.dataset.a === 'new') fresh(); cv.focus({preventScroll: true}); };
-const HOW = `<h1>Dolores, site boss</h1><p>“Three trucks come by every time. Pick one, swing it over the tower and say where it goes. Get your question right and it goes up. Get it wrong and the load hits the building, and now we’ve got a crack.</p><p>Floors that stick out pay better, because people love a balcony. They also pull the whole thing sideways. Watch the level at the bottom. If the needle leaves the green, we’re in trouble.</p><p>Something nasty blows in every six turns. The striped part of the level shows how far it’ll shove us. Cracks make the green part smaller, so get them mended. The scaffolding takes three turns to go up, then you get another go at the question you missed.</p><p>Once we’re eight floors up you can call for the roof. That’s one more question. Until it’s on, we don’t get a cent of the rent. Oh, and some of these people can’t stand living next to each other, and they’ll pay less if you make them.”</p>`;
+const HOW = `<h1>Dolores, site boss</h1><p>“Three trucks come by every time. Pick one and tell the crane which side it hangs out over, left or right. Get your question right and it goes up. Get it wrong and the load hits the building, and now we’ve got a crack.</p><p>Nothing sits straight around here. Every floor pulls the building toward the side it hangs over, and the more weights on the truck, the harder it pulls. The heavy ones bring in the big rent. Watch the level at the bottom. If the needle leaves the green, we’re in trouble.</p><p>Something nasty blows in every six turns. The striped part of the level shows how far it’ll shove us. Cracks make the green part smaller, so get them mended. The scaffolding takes three turns to go up, then you get another go at the question you missed.</p><p>Once we’re six floors up you can call for the roof. That’s one more question. Until it’s on, we don’t get a cent of the rent. The crew across the street is after this block too, and it goes to whoever’s finished tower makes more. Oh, and some of these people can’t stand living next to each other, and they’ll pay less if you make them.”</p>`;
 $('#bHow').onclick = () => card(HOW + '<button class="go" data-a="x">Back to the site</button>');
 const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
 
@@ -165,23 +166,23 @@ function hud(){
   $('#rentN').textContent = '$' + t.rent; $('#rentS').textContent = t.state === 'done' ? 'yours for good' : n ? `riding on ${n} floor${n > 1 ? 's' : ''}` : 'nothing built yet';
   $('#skyI').innerHTML = ICO[st.t](G.w.dir); $('#skyN').textContent = STN[st.t]; $('#pips').innerHTML = Array.from({length: TW.every}, (_, i) => `<i class="${G.hit || i < TW.every - left ? 'on' : i === TW.every - 1 ? 'last' : ''}"></i>`).join(''); $('#pips').setAttribute('aria-label', `${left} turn${left > 1 ? 's' : ''} away`);
   const off = G.busy || G.over;
-  $('#bar').innerHTML = G.offer.map((f, i) => `<button class="tk${G.held === f ? ' sel' : ''}" data-t="${i}" style="--k:${COL[f.kind]}"${off ? ' disabled' : ''}><em>${f.ic}</em><b>${f.n}</b><span><span class="wt" role="img" aria-label="${['light', 'medium', 'heavy'][f.w - 1]}">${'<i></i>'.repeat(f.w)}</span>$${f.r}</span><span class="${f.special ? 'sp' : ''}">${f.kind}${f.special ? ', special' : ''}</span></button>`).join('') + `<button id="roof"${off || n < TW.roofAt ? ' disabled' : ''}>Call for the roof${n < TW.roofAt ? `<small>from ${TW.roofAt} floors</small>` : ''}</button>`;
+  $('#bar').innerHTML = G.offer.map((f, i) => `<button class="tk${G.held === f ? ' sel' : ''}" data-t="${i}" style="--k:${COL[f.kind]}"${off ? ' disabled' : ''}><em>${f.ic}</em><b>${f.n}</b><span><span class="wt" role="img" aria-label="${'pulls ' + f.w}">${'<i></i>'.repeat(f.w)}</span>$${f.r}</span><span class="${f.special ? 'sp' : ''}">${f.kind}${f.special ? ', special' : ''}</span></button>`).join('') + `<button id="roof"${off || n < TW.roofAt ? ' disabled' : ''}>Call for the roof${n < TW.roofAt ? `<small>from ${TW.roofAt} floors</small>` : ''}</button>`;
   cracks();
 }
 function cracks(){
   const t = T(); $('#cks').innerHTML = t.state === 'fell' || G.me.bits ? '' : t.cracks.map((c, i) => `<button class="ck ${c.wait > 0 ? 'wait' : 'rdy'}" data-c="${i}"${G.busy || c.wait > 0 ? ' disabled' : ''} title="${c.wait > 0 ? `Scaffolding is up in ${c.wait} turn${c.wait > 1 ? 's' : ''}` : 'Mend this crack'}" aria-label="${c.wait > 0 ? `Crack, scaffolding up in ${c.wait}` : 'Mend this crack'}">${c.wait > 0 ? '<svg viewBox="0 0 26 26"><path d="M15 1L8 9L15 13L9 25" fill="none" stroke="#cf3f32" stroke-width="' + (1.6 + c.sz * 1.2) + '" stroke-linejoin="round"/></svg><i>' + c.wait + '</i>' : '<svg viewBox="0 0 26 26"><path d="M3 23L14 11" stroke="#a5692c" stroke-width="4" stroke-linecap="round"/><path d="M9 8L15 2L24 10L18 16Z" fill="#33434f"/></svg>'}</button>`).join('');
 }
-$('#bar').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'roof') return roof(); const f = G.offer[+b.dataset.t]; G.held = f; const [lo, hi] = twSpan(T()); G.pos = clamp(G.pos, lo, hi); hud(); cv.focus({preventScroll: true}); };
+$('#bar').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'roof') return roof(); const f = G.offer[+b.dataset.t]; G.held = f; hud(); cv.focus({preventScroll: true}); };
 $('#cks').onclick = e => { const b = e.target.closest('.ck'); if (b && !b.disabled) mend(T().cracks[+b.dataset.c]); };
-const aim = x => { const [lo, hi] = twSpan(T()); G.pos = clamp(Math.round((x - cxOf(0)) / Math.max(36, ST * 1.6 * G.sc)), lo, hi); };
-cv.onpointermove = e => { if (G.held && !G.busy) aim(e.clientX); };
+const aim = x => { G.pos = x < cxOf(0) ? -1 : 1; };
+window.onpointermove = e => { if (G.held && !G.busy) aim(e.clientX); };
 cv.onclick = e => { if (G.held && !G.busy){ aim(e.clientX); build(); } };
-cv.onkeydown = e => { if (!G.held || G.busy) return; const [lo, hi] = twSpan(T()); if (e.key === 'ArrowLeft') G.pos = Math.max(lo, G.pos - 1); else if (e.key === 'ArrowRight') G.pos = Math.min(hi, G.pos + 1); else if (e.key === 'Enter') build(); else return; e.preventDefault(); };
+cv.onkeydown = e => { if (!G.held || G.busy) return; if (e.key === 'ArrowLeft') G.pos = -1; else if (e.key === 'ArrowRight') G.pos = 1; else if (e.key === 'Enter') build(); else return; e.preventDefault(); };
 
 /* ---- the level at the foot of the tower ---- */
 function level(){
   const t = T(), st = storm(), X = v => clamp(v, -26, 26) * 8.6, prev = G.held && !G.busy, lean = prev ? t.lean + G.held.w * G.pos : t.lean;
-  let lim = twLimit(t); const later = st.t === 'freeze' ? Math.max(0, TW.lim - t.cracks.reduce((a, c) => a + Math.min(3, c.sz + 1), 0)) : lim, L = Math.max(0, lim);
+  let lim = twLimit(t); const later = st.t === 'freeze' ? Math.max(0, TW.lim - t.cracks.reduce((a, c) => a + Math.min(2, c.sz + 1), 0)) : lim, L = Math.max(0, lim);
   const to = twReach(lean, st, G.w.dir), a = Math.min(lean, ...to), b = Math.max(lean, ...to), show = G.me.force != null ? G.me.force : lean, bad = to.some(x => twOverLimit(x, later));
   $('#lev').innerHTML = `<defs><pattern id="hz" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="${bad ? '#f3b7ae' : '#ffffff'}"/><rect width="4.5" height="9" fill="${bad ? '#cf3f32' : '#7a8790'}"/></pattern></defs>
     <rect x="-229" y="1" width="458" height="44" rx="9" fill="#33434f"/><rect x="-222" y="8" width="444" height="30" rx="4" fill="#e9b3aa"/><rect x="${X(-L)}" y="8" width="${X(L) * 2}" height="30" fill="#9fd3ae"/>
@@ -197,16 +198,17 @@ const gy = () => H - 186, cxOf = i => i ? W * .85 : W * .55;
 function place(s, x0, extra = 0){
   const t = s.t, n = t.floors.length, k = G.sc, A = clamp(s.lean, -26, 26) / 12 * .13, out = []; let x = x0, y = gy();
   for (let i = 0; i < n + extra; i++){ const a = A * (i + 1) / Math.max(4, n) * (n > 3 ? 1 : .8) + s.tilt * (1 + i / Math.max(4, n)), f = t.floors[i]; const mx = x + Math.sin(a) * FH * k / 2, my = y - Math.cos(a) * FH * k / 2;
-    out.push({x: mx + (f ? Math.cos(a) * f.pos * ST * k : 0), y: my + (f ? Math.sin(a) * f.pos * ST * k : 0), a, f, i}); x += Math.sin(a) * FH * k; y -= Math.cos(a) * FH * k; }
+    out.push({x: mx + (f ? Math.cos(a) * off(f) * ST * k : 0), y: my + (f ? Math.sin(a) * off(f) * ST * k : 0), a, f, i}); x += Math.sin(a) * FH * k; y -= Math.cos(a) * FH * k; }
   return out;
 }
 function block(p, f, k, ghost){
   cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); if (ghost) cx.globalAlpha = ghost;
   cx.fillStyle = COL[f.kind]; cx.fillRect(-FW / 2, -FH / 2, FW, FH); cx.fillStyle = '#ffffff30'; cx.fillRect(-FW / 2, -FH / 2, FW, 5); cx.fillStyle = '#0000002b'; cx.fillRect(-FW / 2 - 3, FH / 2 - 6, FW + 6, 6);
   if (f.special){ cx.strokeStyle = '#ffd36b'; cx.lineWidth = 3; cx.strokeRect(-FW / 2 + 1.5, -FH / 2 + 1.5, FW - 3, FH - 8); }
-  cx.fillStyle = G.dark > .4 || G.zone > 2 ? '#ffe08a' : '#fff6d8'; for (const wx of [38, 60]) cx.fillRect(wx, -11, 13, 17);
-  cx.font = '22px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(f.ic, -58, -2);
-  if (k > .62){ cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(f.n, -40, -2, 74); }
+  cx.fillStyle = G.dark > .4 || G.zone > 2 ? '#ffe08a' : '#fff6d8'; const sd = f.pos < 0 ? -1 : 1; for (const wx of [-44, -66]) cx.fillRect(sd * wx - 6.5, -11, 13, 17);
+  cx.fillStyle = '#00000038'; cx.fillRect(sd > 0 ? FW / 2 - 40 : -FW / 2, -FH / 2, 40, FH - 6);   // the heavy end
+  cx.font = '22px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(f.ic, sd * 60, -2);
+  if (k > .62){ cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(f.n, sd > 0 ? -34 : -36, -2, 70); }
   cx.restore();
 }
 function mood(p, m, k){ if (!m) return; cx.save(); cx.translate(p.x + FW * .5 * k + 12, p.y + FH * .5 * k); const z = Math.max(.7, k); cx.scale(z, z); cx.font = '17px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(m > 0 ? '❤️' : '💢', 0, 0); cx.restore(); }
@@ -220,10 +222,10 @@ function tower(s, x0, me, dt){
   const sh = CALM ? 0 : Math.sin(G.time * 55) * 5 * s.shake;
   if (s.bits){ for (const b of s.bits){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; const fl = gy() - FH / 2 * k - b.rest; if (b.y > fl){ b.y = fl; b.vy *= -.22; b.vx *= .72; b.vr *= .5; if (Math.abs(b.vy) < 40){ b.vy = 0; b.vx *= .8; b.vr = 0; } b.a += (Math.round(b.a / Math.PI) * Math.PI + b.flat - b.a) * Math.min(1, dt * 9); } block(b, b.f, k); } return []; }
   const P = place(s, x0 + sh);
-  for (const p of P){ if (p.i && Math.abs(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0)) > 0){ const d = Math.sign(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0)); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.fillStyle = '#33434f'; cx.beginPath(); cx.moveTo(d * FW / 2, FH / 2); cx.lineTo(d * (FW / 2 - ST * Math.abs(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0))), FH / 2); cx.lineTo(d * (FW / 2 - ST * Math.abs(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0))), FH / 2 + 17); cx.fill(); cx.restore(); } }
+  for (const p of P){ if (p.i && Math.abs(off(p.f) - (p.i ? off(t.floors[p.i - 1]) : 0)) > 0){ const d = Math.sign(off(p.f) - (p.i ? off(t.floors[p.i - 1]) : 0)); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.fillStyle = '#33434f'; cx.beginPath(); cx.moveTo(d * FW / 2, FH / 2); cx.lineTo(d * (FW / 2 - ST * Math.abs(off(p.f) - (p.i ? off(t.floors[p.i - 1]) : 0))), FH / 2); cx.lineTo(d * (FW / 2 - ST * Math.abs(off(p.f) - (p.i ? off(t.floors[p.i - 1]) : 0))), FH / 2 + 17); cx.fill(); cx.restore(); } }
   P.forEach(p => block(p, p.f, k)); if (me) P.forEach(p => mood(p, p.f.mood, k));
   t.cracks.forEach((c, i) => { c.id = c.id ?? Math.floor(rnd() * 99); const p = P[c.at] || {x: x0, y: gy() - 6, a: 0}; crackLines(p, c, k); });
-  const top = P[P.length - 1], tx = top ? top.x - Math.cos(top.a) * top.f.pos * ST * k + Math.sin(top.a) * FH / 2 * k : x0, ty = top ? top.y - Math.cos(top.a) * FH / 2 * k : gy(), ta = top ? top.a : 0;
+  const top = P[P.length - 1], tx = top ? top.x - Math.cos(top.a) * off(top.f) * ST * k + Math.sin(top.a) * FH / 2 * k : x0, ty = top ? top.y - Math.cos(top.a) * FH / 2 * k : gy(), ta = top ? top.a : 0;
   if (t.state === 'done' && top) roofAt({x: top.x + Math.sin(top.a) * FH / 2 * k, y: ty, a: ta}, k);
   s.puff = s.puff.filter(u => (u.k += dt * 2) < 1); for (const u of s.puff){ cx.fillStyle = `rgba(240,232,215,${.7 * (1 - u.k)})`; for (const d of [-1, 1]){ cx.beginPath(); cx.arc(tx + d * (FW / 2 + 40 * u.k) * k, ty + FH * k, (8 + 20 * u.k) * k, 0, 7); cx.fill(); } }
   s.top = {x: tx, y: ty, a: ta}; return P;
@@ -246,20 +248,20 @@ function crane(){
   const s = G.me; if (s.bits || G.over && !s.drop || !s.top) return; const d = s.drop, f = d ? d.f : G.held, k = G.sc, mx = cxOf(0) - 128 - 40 * k, jy = Math.max(86, s.top.y - 108 - 30 * k);
   cx.strokeStyle = '#d99a26'; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(mx, gy()); cx.lineTo(mx, jy - 12); cx.stroke(); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(mx - 46, jy); cx.lineTo(mx + 330, jy); cx.stroke(); cx.fillStyle = '#5d666c'; cx.fillRect(mx - 56, jy - 4, 26, 26);
   cx.strokeStyle = '#a56f12'; cx.lineWidth = 1.5; cx.beginPath(); for (let y = jy; y < gy(); y += 18){ cx.moveTo(mx - 4, y); cx.lineTo(mx + 4, y + 9); cx.lineTo(mx - 4, y + 18); } cx.stroke();
-  const pos = d ? d.pos : G.pos; let x, y, a = s.top.a; const land = {x: s.top.x + Math.cos(a) * pos * ST * k + Math.sin(a) * FH / 2 * k, y: s.top.y - FH / 2 * k + Math.sin(a) * pos * ST * k};
+  const pos = d ? d.pos : G.pos, po = f ? pos * f.out : pos; let x, y, a = s.top.a; const land = {x: s.top.x + Math.cos(a) * po * ST * k + Math.sin(a) * FH / 2 * k, y: s.top.y - FH / 2 * k + Math.sin(a) * po * ST * k};
   if (d && d.miss){ const from = {x: land.x + 120, y: land.y - 48}; x = lerp(from.x, s.top.x + (FW * .62) * k, d.x); y = lerp(from.y, s.top.y + FH * .4 * k, d.x); a = -.3 * d.x; if (d.fall){ y += (gy() - y) * d.fall * d.fall; x += 60 * d.fall; a += d.fall * 1.6; cx.globalAlpha = 1 - d.fall * .8; } }
   else { const lift = d ? d.y * 48 : 48 + Math.sin(G.time * 1.6) * (CALM ? 0 : 2.5); x = land.x; y = land.y - lift; a *= d ? 1 - d.y : 0; }
   if (!f && !(d && d.roof)){ x = mx + 150; cx.strokeStyle = '#33434f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, jy); cx.lineTo(x, jy + 22); cx.stroke(); cx.lineWidth = 4; cx.beginPath(); cx.arc(x - 4, jy + 27, 5, -1, 2.6); cx.stroke(); return; }
-  if (!d) { block({...land, a: s.top.a}, f, k, .28); }
+  if (!d) { block({...land, a: s.top.a}, {...f, pos}, k, .28); }
   if (!(d && d.fall)){ cx.strokeStyle = '#33434f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, jy); cx.lineTo(x, y - (FH / 2 + 14) * k); cx.moveTo(x - 60 * k, y - FH / 2 * k); cx.lineTo(x, y - (FH / 2 + 14) * k); cx.lineTo(x + 60 * k, y - FH / 2 * k); cx.stroke(); }
-  if (d && d.roof) roofAt({x, y: y + FH / 2 * k, a}, k); else block({x, y, a}, f, k); cx.globalAlpha = 1;
-  if (!d && !G.busy){ const r = twRent(T(), f, pos), m = twMood(twTop(T()), f); cx.font = '800 26px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; const tx = x + (FW / 2) * k + 16; cx.lineWidth = 5; cx.strokeStyle = '#24303a'; cx.strokeText('$' + r, tx, y); cx.fillStyle = '#ffe08a'; cx.fillText('$' + r, tx, y); if (m){ cx.font = '20px serif'; cx.fillText(m > 0 ? '❤️' : '💢', tx + 50, y); } }
+  if (d && d.roof) roofAt({x, y: y + FH / 2 * k, a}, k); else block({x, y, a}, {...f, pos}, k); cx.globalAlpha = 1;
+  if (!d && !G.busy){ const r = twRent(T(), f), m = twMood(twTop(T()), f); cx.font = '800 26px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; const tx = x + (FW / 2) * k + 16; cx.lineWidth = 5; cx.strokeStyle = '#24303a'; cx.strokeText('$' + r, tx, y); cx.fillStyle = '#ffe08a'; cx.fillText('$' + r, tx, y); if (m){ cx.font = '20px serif'; cx.fillText(m > 0 ? '❤️' : '💢', tx + 50, y); } }
 }
 function frame(now){
   const dt = Math.min(.04, (now - (G.last || now)) / 1000); G.last = now; G.time = (G.time || 0) + dt;
   const R = devicePixelRatio || 1; if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)){ cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); } W = innerWidth; H = innerHeight; cx.setTransform(R, 0, 0, R, 0, 0);
   scene(dt); tower(G.ri, cxOf(1), false, dt); const P = tower(G.me, cxOf(0), true, dt); crane();
-  cx.font = '800 22px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const rn = G.ri.t.floors.length, rs = G.ri.t.state; cx.fillStyle = '#24303a'; cx.fillText(rs === 'fell' ? 'Rival: rubble' : `Rival: ${rn} floor${rn === 1 ? '' : 's'}${rs === 'done' ? ', finished' : ''}`, cxOf(1), gy() + 30);
+  cx.font = '800 22px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const rn = G.ri.t.floors.length, rs = G.ri.t.state; cx.fillStyle = '#24303a'; cx.fillText(rs === 'fell' ? 'Rival: rubble' : `Rival: $${G.ri.t.rent}${rs === 'done' ? ', finished' : rn ? ` on ${rn} floor${rn === 1 ? '' : 's'}` : ''}`, cxOf(1), gy() + 30);
   if (G.dark > .02 && G.gust){ cx.strokeStyle = `rgba(255,255,255,${.35 * G.dark})`; cx.lineWidth = 2; cx.beginPath(); for (const [x, y, r] of flakes){ const X = ((x * W + G.time * 1500 * r * Math.sign(G.gust)) % W + W) % W; cx.moveTo(X, y * gy()); cx.lineTo(X + 60 * r, y * gy()); } cx.stroke(); }
   if (G.snow > .02){ cx.fillStyle = `rgba(255,255,255,${.9 * G.snow})`; for (const [x, y, r] of flakes){ cx.beginPath(); cx.arc((x * W + Math.sin(G.time + r * 9) * 20 + W) % W, (y + G.time * .28 * r) % 1 * gy(), 1.6 * r + 1, 0, 7); cx.fill(); } }
   if (G.note && G.me.top){ const N = G.note; N.at += dt; if (N.at > 1.4) G.note = null; else { cx.globalAlpha = Math.min(1, (1.4 - N.at) * 2); cx.font = '800 32px "Barlow Condensed", sans-serif'; cx.lineWidth = 6; cx.strokeStyle = '#24303a'; const nx = G.me.top.x + FW * .75 * G.sc + 20, ny = G.me.top.y + 10 - N.at * 34; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#ffe08a'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
