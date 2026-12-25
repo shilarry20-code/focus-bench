@@ -175,5 +175,3 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .chs-p { transition: none; } }
 .gt-still .chs-p { transition: none; }
-/* why the king can't castle, under the match message */
-.chs-note { display: block; margin-top: 6px; color: var(--mut); font-size: 14px; font-weight: 500; line-height: 1.4; } .chs-note span { display: block; }
