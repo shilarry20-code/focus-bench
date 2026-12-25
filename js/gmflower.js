@@ -271,7 +271,8 @@ GM_MENU['flower-hangman'].upd = (st, n, g) => {
 // The title, in words: the garden gate before anyone's up, dew, first light, a kettle not on yet; a slow rolling guitar
 //   with single music box notes answering each other over it, F major in an easy six-eight, no clarinet until the shed.
 GM_MUSIC['flower-hangman'] = {
-title: {
+title: {   // recorded: "Garden Gate", Google Flow Music (Dec 24): dawn jazz ballad, guitar and electric piano answering each other
+  file: 'assets/garden/music/title.mp3', from: 0.7, to: 149.61, fileVol: .45,
   bpm: 72, n: 12, lead: 'musicbox', leadVol: .6, vol: .9, bassType: 'gut', bass: [[0, 0, 12]],
   arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .058, voice: 'guitar', up: 1},
   chords: ['F', 'Dm', 'Bb', 'C', 'F', 'Am', 'Bb', 'C7', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'C7', 'F', 'F'],
