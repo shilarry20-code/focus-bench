@@ -1018,6 +1018,9 @@ GM_MUSIC['kingdom'] = {
 // Each rival has its own battle song; drills and raids keep 'war', whose notes are also the backup for these.
 // The Kharn Warhold, in words: smoke on cold hills, a proud army that has never backed down, harsh but in no hurry; low rough
 //   bagpipes in A Phrygian over their own drone, a jaw harp, a heavy frame drum like marching boots.
+// Vel Marrow, in words: silk, gold and harbor lamps, a queen who would rather outsmart you, a courtly dance with a knife
+//   behind its back; a cittern in E harmonic minor, 3/4, a mellow shawm answering, light frame drum, finger cymbals like coins.
 Object.assign(GM_MUSIC['kingdom'], {
   warkharn: {...GM_MUSIC['kingdom'].war, file: 'assets/kingdom/music/war-kharn.mp3', from: 0, to: 178.26, fileVol: .45},   // "Iron Banners", Google Flow Music (Dec 24)
+  warmarrow: {...GM_MUSIC['kingdom'].war, file: 'assets/kingdom/music/war-marrow.mp3', from: 0, to: 174.88, fileVol: .45},   // "Battle Tactics", Google Flow Music (Dec 24)
 });
