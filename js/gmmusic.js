@@ -206,23 +206,27 @@ const GMUS = (() => {
     const tr = set[k] || set.main || Object.values(set)[0];
     return {key, tr, var: (tr.vars && v != null && tr.vars[+v % tr.vars.length]) || {}};
   }
-  // a recording: fetched and decoded once (only the last one is kept, they're big), then looped to the sample. Coming back
-  // to it later in the game (after a frenzy, say) picks up where it left off
-  let rec = null; const at = {}, bad = {};
+  // a recording: played while it downloads, so it starts right away instead of after the whole song has loaded, then
+  // repeated from the top. Coming back to it later in the game (after a frenzy, say) picks up where it left off.
+  // `from` skips the silence some songs open with. A page opened straight from disk can't use them, so it gets the notes.
+  const at = {}, bad = {};
   function record(p){
-    const f = p.t.file, get = rec && rec.f === f ? rec.b : fetch(f).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => A.decodeAudioData(b)); rec = {f, b: get}; p.rec = 1;
-    get.then(b => { if (cur !== p) return; const s = A.createBufferSource(), v = A.createGain(), t = A.currentTime + .05, o = p.t.fresh ? 0 : at[f] || 0; s.buffer = b; s.loop = true; s.loopStart = p.t.from || 0; s.loopEnd = p.t.to || b.duration; v.gain.value = p.t.fileVol || 1; s.connect(v); v.connect(p.g); s.start(t, o);
-      p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(.0001, t); p.g.gain.exponentialRampToValueAtTime(1, t + 1.2); p.src = s; p.t0 = t - o; })
-      .catch(() => { bad[f] = 1; rec = null; p.rec = 0; p.next = A.currentTime + .1; });
+    const f = p.t.file, el = new Audio(), v = A.createGain(); p.rec = 1; p.el = el;
+    el.preload = 'auto'; el.loop = true; el.src = f; el.currentTime = (!p.t.fresh && at[f]) || p.t.from || 0;
+    v.gain.value = p.t.fileVol || 1; A.createMediaElementSource(el).connect(v); v.connect(p.g);
+    p.g.gain.cancelScheduledValues(0); p.g.gain.setValueAtTime(.0001, A.currentTime);
+    el.addEventListener('playing', () => { if (cur !== p) return; const t = A.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(.0001, t); p.g.gain.linearRampToValueAtTime(1, t + .25); }, {once: true});
+    el.addEventListener('error', () => { if (cur !== p) return; bad[f] = 1; p.rec = 0; p.el = null; p.next = A.currentTime + .1; p.g.gain.cancelScheduledValues(0); p.g.gain.setValueAtTime(1, A.currentTime); });
+    play(p);
   }
-  // how far into the recording it is now, counting the repeats
-  function where(p){ const a = p.t.from || 0, b = p.t.to || p.src.buffer.duration, x = A.currentTime - p.t0; return x < b ? Math.max(0, x) : a + (x - a) % (b - a); }
+  // the browser refuses to play before the first click on the page: tick tries again
+  function play(p){ p.held = 0; p.el.play().catch(e => { if (e.name === 'NotAllowedError') p.held = 1; }); }
   function begin(w){
     const g = A.createGain(); g.gain.setValueAtTime(.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(1, A.currentTime + .9); g.connect(bus);
     cur = {key: w.key, t: w.tr, var: w.var, g, bar: 0, step: 0, next: A.currentTime + .1};
-    if (w.tr.file && !bad[w.tr.file]) record(cur);
+    if (w.tr.file && !bad[w.tr.file] && location.protocol !== 'file:') record(cur);
   }
-  function fade(p, s){ if (!p) return; if (p.src){ at[p.t.file] = where(p); try { p.src.stop(A.currentTime + s + .1); } catch(e){} } const g = p.g, t = A.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + s); setTimeout(() => g.disconnect(), s * 1000 + 300); }
+  function fade(p, s){ if (!p) return; if (p.el){ const el = p.el; at[p.t.file] = el.currentTime; setTimeout(() => { el.pause(); el.removeAttribute('src'); el.load(); }, s * 1000 + 100); } const g = p.g, t = A.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + s); setTimeout(() => g.disconnect(), s * 1000 + 300); }
   function tick(){
     if (!A || !cur) return;
     const st = document.getElementById('gmStage');
@@ -231,7 +235,7 @@ const GMUS = (() => {
     if (document.hidden){ cur.next = A.currentTime + .1; return; }
     const w = pickTrack();
     if (w && w.key !== cur.key){ fade(cur, .7); begin(w); }
-    if (cur.rec) return;
+    if (cur.rec){ if (cur.held) play(cur); return; }
     if (cur.next < A.currentTime - .5) cur.next = A.currentTime + .05;     // after a long pause, pick up from now
     while (cur.next < A.currentTime + .3) cur.next += step(cur, cur.next);
   }
