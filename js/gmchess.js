@@ -247,7 +247,7 @@ const gmChess = (() => {
   const sqI = n => (8 - +n[1]) * 8 + 'abcdefgh'.indexOf(n[0]), sqName = chsBoard.sqName;
   const IC = {
     back: '<path d="M15 5l-7 7 7 7"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/>', flip: '<path d="M7 4v14M7 4L3.5 7.5M7 4l3.5 3.5M17 20V6M17 20l3.5-3.5M17 20l-3.5-3.5"/>',
-    mask: '<path d="M4 19V8l4.5 4L12 5l3.5 7L20 8v11zM4 15.5h16"/>', book: '<path d="M12 6.5C9.5 4.8 7 4.5 4 5v13.500c3-.5 5.500-.2 8 1.500 2.500-1.700 5-2 8-1.500V5c-3-.5-5.500-.2-8 1.500zM12 6.500V20"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3.2 3 3.2 14 0 17M12 3.5c-3.200 3-3.200 14 0 17"/>', book: '<path d="M12 6.5C9.5 4.8 7 4.5 4 5v13.500c3-.5 5.500-.2 8 1.500 2.500-1.700 5-2 8-1.500V5c-3-.5-5.500-.2-8 1.500zM12 6.500V20"/>',
     first: '<path d="M18 6l-6 6 6 6M12 6l-6 6 6 6"/>', prev: '<path d="M15 6l-6 6 6 6"/>', next: '<path d="M9 6l6 6-6 6"/>', last: '<path d="M6 6l6 6-6 6M12 6l6 6-6 6"/>', flag: '<path d="M6 21V4M6 5c4-2 7 2 12 0v9c-5 2-8-2-12 0"/>', half: '<path d="M8 4v6M6 6l2-2M5 19L19 5M14 15.5c0-3 4.5-3 4.5 0 0 2-4.5 2.5-4.5 5h4.5"/>', board: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/><path d="M4 6a2 2 0 0 1 2-2h6v8H4zM12 12h8v6a2 2 0 0 1-2 2h-6z" fill="currentColor" stroke="none"/>', home: '<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>', plus: '<path d="M12 5v14M5 12h14"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'};
   const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -286,7 +286,7 @@ const gmChess = (() => {
   }
 
   /* ---- the home screen and the pages beside it ---- */
-  const PAGES = [['home', 'Home', 'home'], ['new', 'New game', 'plus'], ['modes', 'Themes', 'mask'], ['games', 'Review games', 'clock'], ['look', 'Board', 'board']];
+  const PAGES = [['home', 'Home', 'home'], ['new', 'New game', 'plus'], ['modes', 'Worlds', 'globe'], ['games', 'Review games', 'clock'], ['look', 'Board', 'board']];
   const shell = (on, h, cls) => `<div class="chs chs-hub ${cls || ''}"><nav class="chs-nav" aria-label="Chess"><div class="chs-logo">${chPiece('w', 'n')}<b>Chess</b></div>${PAGES.map(([k, t, i]) => `<button data-cpage="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}<button class="out" data-gx="leave">${ic('back')}<span>Leave</span></button></nav><div class="chs-pg">${h}</div></div>`;
   function page(k){
     const r = R0; r.page = k; r.show = null;
