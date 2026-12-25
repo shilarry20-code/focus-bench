@@ -1,8 +1,11 @@
 """The art of chess's themed modes, made from Gemini sheets (magenta background). Needs pillow and numpy.
   pieces: a 3x2 sheet per side, in the order king, chancellor (rook + knight), champion, wizard, knight, pawn
-     python3 tools/chess-theme.py pieces OUT white.png black.png [row line of each sheet, 421 when left out]
+     python3 tools/chess-theme.py pieces OUT white.png black.png [row line of each sheet, 421 when left out] [the pieces' letters in
+     sheet order, kcmznp when left out; Superheroes: 437 439 kasgbp]
   fantasy: its stone squares (3 light, 3 dark), its frame (with the seal in the middle) and the lands around it
      python3 tools/chess-theme.py fantasy OUT tiles.png frame.png scene-white.png [scene-black.png]
+  heroes: its comic squares, its frame and the city around it
+     python3 tools/chess-theme.py heroes OUT tiles.png frame.png scene-white.png [scene-black.png]
 Every piece keeps the size it has on its sheet: all twelve are scaled by the same number."""
 import random, sys
 import numpy as np
@@ -14,11 +17,11 @@ def cut(im):                      # magenta (and its shadows) to see-through, wi
     for i in (0, 2): c[..., i] = np.where((al > 0) & (al < 1), np.minimum(a[..., i], a[..., 1] + 60 * al), a[..., i])
     return Image.fromarray(np.dstack([c, al * 255]).clip(0, 255).astype('uint8'), 'RGBA')
 
-def pieces(out, white, black, rw=421, rb=421):
+def pieces(out, white, black, rw=421, rb=421, order='kcmznp'):
     P = {}
     for side, f, row in (('w', white, int(rw)), ('b', black, int(rb))):
         o = cut(Image.open(f)); W = o.width // 3
-        for n, k in enumerate('kcmznp'):
+        for n, k in enumerate(order):
             q = o.crop((n % 3 * W, n // 3 * row, n % 3 * W + W, row if n < 3 else o.height)); P[side + k] = q.crop(q.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox())
     # one square is 240 pixels and the picture is a quarter bigger all round, because tall heads stick out of their square
     S, C = 240, 300; f = S * 1.12 / max(p.height for p in P.values())
@@ -68,7 +71,34 @@ def fantasy(out, tl, fr, scene, scene2=None):
     iv = Image.fromarray(np.dstack([fa, np.minimum(np.asarray(gr), np.asarray(FK)[..., 3])]).astype('uint8'), 'RGBA'); s = .8
     a1, a2 = iv.crop((0, 0, 400, 460)), iv.crop((630, 580, 1010, 1012)); a1, a2 = [q.resize((round(q.width * s), round(q.height * s)), L) for q in (a1, a2)]
     O.alpha_composite(a1.crop((9, 9, a1.width, a1.height)), (0, 0)); O.alpha_composite(a2, (O.width - a2.width, O.height - a2.height)); O.save(f'{out}/frame.webp', quality=90, method=6)
+    scenes(out, scene, scene2)
+
+def scenes(out, scene, scene2):
     for n, f in (('w', scene), ('b', scene2)):
         if f: q = Image.open(f).convert('RGB'); q.resize((1920, round(q.height * 1920 / q.width)), L).save(f'{out}/scene-{n}.webp', quality=84, method=6)
 
-{'pieces': pieces, 'fantasy': fantasy}[sys.argv[1]](*sys.argv[2:])
+def heroes(out, tl, fr, scene, scene2=None):
+    # the tiles came out wide, so a square is cut from each end of them; the ink lines between squares are drawn here
+    t = Image.open(tl).convert('RGB'); S, N, M = 150, 1200, 125; X, Y, T = [(112, 468), (520, 890), (943, 1296)], [(66, 354), (412, 702)], []
+    for r, (y0, y1) in enumerate(Y):
+        h = y1 - y0; at = [(x0, y0) for x0, _ in X] + [(x1 - h, y0) for c, (_, x1) in enumerate(X) if r or c < 2] + [((X[2][0] + X[2][1] - h) // 2, y0)]; T.append([t.crop((x, y, x + h, y + h)).resize((S, S), L) for x, y in at])
+    random.seed(11); b = Image.new('RGB', (N, N)); seen = {}
+    for r in range(8):
+        for c in range(8):
+            P = T[(r + c) % 2]; near = {seen.get(k) for k in ((r - 1, c - 1), (r - 1, c + 1), (r - 2, c), (r, c - 2))}; i = random.choice([i for i in range(len(P)) if i not in near]); seen[r, c] = i; b.paste(P[i], (c * S, r * S))
+    d = ImageDraw.Draw(b)
+    for i in range(9): p = min(i * S, N - 1); d.line((p, 0, p, N), fill=(20, 18, 20), width=5); d.line((0, p, N, p), fill=(20, 18, 20), width=5)
+    b.save(f'{out}/board.webp', quality=90, method=6)
+    # the frame made thinner: smaller all over, with the plain red between bolts and corners stretched to reach round the board
+    F = cut(Image.open(fr)); k = .77; W = N + 2 * M; sh = round(197 * k - M); full = W + 2 * sh; O = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+    def side(im, ax):
+        a, m, e = round(430 * k), round(90 * k), round(424 * k); g1 = round(full / 2 - 44 * k - a); o = Image.new('RGBA', (full, round(im.height * k)) if ax else (round(im.width * k), full)); x = 0
+        for u, v, l in ((0, 430, a), (436, 442, g1), (470, 560, m), (585, 591, full - a - m - e - g1), (600, 1024, e)):
+            o.paste(im.crop((u, 0, v, im.height) if ax else (0, u, im.width, v)).resize((l, o.height) if ax else (o.width, l), L), (x, 0) if ax else (0, x)); x += l
+        return o
+    def put(q, x, y): O.alpha_composite(q.crop((max(0, -x), max(0, -y), min(q.width, W - x), min(q.height, W - y))), (max(0, x), max(0, y)))
+    l, r, u, v = side(F.crop((0, 0, 300, 1024)), 0), side(F.crop((724, 0, 1024, 1024)), 0), side(F.crop((0, 0, 1024, 300)), 1), side(F.crop((0, 724, 1024, 1024)), 1)
+    put(l, -sh, -sh); put(r, full - sh - r.width, -sh); put(u, -sh, -sh); put(v, -sh, full - sh - v.height)
+    O.paste((0, 0, 0, 0), (M, M, M + N, M + N)); O.save(f'{out}/frame.webp', quality=90, method=6); scenes(out, scene, scene2)
+
+{'pieces': pieces, 'fantasy': fantasy, 'heroes': heroes}[sys.argv[1]](*sys.argv[2:])

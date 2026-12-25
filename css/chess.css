@@ -216,3 +216,16 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-th-fantasy .chs-promo { background: #1b2538; box-shadow: 0 0 0 2px #c8942f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-fantasy .chs-promo button:hover { background: #3b4d6e; } .gm-chess.chs-th-fantasy .chs-promo .x { background: #0f1625; color: #f0cf86; } .chs-th .chs-promo .chs-pc { width: 100%; height: 100%; }
 .chs-th .chs-ps { align-self: flex-start; margin-top: 11px; }
 .gm-chess.chs-th-fantasy.chs-thb { background-image: url(../assets/chess/fantasy/scene-b.webp); }   /* playing as Monsters: their land is the near one */
+.cht-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.cht-ck { display: grid; grid-template-columns: repeat(3, 13px); gap: 3px 4px; justify-items: center; } .cht-ck::before { content: 'Checks'; grid-column: 1 / -1; font-size: 11px; line-height: 1; color: var(--mut); } .cht-ck i { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mut); } .cht-ck i.on { background: #ff3b2f; box-shadow: inset 0 0 0 2px #fff; }
+
+/* Superheroes: two comic book cities, a dark panel inked in black with a yellow edge */
+.chs-board.th-heroes, .chs-th-heroes { --board: url(../assets/chess/heroes/board.webp); --frame: url(../assets/chess/heroes/frame.webp); --sq-l: #fbeed0; --sq-d: #4fabac; }
+.chs-board.th-heroes .chs-sq.l { --o: #2c7a7c; } .chs-board.th-heroes .chs-sq.d { --o: #fff6df; } .chs-board.th-heroes .chs-sq i { margin: 2px; }
+.gm-chess.chs-th-heroes { --pn: rgba(22, 25, 45, .95); --pn2: rgba(92, 104, 168, .3); --ln: rgba(132, 146, 214, .42); --go: #ffd21f; --mut: #b4bbd8; background: #5a6386 url(../assets/chess/heroes/scene-w.webp) center / cover fixed no-repeat; }
+.chs-th-heroes .chs-side { box-shadow: 0 0 0 3px #ffd21f, 0 0 0 6px #14121a, 7px 9px 0 6px rgba(20, 18, 26, .55); } .chs-th-heroes .chs-mvs { background: rgba(8, 9, 20, .42); } .chs-th-heroes .chs-nav { background: rgba(18, 20, 36, .96); }
+.chs-th-heroes .chs-pop { background: #1a1d34; border: 3px solid #ffd21f; }
+.chs-th-heroes :is(.cht-t h2, .chs-t b, .chs-rh h2, .cht-rule b) { font-family: Bangers, 'Baloo 2', Figtree, sans-serif; font-weight: 400; letter-spacing: .03em; } .chs-th-heroes .cht-t h2 { font-size: 42px; } .chs-th-heroes .chs-t b { font-size: 23px; } .chs-th-heroes .chs-rh h2 { font-size: 36px; } .chs-th-heroes .cht-rule b { font-size: 22px; }
+.chs-th-heroes .chs-play .chs-bar { background: linear-gradient(rgba(14, 15, 30, .8), rgba(14, 15, 30, .5)); margin-bottom: 8px; } .gm-chess.chs-th-heroes .chs-bar .chs-ib, body:has(.chs-th-heroes) :is(.gm-calcbtn, .gm-sfxbtn) { color: #ffd21f; } .chs-th-heroes .chs-t small { color: #d5daf0; }
+body:has(.chs-th-heroes .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgba(22, 25, 45, .9); }
+.chs-th-heroes .chs-promo { background: #1a1d34; box-shadow: 0 0 0 3px #ffd21f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-heroes .chs-promo button:hover { background: #3d4680; } .gm-chess.chs-th-heroes .chs-promo .x { background: #0f1122; color: #ffd21f; }

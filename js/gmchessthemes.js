@@ -13,12 +13,15 @@ const CHT_MOVES = {
   k: {jump: [...CHT_ORTH, ...CHT_DIAG]}, n: {jump: chtJump(2, 1)}, r: {slide: CHT_ORTH}, b: {slide: CHT_DIAG},
   m: {jump: [...CHT_ORTH, ...chtJump(2, 0), ...chtJump(2, 2)]},      // champion
   z: {jump: [...CHT_DIAG, ...chtJump(3, 1)]},                        // wizard
-  c: {jump: chtJump(2, 1), slide: CHT_ORTH}};                        // chancellor: rook and knight
-Object.assign(CHS_NAME, {m: 'champion', z: 'wizard', c: 'chancellor'}); Object.assign(CHS_VAL, {m: 4, z: 4, c: 8});
+  c: {jump: chtJump(2, 1), slide: CHT_ORTH},                         // chancellor: rook and knight
+  s: {jump: [...chtJump(2, 1), ...chtJump(2, 0), ...chtJump(2, 2)]}, // squirrel: every square exactly two away
+  g: {jump: [...CHT_ORTH, ...CHT_DIAG]},                             // guard: a king that can be taken
+  a: {jump: chtJump(2, 1), slide: CHT_DIAG}};                        // archbishop: bishop and knight
+Object.assign(CHS_NAME, {m: 'champion', z: 'wizard', c: 'chancellor', s: 'squirrel', g: 'guard', a: 'archbishop'}); Object.assign(CHS_VAL, {m: 4, z: 4, c: 8, s: 6, g: 4, a: 8});
 
 const CHS_THEMES = {
   fantasy: {
-    id: 'fantasy', n: 'Fantasy', sides: {w: 'Kingdom', b: 'Monsters'}, set: {id: 'fantasy'},
+    id: 'fantasy', n: 'Fantasy', sides: {w: 'Kingdom', b: 'Monsters'}, set: {id: 'fantasy'}, first: 'The Kingdom moves',
     // the king's knight and wizard trade places: then no wizard starts on a square color it can check the enemy king on (with them the
     // usual way round it's checkmate in two moves, too easy when a missed question costs a turn)
     back: 'mnzcknzm', corner: 'm', up: 'czmn', count: {p: 8, n: 2, z: 2, m: 2, c: 1}, goal: ['d4', 'e4', 'd5', 'e5'],
@@ -52,21 +55,58 @@ flagRegionBlack = d4 e4 d5 e5`,
       else if (k === 'throne'){ stone(0, 1.2, 110); [[262, .05, .2], [330, .24, .2], [392, .43, .2], [523, .62, .75]].forEach(([f, t, d]) => horn(t, f, d, 1)); }
       else return false;
       return true;
+    }},
+  heroes: {
+    id: 'heroes', n: 'Superheroes', sides: {w: 'Heroes', b: 'Villains'}, set: {id: 'heroes'}, first: 'The Heroes move',
+    back: 'sbgakgbs', corner: 's', up: 'asgb', count: {p: 8, b: 2, g: 2, s: 2, a: 1}, pawn: 'diagonal', checks: 3,
+    rule: ['Knockout', 'Put the other king in check three times and you win. Checkmate wins too.'], goalWhy: 'by knockout, with the third check',
+    names: {w: {k: 'hero king', a: 'team leader', s: 'sky hero', g: 'rock golem', b: 'speedster', p: 'sidekick'}, b: {k: 'villain king', a: 'mastermind', s: 'moth', g: 'furnace', b: 'racer', p: 'henchman'}},
+    how: [['k', 'One square in any direction.'], ['a', 'Any distance diagonally, or a knight’s jump.'], ['s', 'Flies to any square exactly two away, over anything in between.'], ['g', 'One square in any direction, like a king, but it can be taken.'], ['b', 'Any distance diagonally.'], ['p', 'One square diagonally forward, or two from its starting square. Takes straight ahead. On the last row it becomes one of your other pieces.']],
+    ini: `[heroes:chess]
+pawn = -
+rook = -
+queen = -
+archbishop = a
+customPiece1 = p:mfFcfWimfB2
+customPiece2 = s:NAD
+customPiece3 = g:WF
+promotionPawnTypes = p
+nMoveRuleTypes = p
+enPassantRegion = -
+castlingRookPieces = s
+promotionPieceTypes = asgb
+checkCounting = true
+startFen = sbgakgbs/pppppppp/8/8/8/8/PPPPPPPP/SBGAKGBS w KQkq - 3+3 0 1`,
+    // punches, brass hits and power-ups
+    snd(k){
+      const thud = (at, v, f) => { f *= .96 + Math.random() * .08; gsTone(f, 'sine', at, .13, .7 * v, f * .45); gsNoise(at, .04, .45 * v, 900, .8); };
+      const punch = (at, v) => { gsNoise(at, .05, .7 * v, 1500, .7); gsNoise(at + .02, .13, .5 * v, 420, .8); gsTone(170, 'triangle', at, .16, .7 * v, 48); };
+      const brass = (at, l, d, v) => l.forEach(f => { gsTone(f, 'sawtooth', at, d, .075 * v, f); gsTone(f * 1.005, 'square', at, d, .03 * v, f); });
+      if (k === 'start'){ brass(0, [262, 330, 392], .13, 1); brass(.17, [262, 330, 392], .13, 1); brass(.34, [349, 440, 523], .5, 1.1); }
+      else if (k === 'move') thud(0, .9, 190);
+      else if (k === 'take') punch(0, 1.1);
+      else if (k === 'castle'){ thud(0, .9, 190); gsNoise(.04, .14, .22, 1300, .8, 'bandpass', 3600); thud(.16, 1, 160); }
+      else if (k === 'check'){ punch(0, .9); brass(.08, [311, 370, 440], .28, 1); }
+      else if (k === 'promo'){ thud(0, .8, 210); gsTone(260, 'sawtooth', .05, .42, .1, 1240); gsTone(520, 'triangle', .05, .42, .12, 2080); [1568, 2093].forEach((f, i) => gsTone(f, 'sine', .46 + i * .08, .3, .12)); }
+      else if (k === 'throne'){ punch(0, 1.3); punch(.16, 1); brass(.34, [262, 330, 392], .16, 1.1); brass(.54, [349, 440, 523, 698], .8, 1.2); }
+      else return false;
+      return true;
     }}};
 
 /* the rules. Squares are counted 0 to 63 from a8, as chess.js's board() lists them */
 class ChsGame {
-  constructor(T, fen){ this.T = T; this.load(fen || `${T.back}/pppppppp/8/8/8/8/PPPPPPPP/${T.back.toUpperCase()} w KQkq - 0 1`); }
+  constructor(T, fen){ this.T = T; this.load(fen || `${T.back}/pppppppp/8/8/8/8/PPPPPPPP/${T.back.toUpperCase()} w KQkq - ${T.checks ? `${T.checks}+${T.checks} ` : ''}0 1`); }
   static sq(i){ return 'abcdefgh'[i % 8] + (8 - (i >> 3)); }
   static ix(s){ return (8 - +s[1]) * 8 + 'abcdefgh'.indexOf(s[0]); }
   load(fen){
     const f = fen.split(' '); this.b = Array(64).fill(null); let i = 0;
     for (const ch of f[0]){ if (ch === '/') continue; if (ch > '0' && ch < '9'){ i += +ch; continue; } this.b[i++] = {type: ch.toLowerCase(), color: ch === ch.toLowerCase() ? 'b' : 'w'}; }
+    if (this.T.checks){ const l = (f[4] || '').includes('+') ? f.splice(4, 1)[0].split('+') : [this.T.checks, this.T.checks]; this.chk = {w: +l[0], b: +l[1]}; }   // checks each side still has to give
     this.t = f[1]; this.cr = f[2] === '-' ? '' : f[2]; this.ep = f[3] === '-' ? -1 : ChsGame.ix(f[3]); this.half = +f[4] || 0; this.full = +f[5] || 1; this.log = []; return true;
   }
   fen(){
     const rows = []; for (let r = 0; r < 8; r++){ let l = '', e = 0; for (let c = 0; c < 8; c++){ const p = this.b[r * 8 + c]; if (!p){ e++; continue; } if (e){ l += e; e = 0; } l += p.color === 'w' ? p.type.toUpperCase() : p.type; } rows.push(l + (e || '')); }
-    return `${rows.join('/')} ${this.t} ${this.cr || '-'} ${this.ep < 0 ? '-' : ChsGame.sq(this.ep)} ${this.half} ${this.full}`;
+    return `${rows.join('/')} ${this.t} ${this.cr || '-'} ${this.ep < 0 ? '-' : ChsGame.sq(this.ep)} ${this.chk ? `${this.chk.w}+${this.chk.b} ` : ''}${this.half} ${this.full}`;
   }
   turn(){ return this.t; }
   get(s){ return this.b[ChsGame.ix(s)]; }
@@ -76,6 +116,11 @@ class ChsGame {
     const p = this.b[i]; if (!p) return []; const r = i >> 3, c = i & 7, out = [], free = j => !this.b[j], foe = j => this.b[j] && this.b[j].color !== p.color;
     if (p.type === 'p'){
       const d = p.color === 'w' ? -1 : 1, r1 = r + d; if (r1 < 0 || r1 > 7) return out;
+      if (this.T.pawn === 'diagonal'){      // walks diagonally, takes straight ahead
+        if (attack || foe(r1 * 8 + c)) out.push(r1 * 8 + c);
+        if (!attack) [-1, 1].forEach(x => { if (c + x < 0 || c + x > 7 || !free(r1 * 8 + c + x)) return; out.push(r1 * 8 + c + x); const c2 = c + 2 * x; if (r === (d < 0 ? 6 : 1) && c2 >= 0 && c2 < 8 && free((r1 + d) * 8 + c2)) out.push((r1 + d) * 8 + c2); });
+        return out;
+      }
       [c - 1, c + 1].forEach(x => { const j = r1 * 8 + x; if (x >= 0 && x < 8 && (attack || foe(j) || j === this.ep)) out.push(j); });
       if (!attack && free(r1 * 8 + c)){ out.push(r1 * 8 + c); if (r === (d < 0 ? 6 : 1) && free((r1 + d) * 8 + c)) out.push((r1 + d) * 8 + c); }
       return out;
@@ -85,19 +130,20 @@ class ChsGame {
   }
   hit(i, by){ for (let j = 0; j < 64; j++) if (this.b[j] && this.b[j].color === by && this.reach(j, true).includes(i)) return true; return false; }
   safe(color){ const k = this.b.findIndex(p => p && p.type === 'k' && p.color === color); return k < 0 || !this.hit(k, color === 'w' ? 'b' : 'w'); }
-  // whose king stands on the throne, or ''
-  goal(){ if (!this.T.goal) return ''; for (const s of this.T.goal){ const p = this.get(s); if (p && p.type === 'k') return p.color; } return ''; }
+  // who has won by the theme's extra rule (a king on the throne, the third check), or ''
+  goal(){ if (this.chk) return this.chk.w <= 0 ? 'w' : this.chk.b <= 0 ? 'b' : ''; if (!this.T.goal) return ''; for (const s of this.T.goal){ const p = this.get(s); if (p && p.type === 'k') return p.color; } return ''; }
   play(m){
     const b = this.b, a = ChsGame.ix(m.from), z = ChsGame.ix(m.to), p = b[a], home = m.color === 'w' ? 56 : 0;
-    this.log.push({m, b: b.slice(), t: this.t, cr: this.cr, ep: this.ep, half: this.half, full: this.full});
+    this.log.push({m, b: b.slice(), t: this.t, cr: this.cr, ep: this.ep, half: this.half, full: this.full, chk: this.chk && {...this.chk}});
     b[z] = m.promotion ? {type: m.promotion, color: m.color} : p; b[a] = null;
     if (m.flags.includes('e')) b[z + (m.color === 'w' ? 8 : -8)] = null;
     if (m.flags.includes('k')){ b[home + 5] = b[home + 7]; b[home + 7] = null; } if (m.flags.includes('q')){ b[home + 3] = b[home]; b[home] = null; }
     // castling is gone once the king or that corner has moved, or the corner was taken
     const lost = {60: 'KQ', 63: 'K', 56: 'Q', 4: 'kq', 7: 'k', 0: 'q'}; [a, z].forEach(i => { if (lost[i]) this.cr = [...this.cr].filter(x => !lost[i].includes(x)).join(''); });
     this.ep = m.flags.includes('b') ? (a + z) / 2 : -1; this.half = p.type === 'p' || m.captured ? 0 : this.half + 1; if (this.t === 'b') this.full++; this.t = this.t === 'w' ? 'b' : 'w';
+    if (this.chk && this.in_check()) this.chk[m.color]--;
   }
-  undo(){ const h = this.log.pop(); if (!h) return null; ['b', 't', 'cr', 'ep', 'half', 'full'].forEach(k => { this[k] = h[k]; }); return h.m; }
+  undo(){ const h = this.log.pop(); if (!h) return null; ['b', 't', 'cr', 'ep', 'half', 'full', 'chk'].forEach(k => { this[k] = h[k]; }); return h.m; }
   // the legal moves, without their names
   list(from){
     const out = [], me = this.t, foe = me === 'w' ? 'b' : 'w'; if (this.goal()) return out;
@@ -117,12 +163,13 @@ class ChsGame {
   }
   name(m, all){
     if (m.flags === 'k' || m.flags === 'q') return this.tail(m, m.flags === 'k' ? 'O-O' : 'O-O-O');
-    const x = m.captured ? 'x' : ''; if (m.piece === 'p') return this.tail(m, (x ? m.from[0] + 'x' : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : ''));
+    const x = m.captured ? 'x' : ''; if (m.piece === 'p' && this.T.pawn){ const more = !x && (all || this.list()).some(o => o.piece === 'p' && !o.captured && o.to === m.to && o.from !== m.from); return this.tail(m, x + (more ? m.from[0] : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : '')); }
+    if (m.piece === 'p') return this.tail(m, (x ? m.from[0] + 'x' : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : ''));
     const twin = (all || this.list()).filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from);
     const who = !twin.length ? '' : !twin.some(o => o.from[0] === m.from[0]) ? m.from[0] : !twin.some(o => o.from[1] === m.from[1]) ? m.from[1] : m.from;
     return this.tail(m, m.piece.toUpperCase() + who + x + m.to);
   }
-  tail(m, s){ this.play(m); const e = this.in_check() ? this.list().length ? '+' : '#' : ''; this.undo(); return s + e; }
+  tail(m, s){ this.play(m); const e = this.in_check() ? this.goal() || !this.list().length ? '#' : '+' : ''; this.undo(); return s + e; }
   moves(o = {}){ const all = this.list(), l = o.square ? all.filter(m => m.from === o.square) : all; l.forEach(m => { m.san = this.name(m, all); }); return o.verbose ? l : l.map(m => m.san); }
   move(x){
     const all = this.list(), bare = s => s.replace(/[+#]/g, '');
@@ -131,10 +178,11 @@ class ChsGame {
   }
   history(){ return this.log.map(h => h.m.san); }
   in_check(){ return !this.safe(this.t); }
+  mated(){ const k = this.chk; if (k) this.chk = {w: 9, b: 9}; const m = this.in_checkmate(); if (k) this.chk = k; return m; }     // checkmate that is also the last check
   in_checkmate(){ return !this.goal() && this.in_check() && !this.list().length; }
   in_stalemate(){ return !this.goal() && !this.in_check() && !this.list().length; }
   insufficient_material(){ return !this.T.goal && this.b.filter(Boolean).length < 3; }     // two kings alone can still race for the throne
-  in_threefold_repetition(){ const key = o => o.b.map(p => p ? p.color + p.type : '-').join('') + o.t + o.cr + o.ep, now = key(this); return this.log.filter(h => key(h) === now).length >= 2; }
+  in_threefold_repetition(){ const key = o => o.b.map(p => p ? p.color + p.type : '-').join('') + o.t + o.cr + o.ep + (o.chk ? o.chk.w + '+' + o.chk.b : ''), now = key(this); return this.log.filter(h => key(h) === now).length >= 2; }
   in_draw(){ return this.half >= 100 || this.in_stalemate() || this.insufficient_material() || this.in_threefold_repetition(); }
 }
 // a game in this mode: chess.js, or the theme's own rules
@@ -162,7 +210,7 @@ function chtEngine(T){
 function chtHow(T, k, a){
   const at = (x, y) => `${3.5 + x} ${3.5 + y}`, dot = (x, y) => `<circle cx="${3.5 + x}" cy="${3.5 + y}" r=".24"/>`; let h = '';
   for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) h += `<rect x="${c}" y="${r}" width="1" height="1" fill="${(r + c) % 2 ? 'var(--sq-d)' : 'var(--sq-l)'}"/>`;
-  const M = CHT_MOVES[k], g = k === 'p' ? dot(0, -1) + `<circle cx="3.5" cy="1.5" r=".19" class="o"/>` + [-1, 1].map(x => `<path class="x" d="M${3.28 + x} 2.28l.44.44m0-.44l-.44.44"/>`).join('')
+  const M = CHT_MOVES[k], g = k === 'p' && T.pawn ? dot(-1, -1) + dot(1, -1) + [-2, 2].map(x => `<circle cx="${3.5 + x}" cy="1.5" r=".19" class="o"/>`).join('') + '<path class="x" d="M3.28 2.28l.44.44m0-.44l-.44.44"/>' : k === 'p' ? dot(0, -1) + `<circle cx="3.5" cy="1.5" r=".19" class="o"/>` + [-1, 1].map(x => `<path class="x" d="M${3.28 + x} 2.28l.44.44m0-.44l-.44.44"/>`).join('')
     : (M.jump || []).map(([y, x]) => dot(x, y)).join('') + (M.slide || []).map(([y, x]) => `<path d="M${at(x * .65, y * .65)}L${at(x * 3, y * 3)}"/><path class="h" d="M${at(x * 3.42, y * 3.42)}L${at(x * 2.95 + y * .28, y * 2.95 + x * .28)}L${at(x * 2.95 - y * .28, y * 2.95 - x * .28)}Z"/>`).join('');
   return `<svg class="cht-how" viewBox="0 0 7 7" aria-hidden="true">${h}<g>${g}</g><image href="${chSrc(a, k, T.set)}" x="2.8" y="2.65" width="1.4" height="1.4"/></svg>`;
 }

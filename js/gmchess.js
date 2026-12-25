@@ -290,7 +290,7 @@ const gmChess = (() => {
   const shell = (on, h, cls) => `<div class="chs chs-hub ${cls || ''}"><nav class="chs-nav" aria-label="Chess"><div class="chs-logo">${chPiece('w', 'n')}<b>Chess</b></div>${PAGES.map(([k, t, i]) => `<button data-cpage="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}<button class="out" data-gx="leave">${ic('back')}<span>Leave</span></button></nav><div class="chs-pg">${h}</div></div>`;
   function page(k){
     const r = R0; r.page = k; r.show = null;
-    if (k === 'home') r.mode = MODES.some(m => m[0] === GM.opt.chessMode) ? GM.opt.chessMode : 'turn'; ST.className = ST.className.replace(/ ?chs-th\S*/g, ''); chSnd.th = null; theme(); if (k === 'new'){ plain(); setup(); } else if (k === 'modes'){ if (!th()) r.mode = GM.opt.chessTheme || Object.keys(CHS_THEMES)[0]; themeSetup(); } else if (k === 'games') gamesPage(); else if (k === 'look') lookPage(); else home();
+    if (k === 'home') r.mode = MODES.some(m => m[0] === GM.opt.chessMode) ? GM.opt.chessMode : 'turn'; ST.className = ST.className.replace(/ ?chs-th\S*/g, ''); chSnd.th = null; theme(); if (k === 'new'){ plain(); setup(); } else if (k === 'modes'){ if (!th()) r.mode = CHS_THEMES[GM.opt.chessTheme] ? GM.opt.chessTheme : Object.keys(CHS_THEMES)[0]; themeSetup(); } else if (k === 'games') gamesPage(); else if (k === 'look') lookPage(); else home();
     ST.scrollTop = 0;
   }
   // leaving a game or its results for one of the pages starts the stage over, so nothing from the game keeps running
@@ -314,7 +314,7 @@ const gmChess = (() => {
         <div class="chs-acts">${sv ? `<button class="chs-act hot" data-cx="resume"><span>${gmAv(op)}</span><b>Continue</b><small>${esc(op.name)}, move ${n}${sv.clock ? `, ${clockText(sv.clock[0])} left` : ''}</small></button>` : ''}
           <button class="chs-act${sv ? '' : ' hot'}" data-cx="quick"><span>${T ? chPiece('w', 'k', T.set) : m === 'four' ? chPiece('r', 'k') : chPiece('w', m === 'live' ? 'n' : 'p')}</span><b>Play ${m === 'turn' ? (tcNow() === 'none' ? 'without a clock' : tcName(tcNow())) : T ? T.n : modeName(m).toLowerCase()}</b><small>${m === 'four' ? 'Three players' : 'Someone'} ${{easy: 'below', even: 'near', hard: 'above'}[levelNow()[0]]} your rating</small></button>
           <button class="chs-act" data-cpage="new"><span>${ic('plus')}</span><b>New game</b><small>Mode, clock, color and what you study</small></button>
-          <div class="chs-recs">${MODES.map(([k, t]) => { const x = rec[k] || {p: 0, w: 0}; return `<div><span>${modeArt(k)}</span><b>${x.p ? myRating(k) : '–'}</b><small>${t}</small><small>${x.p ? `${x.w} of ${x.p} won` : 'Not played yet'}</small></div>`; }).join('')}</div></div></div>
+          <div class="chs-recs">${MODES.filter(m => !CHS_THEMES[m[0]] || rec[m[0]]).map(([k, t]) => { const x = rec[k] || {p: 0, w: 0}; return `<div><span>${modeArt(k)}</span><b>${x.p ? myRating(k) : '–'}</b><small>${t}</small><small>${x.p ? `${x.w} of ${x.p} won` : 'Not played yet'}</small></div>`; }).join('')}</div></div></div>
       ${K.games.length ? `<section class="chs-sec"><h2>Past games${K.games.length > 5 ? '<button class="chs-link" data-cpage="games">See all</button>' : ''}</h2><div class="chs-rows">${K.games.slice(0, 5).map(gameRow).join('')}</div></section>` : ''}`, 'chs-home' + (K.games.length ? '' : ' first'));
     const flat = c => c.board().flat().map(p => p ? {a: p.color, k: p.type} : null), at = (k, G, anim) => { const c = k < 0 ? G.first : chGame(G.mode, G.moves[k].fen), l = k < 0 ? null : G.moves[k]; chsBoard.set({pcs: flat(c), last: l && l.from ? [sqI(l.from), sqI(l.to)] : null, anim}); };
     // put a game on the board, from your side if it's yours; pressing the board opens it (or carries on with it)
@@ -535,9 +535,10 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const r = R0, T = th(), g = guideById(r.gid), was = ST.querySelector('.chs-scroll'), top = was ? was.scrollTop : 0, s = sideNow(); r.mc = s === 'b' ? 'b' : 'w'; dress();
     ST.innerHTML = shell('modes', `<div class="chs-main"><div class="chs-col"><div class="chs-bw"><div id="chBoard"></div></div></div>
       <div class="chs-side"><div class="chs-scroll">
+        <div class="cht-pick">${Object.values(CHS_THEMES).map(t => `<button class="chs-mode${t === T ? ' on' : ''}" data-ctheme="${t.id}" aria-pressed="${t === T}"><span>${modeArt(t.id)}</span><b>${t.n}</b></button>`).join('')}</div>
         <div class="cht-t"><h2>${T.n}</h2><p>${T.sides.w} against ${T.sides.b}, one move at a time.</p></div>
         ${T.rule ? `<div class="cht-rule"><b>${T.rule[0]}</b><p>${T.rule[1]}</p></div>` : ''}
-        <div class="chs-opt"><b>Play as</b><div class="chs-segs">${seg([['w', chPiece('w', 'k', T.set) + T.sides.w], ['r', `<span class="chs-half">${chPiece('w', 'k', T.set)}${chPiece('b', 'k', T.set)}</span>Random`], ['b', chPiece('b', 'k', T.set) + T.sides.b]], s, 'data-cside')}</div><small class="cht-n">${T.sides.w} moves first.</small></div>
+        <div class="chs-opt"><b>Play as</b><div class="chs-segs">${seg([['w', chPiece('w', 'k', T.set) + T.sides.w], ['r', `<span class="chs-half">${chPiece('w', 'k', T.set)}${chPiece('b', 'k', T.set)}</span>Random`], ['b', chPiece('b', 'k', T.set) + T.sides.b]], s, 'data-cside')}</div><small class="cht-n">${T.first} first.</small></div>
         <div class="chs-opt"><b>The pieces</b>${chtGuide(T, r.mc)}</div>
         <div class="chs-opt"><b>Opponent</b><div class="chs-foes">${others().map(p => `<span class="chs-foe">${gmAv(p)}<b>${esc(p.name)}</b><small>${p.r}</small></span>`).join('')}<button class="chs-ib" data-cx="swap" title="Someone else" aria-label="Someone else">${ic('swap')}</button></div></div>
         <div class="chs-opt"><b>Level</b><div class="chs-segs">${seg(LEVELS.map(([k, t]) => [k, t]), levelNow()[0], 'data-clevel')}</div></div>
@@ -577,7 +578,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   /* ---- the game screen: names and clocks around the board; question, moves and buttons beside it ---- */
   function plate(side){
     const r = R0, p = r.ps[side];
-    return `<div class="chs-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="chs-pn"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}<small>${p.me ? (r.past ? '' : myRating(r.mode)) : p.r}</small></b><span class="chs-cap" data-cap="${side}"></span></div><span class="chs-ps" data-pstat="${side}"></span>${chTurns(r.mode) && r.tc ? `<span class="chs-clock ${army(side)}" data-clock="${side}">${clockText(r.clock[side])}</span>` : ''}</div>`;
+    return `<div class="chs-plate" data-plate="${side}">${p.me ? myAvatar('gm-av') : `<button data-bot="${p.w}" class="gm-avb">${gmAv(p)}</button>`}<div class="chs-pn"><b>${p.me ? 'You' : `<button data-bot="${p.w}">${esc(p.name)}</button>`}<small>${p.me ? (r.past ? '' : myRating(r.mode)) : p.r}</small></b><span class="chs-cap" data-cap="${side}"></span></div>${th() && th().checks ? `<span class="cht-ck" data-chk="${side}"></span>` : ''}<span class="chs-ps" data-pstat="${side}"></span>${chTurns(r.mode) && r.tc ? `<span class="chs-clock ${army(side)}" data-clock="${side}">${clockText(r.clock[side])}</span>` : ''}</div>`;
   }
   function layout(title, sub){
     const r = R0, four = r.mode === 'four', turn = chTurns(r.mode), T = th(), b = (a, t, i) => `<button class="chs-ib" data-cnav="${a}" title="${t}" aria-label="${t}">${ic(i)}</button>`;
@@ -698,6 +699,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const chk = c.in_check() ? flat.findIndex(p => p && p.type === 'k' && p.color === c.turn()) : -1;
     chsBoard.set({pcs: flat.map(p => p ? {a: p.color, k: p.type} : null), last: last && last.from ? [sqI(last.from), sqI(last.to)] : null, sel: r.peek != null ? r.peek : r.sel, peek: r.peek != null, dots: r.peek != null ? c.reach(r.peek) : (view && !T) || r.sel == null ? [] : targets(r.sel), check: chk, grab: i => (!view || T) && mine(i)});
     capDraw(flat.filter(Boolean).map(p => [p.type, p.color === r.mc ? 0 : 1]));
+    if (c.chk) [0, 1].forEach(sd => { const e = ST.querySelector(`[data-chk="${sd}"]`), n = th().checks, k = Math.min(n, n - c.chk[army(sd)]); if (!e || e._k === k) return; e._k = k; e.title = `Checks given: ${k} of ${n}`; e.setAttribute('aria-label', e.title); e.innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join(''); });
     const el = $('#chLog'); if (!el) return;
     // every move, scrollable; tap one to see the board as it was then
     const cell = k => { const m = r.moves[k]; if (!m) return '<span></span>'; return `<button class="chs-mv${m.skip ? ' skip' : m.forced ? ' forced' : ''}${(view ? r.view : r.moves.length - 1) === k ? ' on' : ''}" data-cmv="${k}"${m.skip || m.forced ? ` title="${m.me ? 'You' : esc(r.ps[1].name)} missed a question"` : ''}>${sanH(m, armyOf(k))}${r.rv && r.rv.j[k] && !['skip', 'forced', 'excellent', 'good', 'best', 'book'].includes(r.rv.j[k].l) ? chrIcon(r.rv.j[k].l) : ''}</button>`; };
@@ -740,8 +742,8 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   // has the game ended with this move? (mine: whose move it was)
   function turnOver(mine){
     const c = R0.c, end = (w, why) => { gmLater(() => finish(w, why), 700); return true; };
-    if (c.goal && c.goal()) return end(c.goal() === R0.mc, th().goalWhy);
-    if (c.in_checkmate()) return end(mine, 'by checkmate');
+    if (c.goal && c.goal() && !(c.chk && c.in_check() && c.mated())) return end(c.goal() === R0.mc, th().goalWhy);
+    if (c.in_checkmate() || (c.chk && c.mated())) return end(mine, 'by checkmate');
     if (c.in_draw() || c.in_stalemate() || c.in_threefold_repetition()) return end(null, c.in_stalemate() ? 'by stalemate' : c.in_threefold_repetition() ? 'by repetition' : c.insufficient_material() ? 'not enough pieces left to mate' : 'fifty moves without a capture');
     return false;
   }
@@ -992,6 +994,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     if (b = q('[data-cpage]')) return goPage(b.dataset.cpage);
     if (b = q('[data-cgame]')) return openGame(+b.dataset.cgame);
     if (b = q('[data-cmode]')){ r.foes = null; r.mode = GM.opt.chessMode = b.dataset.cmode; gmSave(); return setup(); }
+    if (b = q('[data-ctheme]')){ r.foes = null; r.mode = GM.opt.chessTheme = b.dataset.ctheme; gmSave(); chSnd('move'); themeSetup(); ST.querySelector('.chs-scroll').scrollTop = 0; return; }
     if (b = q('[data-clevel]')){ GM.opt.chessLevel = b.dataset.clevel; r.foes = null; gmSave(); return resetup(); }
     if (b = q('[data-cside]')){ GM.opt.chessSide = b.dataset.cside; gmSave(); return resetup(); }
     if (b = q('[data-ctc]')){ GM.opt.chessTC = b.dataset.ctc; gmSave(); return resetup(); }
