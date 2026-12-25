@@ -1,0 +1,274 @@
+/* ---------- Tower: the rough version ----------
+   Plain blocks, to find out whether the game is any good before there's art. Not in the app yet: it runs from
+   tools/tower-test. The rules are in js/gmtowrules.js. One turn = build, mend or call for the roof, each a question. */
+{
+const $ = s => document.querySelector(s), cv = $('#cv'), cx = cv.getContext('2d');
+const FW = 160, FH = 40, ST = 25, CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL = {Homes: '#e79a5b', Food: '#d9584a', Work: '#6d8fb3', Nature: '#5f9f62', Fun: '#d670a0', Odd: '#8368b3'};
+const STN = {gale: 'Gale', quake: 'Earthquake', freeze: 'Deep freeze'};
+const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let W = 0, H = 0, G = null, save = Object.assign({best: 0, city: [], acc: [], met: 0}, store.get('tw.rough', {}));
+
+/* ---- sound: only knocks, cracks and wind, made from noise ---- */
+let AC = null, snd = store.get('tw.snd', true);
+function noise(dur, f, vol, type = 'lowpass', f2){
+  if (!snd) return; try {
+    AC = AC || new AudioContext(); if (AC.state === 'suspended') AC.resume();
+    const n = AC.sampleRate * dur | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = AC.createBufferSource(), l = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime; s.buffer = b; l.type = type; l.frequency.setValueAtTime(f, t); if (f2) l.frequency.linearRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(type === 'bandpass' ? .001 : vol, t); if (type === 'bandpass') g.gain.linearRampToValueAtTime(vol, t + dur * .4); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(l).connect(g).connect(AC.destination); s.start(); } catch(e){}
+}
+const fx = {thud: w => noise(.28, 130 + 60 * (3 - w), .5 + .15 * w), crack: () => { noise(.09, 2600, .35, 'highpass'); setTimeout(() => noise(.2, 900, .4), 60); }, wind: () => noise(2.6, 350, .5, 'bandpass', 900), rumble: () => noise(2.4, 90, .9), fall: () => { for (let i = 0; i < 9; i++) setTimeout(() => noise(.4, 160 + rnd() * 300, .7), 200 + i * 130); }};
+
+/* ---- a game ---- */
+const side = t => ({t, lean: 0, tilt: 0, shake: 0, bits: null, drop: null, puff: []});
+function fresh(){
+  const acc = save.acc.length > 5 ? save.acc.reduce((a, b) => a + b, 0) / save.acc.length : .72;
+  G = {me: side(twNew()), ri: side(twNew()), w: {k: 0, turn: 0, dir: rnd() < .5 ? -1 : 1}, offer: twOffer(rnd), deck: [], held: null, pos: 0, busy: false, sc: 1.1, dark: 0, snow: 0, gust: 0, missed: [], asked: 0, right: 0, over: false,
+    bot: {acc: clamp(acc - .03 + (rnd() - .5) * .16, .5, .92), roofAfter: 2 + Math.floor(rnd() * 3), nerve: .8 + rnd() * .5, offer: twOffer(rnd)}, note: null};
+  hud();
+}
+const T = () => G.me.t, storm = () => twStorm(G.w.k);
+function nextQ(){
+  const out = new Set(T().cracks.map(c => c.q && c.q.id));
+  G.deck = G.deck.filter(q => !out.has(q.id));
+  if (!G.deck.length){ G.deck = TW_TESTQ.filter(q => !out.has(q.id)); for (let i = G.deck.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [G.deck[i], G.deck[j]] = [G.deck[j], G.deck[i]]; } }
+  return G.deck.shift();
+}
+// shows a question; resolves true or false once it's been answered (and, after a miss, read)
+function ask(q, about){
+  return new Promise(done => {
+    const el = $('#q'), order = [0, 1, 2, 3].sort(() => rnd() - .5);
+    el.innerHTML = `<div class="for">${esc(about)}</div><p>${esc(q.q)}</p>${order.map(i => `<button class="an" data-i="${i}">${esc(q.ch[i])}</button>`).join('')}`; el.scrollTop = 0; el.classList.add('on');
+    el.onclick = e => {
+      const b = e.target.closest('.an'); if (!b || b.disabled) return; const ok = b.dataset.i === '0';
+      el.querySelectorAll('.an').forEach(x => { x.disabled = true; if (x.dataset.i === '0') x.classList.add('ok'); }); if (!ok) b.classList.add('no');
+      G.asked++; if (ok) G.right++; else { G.lastMiss = q; if (!G.missed.includes(q)) G.missed.push(q); }
+      save.acc = [...save.acc, ok ? 1 : 0].slice(-40);
+      const end = () => { el.classList.remove('on'); el.onclick = null; done(ok); };
+      if (ok){ setTimeout(end, 700); return; }
+      el.insertAdjacentHTML('beforeend', `<div class="why">${esc(q.why)}</div><button class="go">Back to the site</button>`); el.querySelector('.go').onclick = end; el.querySelector('.go').focus({preventScroll: true}); el.scrollTop = el.scrollHeight;
+    };
+  });
+}
+async function say(s, ms = 1500){ const e = $('#say'); e.textContent = s; e.classList.add('on'); await wait(ms); e.classList.remove('on'); }
+
+/* ---- the three things a turn can be ---- */
+async function build(){
+  if (G.busy || !G.held) return; G.busy = true; const f = G.held, pos = G.pos, g = G; hud();
+  const ok = await ask(nextQ(), f.n); if (G !== g) return;
+  if (ok){ G.me.drop = {f, pos, y: 1}; await tween(520, k => { G.me.drop.y = 1 - k * k; }); if (G !== g) return; const r = twAdd(T(), f, pos); G.me.drop = null; G.held = null; thump(G.me, f); G.note = {s: '+$' + r, at: 0, mood: twTop(T()).mood}; }
+  else { G.me.drop = {f, pos, y: 1, miss: true, x: 0}; await tween(360, k => { G.me.drop.x = Math.sin(k * Math.PI * .5); }); fx.crack(); G.me.shake = 1;
+    twCrack(T(), f.c, G.lastMiss, rnd); cracks(); await tween(520, k => { G.me.drop.fall = k; }); G.me.drop = null; G.held = null; }
+  G.offer = twOffer(rnd, T()); await endTurn(g);
+}
+async function mend(c){
+  if (G.busy || c.wait > 0) return; G.busy = true; G.held = null; const g = G; hud();
+  const ok = await ask(c.q, 'The crack you’re mending'); if (G !== g) return;
+  if (ok){ T().cracks.splice(T().cracks.indexOf(c), 1); G.note = {s: 'Mended', at: 0}; } else c.wait = TW.wait + 1;
+  await endTurn(g);
+}
+async function roof(){
+  if (G.busy || T().floors.length < TW.roofAt) return; G.busy = true; G.held = null; const g = G; hud();
+  const ok = await ask(nextQ(), 'The roof'); if (G !== g) return;
+  if (ok){ G.me.drop = {roof: 1, y: 1, pos: twTop(T()).pos}; await tween(900, k => { G.me.drop.y = 1 - k; }); G.me.drop = null; T().state = 'done'; fx.thud(3); G.me.shake = .4; await say('The roof is on!', 1600); return finish(g); }
+  twCrack(T(), 1, G.lastMiss, rnd); fx.crack(); G.me.shake = .8; await endTurn(g);
+}
+function thump(s, f){ fx.thud(f.w); s.shake = .25 * f.w; s.puff.push({k: 0}); }
+
+/* ---- the end of a turn: the rival goes, the weather moves ---- */
+async function endTurn(g){
+  hud(); await wait(260); if (G !== g) return;
+  rivalGo(); G.w.turn++; twWork(T()); twWork(G.ri.t); hud();
+  await wait(420); if (G !== g) return;
+  const due = G.w.turn % TW.every === 0; let held = !twOverLimit(T().lean, twLimit(T())), rh = !twOverLimit(G.ri.t.lean, twLimit(G.ri.t));
+  if (due){
+    G.hit = true;
+    const st = storm(), dir = G.w.dir, mine = twHit(T(), st, dir), his = G.ri.t.state === 'up' ? twHit(G.ri.t, st, dir) : null;
+    held = mine.held; if (his) rh = his.held; hud();
+    say(STN[st.t], 1700); st.t === 'gale' ? fx.wind() : st.t === 'quake' ? fx.rumble() : fx.wind();
+    await tween(900, k => { G.dark = k; G.gust = st.t === 'gale' ? dir * k : 0; G.snow = st.t === 'freeze' ? k : 0; }); if (G !== g) return;
+    const l0 = T().lean, r0 = G.ri.t.lean, big = to => to.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a);
+    const path = (l, to, k) => st.t === 'quake' ? l + Math.sin(k * Math.PI * 6) * st.s * Math.sin(k * Math.PI) : l + (to[0] - l) * Math.sin(Math.min(1, k * 1.7) * Math.PI / 2) * (1 + .06 * Math.sin(k * 40));
+    await tween(st.t === 'quake' ? 2200 : 1900, k => { G.me.force = path(l0, mine.to, k); if (his) G.ri.force = path(r0, his.to, k); if (st.t === 'quake'){ G.me.shake = Math.max(G.me.shake, .5); } }); if (G !== g) return;
+    G.me.peak = big(mine.to); if (his) G.ri.peak = big(his.to);
+    if (held){ if (st.t !== 'freeze') twGrow(T()); } if (his && rh && st.t !== 'freeze') twGrow(G.ri.t);
+    if (!rh && his) rivalTip(); G.ri.force = null;
+    if (held){ G.me.force = null; G.w.k++; G.hit = false; G.w.dir = rnd() < .5 ? -1 : 1; tween(1000, k => { calm(1 - k); }); }
+  } else if (!rh && G.ri.t.state === 'up') rivalTip();
+  if (!held){
+    if (!await lastStand(g)) return; if (G !== g) return;
+    if (due){ G.w.k++; G.w.dir = rnd() < .5 ? -1 : 1; tween(1000, k => { calm(1 - k); }); }
+  }
+  G.busy = false; G.hit = false; hud();
+}
+function calm(k){ G.dark = Math.min(G.dark, k); G.gust *= k; G.snow = Math.min(G.snow, k); }
+function rivalGo(){
+  const s = G.ri; if (s.t.state !== 'up') return; const a = twRivalTurn(s.t, G.w, G.bot, T(), rnd);
+  if (a.do === 'build' && a.ok) thump(s, a.f); else if (!a.ok){ s.shake = .6; }
+  if (s.t.state === 'done') say('They got their roof on, at ' + s.t.floors.length + ' floors', 2200);
+}
+function rivalTip(){
+  const s = G.ri, t = s.t; if (!t.stood && rnd() < G.bot.acc ** 3){ twRight(t); s.shake = 1; return; }
+  collapse(s); t.state = 'fell'; setTimeout(() => say('Their tower came down!', 2200), 900);
+}
+async function lastStand(g){
+  const t = T(), dir = Math.sign(G.me.peak || t.lean) || 1; G.me.peak = null;
+  G.me.force = dir * twLimit(t); tween(900, k => { G.me.tilt = dir * .11 * k; }); fx.crack();
+  if (!t.stood){
+    const el = $('#stand'), li = [...el.querySelectorAll('i')]; li.forEach(x => x.classList.remove('on')); await wait(1000); if (G !== g) return false; el.classList.add('on');
+    const own = t.cracks.filter(c => c.q).sort((a, b) => b.sz - a.sz).map(c => c.q), used = []; let all = true;
+    for (let i = 0; i < 3; i++){ let q = own.filter(x => !used.includes(x))[0]; while (!q || used.includes(q)) q = nextQ(); used.push(q);
+      if (!await ask(q, ['Hold on!', 'Two more', 'Last one'][i])){ all = false; break; } if (G !== g) return false; li[i].classList.add('on'); G.me.tilt *= .72; G.me.shake = .5; fx.thud(2); }
+    if (G !== g) return false; el.classList.remove('on');
+    if (all){ twRight(t); G.me.force = null; const t0 = G.me.tilt; await tween(700, k => { G.me.tilt = t0 * (1 - k); }); G.me.tilt = 0; G.me.shake = 1; fx.thud(3); await say('It held!', 1300); return G === g; }
+  } else await wait(1200);
+  if (G !== g) return false;
+  const lost = t.rent; t.state = 'fell'; const t1 = G.me.tilt; await tween(500, k => { G.me.tilt = t1 + dir * .16 * k * k; }); if (G !== g) return false;
+  collapse(G.me); hud(); await wait(2600); if (G === g) finish(g, lost); return false;
+}
+// breaks a tower into its floors, each flying off from where it was
+function collapse(s){
+  fx.fall(); const P = place(s, s === G.me ? cxOf(0) : cxOf(1)), d = Math.sign(s.tilt || s.force || s.t.lean) || 1, n = P.length;
+  s.bits = P.map((p, i) => ({...p, vx: d * (30 + 330 * i / n) * (.7 + rnd() * .6) * G.sc, vy: -40 * rnd(), vr: d * (.3 + 2 * rnd()), flat: (rnd() - .5) * .3, rest: (i % 3) * 26 * G.sc * rnd()})); s.shake = CALM ? 0 : 2; s.tilt = 0; s.force = null; cracks();
+}
+async function finish(g, lost){
+  const me = T(), ri = G.ri.t; G.over = true; hud();
+  // the rival plays on until they're finished or down
+  for (let i = 0; i < 90 && ri.state === 'up'; i++){
+    twRivalTurn(ri, G.w, G.bot, me, rnd); if (ri.state !== 'up') break; G.w.turn++; twWork(ri); let ok = !twOverLimit(ri.lean, twLimit(ri));
+    if (G.w.turn % TW.every === 0){ const st = storm(); ok = twHit(ri, st, G.w.dir).held; if (ok && st.t !== 'freeze') twGrow(ri); G.w.k++; G.w.dir = rnd() < .5 ? -1 : 1; }
+    if (!ok){ if (!ri.stood && rnd() < G.bot.acc ** 3) twRight(ri); else { ri.state = 'fell'; collapse(G.ri); } }
+  }
+  if (ri.state === 'up') ri.state = 'done';
+  const up = me.state === 'done', n = me.floors.length, m = ri.floors.length, his = ri.state === 'done';
+  const vs = up ? (!his ? 'Their tower fell, so the block is yours.' : n > m ? `Theirs stopped at ${m}. The block is yours.` : n === m ? 'Theirs is exactly as tall. Neither of you gets the block.' : `Theirs went up to ${m}, so they take the block.`) : his ? `Across the street, theirs is finished at ${m} floors.` : 'Theirs came down too. The whole block is rubble.';
+  const rec = up && me.rent > save.best; if (rec) save.best = me.rent;
+  save.city = [...save.city, up ? {c: me.floors.map(f => f.kind)} : {r: 1}].slice(-14); store.set('tw.rough', save); await wait(700); if (G !== g) return;
+  card(`<h1>${up ? 'It’s finished' : 'It all came down'}</h1><div class="nums"><div><b>${n}</b>floors</div><div><b>$${up ? me.rent : lost}</b>${up ? 'rent, yours for good' : 'rent, gone'}</div><div><b>${G.right} of ${G.asked}</b>answered right</div></div><p>${vs}${rec ? ' It’s also your best tower yet.' : save.best ? ` Your best finished tower made $${save.best}.` : ''}</p>${G.missed.length ? `<ul>${G.missed.map(q => `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : ''}<button class="go" data-a="new">Build another</button>`);
+}
+function card(h){ $('#card').innerHTML = h; $('#over').classList.add('on'); const b = $('#card .go'); b.focus({preventScroll: true}); }
+$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; $('#over').classList.remove('on'); if (a.dataset.a === 'new') fresh(); cv.focus({preventScroll: true}); };
+const HOW = `<h1>Dolores, site boss</h1><p>“Three trucks come by every time. Pick one, swing it over the tower and say where it goes. Get your question right and it goes up. Get it wrong and the load hits the building, and now we’ve got a crack.</p><p>Floors that stick out pay better, because people love a balcony. They also pull the whole thing sideways. Watch the level at the bottom. If the needle leaves the green, we’re in trouble.</p><p>Something nasty blows in every six turns. The striped part of the level shows how far it’ll shove us. Cracks make the green part smaller, so get them mended. The scaffolding takes three turns to go up, then you get another go at the question you missed.</p><p>Once we’re eight floors up you can call for the roof. That’s one more question. Until it’s on, we don’t get a cent of the rent. Oh, and some of these people can’t stand living next to each other, and they’ll pay less if you make them.”</p>`;
+$('#bHow').onclick = () => card(HOW + '<button class="go" data-a="x">Back to the site</button>');
+const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
+
+/* ---- the panels ---- */
+const ICO = {gale: d => `<svg viewBox="0 0 44 44" role="img" aria-label="Blowing ${d > 0 ? 'right' : 'left'}"><g transform="${d < 0 ? 'translate(44 0) scale(-1 1)' : ''}"><path d="M8 40V5" stroke="#33434f" stroke-width="4" stroke-linecap="round"/><path d="M10 7Q20 2 27 7T42 8L38 15L42 22Q34 25 27 21T10 22Z" fill="#cf3f32"/></g></svg>`,
+  quake: () => '<svg viewBox="0 0 44 44"><path d="M2 24H9L14 10L21 36L28 6L33 28L36 22H42" fill="none" stroke="#8a4b22" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  freeze: () => '<svg viewBox="0 0 44 44"><g stroke="#2f83b8" stroke-width="3.6" stroke-linecap="round">' + [0, 60, 120].map(a => `<path transform="rotate(${a} 22 22)" fill="none" d="M22 4V40M16 8L22 14L28 8M16 36L22 30L28 36"/>`).join('') + '</g></svg>'};
+function hud(){
+  const t = T(), st = storm(), left = TW.every - G.w.turn % TW.every, n = t.floors.length;
+  $('#rentN').textContent = '$' + t.rent; $('#rentS').textContent = t.state === 'done' ? 'yours for good' : n ? `riding on ${n} floor${n > 1 ? 's' : ''}` : 'nothing built yet';
+  $('#skyI').innerHTML = ICO[st.t](G.w.dir); $('#skyN').textContent = STN[st.t]; $('#pips').innerHTML = Array.from({length: TW.every}, (_, i) => `<i class="${G.hit || i < TW.every - left ? 'on' : i === TW.every - 1 ? 'last' : ''}"></i>`).join(''); $('#pips').setAttribute('aria-label', `${left} turn${left > 1 ? 's' : ''} away`);
+  const off = G.busy || G.over;
+  $('#bar').innerHTML = G.offer.map((f, i) => `<button class="tk${G.held === f ? ' sel' : ''}" data-t="${i}" style="--k:${COL[f.kind]}"${off ? ' disabled' : ''}><em>${f.ic}</em><b>${f.n}</b><span><span class="wt" role="img" aria-label="${['light', 'medium', 'heavy'][f.w - 1]}">${'<i></i>'.repeat(f.w)}</span>$${f.r}</span><span class="${f.special ? 'sp' : ''}">${f.kind}${f.special ? ', special' : ''}</span></button>`).join('') + `<button id="roof"${off || n < TW.roofAt ? ' disabled' : ''}>Call for the roof${n < TW.roofAt ? `<small>from ${TW.roofAt} floors</small>` : ''}</button>`;
+  cracks();
+}
+function cracks(){
+  const t = T(); $('#cks').innerHTML = t.state === 'fell' || G.me.bits ? '' : t.cracks.map((c, i) => `<button class="ck ${c.wait > 0 ? 'wait' : 'rdy'}" data-c="${i}"${G.busy || c.wait > 0 ? ' disabled' : ''} title="${c.wait > 0 ? `Scaffolding is up in ${c.wait} turn${c.wait > 1 ? 's' : ''}` : 'Mend this crack'}" aria-label="${c.wait > 0 ? `Crack, scaffolding up in ${c.wait}` : 'Mend this crack'}">${c.wait > 0 ? '<svg viewBox="0 0 26 26"><path d="M15 1L8 9L15 13L9 25" fill="none" stroke="#cf3f32" stroke-width="' + (1.6 + c.sz * 1.2) + '" stroke-linejoin="round"/></svg><i>' + c.wait + '</i>' : '<svg viewBox="0 0 26 26"><path d="M3 23L14 11" stroke="#a5692c" stroke-width="4" stroke-linecap="round"/><path d="M9 8L15 2L24 10L18 16Z" fill="#33434f"/></svg>'}</button>`).join('');
+}
+$('#bar').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'roof') return roof(); const f = G.offer[+b.dataset.t]; G.held = f; const [lo, hi] = twSpan(T()); G.pos = clamp(G.pos, lo, hi); hud(); cv.focus({preventScroll: true}); };
+$('#cks').onclick = e => { const b = e.target.closest('.ck'); if (b && !b.disabled) mend(T().cracks[+b.dataset.c]); };
+const aim = x => { const [lo, hi] = twSpan(T()); G.pos = clamp(Math.round((x - cxOf(0)) / Math.max(36, ST * 1.6 * G.sc)), lo, hi); };
+cv.onpointermove = e => { if (G.held && !G.busy) aim(e.clientX); };
+cv.onclick = e => { if (G.held && !G.busy){ aim(e.clientX); build(); } };
+cv.onkeydown = e => { if (!G.held || G.busy) return; const [lo, hi] = twSpan(T()); if (e.key === 'ArrowLeft') G.pos = Math.max(lo, G.pos - 1); else if (e.key === 'ArrowRight') G.pos = Math.min(hi, G.pos + 1); else if (e.key === 'Enter') build(); else return; e.preventDefault(); };
+
+/* ---- the level at the foot of the tower ---- */
+function level(){
+  const t = T(), st = storm(), X = v => clamp(v, -26, 26) * 8.6, prev = G.held && !G.busy, lean = prev ? t.lean + G.held.w * G.pos : t.lean;
+  let lim = twLimit(t); const later = st.t === 'freeze' ? Math.max(0, TW.lim - t.cracks.reduce((a, c) => a + Math.min(3, c.sz + 1), 0)) : lim, L = Math.max(0, lim);
+  const to = twReach(lean, st, G.w.dir), a = Math.min(lean, ...to), b = Math.max(lean, ...to), show = G.me.force != null ? G.me.force : lean, bad = to.some(x => twOverLimit(x, later));
+  $('#lev').innerHTML = `<defs><pattern id="hz" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="${bad ? '#f3b7ae' : '#ffffff'}"/><rect width="4.5" height="9" fill="${bad ? '#cf3f32' : '#7a8790'}"/></pattern></defs>
+    <rect x="-229" y="1" width="458" height="44" rx="9" fill="#33434f"/><rect x="-222" y="8" width="444" height="30" rx="4" fill="#e9b3aa"/><rect x="${X(-L)}" y="8" width="${X(L) * 2}" height="30" fill="#9fd3ae"/>
+    ${later < lim ? `<path d="M${X(-later)} 8V38M${X(later)} 8V38" stroke="#2f83b8" stroke-width="3" stroke-dasharray="4 4"/>` : ''}
+    ${G.over ? '' : `<rect x="${X(a)}" y="16" width="${Math.max(2, X(b) - X(a))}" height="14" rx="3" fill="url(#hz)" stroke="#33434f" stroke-width="1"/>`}
+    <path d="M0 8V14M0 32V38" stroke="#33434f" stroke-width="2"/>${prev ? `<path d="M${X(t.lean)} 8V38" stroke="#24303a" stroke-width="2" opacity=".4"/>` : ''}
+    <path d="M${X(show)} 5V41" stroke="#24303a" stroke-width="6" stroke-linecap="round"/><path d="M${X(show)} 5V41" stroke="${twOverLimit(show, lim) ? '#ff6a58' : '#ffd36b'}" stroke-width="2.6" stroke-linecap="round"/>`;
+}
+
+/* ---- drawing ---- */
+const gy = () => H - 186, cxOf = i => i ? W * .85 : W * .55;
+// where every floor of a tower is, bent by its lean
+function place(s, x0, extra = 0){
+  const t = s.t, n = t.floors.length, k = G.sc, A = clamp(s.lean, -26, 26) / 12 * .13, out = []; let x = x0, y = gy();
+  for (let i = 0; i < n + extra; i++){ const a = A * (i + 1) / Math.max(4, n) * (n > 3 ? 1 : .8) + s.tilt * (1 + i / Math.max(4, n)), f = t.floors[i]; const mx = x + Math.sin(a) * FH * k / 2, my = y - Math.cos(a) * FH * k / 2;
+    out.push({x: mx + (f ? Math.cos(a) * f.pos * ST * k : 0), y: my + (f ? Math.sin(a) * f.pos * ST * k : 0), a, f, i}); x += Math.sin(a) * FH * k; y -= Math.cos(a) * FH * k; }
+  return out;
+}
+function block(p, f, k, ghost){
+  cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); if (ghost) cx.globalAlpha = ghost;
+  cx.fillStyle = COL[f.kind]; cx.fillRect(-FW / 2, -FH / 2, FW, FH); cx.fillStyle = '#ffffff30'; cx.fillRect(-FW / 2, -FH / 2, FW, 5); cx.fillStyle = '#0000002b'; cx.fillRect(-FW / 2 - 3, FH / 2 - 6, FW + 6, 6);
+  if (f.special){ cx.strokeStyle = '#ffd36b'; cx.lineWidth = 3; cx.strokeRect(-FW / 2 + 1.5, -FH / 2 + 1.5, FW - 3, FH - 8); }
+  cx.fillStyle = G.dark > .4 || G.zone > 2 ? '#ffe08a' : '#fff6d8'; for (const wx of [38, 60]) cx.fillRect(wx, -11, 13, 17);
+  cx.font = '22px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(f.ic, -58, -2);
+  if (k > .62){ cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.fillStyle = '#fff'; cx.fillText(f.n, -40, -2, 74); }
+  cx.restore();
+}
+function mood(p, m, k){ if (!m) return; cx.save(); cx.translate(p.x + FW * .5 * k + 12, p.y + FH * .5 * k); const z = Math.max(.7, k); cx.scale(z, z); cx.font = '17px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(m > 0 ? '❤️' : '💢', 0, 0); cx.restore(); }
+function crackLines(p, c, k){ cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.strokeStyle = '#2a1d18'; cx.lineWidth = 1 + c.sz * 1.3; cx.lineJoin = 'round'; cx.beginPath(); const o = -20 + (c.id % 4) * 14; cx.moveTo(o, -20); [[9, -9], [-3, 0], [11, 9], [2, 19]].forEach(([x, y]) => cx.lineTo(o + x * (.6 + c.sz * .3), y)); cx.stroke();
+  if (c.wait < TW.wait + 1){ cx.strokeStyle = '#a5692c'; cx.lineWidth = 3; const h = (TW.wait - Math.max(0, c.wait)) / TW.wait; cx.beginPath(); cx.moveTo(-FW / 2 - 12, 20); cx.lineTo(-FW / 2 - 12, 20 - 44 * Math.max(.25, h)); for (let j = 0; j < Math.round(h * 3); j++){ cx.moveTo(-FW / 2 - 16, 16 - j * 14); cx.lineTo(-FW / 2 + 6, 16 - j * 14); } cx.stroke(); } cx.restore(); }
+function roofAt(p, k){ cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.fillStyle = '#a93227'; cx.beginPath(); cx.moveTo(-FW / 2 - 12, 0); cx.lineTo(-30, -42); cx.lineTo(30, -42); cx.lineTo(FW / 2 + 12, 0); cx.fill(); cx.strokeStyle = '#33434f'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(0, -42); cx.lineTo(0, -78); cx.stroke(); cx.fillStyle = '#ffd36b'; cx.beginPath(); cx.moveTo(0, -78); cx.lineTo(30, -69); cx.lineTo(0, -60); cx.fill(); cx.restore(); }
+function tower(s, x0, me, dt){
+  const k = G.sc, t = s.t; s.shake = Math.max(0, s.shake - dt * 2);
+  let goal = s.force != null ? s.force : t.lean; if (me && G.held && !G.busy) goal = t.lean + G.held.w * G.pos;
+  s.lean += (goal - s.lean) * Math.min(1, dt * (s.force != null ? 14 : 6));
+  const sh = CALM ? 0 : Math.sin(G.time * 55) * 5 * s.shake;
+  if (s.bits){ for (const b of s.bits){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; const fl = gy() - FH / 2 * k - b.rest; if (b.y > fl){ b.y = fl; b.vy *= -.22; b.vx *= .72; b.vr *= .5; if (Math.abs(b.vy) < 40){ b.vy = 0; b.vx *= .8; b.vr = 0; } b.a += (Math.round(b.a / Math.PI) * Math.PI + b.flat - b.a) * Math.min(1, dt * 9); } block(b, b.f, k); } return []; }
+  const P = place(s, x0 + sh);
+  for (const p of P){ if (p.i && Math.abs(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0)) > 0){ const d = Math.sign(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0)); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.fillStyle = '#33434f'; cx.beginPath(); cx.moveTo(d * FW / 2, FH / 2); cx.lineTo(d * (FW / 2 - ST * Math.abs(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0))), FH / 2); cx.lineTo(d * (FW / 2 - ST * Math.abs(p.f.pos - (p.i ? t.floors[p.i - 1].pos : 0))), FH / 2 + 17); cx.fill(); cx.restore(); } }
+  P.forEach(p => block(p, p.f, k)); if (me) P.forEach(p => mood(p, p.f.mood, k));
+  t.cracks.forEach((c, i) => { c.id = c.id ?? Math.floor(rnd() * 99); const p = P[c.at] || {x: x0, y: gy() - 6, a: 0}; crackLines(p, c, k); });
+  const top = P[P.length - 1], tx = top ? top.x - Math.cos(top.a) * top.f.pos * ST * k + Math.sin(top.a) * FH / 2 * k : x0, ty = top ? top.y - Math.cos(top.a) * FH / 2 * k : gy(), ta = top ? top.a : 0;
+  if (t.state === 'done' && top) roofAt({x: top.x + Math.sin(top.a) * FH / 2 * k, y: ty, a: ta}, k);
+  s.puff = s.puff.filter(u => (u.k += dt * 2) < 1); for (const u of s.puff){ cx.fillStyle = `rgba(240,232,215,${.7 * (1 - u.k)})`; for (const d of [-1, 1]){ cx.beginPath(); cx.arc(tx + d * (FW / 2 + 40 * u.k) * k, ty + FH * k, (8 + 20 * u.k) * k, 0, 7); cx.fill(); } }
+  s.top = {x: tx, y: ty, a: ta}; return P;
+}
+const SKY = [['#8fc9e8', '#e6f2ea'], ['#5fa3d6', '#ffd9a8'], ['#3f78bd', '#cfe3f3'], ['#101a3d', '#5a6fb0']];
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), t)).toString(16).padStart(2, '0')).join('');
+const stars = Array.from({length: 90}, () => [rnd(), rnd() * .8, rnd()]), flakes = Array.from({length: 140}, () => [rnd(), rnd(), .5 + rnd()]);
+function scene(dt){
+  const n = Math.max(T().floors.length, G.ri.t.floors.length * .999), z = clamp((T().floors.length - 3) / 8, 0, 3); G.zone = lerp(G.zone || 0, z, Math.min(1, dt)); const a = Math.floor(Math.min(2.999, G.zone)), u = G.zone - a;
+  const avail = gy() - 205, want = Math.min(1.05, avail / ((n + 2.2) * FH)); G.sc += (want - G.sc) * Math.min(1, dt * 2.5);
+  const g = cx.createLinearGradient(0, 0, 0, gy()); g.addColorStop(0, mix(mix(SKY[a][0], SKY[a + 1][0], u), '#26303c', G.dark * .75)); g.addColorStop(1, mix(mix(SKY[a][1], SKY[a + 1][1], u), '#5b6670', G.dark * .75)); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  if (G.zone > 1.8) for (const [x, y, r] of stars){ cx.fillStyle = `rgba(255,255,255,${(G.zone - 1.8) * r})`; cx.fillRect(x * W, y * gy(), 1 + r * 2, 1 + r * 2); }
+  for (let i = 0; i < 6; i++){ const x = ((i * 317 + G.time * (6 + i) * (1 + Math.abs(G.gust) * 40) * (G.gust < 0 ? -1 : 1)) % (W + 400) + W + 400) % (W + 400) - 200, y = 110 + (i * 97) % Math.max(120, gy() * .5); cx.fillStyle = G.dark > .3 ? '#55616b99' : '#ffffff8c'; for (const [dx, r] of [[-44, 22], [0, 34], [42, 25]]){ cx.beginPath(); cx.arc(x + dx, y, r, 0, 7); cx.fill(); } }
+  // the towers already standing, far off
+  save.city.forEach((c, i) => { const x = 40 + i * (W - 80) / 14, k = .28; if (c.r){ cx.fillStyle = '#6d6f6b88'; cx.beginPath(); cx.moveTo(x - 24, gy()); cx.lineTo(x - 8, gy() - 13); cx.lineTo(x + 10, gy() - 9); cx.lineTo(x + 26, gy()); cx.fill(); } else { cx.globalAlpha = .55; c.c.forEach((f, j) => { cx.fillStyle = COL[f]; cx.fillRect(x - 22, gy() - (j + 1) * FH * k, 44, FH * k - 1); }); cx.fillStyle = '#a93227'; cx.beginPath(); cx.moveTo(x - 25, gy() - c.c.length * FH * k); cx.lineTo(x, gy() - c.c.length * FH * k - 12); cx.lineTo(x + 25, gy() - c.c.length * FH * k); cx.fill(); cx.globalAlpha = 1; } });
+  cx.fillStyle = '#87927f'; cx.fillRect(0, gy(), W, H - gy()); cx.fillStyle = '#b9b4a4'; cx.fillRect(0, gy(), W, 9);
+  for (const i of [0, 1]){ cx.fillStyle = '#6e7378'; cx.fillRect(cxOf(i) - 100 * G.sc, gy() - 5, 200 * G.sc, 14); }
+}
+function crane(){
+  const s = G.me; if (s.bits || G.over && !s.drop || !s.top) return; const d = s.drop, f = d ? d.f : G.held, k = G.sc, mx = cxOf(0) - 128 - 40 * k, jy = Math.max(86, s.top.y - 108 - 30 * k);
+  cx.strokeStyle = '#d99a26'; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(mx, gy()); cx.lineTo(mx, jy - 12); cx.stroke(); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(mx - 46, jy); cx.lineTo(mx + 330, jy); cx.stroke(); cx.fillStyle = '#5d666c'; cx.fillRect(mx - 56, jy - 4, 26, 26);
+  cx.strokeStyle = '#a56f12'; cx.lineWidth = 1.5; cx.beginPath(); for (let y = jy; y < gy(); y += 18){ cx.moveTo(mx - 4, y); cx.lineTo(mx + 4, y + 9); cx.lineTo(mx - 4, y + 18); } cx.stroke();
+  const pos = d ? d.pos : G.pos; let x, y, a = s.top.a; const land = {x: s.top.x + Math.cos(a) * pos * ST * k + Math.sin(a) * FH / 2 * k, y: s.top.y - FH / 2 * k + Math.sin(a) * pos * ST * k};
+  if (d && d.miss){ const from = {x: land.x + 120, y: land.y - 48}; x = lerp(from.x, s.top.x + (FW * .62) * k, d.x); y = lerp(from.y, s.top.y + FH * .4 * k, d.x); a = -.3 * d.x; if (d.fall){ y += (gy() - y) * d.fall * d.fall; x += 60 * d.fall; a += d.fall * 1.6; cx.globalAlpha = 1 - d.fall * .8; } }
+  else { const lift = d ? d.y * 48 : 48 + Math.sin(G.time * 1.6) * (CALM ? 0 : 2.5); x = land.x; y = land.y - lift; a *= d ? 1 - d.y : 0; }
+  if (!f && !(d && d.roof)){ x = mx + 150; cx.strokeStyle = '#33434f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, jy); cx.lineTo(x, jy + 22); cx.stroke(); cx.lineWidth = 4; cx.beginPath(); cx.arc(x - 4, jy + 27, 5, -1, 2.6); cx.stroke(); return; }
+  if (!d) { block({...land, a: s.top.a}, f, k, .28); }
+  if (!(d && d.fall)){ cx.strokeStyle = '#33434f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, jy); cx.lineTo(x, y - (FH / 2 + 14) * k); cx.moveTo(x - 60 * k, y - FH / 2 * k); cx.lineTo(x, y - (FH / 2 + 14) * k); cx.lineTo(x + 60 * k, y - FH / 2 * k); cx.stroke(); }
+  if (d && d.roof) roofAt({x, y: y + FH / 2 * k, a}, k); else block({x, y, a}, f, k); cx.globalAlpha = 1;
+  if (!d && !G.busy){ const r = twRent(T(), f, pos), m = twMood(twTop(T()), f); cx.font = '800 26px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; const tx = x + (FW / 2) * k + 16; cx.lineWidth = 5; cx.strokeStyle = '#24303a'; cx.strokeText('$' + r, tx, y); cx.fillStyle = '#ffe08a'; cx.fillText('$' + r, tx, y); if (m){ cx.font = '20px serif'; cx.fillText(m > 0 ? '❤️' : '💢', tx + 50, y); } }
+}
+function frame(now){
+  const dt = Math.min(.04, (now - (G.last || now)) / 1000); G.last = now; G.time = (G.time || 0) + dt;
+  const R = devicePixelRatio || 1; if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)){ cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); } W = innerWidth; H = innerHeight; cx.setTransform(R, 0, 0, R, 0, 0);
+  scene(dt); tower(G.ri, cxOf(1), false, dt); const P = tower(G.me, cxOf(0), true, dt); crane();
+  cx.font = '800 22px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const rn = G.ri.t.floors.length, rs = G.ri.t.state; cx.fillStyle = '#24303a'; cx.fillText(rs === 'fell' ? 'Rival: rubble' : `Rival: ${rn} floor${rn === 1 ? '' : 's'}${rs === 'done' ? ', finished' : ''}`, cxOf(1), gy() + 30);
+  if (G.dark > .02 && G.gust){ cx.strokeStyle = `rgba(255,255,255,${.35 * G.dark})`; cx.lineWidth = 2; cx.beginPath(); for (const [x, y, r] of flakes){ const X = ((x * W + G.time * 1500 * r * Math.sign(G.gust)) % W + W) % W; cx.moveTo(X, y * gy()); cx.lineTo(X + 60 * r, y * gy()); } cx.stroke(); }
+  if (G.snow > .02){ cx.fillStyle = `rgba(255,255,255,${.9 * G.snow})`; for (const [x, y, r] of flakes){ cx.beginPath(); cx.arc((x * W + Math.sin(G.time + r * 9) * 20 + W) % W, (y + G.time * .28 * r) % 1 * gy(), 1.6 * r + 1, 0, 7); cx.fill(); } }
+  if (G.note && G.me.top){ const N = G.note; N.at += dt; if (N.at > 1.4) G.note = null; else { cx.globalAlpha = Math.min(1, (1.4 - N.at) * 2); cx.font = '800 32px "Barlow Condensed", sans-serif'; cx.lineWidth = 6; cx.strokeStyle = '#24303a'; const nx = G.me.top.x + FW * .75 * G.sc + 20, ny = G.me.top.y + 10 - N.at * 34; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#ffe08a'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
+  // the crack buttons follow the tower, side by side on its left and never on top of each other
+  const used = []; [...$('#cks').children].forEach((b, i) => { const c = T().cracks[i], p = c && (P[c.at] || {x: cxOf(0), y: gy() - 20}); if (!p) return; let x = p.x - FW / 2 * G.sc - 38, y = clamp(p.y, 130, gy() - 24); while (used.some(u => Math.abs(u[0] - x) < 48 && Math.abs(u[1] - y) < 48)) y -= 49; if (y < 110){ x -= 50; y = gy() - 24; while (used.some(u => Math.abs(u[0] - x) < 48 && Math.abs(u[1] - y) < 48)) y -= 49; } used.push([x, y]); b.style.left = x + 'px'; b.style.top = y + 'px'; });
+  level(); requestAnimationFrame(frame);
+}
+function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(), g = G; (function go(){ if (G !== g) return r(); const k = Math.min(1, (performance.now() - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(go) : r(); })(); }); }
+window.TWT = {get G(){ return G; }, fresh, hud};
+fresh(); requestAnimationFrame(frame);
+card(HOW + '<button class="go" data-a="x">Start building</button>');
+}
