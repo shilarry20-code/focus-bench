@@ -6,7 +6,7 @@
      python3 tools/chess-theme.py fantasy OUT tiles.png frame.png scene-white.png [scene-black.png]
   heroes: its comic squares, its frame and the city around it
      python3 tools/chess-theme.py heroes OUT tiles.png frame.png scene-white.png [scene-black.png]
-Every piece keeps the size it has on its sheet: all twelve are scaled by the same number."""
+Pieces stay inside their square: all twelve are scaled by the same number, then the tall ones a little more until they fit."""
 import random, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -24,11 +24,11 @@ def pieces(out, white, black, rw=421, rb=421, order='kcmznp'):
         for n, k in enumerate(order):
             q = o.crop((n % 3 * W, n // 3 * row, n % 3 * W + W, row if n < 3 else o.height)); P[side + k] = q.crop(q.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox())
     # one square is 240 pixels and the picture is a quarter bigger all round, because tall heads stick out of their square
-    S, C = 240, 300; f = S * 1.12 / max(p.height for p in P.values())
+    S, C = 240, 300; big = S * 1.03 / max(p.height for p in P.values())
     for n, p in P.items():
-        q = p.resize((round(p.width * f), round(p.height * f)), L); al = np.asarray(q.getchannel('A'))[int(q.height * .93):] > 120; xs = np.where(al.any(0))[0]
+        f = min(big, S * .955 / p.height); q = p.resize((round(p.width * f), round(p.height * f)), L); al = np.asarray(q.getchannel('A'))[int(q.height * .93):] > 120; xs = np.where(al.any(0))[0]
         mid = ((xs[0] + xs[-1]) / 2 + q.width / 2) / 2; o = Image.new('RGBA', (C, C), (0, 0, 0, 0))
-        o.alpha_composite(q, (max(0, round(30 + S / 2 - mid)), max(0, round(50 + min(S / 2 - q.height / 2, S * .955 - q.height))))); o.save(f'{out}/{n}.webp', quality=92, method=6)
+        o.alpha_composite(q, (max(0, round(30 + S / 2 - mid)), max(0, round(50 + min(S / 2 - q.height / 2 + S * .02, S * .975 - q.height))))); o.save(f'{out}/{n}.webp', quality=92, method=6)
 
 def tiles(f, S=150, seed=4):
     t = Image.open(f).convert('RGB'); a = np.asarray(t).astype(int); g = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) <= 90

@@ -178,8 +178,8 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 
 /* ---------- Themed modes (js/gmchessthemes.js) ----------
    The stage shows the theme's lands (.chs-th-<id>, and .chs-thb from the dark army's side), the board has its own picture and frame, and
-   the panel holds the names as well, so the board can be as big as possible. A piece's picture is a quarter bigger than its square:
-   tall heads reach over the square above, and nearer rows are drawn over farther ones. */
+   the panel holds the names as well, so the board can be as big as possible. A piece's picture is a quarter bigger than its square,
+   with empty room around it: the piece itself always stays inside the square. */
 .gm-chess.chs-th { --fr: .1042; --bs: min(calc((100dvh - var(--bar) - 22px) / 1.2084), calc((100vw - 460px) / 1.2084)); overflow: hidden auto; }
 .gm-chess.chs-th .chs { --bs: inherit; }
 .gm-chess.chs-th .chs-hub { --bs: min(calc((100dvh - 48px) / 1.2084), calc((100vw - var(--nav) - 470px) / 1.2084)); }
