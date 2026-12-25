@@ -281,7 +281,8 @@ menu: {
   mel: ['D4:4 G4:4 B4:4', 'D5:8 B4:4', 'C5:4 E5:4 D5:2 C5:2', 'B4:8 r:4', 'G4:4 B4:4 E5:4', 'D5:2 C5:2 A4:8', 'F#4:4 A4:4 C5:4', 'B4:4 A4:8',
     'D4:4 G4:4 B4:4', 'D5:8 G5:4', 'E5:4 D5:4 C5:4', 'D#5:4 C5:8', 'B4:4 D5:4 G4:4', 'A4:4 B4:2 A4:2 F#4:4', 'G4:12', 'r:12'],
 },
-main: {
+main: {   // recorded: "Morning Window", Google Flow Music (Dec 24): sunny 1960s bossa nova, nylon guitar, upright bass, brushes
+  file: 'assets/garden/music/morning.mp3', from: 0.2, to: 179.17, fileVol: .45,
   bpm: 66, lead: 'musicbox', leadVol: .5, vol: .85, bassType: 'gut', bass: [[0, 0, 12]],
   arp: {at: [2, 4, 6, 8, 10, 12, 14], lo: 52, v: .062, voice: 'guitar', up: 1},
   chords: ['A', 'F#m', 'D', 'E', 'A', 'C#m', 'D', 'Esus4|E', 'F#m', 'C#m', 'D', 'A', 'Bm', 'E7', 'A', 'A'],
