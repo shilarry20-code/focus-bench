@@ -2,7 +2,8 @@
    Background music for the reworked games. Most of it is played live with Web Audio (no sound files). A track can also be a
    recording: file (an mp3), from and to (the part that repeats, in seconds; what's before from plays once), fileVol, and fresh
    for one that should start from the top every time.
-   Its written notes stay as the backup for when the file can't load.
+   Its written notes stay as the backup for when the file can't load. Two recordings for one place can take turns: each
+   names the other in turns.
    A game lists its tracks in GM_MUSIC under its id. With one track it just loops; with several, the game says which one fits
    right now through GMR.mood() ('map', 'battle', 'boss', or 'map:2' for a region: the track 'map2' if there is one, else
    variation 2 of 'map') and the music crossfades.
@@ -18,7 +19,8 @@
      Monster battle: brass, marimba, pluck, bell, organ, square, flute, strings pad, kick/snare/hat/tom/shaker (k s h t m)
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
      Dungeon run: cello, pizz (plucked cello), bowed bass (bow), timpani (T), gong (G), hand drum (H), water drip (D)
-     Flower hangman: clarinet, nylon guitar (melody, chords and its own bass, 'gut'), music box
+     Flower hangman: clarinet, nylon guitar (melody, chords and its own bass, 'gut'), music box;
+       in its recordings also upright bass, brushed snare, electric piano, vibraphone and soft lo-fi drums
      Fishing frenzy: harmonica, banjo, accordion (melody and pad), slide guitar, washtub bass (tub), spoons (p), foot stomp (e)
      Chess has no music, on purpose: only the sounds of the match (chSnd in js/gmchessdata.js)
      Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */
@@ -204,15 +206,19 @@ const GMUS = (() => {
     const [k, v] = String(key).split(':'), own = v != null && set[k + v];
     if (own) return {key, tr: own, var: {}};
     const tr = set[k] || set.main || Object.values(set)[0];
+    // two songs for one place take turns: when one ends, the other plays
+    if (tr.turns && set[tr.turns] && turn[id + key] && !bad[set[tr.turns].file]) return {key: key + '~2', tr: set[tr.turns], var: {}};
     return {key, tr, var: (tr.vars && v != null && tr.vars[+v % tr.vars.length]) || {}};
   }
   // a recording: played while it downloads, so it starts right away instead of after the whole song has loaded, then
   // repeated from the top. Coming back to it later in the game (after a frenzy, say) picks up where it left off.
   // `from` skips the silence some songs open with. A page opened straight from disk can't use them, so it gets the notes.
-  const at = {}, bad = {};
+  const at = {}, bad = {}, turn = {};
   function record(p){
     const f = p.t.file, el = new Audio(), v = A.createGain(); p.rec = 1; p.el = el;
-    el.preload = 'auto'; el.loop = true; el.src = f; el.currentTime = (!p.t.fresh && at[f]) || p.t.from || 0;
+    el.preload = 'auto'; el.loop = !p.t.turns;
+    if (p.t.turns) el.addEventListener('ended', () => { if (cur !== p) return; const k = id + p.key.replace('~2', ''); turn[k] = !turn[k]; });
+    el.src = f; el.currentTime = (!p.t.fresh && at[f]) || p.t.from || 0;
     v.gain.value = p.t.fileVol || 1; A.createMediaElementSource(el).connect(v); v.connect(p.g);
     p.g.gain.cancelScheduledValues(0); p.g.gain.setValueAtTime(.0001, A.currentTime);
     el.addEventListener('playing', () => { if (cur !== p) return; const t = A.currentTime; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(.0001, t); p.g.gain.linearRampToValueAtTime(1, t + .25); }, {once: true});
@@ -226,7 +232,7 @@ const GMUS = (() => {
     cur = {key: w.key, t: w.tr, var: w.var, g, bar: 0, step: 0, next: A.currentTime + .1};
     if (w.tr.file && !bad[w.tr.file] && location.protocol !== 'file:') record(cur);
   }
-  function fade(p, s){ if (!p) return; if (p.el){ const el = p.el; at[p.t.file] = el.currentTime; setTimeout(() => { el.pause(); el.removeAttribute('src'); el.load(); }, s * 1000 + 100); } const g = p.g, t = A.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + s); setTimeout(() => g.disconnect(), s * 1000 + 300); }
+  function fade(p, s){ if (!p) return; if (p.el){ const el = p.el; at[p.t.file] = el.ended ? 0 : el.currentTime; setTimeout(() => { el.pause(); el.removeAttribute('src'); el.load(); }, s * 1000 + 100); } const g = p.g, t = A.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + s); setTimeout(() => g.disconnect(), s * 1000 + 300); }
   function tick(){
     if (!A || !cur) return;
     const st = document.getElementById('gmStage');

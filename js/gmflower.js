@@ -263,38 +263,47 @@ GM_MENU['flower-hangman'].upd = (st, n, g) => {
 //   clarinet waltz over an oom-pah-pah guitar, G major, unhurried.
 // The windowsill, in words: still, morning-bright, patient, room to think; a fingerpicked guitar with a few music box
 //   notes hanging over it, A major, slow, no drums at all.
+// The windowsill in the rain, in words: cozy, drizzle on the glass, a little wistful; lo-fi jazz on a worn electric piano.
+// What holds the recordings together: warm, old-record jazz in a small room. The style and the lead change from place to
+//   place, but they should sound like one band on one album.
 // The garden, in words: grown, sunlit, swaying, a little proud; music box runs like light through leaves and a long,
 //   warm clarinet line, C major in a gentle six-eight.
 // The title, in words: the garden gate before anyone's up, dew, first light, a kettle not on yet; a slow rolling guitar
 //   with single music box notes answering each other over it, F major in an easy six-eight, no clarinet until the shed.
 GM_MUSIC['flower-hangman'] = {
-title: {
+title: {   // recorded: "Garden Gate", Google Flow Music (Dec 24): dawn jazz ballad, guitar and electric piano answering each other
+  file: 'assets/garden/music/title.mp3', from: 0.7, to: 149.61, fileVol: .45,
   bpm: 72, n: 12, lead: 'musicbox', leadVol: .6, vol: .9, bassType: 'gut', bass: [[0, 0, 12]],
   arp: {at: [0, 2, 4, 6, 8, 10], lo: 50, v: .058, voice: 'guitar', up: 1},
   chords: ['F', 'Dm', 'Bb', 'C', 'F', 'Am', 'Bb', 'C7', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'C7', 'F', 'F'],
   mel: ['r:6 C5:2 F5:4', 'A5:10 r:2', 'r:6 G5:2 F5:4', 'E5:10 r:2', 'r:6 C5:2 F5:4', 'C6:10 r:2', 'Bb5:4 A5:2 G5:6', 'r:12',
     'r:6 A5:2 F5:4', 'E5:10 r:2', 'D5:4 F5:2 Bb5:6', 'A5:10 r:2', 'r:6 G5:2 Bb5:4', 'E5:6 G5:6', 'F5:12', 'r:12'],
 },
-menu: {
+menu: {   // recorded: "Old Kettle Swing", Google Flow Music (Dec 24): easy 1930s swing, clarinet over the same guitar, bass and brushes
+  file: 'assets/garden/music/shed.mp3', from: 0.4, to: 179.91, fileVol: .45,
   bpm: 108, n: 12, lead: 'clarinet', leadVol: .8, vol: .9, bassType: 'gut', bass: [[0, 0, 4]], comp: [4, 8], compV: 'guitar',
   chords: ['G', 'G', 'C', 'G', 'Em', 'Am', 'D7', 'D7', 'G', 'G', 'C', 'Cm', 'G/D', 'D7', 'G', 'G'],
   mel: ['D4:4 G4:4 B4:4', 'D5:8 B4:4', 'C5:4 E5:4 D5:2 C5:2', 'B4:8 r:4', 'G4:4 B4:4 E5:4', 'D5:2 C5:2 A4:8', 'F#4:4 A4:4 C5:4', 'B4:4 A4:8',
     'D4:4 G4:4 B4:4', 'D5:8 G5:4', 'E5:4 D5:4 C5:4', 'D#5:4 C5:8', 'B4:4 D5:4 G4:4', 'A4:4 B4:2 A4:2 F#4:4', 'G4:12', 'r:12'],
 },
-main: {
+main: {   // recorded: "Morning Window", Google Flow Music (Dec 24): sunny 1960s bossa nova, nylon guitar, upright bass, brushes
+  file: 'assets/garden/music/morning.mp3', from: 0.2, to: 179.17, fileVol: .45, turns: 'rain',
   bpm: 66, lead: 'musicbox', leadVol: .5, vol: .85, bassType: 'gut', bass: [[0, 0, 12]],
   arp: {at: [2, 4, 6, 8, 10, 12, 14], lo: 52, v: .062, voice: 'guitar', up: 1},
   chords: ['A', 'F#m', 'D', 'E', 'A', 'C#m', 'D', 'Esus4|E', 'F#m', 'C#m', 'D', 'A', 'Bm', 'E7', 'A', 'A'],
   mel: ['r:4 E5:4 A5:8', 'r:16', 'r:4 F#5:4 D5:8', 'B4:12 r:4', 'r:4 C#5:4 E5:8', 'r:16', 'r:4 A5:4 F#5:8', 'E5:12 r:4',
     'r:4 A5:4 C#6:8', 'r:16', 'r:4 F#5:4 A5:8', 'E5:12 r:4', 'r:4 D5:4 F#5:8', 'r:4 G#5:4 E5:8', 'A5:12 r:4', 'r:16'],
 },
-garden: {
+garden: {   // recorded: "Garden Waltz", Google Flow Music (Dec 24): 1960s jazz waltz, vibraphone over the windowsill's guitar, bass and brushes
+  file: 'assets/garden/music/garden.mp3', from: 0.2, to: 178.75, fileVol: .45,
   bpm: 84, n: 12, lead: 'clarinet', leadVol: .7, vol: .9, bassType: 'gut', bass: [[0, 0, 6], [6, 7, 6]],
   arp: {at: [0, 2, 4, 6, 8, 10], lo: 64, v: .034, voice: 'musicbox', up: 1},
   chords: ['C', 'Am', 'F', 'G', 'C', 'Em', 'F', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'G7', 'C', 'C'],
   mel: ['E4:6 G4:6', 'C5:10 B4:2', 'A4:6 C5:6', 'B4:4 A4:2 G4:6', 'E4:6 G4:6', 'B4:8 D5:4', 'C5:6 A4:6', 'G4:12',
     'C5:6 E5:6', 'D5:4 B4:2 G4:6', 'A4:6 F4:6', 'E4:4 F4:2 G4:6', 'A4:6 D5:6', 'B4:4 C5:2 D5:6', 'C5:12', 'r:12'],
 }};
+// recorded: "Rainy Afternoon", Google Flow Music (Dec 24): takes turns with Morning Window on the windowsill
+GM_MUSIC['flower-hangman'].rain = {...GM_MUSIC['flower-hangman'].main, file: 'assets/garden/music/rain.mp3', from: 0, to: 175.03, fileVol: 0.79, turns: 'main'};
 
 /* ---- Mr. Alder, who looks after the shed: he stands by the door, tells you how things go the first time you come in,
    and has a word about your garden after that ---- */

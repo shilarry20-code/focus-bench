@@ -13,9 +13,14 @@
    (battle, boss, final stretch) that feels different, each written the same way. Battle music should stay clear
    enough to think over, not fast and busy.
    Chess is the exception: the owner wants no music in it, only sound effects during the match.
-   Fishing frenzy and Kingdom use recordings the owner makes in Google Flow Music (one prompt at a time): run
+   Fishing frenzy, Kingdom and Flower hangman use recordings the owner makes in Google Flow Music (one prompt at a time): run
    `tools/loop-song.py song.mp3 out.mp3 --whole` (songs play in full, never cut into a loop) and give the track `file`, `to` and
    `fileVol`. Its written notes stay as the backup for when the file can't load.
+   Flow Music prompts: short, and start with a real genre and era ("1960s Brazilian bossa nova"). A game's songs should
+   share a theme (one family of styles, a few of the same instruments, the same kind of recording) with a different lead
+   or groove for each place; the owner doesn't want them too different from each other. Games should differ from each
+   other. Don't reuse stock lines ("calm and uncluttered, steady volume, soft ending") or long "no" lists: the owner found
+   that songs made from those all sound the same.
 5. A game that gets reworked also gets its own start menu set in the game's world (like Kingdom's cartographer's table),
    instead of the shared start card. Its options (length, extra options, which quizzes and terms) become things in that
    scene, and a character from the game explains how to play. Design it from what the game is trying to be. Only do this
