@@ -13,7 +13,7 @@
    instruments, modes, meters and drums that set it apart from the other games' tracks. Each track's comment keeps its words.
    No two games share an instrument. Who owns what (give a new game new ones, adding voices below if needed):
      Kingdom: recorder, lute, harp, reed drone, hammered dulcimer, hurdy-gurdy, frame drum (f), tambourine (j), mason's hammer (a);
-       in its rivals' recordings also bagpipes, jaw harp, cittern, shawm and finger cymbals
+       in its rivals' recordings also bagpipes, jaw harp, cittern, shawm, finger cymbals, nyckelharpa, log drum and seed rattle
      Balloon race: kalimba, choir pad, whistle, ukulele, breeze
      Monster battle: brass, marimba, pluck, bell, organ, square, flute, strings pad, kick/snare/hat/tom/shaker (k s h t m)
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)

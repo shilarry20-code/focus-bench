@@ -1020,7 +1020,10 @@ GM_MUSIC['kingdom'] = {
 //   bagpipes in A Phrygian over their own drone, a jaw harp, a heavy frame drum like marching boots.
 // Vel Marrow, in words: silk, gold and harbor lamps, a queen who would rather outsmart you, a courtly dance with a knife
 //   behind its back; a cittern in E harmonic minor, 3/4, a mellow shawm answering, light frame drum, finger cymbals like coins.
+// The Thornwood Covenant, in words: mist between old trees, storytellers who win towns without an army, patient and watching;
+//   a nyckelharpa in B Dorian, slow 4/4, a hollow log drum, a seed rattle like dry leaves.
 Object.assign(GM_MUSIC['kingdom'], {
-  warkharn: {...GM_MUSIC['kingdom'].war, file: 'assets/kingdom/music/war-kharn.mp3', from: 0, to: 178.26, fileVol: .45},   // "Iron Banners", Google Flow Music (Dec 24)
+  warkharn: {...GM_MUSIC['kingdom'].war, file: 'assets/kingdom/music/war-kharn.mp3', from: .5, to: 178.26, fileVol: .45},   // "Iron Banners", Google Flow Music (Dec 24)
   warmarrow: {...GM_MUSIC['kingdom'].war, file: 'assets/kingdom/music/war-marrow.mp3', from: 0, to: 174.88, fileVol: .45},   // "Battle Tactics", Google Flow Music (Dec 24)
+  warthorn: {...GM_MUSIC['kingdom'].war, file: 'assets/kingdom/music/war-thorn.mp3', from: 0, to: 175.05, fileVol: .45},   // "Misty Forest Battle", Google Flow Music (Dec 24)
 });
