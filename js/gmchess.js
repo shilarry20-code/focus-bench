@@ -574,11 +574,15 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
   // whatever the mode: is this a piece I can move right now, where can it go, and moving it
   const turnMode = () => R0.mode === 'turn';
   function mine(i){ const r = R0; if (r.lr){ const T = r.retry, P = T && T.B.cells[i]; return !!P && P.s === 0 && !T.ok && !T.lock && !chlRest(P, T.t); } if (r.retry){ const p = r.retry.c.get(sqName(i)); return !r.retry.ok && !r.retry.lock && !!p && p.color === r.mc; } if (r.phase !== 'move' || r.done) return false; if (turnMode()){ const p = r.c.get(sqName(i)); return !!p && p.color === r.mc; } const P = r.B.cells[i]; return !!P && P.s === 0 && !resting(P); }
-  function targets(i){ if (!mine(i)) return []; if (R0.lr) return chMoves(R0.retry.B, i); return turnMode() ? [...new Set((R0.retry ? R0.retry.c : R0.c).moves({square: sqName(i), verbose: true}).map(m => sqI(m.to)))] : chMoves(R0.B, i); }
+  // castling works both ways: the king two squares over, or the king onto the rook
+  const rookOf = m => sqI((m.flags.includes('k') ? 'h' : 'a') + m.from[1]);
+  function castleTo(c, a, b){ const m = c.moves({square: sqName(a), verbose: true}).find(x => /[kq]/.test(x.flags) && rookOf(x) === b); return m ? sqI(m.to) : b; }
+  function targets(i){ if (!mine(i)) return []; if (R0.lr) return chMoves(R0.retry.B, i); return turnMode() ? [...new Set((R0.retry ? R0.retry.c : R0.c).moves({square: sqName(i), verbose: true}).flatMap(m => /[kq]/.test(m.flags) ? [sqI(m.to), rookOf(m)] : [sqI(m.to)]))] : chMoves(R0.B, i); }
   const redraw = () => turnMode() ? turnDraw() : liveDraw();
   function tryMove(a, b){
     const r = R0;
     if (r.lr) return lrTry(a, b);
+    if (turnMode()) b = castleTo(r.retry ? r.retry.c : r.c, a, b);
     if (r.retry){ if (r.retry.c.moves({square: sqName(a), verbose: true}).some(x => x.to === sqName(b) && x.promotion)){ chsBoard.promo(b, r.mc, k => { if (k) retryMove(a, b, k); else turnDraw(); }); return false; } return retryMove(a, b); }
     if (!turnMode()){ liveMove(0, a, b); r.phase = 'wait'; gmLater(liveAsk, 500); return true; }
     const m = {from: sqName(a), to: sqName(b)}, up = r.c.moves({square: m.from, verbose: true}).some(x => x.to === m.to && x.promotion);
