@@ -20,7 +20,7 @@
      Rocket race: glass, theremin, analog pad, bleep, sawlead, sub bass, boom (b), claps (c)
      Dungeon run: cello, pizz (plucked cello), bowed bass (bow), timpani (T), gong (G), hand drum (H), water drip (D)
      Flower hangman: clarinet, nylon guitar (melody, chords and its own bass, 'gut'), music box;
-       in its recordings also upright bass, brushed snare, electric piano and soft lo-fi drums
+       in its recordings also upright bass, brushed snare, electric piano, vibraphone and soft lo-fi drums
      Fishing frenzy: harmonica, banjo, accordion (melody and pad), slide guitar, washtub bass (tub), spoons (p), foot stomp (e)
      Chess has no music, on purpose: only the sounds of the match (chSnd in js/gmchessdata.js)
      Older games' tracks (Balloon's old waltz era, etc.) keep bell/pluck/flute until they are reworked. */

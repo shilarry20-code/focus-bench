@@ -292,7 +292,8 @@ main: {   // recorded: "Morning Window", Google Flow Music (Dec 24): sunny 1960s
   mel: ['r:4 E5:4 A5:8', 'r:16', 'r:4 F#5:4 D5:8', 'B4:12 r:4', 'r:4 C#5:4 E5:8', 'r:16', 'r:4 A5:4 F#5:8', 'E5:12 r:4',
     'r:4 A5:4 C#6:8', 'r:16', 'r:4 F#5:4 A5:8', 'E5:12 r:4', 'r:4 D5:4 F#5:8', 'r:4 G#5:4 E5:8', 'A5:12 r:4', 'r:16'],
 },
-garden: {
+garden: {   // recorded: "Garden Waltz", Google Flow Music (Dec 24): 1960s jazz waltz, vibraphone over the windowsill's guitar, bass and brushes
+  file: 'assets/garden/music/garden.mp3', from: 0.2, to: 178.75, fileVol: .45,
   bpm: 84, n: 12, lead: 'clarinet', leadVol: .7, vol: .9, bassType: 'gut', bass: [[0, 0, 6], [6, 7, 6]],
   arp: {at: [0, 2, 4, 6, 8, 10], lo: 64, v: .034, voice: 'musicbox', up: 1},
   chords: ['C', 'Am', 'F', 'G', 'C', 'Em', 'F', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'G7', 'C', 'C'],
