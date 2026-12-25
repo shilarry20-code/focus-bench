@@ -8,7 +8,7 @@
      rests 8 seconds after it moves. No check rule: take the king to win.
    - 4 players: four armies on a cross-shaped board, always real time. Take a king to knock that player out (their
      pieces leave the board). Last king standing wins.
-   You have a chess rating for each mode (it starts at 900 and moves with every result), and the other players are real
+   You have a chess rating for each mode, and one for all the Worlds together (it starts at 900 and moves with every result), and the other players are real
    players with a chess rating near it, or below or above it if you pick that. In the 2-player modes they play with Stockfish (GPL-3.0,
    assets/stockfish), set weaker or stronger by their rating; Stockfish isn't built for 4 players, so there they play
    by a simple greedy rule. If Stockfish can't load, they fall back to the same rule.
@@ -268,7 +268,13 @@ const gmChess = (() => {
   const foe = p => BOTS[p.w] ? chPlayer(p.w, p.pace) : {...p};
   // your chess rating in a mode, and what a result does to it (new players move faster)
   const LEVELS = [['easy', 'Easier', -300], ['even', 'Even', 0], ['hard', 'Harder', 300]], levelNow = () => LEVELS.find(l => l[0] === GM.opt.chessLevel) || LEVELS[1];
-  const modeRec = m => ((GM.rec.chess && GM.rec.chess.modes) || {})[m] || {p: 0, w: 0}, myRating = m => modeRec(m).r || 900;
+  // all the worlds share one rating, kept as 'worlds'. They used to have one each: until the next game in a world is
+  // over, what was won and lost in each of them is added up here
+  const rateKey = m => CHS_THEMES[m] ? 'worlds' : m;
+  function modeRec(m){ const all = (GM.rec.chess && GM.rec.chess.modes) || {}, k = rateKey(m); if (all[k] || k !== 'worlds') return all[k] || {p: 0, w: 0};
+    const old = Object.keys(CHS_THEMES).map(t => all[t]).filter(Boolean), sum = f => old.reduce((t, x) => t + f(x), 0);
+    return old.length ? {p: sum(x => x.p), w: sum(x => x.w), n: sum(x => x.n || 0), r: Math.max(100, 900 + sum(x => (x.r || 900) - 900))} : {p: 0, w: 0}; }
+  const myRating = m => modeRec(m).r || 900;
   function ratingChange(m, score, foes){ const me = myRating(m), n = modeRec(m).n || 0, K = n < 5 ? 64 : n < 15 ? 40 : 24, exp = foes.reduce((t, p) => t + 1 / (1 + Math.pow(10, (p.r - me) / 400)), 0) / foes.length;
     const d = Math.round(K * (score - exp)); return Math.max(100, me + (score === 1 ? Math.max(1, d) : d)) - me; }
   const slim = p => ({w: p.w, name: p.name, r: p.r, acc: p.acc, spd: p.spd, pace: p.pace});
@@ -307,14 +313,14 @@ const gmChess = (() => {
     return out;
   }
   function home(){
-    const r = R0, K = kept(), sv = saved(r.gid), rec = (GM.rec.chess && GM.rec.chess.modes) || {}, m = r.mode, T = CHS_THEMES[m];
+    const r = R0, K = kept(), sv = saved(r.gid), m = r.mode, T = CHS_THEMES[m];
     const op = sv ? foe(sv.p) : null, n = sv ? Math.floor(sv.mv.length / 2) + 1 : 0;
     const line = (p, side) => p === 'me' ? myAvatar('gm-av') + '<b>You</b>' : typeof p === 'string' ? chPiece(side, 'k') + `<b>${p}</b>` : gmAv(p) + `<b>${esc(p.name)}</b>`;
     ST.innerHTML = shell('home', `<div class="chs-h1"><div class="chs-col"><button class="chs-hb" id="chHB"><div class="chs-hp"></div><div class="chs-bw"><div id="chBoard"></div></div><div class="chs-hp"></div></button></div>
         <div class="chs-acts">${sv ? `<button class="chs-act hot" data-cx="resume"><span>${gmAv(op)}</span><b>Continue</b><small>${esc(op.name)}, move ${n}${sv.clock ? `, ${clockText(sv.clock[0])} left` : ''}</small></button>` : ''}
           <button class="chs-act${sv ? '' : ' hot'}" data-cx="quick"><span>${T ? chPiece('w', 'k', T.set) : m === 'four' ? chPiece('r', 'k') : chPiece('w', m === 'live' ? 'n' : 'p')}</span><b>Play ${m === 'turn' ? (tcNow() === 'none' ? 'without a clock' : tcName(tcNow())) : T ? T.n : modeName(m).toLowerCase()}</b><small>${m === 'four' ? 'Three players' : 'Someone'} ${{easy: 'below', even: 'near', hard: 'above'}[levelNow()[0]]} your rating</small></button>
           <button class="chs-act" data-cpage="new"><span>${ic('plus')}</span><b>New game</b><small>Mode, clock, color and what you study</small></button>
-          <div class="chs-recs">${MODES.filter(m => !CHS_THEMES[m[0]] || rec[m[0]]).map(([k, t]) => { const x = rec[k] || {p: 0, w: 0}; return `<div><span>${modeArt(k)}</span><b>${x.p ? myRating(k) : '–'}</b><small>${t}</small><small>${x.p ? `${x.w} of ${x.p} won` : 'Not played yet'}</small></div>`; }).join('')}</div></div></div>
+          <div class="chs-recs">${[...MODES.filter(m => !CHS_THEMES[m[0]]), [T ? m : Object.keys(CHS_THEMES)[0], 'Worlds']].map(([k, t]) => { const x = modeRec(k); return `<div><span>${modeArt(k)}</span><b>${x.p ? myRating(k) : '–'}</b><small>${t}</small><small>${x.p ? `${x.w} of ${x.p} won` : 'Not played yet'}</small></div>`; }).join('')}</div></div></div>
       ${K.games.length ? `<section class="chs-sec"><h2>Past games${K.games.length > 5 ? '<button class="chs-link" data-cpage="games">See all</button>' : ''}</h2><div class="chs-rows">${K.games.slice(0, 5).map(gameRow).join('')}</div></section>` : ''}`, 'chs-home' + (K.games.length ? '' : ' first'));
     const flat = c => c.board().flat().map(p => p ? {a: p.color, k: p.type} : null), at = (k, G, anim) => { const c = k < 0 ? G.first : chGame(G.mode, G.moves[k].fen), l = k < 0 ? null : G.moves[k]; chsBoard.set({pcs: flat(c), last: l && l.from ? [sqI(l.from), sqI(l.to)] : null, anim}); };
     // put a game on the board, from your side if it's yours; pressing the board opens it (or carries on with it)
@@ -971,7 +977,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     const mode = r.mode, four = mode === 'four';
     const out = (r.order || []).indexOf(0), place = !four ? (won ? 1 : 2) : won ? 1 : out >= 0 ? 4 - out : quit ? 4 - r.order.length : 2;   // in 4 players: knocked out first = 4th
     const d = ratingChange(mode, four ? (4 - place) / 3 : won ? 1 : won === null ? .5 : 0, r.ps.slice(1)), now = myRating(mode) + d;
-    gmRec('chess', x => { if (won) x.wins = (x.wins || 0) + 1; const m = (x.modes || (x.modes = {}))[mode] || (x.modes[mode] = {p: 0, w: 0}); m.p++; if (won) m.w++; m.r = now; m.n = (m.n || 0) + 1; });
+    gmRec('chess', x => { if (won) x.wins = (x.wins || 0) + 1; const m = (x.modes || (x.modes = {}))[rateKey(mode)] = {...modeRec(mode)}; m.p++; if (won) m.w++; m.r = now; m.n = (m.n || 0) + 1; });
     const mv = chTurns(mode) ? mvText(r.moves) : [], right0 = r.log.filter(l => l.ok).length;
     keep(k => { if (chTurns(mode)) delete k.save[r.gid]; k.games.unshift({at: Date.now(), mode, won: won == null ? null : !!won, why, place, p: slim(r.ps[1]), mc: r.mc, tc: chTurns(mode) ? r.tc : null, q: [right0, r.log.length], mv, miss: chTurns(mode) ? missText(r.moves) : [], ...(!chTurns(mode) && r.rec.length > 1 ? {lg: {m: r.rec.join(';'), q: r.recQ, w: r.recW, b: r.recB, ps: r.ps.slice(1).map(slim)}} : {}), d, secs: Math.round((Date.now() - r.t0) / 1000)}); k.games.length = Math.min(k.games.length, 100);
       // the moves of the newest 30 real time and 4 player games are kept, so they can be reviewed
@@ -979,7 +985,7 @@ r.gi = i; r.tab = 'over'; $('#chQ').innerHTML = `<div class="chs-rv"><div class=
     chsBoard.promoOff(); ST.querySelectorAll('[data-pstat]').forEach(e => e.textContent = ''); foot(); redraw();
     const rec = GM.rec.chess, secs = Math.round((Date.now() - r.t0) / 1000), right = r.log.filter(l => l.ok).length, n = chTurns(mode) ? Math.ceil(r.moves.length / 2) : 0;
     $('#chQ').innerHTML = `<div class="chs-res cz-res">${resHead(won, why, four, place)}
-      <div class="chs-rate">${modeName(mode)} rating <b>${now}</b><i class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</i></div>
+      <div class="chs-rate">${th() ? 'Worlds' : modeName(mode)} rating <b>${now}</b><i class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${Math.abs(d)}</i></div>
       <div class="chs-facts">${fact(`${right}/${r.log.length}`, 'questions right')}${chTurns(mode) ? fact(n, n === 1 ? 'move' : 'moves') : ''}${fact(gmClock(secs), 'played')}${fact(`${rec.wins || 0} of ${rec.plays}`, 'games won')}</div>
       <div class="chs-btns"><button class="chs-go" data-gx="again">Play again</button>${(chTurns(mode) ? r.moves : r.rec).length > 1 ? '<button class="chs-btn wide" data-cx="review">Review game</button>' : ''}<button class="chs-btn" data-cpage="${th() ? 'modes' : 'new'}">New game</button><button class="chs-btn" data-cpage="home">Chess home</button><button class="chs-btn wide" data-gx="copy">Copy results</button></div>
       ${gmMissedHtml(r.log, 'chs-miss')}</div>`;
