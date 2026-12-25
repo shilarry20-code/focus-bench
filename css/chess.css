@@ -215,3 +215,4 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-th-fantasy .chs-play .chs-bar { background: linear-gradient(rgba(10, 14, 24, .72), rgba(10, 14, 24, .34)); margin-bottom: 8px; } .gm-chess.chs-th-fantasy .chs-bar .chs-ib, body:has(.chs-th-fantasy) :is(.gm-calcbtn, .gm-sfxbtn) { color: #f0cf86; } .chs-th-fantasy .chs-t small { color: #cfd8e6; }
 .chs-th-fantasy .chs-promo { background: #1b2538; box-shadow: 0 0 0 2px #c8942f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-fantasy .chs-promo button:hover { background: #3b4d6e; } .gm-chess.chs-th-fantasy .chs-promo .x { background: #0f1625; color: #f0cf86; } .chs-th .chs-promo .chs-pc { width: 100%; height: 100%; }
 .chs-th .chs-ps { align-self: flex-start; margin-top: 11px; }
+.gm-chess.chs-th-fantasy.chs-thb { background-image: url(../assets/chess/fantasy/scene-b.webp); }   /* playing as Monsters: their land is the near one */
