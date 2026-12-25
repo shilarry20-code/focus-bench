@@ -1,0 +1,170 @@
+/* ---------- Chess: the themed modes ----------
+   A theme is chess played turn by turn with its own two armies, board and one extra rule; checkmate always wins. Everything about a
+   theme is in its entry of CHS_THEMES: names, how the pieces move, the extra rule, the art folder and the engine's rules. ChsGame
+   plays by an entry and has the same functions as chess.js, so the match and review code can use either (chGame picks). The
+   opponents and the review use the modified Fairy-Stockfish (assets/stockfish/stockfish-live.js), which reads each theme's rules.
+   Art is made with tools/chess-theme.py. The screens are in js/gmchess.js, the look at the end of css/chess.css. */
+
+// every square a jump of a by b can land on
+const chtJump = (a, b) => [...new Set([[a, b], [b, a]].flatMap(([x, y]) => [[x, y], [-x, y], [x, -y], [-x, -y]]).map(String))].map(s => s.split(',').map(Number));
+const CHT_ORTH = chtJump(1, 0), CHT_DIAG = chtJump(1, 1);
+// how each kind of piece moves: jumps (and single steps), and lines it slides along. Pawns are written out in ChsGame
+const CHT_MOVES = {
+  k: {jump: [...CHT_ORTH, ...CHT_DIAG]}, n: {jump: chtJump(2, 1)}, r: {slide: CHT_ORTH}, b: {slide: CHT_DIAG},
+  m: {jump: [...CHT_ORTH, ...chtJump(2, 0), ...chtJump(2, 2)]},      // champion
+  z: {jump: [...CHT_DIAG, ...chtJump(3, 1)]},                        // wizard
+  c: {jump: chtJump(2, 1), slide: CHT_ORTH}};                        // chancellor: rook and knight
+Object.assign(CHS_NAME, {m: 'champion', z: 'wizard', c: 'chancellor'}); Object.assign(CHS_VAL, {m: 4, z: 4, c: 8});
+
+const CHS_THEMES = {
+  fantasy: {
+    id: 'fantasy', n: 'Fantasy', sides: {w: 'Kingdom', b: 'Monsters'}, set: {id: 'fantasy'},
+    // the king's knight and wizard trade places: then no wizard starts on a square color it can check the enemy king on (with them the
+    // usual way round it's checkmate in two moves, too easy when a missed question costs a turn)
+    back: 'mnzcknzm', corner: 'm', up: 'czmn', count: {p: 8, n: 2, z: 2, m: 2, c: 1}, goal: ['d4', 'e4', 'd5', 'e5'],
+    rule: ['The throne', 'Get your king onto one of the four middle squares and you win. Checkmate wins too.'], goalWhy: 'by taking the throne',
+    names: {w: {k: 'king', c: 'griffin', m: 'tree guardian', z: 'wizard', n: 'unicorn', p: 'squire'}, b: {k: 'lich king', c: 'dragon', m: 'minotaur', z: 'witch', n: 'werewolf', p: 'goblin'}},
+    how: [['k', 'One square in any direction.'], ['c', 'Any distance in a straight line, or a knight’s jump.'], ['m', 'One square straight, or a jump of exactly two in any direction.'], ['z', 'One square diagonally, or a jump of three squares and one to the side.'], ['n', 'Jumps two squares and one to the side.'], ['p', 'One square forward, or two from its starting square. Takes diagonally. On the last row it becomes one of your other pieces.']],
+    ini: `[fantasy:chess]
+rook = -
+bishop = -
+queen = -
+customPiece1 = c:RN
+customPiece2 = m:WAD
+customPiece3 = z:FC
+castlingRookPieces = m
+promotionPieceTypes = cmzn
+startFen = mnzcknzm/pppppppp/8/8/8/8/PPPPPPPP/MNZCKNZM w KQkq - 0 1
+flagPiece = k
+flagRegionWhite = d4 e4 d5 e5
+flagRegionBlack = d4 e4 d5 e5`,
+    // stone under the pieces, steel when one is taken, a horn for check. false: chess's own sound
+    snd(k){
+      const stone = (at, v, f) => { f *= .96 + Math.random() * .08; gsNoise(at, .03, .55 * v, f * 9, 1.4); gsNoise(at, .09, .4 * v, f * 3, 1.2); gsTone(f, 'sine', at, .1, .5 * v, f * .6); };
+      const steel = (at, v) => { gsNoise(at, .05, .35 * v, 5200, 1.5); [1870, 2790, 4130].forEach((f, i) => gsTone(f * (.98 + Math.random() * .04), 'triangle', at, .32 - i * .08, (.13 - i * .035) * v, f * .985)); };
+      const horn = (at, f, d, v) => { gsTone(f, 'sawtooth', at, d, .11 * v, f * 1.01); gsTone(f * 2, 'triangle', at, d, .09 * v); gsTone(f / 2, 'sine', at, d, .2 * v); };
+      if (k === 'start'){ horn(0, 294, .22, .8); horn(.24, 392, .5, 1); }
+      else if (k === 'move') stone(0, 1, 150);
+      else if (k === 'take'){ steel(0, 1); stone(.09, 1.1, 125); }
+      else if (k === 'castle'){ stone(0, .95, 150); stone(.14, 1.05, 132); }
+      else if (k === 'check'){ stone(0, 1, 150); horn(.07, 349, .3, .9); }
+      else if (k === 'promo'){ stone(0, .9, 160); [784, 988, 1175, 1568, 1976].forEach((f, i) => gsTone(f, 'sine', .06 + i * .055, .34, .12)); }
+      else if (k === 'throne'){ stone(0, 1.2, 110); [[262, .05, .2], [330, .24, .2], [392, .43, .2], [523, .62, .75]].forEach(([f, t, d]) => horn(t, f, d, 1)); }
+      else return false;
+      return true;
+    }}};
+
+/* the rules. Squares are counted 0 to 63 from a8, as chess.js's board() lists them */
+class ChsGame {
+  constructor(T, fen){ this.T = T; this.load(fen || `${T.back}/pppppppp/8/8/8/8/PPPPPPPP/${T.back.toUpperCase()} w KQkq - 0 1`); }
+  static sq(i){ return 'abcdefgh'[i % 8] + (8 - (i >> 3)); }
+  static ix(s){ return (8 - +s[1]) * 8 + 'abcdefgh'.indexOf(s[0]); }
+  load(fen){
+    const f = fen.split(' '); this.b = Array(64).fill(null); let i = 0;
+    for (const ch of f[0]){ if (ch === '/') continue; if (ch > '0' && ch < '9'){ i += +ch; continue; } this.b[i++] = {type: ch.toLowerCase(), color: ch === ch.toLowerCase() ? 'b' : 'w'}; }
+    this.t = f[1]; this.cr = f[2] === '-' ? '' : f[2]; this.ep = f[3] === '-' ? -1 : ChsGame.ix(f[3]); this.half = +f[4] || 0; this.full = +f[5] || 1; this.log = []; return true;
+  }
+  fen(){
+    const rows = []; for (let r = 0; r < 8; r++){ let l = '', e = 0; for (let c = 0; c < 8; c++){ const p = this.b[r * 8 + c]; if (!p){ e++; continue; } if (e){ l += e; e = 0; } l += p.color === 'w' ? p.type.toUpperCase() : p.type; } rows.push(l + (e || '')); }
+    return `${rows.join('/')} ${this.t} ${this.cr || '-'} ${this.ep < 0 ? '-' : ChsGame.sq(this.ep)} ${this.half} ${this.full}`;
+  }
+  turn(){ return this.t; }
+  get(s){ return this.b[ChsGame.ix(s)]; }
+  board(){ return Array.from({length: 8}, (_, r) => this.b.slice(r * 8, r * 8 + 8)); }
+  // where the piece on i can go, kings' safety aside (attack: only what it threatens, so a pawn's diagonals even when empty)
+  reach(i, attack){
+    const p = this.b[i]; if (!p) return []; const r = i >> 3, c = i & 7, out = [], free = j => !this.b[j], foe = j => this.b[j] && this.b[j].color !== p.color;
+    if (p.type === 'p'){
+      const d = p.color === 'w' ? -1 : 1, r1 = r + d; if (r1 < 0 || r1 > 7) return out;
+      [c - 1, c + 1].forEach(x => { const j = r1 * 8 + x; if (x >= 0 && x < 8 && (attack || foe(j) || j === this.ep)) out.push(j); });
+      if (!attack && free(r1 * 8 + c)){ out.push(r1 * 8 + c); if (r === (d < 0 ? 6 : 1) && free((r1 + d) * 8 + c)) out.push((r1 + d) * 8 + c); }
+      return out;
+    }
+    const M = CHT_MOVES[p.type], go = (dr, dc, far) => { let y = r + dr, x = c + dc; while (y >= 0 && x >= 0 && y < 8 && x < 8){ const j = y * 8 + x; if (attack || free(j) || foe(j)) out.push(j); if (!far || !free(j)) break; y += dr; x += dc; } };
+    (M.jump || []).forEach(([a, b]) => go(a, b)); (M.slide || []).forEach(([a, b]) => go(a, b, true)); return out;
+  }
+  hit(i, by){ for (let j = 0; j < 64; j++) if (this.b[j] && this.b[j].color === by && this.reach(j, true).includes(i)) return true; return false; }
+  safe(color){ const k = this.b.findIndex(p => p && p.type === 'k' && p.color === color); return k < 0 || !this.hit(k, color === 'w' ? 'b' : 'w'); }
+  // whose king stands on the throne, or ''
+  goal(){ if (!this.T.goal) return ''; for (const s of this.T.goal){ const p = this.get(s); if (p && p.type === 'k') return p.color; } return ''; }
+  play(m){
+    const b = this.b, a = ChsGame.ix(m.from), z = ChsGame.ix(m.to), p = b[a], home = m.color === 'w' ? 56 : 0;
+    this.log.push({m, b: b.slice(), t: this.t, cr: this.cr, ep: this.ep, half: this.half, full: this.full});
+    b[z] = m.promotion ? {type: m.promotion, color: m.color} : p; b[a] = null;
+    if (m.flags.includes('e')) b[z + (m.color === 'w' ? 8 : -8)] = null;
+    if (m.flags.includes('k')){ b[home + 5] = b[home + 7]; b[home + 7] = null; } if (m.flags.includes('q')){ b[home + 3] = b[home]; b[home] = null; }
+    // castling is gone once the king or that corner has moved, or the corner was taken
+    const lost = {60: 'KQ', 63: 'K', 56: 'Q', 4: 'kq', 7: 'k', 0: 'q'}; [a, z].forEach(i => { if (lost[i]) this.cr = [...this.cr].filter(x => !lost[i].includes(x)).join(''); });
+    this.ep = m.flags.includes('b') ? (a + z) / 2 : -1; this.half = p.type === 'p' || m.captured ? 0 : this.half + 1; if (this.t === 'b') this.full++; this.t = this.t === 'w' ? 'b' : 'w';
+  }
+  undo(){ const h = this.log.pop(); if (!h) return null; ['b', 't', 'cr', 'ep', 'half', 'full'].forEach(k => { this[k] = h[k]; }); return h.m; }
+  // the legal moves, without their names
+  list(from){
+    const out = [], me = this.t, foe = me === 'w' ? 'b' : 'w'; if (this.goal()) return out;
+    const add = m => { this.play(m); if (this.safe(me)) out.push(m); this.undo(); };
+    for (let i = 0; i < 64; i++){ const p = this.b[i]; if (!p || p.color !== me || (from != null && i !== from)) continue;
+      for (const j of this.reach(i)){
+        const T = this.b[j], ep = p.type === 'p' && j === this.ep && !T, base = {color: me, from: ChsGame.sq(i), to: ChsGame.sq(j), piece: p.type, flags: ep ? 'e' : T ? 'c' : p.type === 'p' && Math.abs(i - j) === 16 ? 'b' : 'n'};
+        if (T || ep) base.captured = ep ? 'p' : T.type;
+        if (p.type === 'p' && (j < 8 || j > 55)) for (const k of this.T.up) add({...base, flags: base.flags === 'n' ? 'np' : 'cp', promotion: k}); else add(base);
+      }
+      const h = me === 'w' ? 56 : 0; if (p.type !== 'k' || i !== h + 4) continue;
+      const can = me === 'w' ? this.cr : this.cr.toUpperCase().split('').filter((_, n) => this.cr[n] === this.cr[n].toLowerCase()).join(''), mine = j => this.b[j] && this.b[j].color === me && this.b[j].type === this.T.corner, open = l => l.every(j => !this.b[h + j]), calm = l => l.every(j => !this.hit(h + j, foe));
+      if (can.includes('K') && mine(h + 7) && open([5, 6]) && calm([4, 5, 6])) add({color: me, from: ChsGame.sq(i), to: ChsGame.sq(h + 6), piece: 'k', flags: 'k'});
+      if (can.includes('Q') && mine(h) && open([1, 2, 3]) && calm([4, 3, 2])) add({color: me, from: ChsGame.sq(i), to: ChsGame.sq(h + 2), piece: 'k', flags: 'q'});
+    }
+    return out;
+  }
+  name(m, all){
+    if (m.flags === 'k' || m.flags === 'q') return this.tail(m, m.flags === 'k' ? 'O-O' : 'O-O-O');
+    const x = m.captured ? 'x' : ''; if (m.piece === 'p') return this.tail(m, (x ? m.from[0] + 'x' : '') + m.to + (m.promotion ? '=' + m.promotion.toUpperCase() : ''));
+    const twin = (all || this.list()).filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from);
+    const who = !twin.length ? '' : !twin.some(o => o.from[0] === m.from[0]) ? m.from[0] : !twin.some(o => o.from[1] === m.from[1]) ? m.from[1] : m.from;
+    return this.tail(m, m.piece.toUpperCase() + who + x + m.to);
+  }
+  tail(m, s){ this.play(m); const e = this.in_check() ? this.list().length ? '+' : '#' : ''; this.undo(); return s + e; }
+  moves(o = {}){ const all = this.list(), l = o.square ? all.filter(m => m.from === o.square) : all; l.forEach(m => { m.san = this.name(m, all); }); return o.verbose ? l : l.map(m => m.san); }
+  move(x){
+    const all = this.list(), bare = s => s.replace(/[+#]/g, '');
+    const m = typeof x === 'string' ? all.find(o => bare(this.name(o, all)) === bare(x)) : all.find(o => o.from === x.from && o.to === x.to && (!o.promotion || o.promotion === (x.promotion || this.T.up[0])));
+    if (!m) return null; m.san = this.name(m, all); this.play(m); return m;
+  }
+  history(){ return this.log.map(h => h.m.san); }
+  in_check(){ return !this.safe(this.t); }
+  in_checkmate(){ return !this.goal() && this.in_check() && !this.list().length; }
+  in_stalemate(){ return !this.goal() && !this.in_check() && !this.list().length; }
+  insufficient_material(){ return !this.T.goal && this.b.filter(Boolean).length < 3; }     // two kings alone can still race for the throne
+  in_threefold_repetition(){ const key = o => o.b.map(p => p ? p.color + p.type : '-').join('') + o.t + o.cr + o.ep, now = key(this); return this.log.filter(h => key(h) === now).length >= 2; }
+  in_draw(){ return this.half >= 100 || this.in_stalemate() || this.insufficient_material() || this.in_threefold_repetition(); }
+}
+// a game in this mode: chess.js, or the theme's own rules
+const chGame = (mode, fen) => CHS_THEMES[mode] ? new ChsGame(CHS_THEMES[mode], fen) : fen ? new Chess(fen) : new Chess();
+const chTurns = mode => mode === 'turn' || !!CHS_THEMES[mode];
+const chName = (mode, k, color) => { const T = CHS_THEMES[mode]; return T ? T.names[color][k] : CHS_NAME[k]; };
+
+/* the engine for a theme. look: a position's score and best moves, for the review (same shape as chrEngine's, always the same amount
+   of searching); play: a move at a player's strength */
+function chtEngine(T){
+  let w = null, id = 0, dead = false; const wait = new Map(), fail = () => { dead = true; wait.forEach(f => f(null)); wait.clear(); };
+  try { w = new Worker('assets/stockfish/stockfish-live.js'); w.onmessage = e => { const f = wait.get(e.data.id); wait.delete(e.data.id); if (e.data.dead){ fail(); if (f) f(null); } else if (f) f(e.data.out); }; w.onerror = fail; } catch(e){ dead = true; }
+  const ask = (cmds, done) => { if (dead){ setTimeout(() => done(null), 0); return; } wait.set(++id, done); w.postMessage({id, cmds}); };
+  if (!dead) ask(['rules ' + T.ini.replace(/\n/g, ';')], () => {});
+  const best = o => { const m = o && o.match(/bestmove (\S+)/); return m && m[1] !== '(none)' && m[1] !== '0000' ? m[1] : null; };
+  const read = o => { const l = {}; o.split('\n').forEach(t => { const m = t.match(/ multipv (\d+) .*?score (cp|mate) (-?\d+)(?! \w*bound).*? pv (.+)/); if (!m) return; const v = +m[3];
+    l[m[1]] = {cp: m[2] === 'cp' ? Math.max(-8900, Math.min(8900, Math.round(v * .7))) : v > 0 ? 10000 - v : -10000 - v, uci: m[4].split(' ')[0], pv: m[4].trim().split(' ').slice(0, 7)}; }); return l; };   // this engine's scores run high, so .7
+  return {
+    look(fen, done){ ask(['variant ' + T.id, 'fen ' + fen, 'skill 20', 'go 12 400000 2'], o => { const l = o && read(o), s = fen.split(' ')[1] === 'w' ? 1 : -1; done(l && l[1] ? {cp: l[1].cp * s, best: l[1].uci, cp2: l[2] ? l[2].cp * s : null, pv: l[1].pv} : null); }); },
+    play(fen, skill, done){ ask(['variant ' + T.id, 'fen ' + fen, 'skill ' + skill, `go ${Math.min(12, 2 + Math.round(skill * .6))} ${20000 + skill * 14000} 1`], o => { const l = o && read(o); done(best(o), l && l[1] ? l[1].cp : null); }); },
+    stop(){ if (w) w.terminate(); wait.clear(); dead = true; }};
+}
+
+/* how a piece moves, drawn on a small piece of the board: it stands in the middle, dots are where it can go, arrows go on */
+function chtHow(T, k, a){
+  const at = (x, y) => `${3.5 + x} ${3.5 + y}`, dot = (x, y) => `<circle cx="${3.5 + x}" cy="${3.5 + y}" r=".24"/>`; let h = '';
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) h += `<rect x="${c}" y="${r}" width="1" height="1" fill="${(r + c) % 2 ? 'var(--sq-d)' : 'var(--sq-l)'}"/>`;
+  const M = CHT_MOVES[k], g = k === 'p' ? dot(0, -1) + `<circle cx="3.5" cy="1.5" r=".19" class="o"/>` + [-1, 1].map(x => `<path class="x" d="M${3.28 + x} 2.28l.44.44m0-.44l-.44.44"/>`).join('')
+    : (M.jump || []).map(([y, x]) => dot(x, y)).join('') + (M.slide || []).map(([y, x]) => `<path d="M${at(x * .65, y * .65)}L${at(x * 3, y * 3)}"/><path class="h" d="M${at(x * 3.42, y * 3.42)}L${at(x * 2.95 + y * .28, y * 2.95 + x * .28)}L${at(x * 2.95 - y * .28, y * 2.95 - x * .28)}Z"/>`).join('');
+  return `<svg class="cht-how" viewBox="0 0 7 7" aria-hidden="true">${h}<g>${g}</g><image href="${chSrc(a, k, T.set)}" x="2.8" y="2.65" width="1.4" height="1.4"/></svg>`;
+}
+// every piece of both armies with its moves
+const chtGuide = (T, mine) => { const a = mine === 'b' ? 'b' : 'w', o = a === 'w' ? 'b' : 'w', cap = x => x[0].toUpperCase() + x.slice(1); return `<div class="cht-guide">${T.how.map(([k, t]) => `<div class="cht-pc" data-kind="${k}">${chtHow(T, k, a)}<div><b>${chPiece(a, k, T.set)}${cap(T.names[a][k])}</b><b class="o">${chPiece(o, k, T.set)}${cap(T.names[o][k])}</b><p>${t}</p></div></div>`).join('')}</div>`; };

@@ -53,6 +53,7 @@ const CHS_FAMOUS = [
 /* ---- the sounds of a match (there's no music in chess): felt-bottomed wooden pieces, a mechanical clock ----
    Right and wrong answers, and the win or loss at the end, use the sounds every game shares (js/gmsfx.js). */
 const chSnd = k => { try {
+  if (chSnd.th && chSnd.th(k)) return;   // a themed mode's own sound
   // a piece set down: a soft knock from the felt, then the board's own low ring; v loudness, f its pitch
   const knock = (at, v, f) => { f *= .96 + Math.random() * .08; gsNoise(at, .035, .6 * v, f * 6, 1.1); gsNoise(at, .07, .5 * v, f * 2, 2.2); gsTone(f, 'sine', at, .11, .5 * v, f * .72); gsTone(f * 2.7, 'sine', at, .045, .14 * v, f * 2.4); };
   const tick = (at, v) => { gsNoise(at, .02, .4 * v, 3400, 5); gsTone(2100, 'sine', at, .025, .07 * v); };

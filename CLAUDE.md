@@ -48,3 +48,7 @@
   Update the notes in Documents as features ship.
 - Fishing frenzy: the trip, fish table and logbook are in `js/gmfishing.js`, the aquarium in `js/gmaquarium.js`, the art script is
   `tools/fishing-art.py`. Giants and the aquarium are there to be enjoyed: they never give bonuses to the fishing.
+- Chess themed modes (Fantasy, more to come): one entry per theme in `CHS_THEMES` (`js/gmchessthemes.js`: names, moves, extra rule,
+  engine rules, sounds), art cut by `tools/chess-theme.py` into `assets/chess/<id>`, look at the end of `css/chess.css`. After changing how
+  pieces move, compare the rules with the engine's `moves` command over random games: they must match exactly. The engine only
+  slides along rook and bishop lines; nightriders, grasshoppers and cannons need `tools/stockfish-live/patch.py` extended first.

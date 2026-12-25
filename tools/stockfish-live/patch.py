@@ -210,6 +210,7 @@ extern "C" void fb_cmd(const char* line) {
         RestLen = 0; RestRoot = pos.game_ply(); EvalShift = 0; for (int& r : RestPly) r = 0;
     }
     else if (t == "rest") { is >> RestLen; int s, p; while (is >> s >> p) RestPly[s] = p; }   // square (a1 = 0, row by row) and plies left
+    else if (t == "skill") { is >> t; Options["Skill Level"] = t; }   // 0 to 20
     else if (t == "level") { EvalShift = 0; Value v = Eval::evaluate(pos); EvalShift = pos.side_to_move() == WHITE ? -v : v; }
     else if (t == "d") std::cout << pos << std::endl;
     else if (t == "moves") { for (const auto& m : MoveList<LEGAL>(pos)) std::cout << (is_pass(m) ? "pass" : UCI::move(pos, m)) << " "; std::cout << std::endl; }
