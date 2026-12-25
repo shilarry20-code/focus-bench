@@ -278,7 +278,8 @@ title: {
   mel: ['r:6 C5:2 F5:4', 'A5:10 r:2', 'r:6 G5:2 F5:4', 'E5:10 r:2', 'r:6 C5:2 F5:4', 'C6:10 r:2', 'Bb5:4 A5:2 G5:6', 'r:12',
     'r:6 A5:2 F5:4', 'E5:10 r:2', 'D5:4 F5:2 Bb5:6', 'A5:10 r:2', 'r:6 G5:2 Bb5:4', 'E5:6 G5:6', 'F5:12', 'r:12'],
 },
-menu: {
+menu: {   // recorded: "Old Kettle Swing", Google Flow Music (Dec 24): easy 1930s swing, clarinet over the same guitar, bass and brushes
+  file: 'assets/garden/music/shed.mp3', from: 0.4, to: 179.91, fileVol: .45,
   bpm: 108, n: 12, lead: 'clarinet', leadVol: .8, vol: .9, bassType: 'gut', bass: [[0, 0, 4]], comp: [4, 8], compV: 'guitar',
   chords: ['G', 'G', 'C', 'G', 'Em', 'Am', 'D7', 'D7', 'G', 'G', 'C', 'Cm', 'G/D', 'D7', 'G', 'G'],
   mel: ['D4:4 G4:4 B4:4', 'D5:8 B4:4', 'C5:4 E5:4 D5:2 C5:2', 'B4:8 r:4', 'G4:4 B4:4 E5:4', 'D5:2 C5:2 A4:8', 'F#4:4 A4:4 C5:4', 'B4:4 A4:8',
