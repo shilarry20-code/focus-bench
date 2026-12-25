@@ -10,7 +10,7 @@
 .gm-chess :is(button, a, input):focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
 /* the calculator and sound buttons sit in the top bar here, clear of the panel */
 body:has(.gm-chess) .gm-calcbtn { top: 8px; bottom: auto; right: 12px; width: 36px; height: 36px; border-radius: 8px; background: transparent; color: #a3abb7; box-shadow: none; }
-body:has(.gm-chess) .gm-calcbtn:hover { background: #303640; color: #eef0f3; transform: none; } body:has(.gm-chess) .gm-calcbtn svg { width: 21px; height: 21px; } body:has(.gm-chess) .gm-sfxbtn { right: 52px; }
+body:has(.gm-chess) .gm-calcbtn:hover { background: #303640; color: #eef0f3; transform: none; } body:has(.gm-chess) .gm-calcbtn svg { width: 21px; height: 21px; } body:has(.gm-chess) .gm-sfxbtn { right: 52px; } body:has(.gm-chess) .gm-fsbtn { right: 92px; } body:has(.gm-fsbtn) .chs-bar { padding-right: 152px; }
 body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-main { flex: 1; display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: 4px 20px 20px; }
 .chs-col { flex: none; width: var(--bs); }
