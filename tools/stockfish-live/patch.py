@@ -64,14 +64,56 @@ inline Bitboard line_attacks(int d, Square s, Bitboard occupied) {
     Bitboard lo = occupied & RayLow[d][s], up = occupied & RayHigh[d][s], m = lo ? Bitboard(1) << msb(lo) : Bitboard(1);
     return (up ^ (up - m)) & (RayLow[d][s] | RayHigh[d][s]);
 }
+// nightriders (knights that keep going) and grasshoppers (over the first piece in the way, landing right behind it), step by step
+inline Bitboard jump_lines(Square s, Bitboard occupied) {
+    Bitboard b = 0; const int f0 = s % 14, r0 = s / 14;
+    for (int i = 0; i < 8; ++i) {
+        const int df = (i & 1 ? 1 : 2) * (i & 2 ? 1 : -1), dr = (i & 1 ? 2 : 1) * (i & 4 ? 1 : -1);
+        for (int f = f0 + df, r = r0 + dr; f >= 0 && r >= 0 && f < 14 && r < 14; f += df, r += dr) {
+            const Bitboard q = Bitboard(1) << (r * 14 + f); b |= q; if (occupied & q) break;
+        }
+    }
+    return b;
+}
+inline Bitboard hop_lines(Square s, Bitboard occupied, int from, int to) {   // directions: 0 1 across, 2 3 up and down, 4 to 7 diagonal
+    static constexpr int D[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    Bitboard b = 0; const int f0 = s % 14, r0 = s / 14;
+    for (int i = from; i < to; ++i)
+        for (int f = f0 + D[i][0], r = r0 + D[i][1]; f >= 0 && r >= 0 && f < 14 && r < 14; f += D[i][0], r += D[i][1])
+            if (occupied & (Bitboard(1) << (r * 14 + f))) {
+                f += D[i][0]; r += D[i][1]; if (f >= 0 && r >= 0 && f < 14 && r < 14) b |= Bitboard(1) << (r * 14 + f);
+                break;
+            }
+    return b;
+}
+inline Bitboard shot_lines(Square s, Bitboard occupied, int from, int to) {  // cannons: everything behind the first piece, up to the next one
+    static constexpr int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    Bitboard b = 0; const int f0 = s % 14, r0 = s / 14;
+    for (int i = from; i < to; ++i) {
+        bool over = false;
+        for (int f = f0 + D[i][0], r = r0 + D[i][1]; f >= 0 && r >= 0 && f < 14 && r < 14; f += D[i][0], r += D[i][1]) {
+            const Bitboard q = Bitboard(1) << (r * 14 + f); if (over) b |= q; if (occupied & q) { if (over) break; over = true; }
+        }
+    }
+    return b;
+}
 template<RiderType R>
 inline Bitboard rider_attacks_bb(Square s, Bitboard occupied) {
+    if (R == RIDER_CANNON_H) return shot_lines(s, occupied, 0, 2);
+    if (R == RIDER_CANNON_V) return shot_lines(s, occupied, 2, 4);
+    if (R == RIDER_NIGHTRIDER) return jump_lines(s, occupied);
+    if (R == RIDER_GRASSHOPPER_H) return hop_lines(s, occupied, 0, 2);
+    if (R == RIDER_GRASSHOPPER_V) return hop_lines(s, occupied, 2, 4);
+    if (R == RIDER_GRASSHOPPER_D) return hop_lines(s, occupied, 4, 8);
     return R == RIDER_ROOK_H ? line_attacks(0, s, occupied) : R == RIDER_ROOK_V ? line_attacks(1, s, occupied)
          : R == RIDER_BISHOP ? line_attacks(2, s, occupied) | line_attacks(3, s, occupied) : Bitboard(0);
 }
 inline Bitboard rider_attacks_bb(RiderType R, Square s, Bitboard occupied) {
     return R == RIDER_ROOK_H ? rider_attacks_bb<RIDER_ROOK_H>(s, occupied) : R == RIDER_ROOK_V ? rider_attacks_bb<RIDER_ROOK_V>(s, occupied)
-         : R == RIDER_BISHOP ? rider_attacks_bb<RIDER_BISHOP>(s, occupied) : Bitboard(0);
+         : R == RIDER_BISHOP ? rider_attacks_bb<RIDER_BISHOP>(s, occupied) : R == RIDER_NIGHTRIDER ? jump_lines(s, occupied)
+         : R == RIDER_GRASSHOPPER_H ? hop_lines(s, occupied, 0, 2) : R == RIDER_GRASSHOPPER_V ? hop_lines(s, occupied, 2, 4)
+         : R == RIDER_GRASSHOPPER_D ? hop_lines(s, occupied, 4, 8)
+         : R == RIDER_CANNON_H ? shot_lines(s, occupied, 0, 2) : R == RIDER_CANNON_V ? shot_lines(s, occupied, 2, 4) : Bitboard(0);
 }
 
 
@@ -144,6 +186,7 @@ inline Bitboard Position::promotion_zone(Color c, PieceType pt) const {
 }
 inline Bitboard Position::promotion_zone(Color c) const {''')
 s=sub(s,'    Bitboard           promotion_zone(Color c) const;','    Bitboard           promotion_zone(Color c) const;\n    Bitboard           promotion_zone(Color c, PieceType pt) const;'); wr('position.h',s)
+s=rd('position.h'); s=sub(s,'    // Pawns on back ranks\n    if (pt == PAWN)','    // Pawns on back ranks, a variant\'s own kind of pawn too\n    if (pt == PAWN || (var->promotionPawnTypes[c] & piece_set(pt)))'); wr('position.h',s)
 s=rd('position.cpp')
 s=sub(s,'bool Position::legal(Move m) const {\n','''int RestLen = 0, RestRoot = 0, RestPly[SQUARE_NB] = {}, EvalShift = 0;
 

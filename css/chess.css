@@ -10,7 +10,7 @@
 .gm-chess :is(button, a, input):focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
 /* the calculator and sound buttons sit in the top bar here, clear of the panel */
 body:has(.gm-chess) .gm-calcbtn { top: 8px; bottom: auto; right: 12px; width: 36px; height: 36px; border-radius: 8px; background: transparent; color: #a3abb7; box-shadow: none; }
-body:has(.gm-chess) .gm-calcbtn:hover { background: #303640; color: #eef0f3; transform: none; } body:has(.gm-chess) .gm-calcbtn svg { width: 21px; height: 21px; } body:has(.gm-chess) .gm-sfxbtn { right: 52px; }
+body:has(.gm-chess) .gm-calcbtn:hover { background: #303640; color: #eef0f3; transform: none; } body:has(.gm-chess) .gm-calcbtn svg { width: 21px; height: 21px; } body:has(.gm-chess) .gm-sfxbtn { right: 52px; } body:has(.gm-chess) .gm-fsbtn { right: 92px; } body:has(.gm-fsbtn) .chs-bar { padding-right: 152px; }
 body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-main { flex: 1; display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: 4px 20px 20px; }
 .chs-col { flex: none; width: var(--bs); }
@@ -178,8 +178,8 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 
 /* ---------- Themed modes (js/gmchessthemes.js) ----------
    The stage shows the theme's lands (.chs-th-<id>, and .chs-thb from the dark army's side), the board has its own picture and frame, and
-   the panel holds the names as well, so the board can be as big as possible. A piece's picture is a quarter bigger than its square:
-   tall heads reach over the square above, and nearer rows are drawn over farther ones. */
+   the panel holds the names as well, so the board can be as big as possible. A piece's picture is a quarter bigger than its square,
+   with empty room around it: the piece itself always stays inside the square. */
 .gm-chess.chs-th { --fr: .1042; --bs: min(calc((100dvh - var(--bar) - 22px) / 1.2084), calc((100vw - 460px) / 1.2084)); overflow: hidden auto; }
 .gm-chess.chs-th .chs { --bs: inherit; }
 .gm-chess.chs-th .chs-hub { --bs: min(calc((100dvh - 48px) / 1.2084), calc((100vw - var(--nav) - 470px) / 1.2084)); }
@@ -216,3 +216,62 @@ body:has(.gm-chess) .gm-snd { top: 52px; bottom: auto; }
 .chs-th-fantasy .chs-promo { background: #1b2538; box-shadow: 0 0 0 2px #c8942f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-fantasy .chs-promo button:hover { background: #3b4d6e; } .gm-chess.chs-th-fantasy .chs-promo .x { background: #0f1625; color: #f0cf86; } .chs-th .chs-promo .chs-pc { width: 100%; height: 100%; }
 .chs-th .chs-ps { align-self: flex-start; margin-top: 11px; }
 .gm-chess.chs-th-fantasy.chs-thb { background-image: url(../assets/chess/fantasy/scene-b.webp); }   /* playing as Monsters: their land is the near one */
+.cht-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.cht-ck { display: grid; grid-template-columns: repeat(3, 13px); gap: 3px 4px; justify-items: center; } .cht-ck::before { content: 'Checks'; grid-column: 1 / -1; font-size: 11px; line-height: 1; color: var(--mut); } .cht-ck i { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mut); } .cht-ck i.on { background: #ff3b2f; box-shadow: inset 0 0 0 2px #fff; }
+
+/* Superheroes: two comic book cities, a dark panel inked in black with a yellow edge */
+.chs-board.th-heroes, .chs-th-heroes { --board: url(../assets/chess/heroes/board.webp); --frame: url(../assets/chess/heroes/frame.webp); --sq-l: #fbeed0; --sq-d: #4fabac; }
+.chs-board.th-heroes .chs-sq.l { --o: #2c7a7c; } .chs-board.th-heroes .chs-sq.d { --o: #fff6df; } .chs-board.th-heroes .chs-sq i { margin: 2px; }
+.gm-chess.chs-th-heroes { --pn: rgba(22, 25, 45, .95); --pn2: rgba(92, 104, 168, .3); --ln: rgba(132, 146, 214, .42); --go: #ffd21f; --mut: #b4bbd8; background: #5a6386 url(../assets/chess/heroes/scene-w.webp) center / cover fixed no-repeat; }
+.chs-th-heroes .chs-side { box-shadow: 0 0 0 3px #ffd21f, 0 0 0 6px #14121a, 7px 9px 0 6px rgba(20, 18, 26, .55); } .chs-th-heroes .chs-mvs { background: rgba(8, 9, 20, .42); } .chs-th-heroes .chs-nav { background: rgba(18, 20, 36, .96); }
+.chs-th-heroes .chs-pop { background: #1a1d34; border: 3px solid #ffd21f; }
+.chs-th-heroes :is(.cht-t h2, .chs-t b, .chs-rh h2, .cht-rule b) { font-family: Bangers, 'Baloo 2', Figtree, sans-serif; font-weight: 400; letter-spacing: .03em; } .chs-th-heroes .cht-t h2 { font-size: 42px; } .chs-th-heroes .chs-t b { font-size: 23px; } .chs-th-heroes .chs-rh h2 { font-size: 36px; } .chs-th-heroes .cht-rule b { font-size: 22px; }
+.chs-th-heroes .chs-play .chs-bar { background: linear-gradient(rgba(14, 15, 30, .8), rgba(14, 15, 30, .5)); margin-bottom: 8px; } .gm-chess.chs-th-heroes .chs-bar .chs-ib, body:has(.chs-th-heroes) :is(.gm-calcbtn, .gm-sfxbtn) { color: #ffd21f; } .chs-th-heroes .chs-t small { color: #d5daf0; }
+body:has(.chs-th-heroes .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgba(22, 25, 45, .9); }
+.chs-th-heroes .chs-promo { background: #1a1d34; box-shadow: 0 0 0 3px #ffd21f, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-heroes .chs-promo button:hover { background: #3d4680; } .gm-chess.chs-th-heroes .chs-promo .x { background: #0f1122; color: #ffd21f; }
+.gm-chess.chs-th-heroes.chs-thb { background-image: url(../assets/chess/heroes/scene-b.webp); }   /* playing as Villains: their city is the near one */
+/* taken pieces that can be placed (Cyberpunk) */
+.gm-chess .chs-cap :is(button, span).cht-pk { text-decoration: none; display: flex; align-items: center; gap: 3px; height: 38px; padding: 0 7px 0 3px; border: 0; border-radius: 7px; background: var(--pn2); color: var(--tx); } .gm-chess.chs-th .chs-cap .cht-pk .chs-pc { width: 38px; height: 38px; margin: 0; } .chs-th .chs-cap .cht-pk b { margin: 0; font-size: 13px; color: var(--tx); }
+.gm-chess .chs-cap button.cht-pk:not(:disabled) { box-shadow: inset 0 0 0 1px var(--go); cursor: pointer; } .gm-chess .chs-cap button.cht-pk:not(:disabled):hover { background: var(--ln); } .gm-chess .chs-cap button.cht-pk.on:not(:disabled) { background: var(--go); } .gm-chess.chs-th .chs-cap button.cht-pk.on b { color: #10151c; }
+.chs-th .chs-cap:has(.cht-pk) { height: 40px; } .chs-th-cyber .chs-side > .chs-plate { height: 82px; }
+.cht-how rect.b { fill: #6d7480; } .cht-how path.t { stroke-width: .09; opacity: .75; }
+
+/* Cyberpunk: rooftops in the rain, a black glass panel with a cyan light strip */
+.chs-board.th-cyber, .chs-th-cyber { --board: url(../assets/chess/cyber/board.webp); --frame: url(../assets/chess/cyber/frame.webp); --sq-l: #c5daec; --sq-d: #5d7ea6; }
+.chs-board.th-cyber .chs-sq.l { --o: #40618a; } .chs-board.th-cyber .chs-sq.d { --o: #dff1ff; } .chs-board.th-cyber .chs-sq i { margin: 4px; }
+.gm-chess.chs-th-cyber { --pn: rgba(11, 17, 25, .94); --pn2: rgba(70, 104, 132, .3); --ln: rgba(98, 142, 176, .42); --go: #2fe3e0; --mut: #a5b8c8; background: #1c2a33 url(../assets/chess/cyber/scene-w.webp) center / cover fixed no-repeat; }
+.gm-chess.chs-th-cyber.chs-thb { background-image: url(../assets/chess/cyber/scene-b.webp); }
+.chs-th-cyber .chs-side { border-radius: 4px; box-shadow: 0 0 0 1px #0a0f15, 0 0 0 3px #2fe3e0, 0 0 22px 2px rgba(47, 227, 224, .38); } .chs-th-cyber .chs-mvs { background: rgba(3, 7, 12, .45); } .chs-th-cyber .chs-nav { background: rgba(9, 14, 21, .95); }
+.chs-th-cyber .chs-pop { background: #0e1620; border: 2px solid #2fe3e0; border-radius: 4px; }
+.chs-th-cyber :is(.cht-t h2, .chs-t b, .chs-rh h2, .cht-rule b) { font-family: Orbitron, Figtree, sans-serif; } .chs-th-cyber .cht-t h2 { font-size: 30px; }
+.chs-th-cyber .chs-play .chs-bar { background: linear-gradient(rgba(6, 11, 17, .82), rgba(6, 11, 17, .5)); margin-bottom: 8px; } .gm-chess.chs-th-cyber .chs-bar .chs-ib, body:has(.chs-th-cyber) :is(.gm-calcbtn, .gm-sfxbtn) { color: #6ff0ee; } .chs-th-cyber .chs-t small { color: #c9d8e4; }
+.gm-chess.chs-th-cyber :is(.chs-btn.hot, .chs-go) { color: #06282a; } .gm-chess.chs-th-cyber :is(.chs-btn.hot, .chs-go):hover { background: #7bf3f1; }
+.chs-th-cyber .chs-promo { background: #0e1620; box-shadow: 0 0 0 2px #2fe3e0, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-cyber .chs-promo button:hover { background: #234055; } .gm-chess.chs-th-cyber .chs-promo .x { background: #060b11; color: #6ff0ee; }
+.gm-chess.chs-th-cyber :is(.chs-mode, .chs-seg).on { background: #123c47; }
+
+/* Pirates: a treasure island and a haunted coast, a panel of dark ship wood with a brass edge */
+.chs-board.th-pirates, .chs-th-pirates { --board: url(../assets/chess/pirates/board.webp); --frame: url(../assets/chess/pirates/frame.webp); --sq-l: #eac699; --sq-d: #4688a8; }
+.chs-board.th-pirates .chs-sq.l { --o: #8a5f38; } .chs-board.th-pirates .chs-sq.d { --o: #f9e6c6; } .chs-board.th-pirates .chs-sq i { margin: 5px; }
+.gm-chess.chs-th-pirates { --pn: rgba(38, 24, 16, .95); --pn2: rgba(152, 106, 66, .27); --ln: rgba(184, 134, 86, .42); --go: #efbe4c; --mut: #d3bb9f; background: #2f9c9d url(../assets/chess/pirates/scene-w.webp) center / cover fixed no-repeat; }
+.gm-chess.chs-th-pirates.chs-thb { background-image: url(../assets/chess/pirates/scene-b.webp); }
+.chs-th-pirates .chs-side { box-shadow: 0 0 0 2px #2a170d, 0 0 0 6px #d9a53c, 0 0 0 8px #2a170d, 0 14px 30px rgba(0, 0, 0, .45); } .chs-th-pirates .chs-mvs { background: rgba(16, 8, 4, .4); } .chs-th-pirates .chs-nav { background: rgba(31, 19, 12, .96); }
+.chs-th-pirates .chs-pop { background: #2b1b11; border: 3px solid #d9a53c; }
+.chs-th-pirates :is(.cht-t h2, .chs-t b, .chs-rh h2, .cht-rule b) { font-family: 'Pirata One', Fraunces, Georgia, serif; font-weight: 400; } .chs-th-pirates .cht-t h2 { font-size: 44px; } .chs-th-pirates .chs-t b { font-size: 24px; } .chs-th-pirates .chs-rh h2 { font-size: 37px; } .chs-th-pirates .cht-rule b { font-size: 24px; }
+.chs-th-pirates .chs-play .chs-bar { background: linear-gradient(rgba(34, 20, 12, .88), rgba(34, 20, 12, .66)); margin-bottom: 8px; } .gm-chess.chs-th-pirates .chs-bar .chs-ib, body:has(.chs-th-pirates) :is(.gm-calcbtn, .gm-sfxbtn) { color: #f6d37c; } .chs-th-pirates .chs-t small { color: #ecdcc4; }
+body:has(.chs-th-pirates .chs-hub) :is(.gm-calcbtn, .gm-sfxbtn) { background: rgba(38, 24, 16, .92); } .gm-chess.chs-th-pirates :is(.chs-mode, .chs-seg).on { background: #57391f; }
+.chs-th-pirates .chs-promo { background: #2b1b11; box-shadow: 0 0 0 3px #d9a53c, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-pirates .chs-promo button:hover { background: #6a4727; } .gm-chess.chs-th-pirates .chs-promo .x { background: #180d07; color: #f6d37c; }
+
+/* Space: friendly blue space and the aliens' green one, a control panel in a white hull with an orange line */
+.chs-board.th-space, .chs-th-space { --board: url(../assets/chess/space/board.webp); --frame: url(../assets/chess/space/frame.webp); --sq-l: #d5dde4; --sq-d: #4387b9; }
+.chs-board.th-space .chs-sq.l { --o: #5a6f82; } .chs-board.th-space .chs-sq.d { --o: #e6f3fc; } .chs-board.th-space .chs-sq i { margin: 5px; }
+.gm-chess.chs-th-space { --pn: rgba(14, 22, 46, .95); --pn2: rgba(84, 118, 178, .28); --ln: rgba(116, 154, 214, .4); --go: #ff9a3c; --mut: #adbdd8; background: #04204a url(../assets/chess/space/scene-w.webp) center / cover fixed no-repeat; }
+.gm-chess.chs-th-space.chs-thb { background-image: url(../assets/chess/space/scene-b.webp); }
+.chs-th-space .chs-side { border-radius: 18px; box-shadow: 0 0 0 2px #ff8a2b, 0 0 0 8px #eef1f8, 0 0 0 11px #3b1c10; } .chs-th-space .chs-mvs { background: rgba(4, 8, 22, .45); } .chs-th-space .chs-nav { background: rgba(9, 15, 34, .95); }
+.chs-th-space .chs-pop { background: #111a38; border: 4px solid #eef1f8; border-radius: 16px; box-shadow: 0 0 0 3px #3b1c10, 0 16px 40px rgba(0, 0, 0, .5); }
+.chs-th-space :is(.cht-t h2, .chs-t b, .chs-rh h2, .cht-rule b) { font-family: Fredoka, Figtree, sans-serif; font-weight: 600; } .chs-th-space .cht-t h2 { font-size: 38px; } .chs-th-space .cht-rule b { font-size: 18px; }
+.chs-th-space .chs-play .chs-bar { background: linear-gradient(rgba(6, 11, 27, .82), rgba(6, 11, 27, .5)); margin-bottom: 8px; } .gm-chess.chs-th-space .chs-bar .chs-ib, body:has(.chs-th-space) :is(.gm-calcbtn, .gm-sfxbtn) { color: #ffb878; } .chs-th-space .chs-t small { color: #ccd8ec; }
+.gm-chess.chs-th-space :is(.chs-mode, .chs-seg).on { background: #4a3324; } .gm-chess.chs-th-space :is(.chs-btn.hot, .chs-go):hover { background: #ffb36b; }
+.chs-th-space .chs-promo { background: #111a38; box-shadow: 0 0 0 3px #ff8a2b, 0 10px 30px rgba(0, 0, 0, .5); } .gm-chess.chs-th-space .chs-promo button:hover { background: #2f477c; } .gm-chess.chs-th-space .chs-promo .x { background: #070d20; color: #ffb878; }
+.cht-cr { display: grid; justify-items: center; font-size: 11px; line-height: 1; color: var(--mut); } .cht-cr b { margin-top: 3px; font-size: 18px; color: var(--tx); font-variant-numeric: tabular-nums; } .cht-cr b.low { color: var(--no); }
+.chs-th .chs-side .chs-pn { overflow: hidden; } .chs-th .chs-side .chs-pn > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chs-th-space .chs-cap .chs-pc { width: 22px; height: 22px; margin-right: -14.5px; } .chs-th-space .chs-cap { gap: 0; } .chs-th-space .chs-cap b { margin-left: 8px; }
+.chs-th .chs-side .chs-pn > b { display: flex; align-items: baseline; } .chs-th .chs-side .chs-pn > b > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chs-th .chs-side .chs-pn > b > small { flex: none; }
