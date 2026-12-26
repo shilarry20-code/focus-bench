@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Tower rough version</title>
-<meta name="claude:search" content="A rough, playable test of Tower, a study game made of plain colored blocks. You answer questions to stack odd floors that hang out left or right and tip the tower. Three modes: Battle, where two builders share one tower and whoever knocks it over loses; Skyline, a lobby of eight where the tallest tower with a roof wins; and Climb, a solo run. Similar to a stacking and balance party game.">
+<meta name="claude:search" content="A rough, playable test of Tower, a study game made of plain colored blocks. You answer questions to choose which odd floor goes up next, each pulling the tower left or right. Three modes: Battle, where two builders share one tower and whoever knocks it over loses; Skyline, a lobby of eight where the tallest tower with a roof wins; and Climb, a solo run. Similar to a stacking and balance party game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
 <style>
@@ -31,8 +31,12 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 #bar{position:fixed;left:0;right:0;bottom:0;height:152px;padding:12px 16px 12px;display:flex;justify-content:center;gap:10px;background:#4b555c}
 .tk{flex:0 1 150px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:6px 5px;border-radius:8px;background:var(--paper);border-bottom:8px solid var(--k);transition:transform .15s}
 .tk:hover:not(:disabled){transform:translateY(-4px)}.tk.sel{transform:translateY(-10px);box-shadow:0 0 0 4px var(--brass)}.tk.pw{outline:3px solid var(--brass);outline-offset:-3px}
-.tk:disabled{cursor:default;filter:saturate(.35) brightness(.86)}
-.tk em{font-style:normal;font-size:30px;line-height:1}.tk b{font:800 18px/1 "Barlow Condensed",sans-serif}.tk small{font-size:13px;line-height:1.1;color:#8a5200}
+.tk:disabled{cursor:default;filter:brightness(.88)}
+.tk strong{font:800 34px/1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:2px}.ar{width:20px;height:20px}.tk.bad strong{color:var(--red)}.tk.bad{background:#fbdcd6}
+body[data-pick=theirs] #bar{background:#7a1f17}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.chip{display:inline-flex;align-items:center;font:800 20px/1 "Barlow Condensed",sans-serif;padding:5px 5px;border-radius:6px;background:#d5ecdc}.chip .ar{width:12px;height:12px}.chip.bad{background:#f3b7ae;color:#8f1d12}.chip.pw{box-shadow:inset 0 0 0 2px var(--brass)}
+.tn{font:600 16px/1 Barlow,sans-serif}
+.tk em{font-style:normal;font-size:26px;line-height:1}.tk b{font:800 18px/1 "Barlow Condensed",sans-serif}.tk small{font-size:13px;line-height:1.1;color:#8a5200}.tk.pw{gap:3px;padding-top:3px}.tk.pw em{font-size:20px}.tk.pw strong{font-size:28px}
 .wt{display:inline-flex;gap:3px}.wt i{width:13px;height:14px;background:var(--steel);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
 #roof{width:170px;border-radius:8px;background:var(--red);color:#fff;font:800 24px/1.05 "Barlow Condensed",sans-serif;border-bottom:8px solid #8f271d}
 #roof:disabled{background:#6d767c;border-color:#59626a;color:#d8dcde;cursor:default}#roof:hover:not(:disabled){filter:brightness(1.1)}#roof small{display:block;font:600 14px/1.2 Barlow,sans-serif}
@@ -61,7 +65,7 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 @media(prefers-reduced-motion:reduce){.look{animation:none}}
 body:not([data-mode]) :is(#turn,#rnd,#side,#lev,#bar,#tip){display:none}
 </style></head><body>
-<canvas id="cv" tabindex="0" aria-label="The building site. Pick a floor, then choose a side with the left and right arrows and press Enter."></canvas>
+<canvas id="cv" tabindex="0" aria-label="The building site. Answer the question, then pick a floor from the row below."></canvas>
 <div id="turn" class="panel big" role="status"></div>
 <div id="rnd"><button id="bMenu">Menu</button><button id="bSnd">Sound on</button></div>
 <div id="side" class="panel"></div>
