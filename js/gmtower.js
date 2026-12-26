@@ -79,12 +79,12 @@ async function myTurn(g){
 }
 async function foeTurn(g){
   g.busy = true; g.phase = ''; hud(); await wait(1000); if (G !== g) return; const ok = rnd() < g.foe.acc; let i;
-  if (ok){ say('They got it right', 1300); await wait(700); if (G !== g) return; i = tbPick(g.t, tbSwing(g.t, true), g.foe.hand); } else { fx.crack(); say('They got it wrong!', 1700); i = await choose(g, 'theirs'); }
+  if (ok){ say('They got it right', 1300); await wait(300); if (G !== g) return; i = await sent(g, tbPick(g.t, tbSwing(g.t, true), g.foe.hand)); } else { fx.crack(); say('They got it wrong!', 1700); i = await choose(g, 'theirs'); }
   if (G !== g) return; await drop(g, i, ok); if (G === g) after(g);
 }
 // you pick a floor: one of yours, or one of theirs when they missed
 async function choose(g, ph){ g.busy = false; g.hov = -1; g.phase = ph; hud(); const i = await new Promise(r => { g.pick = r; }); if (G !== g) return; g.pick = null; g.busy = true; g.phase = ''; return i; }
-async function sent(g, i, s){ g.phase = 'sent'; g.hov = -1; hud(); say(s, 1700); await wait(700); if (G !== g) return; g.hov = i; hud(); await wait(1100); g.phase = ''; return i; }
+async function sent(g, i, s){ g.phase = 'sent'; g.hov = -1; hud(); if (s) say(s, 1700); await wait(700); if (G !== g) return; g.hov = i; hud(); await wait(1100); g.phase = ''; return i; }
 /* It swings until someone lets go: you, by clicking (whenever you like), or the rival, as near to the moment they wanted
    as their hand allows. Then it drops straight down */
 async function drop(g, i, ok){
@@ -158,7 +158,8 @@ function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
   if (g.mode === 'battle') s.innerHTML = `<div class="vs sm"><div><b>${g.score[0]}</b>You</div><div><b>${g.score[1]}</b><span>${F}</span></div></div><div class="left">${[0, 1].map(k => `<p>${k ? 'Their' : 'Your'} floors left</p><div>${t.hands[k].slice().sort((a, b) => a.w - b.w).map(f => `<b class="c${k}">${f.w}</b>`).join('')}</div>`).join('')}</div>`; else if (g.mode === 'sky') s.innerHTML = board(g); else s.innerHTML = `<div class="nums"><div><b>${save.climb}</b>your tallest so far</div></div>`; s.style.display = g.mode === 'climb' && !save.climb ? 'none' : '';
   const wd = t.wind; $('#turn').innerHTML = (g.over || t.over ? '' : (dr ? '<span>Click to drop it</span>' : pk ? `<span>${g.phase === 'mine' ? 'Pick a floor' : 'Pick one of their floors'}</span>` : t.solo ? `<span>${storyN(tbTall(t))}</span>` : `<span>${t.who ? (g.v.hook ? `${F} is dropping this one` : `${F}’s turn`) : 'Your turn'}</span>`) + (t.solo ? `<span class="tn">turn ${Math.min(TB.turns, t.turn + 1)} of ${TB.turns}</span>` : '')) + (wd && !t.over ? `<span class="wind"><svg viewBox="0 0 44 44"><g transform="${wd < 0 ? 'translate(44 0) scale(-1 1)' : ''}"><path d="M8 40V5" stroke="#33434f" stroke-width="4" stroke-linecap="round"/><path d="M10 7Q20 2 27 7T42 8L38 15L42 22Q34 25 27 21T10 22Z" fill="#cf3f32"/></g></svg></span>` : ''); $('#turn').style.display = $('#turn').textContent ? '' : 'none';
-  const show = pk || g.phase === 'sent', key = show ? g.phase + t.hands[t.who].map(f => f.n).join() : ''; H.classList.toggle('on', show); H.classList.toggle('foe', g.phase === 'theirs');
+  const show = pk || g.phase === 'sent', key = show ? g.phase + t.hands[t.who].map(f => f.n).join() : ''; H.classList.toggle('on', show); H.classList.toggle('foe', !!t.who);
+  if (show){ const box = t.who ? $('#rgt') : $('#lft'); if (t.who) box.style.top = s.getBoundingClientRect().bottom + 12 + 'px'; if (H.parentNode !== box) box.prepend(H); }   // your floors on the left, theirs on the right
   if (H._k !== key){ H._k = key; if (show) H.innerHTML = t.hands[t.who].map((f, i) => [f, i]).sort((a, b) => a[0].w - b[0].w).map(([f, i]) => tk(f, i, pk)).join('') + (g.phase === 'mine' && tbCanRoof(t) ? '<button id="roof">Put the roof on</button>' : ''); }
   H.querySelectorAll('.tk').forEach(e => e.classList.toggle('sel', +e.dataset.t === g.hov)); document.body.dataset.drop = dr ? 1 : ''; tip();
 }

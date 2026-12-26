@@ -33,7 +33,7 @@ body[data-drop="1"] #cv{cursor:pointer}
 .tk{height:88px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 5px;border-radius:8px;background:#edeade}.tk i{border-bottom:3px solid #0003}.tk span{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.1;text-align:left}.tk strong{font:800 28px/1 "Barlow Condensed",sans-serif}.tk:disabled{cursor:default}
 .tk:hover:not(:disabled),.tk.sel{background:#ffe3a3;box-shadow:0 0 0 3px var(--brass)}
 #roof{grid-column:1/-1;padding:11px;border-radius:8px;background:var(--red);color:#fff;font:800 22px/1.05 "Barlow Condensed",sans-serif}#roof:hover{filter:brightness(1.1)}
-#lft{position:fixed;left:20px;top:76px;width:min(330px,30vw);display:flex;flex-direction:column;gap:12px;z-index:2;max-height:calc(100% - 84px);overflow:auto}
+#lft,#rgt{position:fixed;top:76px;width:min(330px,30vw);display:flex;flex-direction:column;gap:12px;z-index:2;max-height:calc(100% - 84px);overflow:auto}#lft{left:20px}#rgt{right:20px;top:240px;max-height:calc(100% - 248px)}
 .left p{font-size:14px;margin:10px 0 4px}.left div{display:flex;flex-wrap:wrap;gap:3px;min-height:24px}.left b{font:800 17px/24px "Barlow Condensed",sans-serif;width:20px;text-align:center;border-radius:4px;color:#fff;background:#17506b}.left .c1{background:#7a1f17}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.modes button{display:flex;flex-direction:column;text-align:left;font-size:15px;line-height:1.35;padding:0 14px 14px;border-radius:10px;background:#edeade;overflow:hidden;transition:transform .15s}.modes button:hover{transform:translateY(-4px);background:#ffe3a3}
 .modes b{font:800 28px/1 "Barlow Condensed",sans-serif;margin:12px 0 6px}.modes em{font-style:normal;font-size:14px;color:#6a4a00;margin-top:auto;padding-top:10px}
@@ -58,7 +58,7 @@ body[data-drop="1"] #cv{cursor:pointer}
 @media(max-height:740px){.tk{height:60px;padding:5px}.tk i{zoom:.55}.tk strong{font-size:22px}#tip{padding:12px 14px;font-size:15px}#tip .face{width:36px;height:36px;font-size:20px}#tip .who{margin-bottom:6px}}
 @media(max-width:899px){#small{display:grid}}
 @media(prefers-reduced-motion:reduce){.look{animation:none}}
-body:not([data-mode]) :is(#turn,#rnd,#side,#lev,#lft){display:none}
+body:not([data-mode]) :is(#turn,#rnd,#side,#lev,#lft,#rgt){display:none}
 </style></head><body>
 <canvas id="cv" tabindex="0" aria-label="The building site. Answer the question, pick a floor, then click to drop it."></canvas>
 <div id="turn" class="panel big" role="status"></div>
@@ -67,6 +67,7 @@ body:not([data-mode]) :is(#turn,#rnd,#side,#lev,#lft){display:none}
 <svg id="lev" viewBox="-240 0 480 60" aria-hidden="true"></svg>
 <div id="lft"><div id="hand" class="panel"></div><div id="tip" class="panel" role="status"><div class="who"><div class="face">👷‍♀️</div><h2>Dolores</h2></div><div id="tipT"></div><button id="tipX">Got it</button></div></div>
 <div id="q" class="panel"></div>
+<div id="rgt"></div>
 <div id="say" class="big" role="status"></div>
 
 <div id="over"><div id="card" class="panel"></div></div>
