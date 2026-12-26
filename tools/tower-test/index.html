@@ -17,13 +17,17 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 #sky{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 18px 8px 12px}
 #sky svg{width:44px;height:44px;display:block}
 #skyN{font-size:24px;min-width:92px}
-#pips{display:flex;gap:5px}#pips i{width:16px;height:16px;border-radius:50%;background:#d9dcd6}#pips i.on{background:var(--steel)}#pips i.last{background:var(--red)}
+#pips{font-size:17px;min-width:104px}#pips.soon{color:var(--red);font-weight:700}
 #rent{position:fixed;top:14px;left:20px;padding:8px 16px;font-size:30px}
 #rent small{display:block;font:600 14px/1.2 Barlow,sans-serif}
 #rnd{position:fixed;top:14px;right:20px;display:flex;gap:8px}
 #rnd button{height:44px;padding:0 14px;border-radius:22px;background:var(--steel);color:#fff}
 /* balance */
-#lev{position:fixed;left:55%;transform:translateX(-50%);bottom:134px;width:min(440px,38vw);height:46px;pointer-events:none}
+#lev{position:fixed;left:55%;transform:translateX(-50%);bottom:126px;width:min(500px,42vw);aspect-ratio:480/80;pointer-events:none;overflow:visible}
+.look{animation:look 1s ease-in-out infinite alternate}@keyframes look{from{filter:drop-shadow(0 0 2px #ffd36b)}to{filter:drop-shadow(0 0 9px #ffc21f) drop-shadow(0 0 3px #ffc21f)}}
+#tip{position:fixed;left:20px;top:100px;width:min(330px,28vw);padding:16px 18px;display:none;font-size:17px}#tip.on{display:block}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:10px;font-size:15px}.face{width:52px;height:52px;border-radius:50%;background:#f3c65f;display:grid;place-items:center;font-size:30px;flex:none}.who h2{font-size:22px}.who h1{margin:0!important}
+#tipX{margin-top:12px;padding:8px 14px;border-radius:8px;background:#edeade;font-weight:700}#tipX:hover{background:#dfdbca}
 /* trucks */
 #bar{position:fixed;left:0;right:0;bottom:0;height:124px;padding:10px 20px 14px;display:flex;justify-content:center;gap:14px;background:#4b555c}
 .tk{position:relative;width:226px;display:grid;grid-template-columns:54px 1fr;gap:2px 10px;align-items:center;text-align:left;padding:8px 12px;border-radius:8px;background:var(--paper);border-bottom:8px solid var(--k);transition:transform .15s}
@@ -32,7 +36,8 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 .tk em{grid-row:1/4;font-style:normal;font-size:40px;line-height:1;text-align:center}
 .tk b{font:800 21px/1 "Barlow Condensed",sans-serif}.tk span{font-size:14px;line-height:1.1}
 .wt{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}.wt i{width:12px;height:13px;background:var(--steel);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
-.tk .sp{color:#9a5a00}
+.tk .mny{font-size:17px}.tk .sp{color:#9a5a00}
+.go.alt{background:#edeade;color:var(--ink);margin-left:10px}#card .how{max-height:none;margin:14px 0}#card .how li b{display:block;color:var(--ink);font:800 21px/1.1 "Barlow Condensed",sans-serif}
 #roof{width:170px;border-radius:8px;background:var(--red);color:#fff;font:800 24px/1.05 "Barlow Condensed",sans-serif;border-bottom:8px solid #8f271d}
 #roof:disabled{background:#6d767c;border-color:#59626a;color:#d8dcde;cursor:default}
 #roof:hover:not(:disabled){filter:brightness(1.1)}#roof small{display:block;font:600 14px/1.2 Barlow,sans-serif}
@@ -60,14 +65,15 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 #small{position:fixed;inset:0;display:none;place-items:center;background:var(--paper);padding:30px;text-align:center;font-size:18px}
 @media(max-width:899px){#small{display:grid}}
 @media(max-width:1180px){.tk{width:190px;grid-template-columns:40px 1fr}.tk em{font-size:30px}#roof{width:130px;font-size:20px}}
-@media(prefers-reduced-motion:reduce){.ck.rdy{animation:none}}
+@media(prefers-reduced-motion:reduce){.ck.rdy,.look{animation:none}}
 </style></head><body>
 <canvas id="cv" tabindex="0" aria-label="The building site. Pick a truck, then choose a side with the left and right arrows and press Enter."></canvas>
 <div id="rent" class="panel big"><span id="rentN">$0</span><small id="rentS"></small></div>
-<div id="sky" class="panel"><div id="skyI"></div><div id="skyN" class="big"></div><div id="pips" role="img"></div></div>
+<div id="sky" class="panel"><div id="skyI"></div><div id="skyN" class="big"></div><div id="pips"></div></div>
 <div id="rnd"><button id="bHow">How it works</button><button id="bSnd">Sound on</button></div>
-<svg id="lev" viewBox="-230 0 460 46" aria-hidden="true"></svg>
+<svg id="lev" viewBox="-240 0 480 80" aria-hidden="true"></svg>
 <div id="cks"></div>
+<div id="tip" class="panel" role="status"><div class="who"><div class="face">👷‍♀️</div><h2>Dolores</h2></div><div id="tipT"></div><button id="tipX">Got it</button></div>
 <div id="q" class="panel"></div>
 <div id="stand" class="panel"><h2>Hold on!</h2><div id="lights"><i></i><i></i><i></i></div></div>
 <div id="say" class="big" role="status"></div>

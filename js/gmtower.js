@@ -9,7 +9,7 @@ const STN = {gale: 'Gale', quake: 'Earthquake', freeze: 'Deep freeze'};
 const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-let W = 0, H = 0, G = null, save = Object.assign({best: 0, city: [], acc: [], met: 0}, store.get('tw.rough', {}));
+let W = 0, H = 0, G = null, save = Object.assign({best: 0, city: [], acc: [], seen: {}}, store.get('tw.rough', {}));
 
 /* ---- sound: only knocks, cracks and wind, made from noise ---- */
 let AC = null, snd = store.get('tw.snd', true);
@@ -60,7 +60,7 @@ async function say(s, ms = 1500){ const e = $('#say'); e.textContent = s; e.clas
 /* ---- the three things a turn can be ---- */
 async function build(){
   if (G.busy || !G.held) return; G.busy = true; const f = G.held, pos = G.pos, g = G; hud();
-  const ok = await ask(nextQ(), f.n); if (G !== g) return;
+  const ok = await ask(nextQ(), `${f.n}, on the ${pos < 0 ? 'left' : 'right'}`); if (G !== g) return;
   if (ok){ G.me.drop = {f, pos, y: 1}; await tween(520, k => { G.me.drop.y = 1 - k * k; }); if (G !== g) return; const r = twAdd(T(), f, pos); G.me.drop = null; G.held = null; thump(G.me, f); G.note = {s: '+$' + r, at: 0, mood: twTop(T()).mood}; }
   else { G.me.drop = {f, pos, y: 1, miss: true, x: 0}; await tween(360, k => { G.me.drop.x = Math.sin(k * Math.PI * .5); }); fx.crack(); G.me.shake = 1;
     twCrack(T(), f.c, G.lastMiss, rnd); cracks(); await tween(520, k => { G.me.drop.fall = k; }); G.me.drop = null; G.held = null; }
@@ -98,9 +98,11 @@ async function endTurn(g){
     G.me.peak = big(mine.to); if (his) G.ri.peak = big(his.to);
     if (held){ if (st.t !== 'freeze') twGrow(T()); } if (his && rh && st.t !== 'freeze') twGrow(G.ri.t);
     if (!rh && his) rivalTip(); G.ri.force = null;
-    if (held){ G.me.force = null; G.w.k++; G.hit = false; G.w.dir = rnd() < .5 ? -1 : 1; tween(1000, k => { calm(1 - k); }); }
+    if (held){ G.me.force = null; G.w.k++; G.hit = false; G.w.dir = rnd() < .5 ? -1 : 1; tween(1000, k => { calm(1 - k); }); say('Still standing!', 1300); }
   } else if (!rh && G.ri.t.state === 'up') rivalTip();
   if (!held){
+    const lim = Math.max(0, twLimit(T())), over = Math.round(Math.abs(due ? G.me.peak : T().lean) - lim), cr = TW.lim - lim;
+    G.why = `${due ? {gale: 'The gale pushed', quake: 'The earthquake shook', freeze: 'The ice dragged'}[storm().t] + ' the needle' : 'The needle went'} ${over} notch${over > 1 ? 'es' : ''} into the red.${cr ? ` Cracks had taken ${cr} of the ${TW.lim} green ones.` : ''}`;
     if (!await lastStand(g)) return; if (G !== g) return;
     if (due){ G.w.k++; G.w.dir = rnd() < .5 ? -1 : 1; tween(1000, k => { calm(1 - k); }); }
   }
@@ -149,12 +151,12 @@ async function finish(g, lost){
   const vs = up ? (!his ? 'Their tower fell, so the block is yours.' : me.rent > ri.rent ? `Theirs only makes $${ri.rent}, so the block is yours.` : me.rent === ri.rent ? 'Theirs makes exactly the same. Neither of you gets the block.' : `Theirs makes $${ri.rent}, so they take the block.`) : his ? `Across the street, theirs is finished and making $${ri.rent}.` : 'Theirs came down too. The whole block is rubble.';
   const rec = up && me.rent > save.best; if (rec) save.best = me.rent;
   save.city = [...save.city, up ? {c: me.floors.map(f => f.kind)} : {r: 1}].slice(-14); store.set('tw.rough', save); await wait(700); if (G !== g) return;
-  card(`<h1>${up ? 'It’s finished' : 'It all came down'}</h1><div class="nums"><div><b>${n}</b>floors</div><div><b>$${up ? me.rent : lost}</b>${up ? 'rent, yours for good' : 'rent, gone'}</div><div><b>${G.right} of ${G.asked}</b>answered right</div></div><p>${vs}${rec ? ' It’s also your best tower yet.' : save.best ? ` Your best finished tower made $${save.best}.` : ''}</p>${G.missed.length ? `<ul>${G.missed.map(q => `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : ''}<button class="go" data-a="new">Build another</button>`);
+  card(`<h1>${up ? 'It’s finished' : 'It all came down'}</h1><div class="nums"><div><b>${n}</b>floor${n === 1 ? '' : 's'}</div><div><b>$${up ? me.rent : lost}</b>${up ? 'rent, yours for good' : 'rent, gone'}</div><div><b>${G.right} of ${G.asked}</b>answered right</div></div>${up ? '' : `<p>${G.why || ''}</p>`}<p>${vs}${rec ? ' It’s also your best tower yet.' : save.best ? ` Your best finished tower made $${save.best}.` : ''}</p>${G.missed.length ? `<ul>${G.missed.map(q => `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : ''}<button class="go" data-a="new">Build another</button>`);
 }
-function card(h){ $('#card').innerHTML = h; $('#over').classList.add('on'); const b = $('#card .go'); b.focus({preventScroll: true}); }
-$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; $('#over').classList.remove('on'); if (a.dataset.a === 'new') fresh(); cv.focus({preventScroll: true}); };
-const HOW = `<h1>Dolores, site boss</h1><p>“Three trucks come by every time. Pick one and tell the crane which side it hangs out over, left or right. Get your question right and it goes up. Get it wrong and the load hits the building, and now we’ve got a crack.</p><p>Nothing sits straight around here. Every floor pulls the building toward the side it hangs over, and the more weights on the truck, the harder it pulls. The heavy ones bring in the big rent. Watch the level at the bottom. If the needle leaves the green, we’re in trouble.</p><p>Something nasty blows in every six turns. The striped part of the level shows how far it’ll shove us. Cracks make the green part smaller, so get them mended. The scaffolding takes three turns to go up, then you get another go at the question you missed.</p><p>Once we’re six floors up you can call for the roof. That’s one more question. Until it’s on, we don’t get a cent of the rent. The crew across the street is after this block too, and it goes to whoever’s finished tower makes more. Oh, and some of these people can’t stand living next to each other, and they’ll pay less if you make them.”</p>`;
-$('#bHow').onclick = () => card(HOW + '<button class="go" data-a="x">Back to the site</button>');
+function card(h){ $('#card').innerHTML = h; $('#over').classList.add('on'); tip(); const b = $('#card .go'); b.focus({preventScroll: true}); }
+$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; $('#over').classList.remove('on'); if (a.dataset.a === 'new') fresh(); if (a.dataset.a === 'tips'){ save.seen = {}; store.set('tw.rough', save); } tip(); cv.focus({preventScroll: true}); };
+const HOW = `<div class="who"><div class="face">👷‍♀️</div><div><h1>Dolores</h1>Site boss</div></div><ul class="how"><li><b>Build</b>Pick a truck and a side, then answer. Miss it and the load cracks the building.</li><li><b>Mend</b>Click a hammer to answer the question you missed and fix that crack.</li><li><b>Put the roof on</b>From six floors up. One more question, and the rent is yours for good.</li></ul><p>“Every one of those is a turn, and a storm hits every six turns. Keep the needle out of the red and we’ll be fine.”</p>`;
+$('#bHow').onclick = () => card(HOW + '<button class="go" data-a="x">Back to the site</button><button class="go alt" data-a="tips">Walk me through it again</button>');
 const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
 
 /* ---- the panels ---- */
@@ -163,11 +165,11 @@ const ICO = {gale: d => `<svg viewBox="0 0 44 44" role="img" aria-label="Blowing
   freeze: () => '<svg viewBox="0 0 44 44"><g stroke="#2f83b8" stroke-width="3.6" stroke-linecap="round">' + [0, 60, 120].map(a => `<path transform="rotate(${a} 22 22)" fill="none" d="M22 4V40M16 8L22 14L28 8M16 36L22 30L28 36"/>`).join('') + '</g></svg>'};
 function hud(){
   const t = T(), st = storm(), left = TW.every - G.w.turn % TW.every, n = t.floors.length;
-  $('#rentN').textContent = '$' + t.rent; $('#rentS').textContent = t.state === 'done' ? 'yours for good' : n ? `riding on ${n} floor${n > 1 ? 's' : ''}` : 'nothing built yet';
-  $('#skyI').innerHTML = ICO[st.t](G.w.dir); $('#skyN').textContent = STN[st.t]; $('#pips').innerHTML = Array.from({length: TW.every}, (_, i) => `<i class="${G.hit || i < TW.every - left ? 'on' : i === TW.every - 1 ? 'last' : ''}"></i>`).join(''); $('#pips').setAttribute('aria-label', `${left} turn${left > 1 ? 's' : ''} away`);
+  $('#rentN').textContent = '$' + t.rent; $('#rentS').textContent = t.state === 'done' ? 'yours for good' : t.state === 'fell' ? 'gone' : 'yours once the roof is on';
+  $('#skyI').innerHTML = ICO[st.t](G.w.dir); $('#skyN').textContent = STN[st.t]; $('#pips').textContent = G.hit ? 'here now' : left === 1 ? 'after this turn' : `in ${left} turns`; $('#pips').classList.toggle('soon', G.hit || left < 3);
   const off = G.busy || G.over;
-  $('#bar').innerHTML = G.offer.map((f, i) => `<button class="tk${G.held === f ? ' sel' : ''}" data-t="${i}" style="--k:${COL[f.kind]}"${off ? ' disabled' : ''}><em>${f.ic}</em><b>${f.n}</b><span><span class="wt" role="img" aria-label="${'pulls ' + f.w}">${'<i></i>'.repeat(f.w)}</span>$${f.r}</span><span class="${f.special ? 'sp' : ''}">${f.kind}${f.special ? ', special' : ''}</span></button>`).join('') + `<button id="roof"${off || n < TW.roofAt ? ' disabled' : ''}>Call for the roof${n < TW.roofAt ? `<small>from ${TW.roofAt} floors</small>` : ''}</button>`;
-  cracks();
+  $('#bar').innerHTML = G.offer.map((f, i) => `<button class="tk${G.held === f ? ' sel' : ''}" data-t="${i}" style="--k:${COL[f.kind]}"${off ? ' disabled' : ''}><em>${f.ic}</em><b>${f.n}</b><span class="mny${f.special ? ' sp' : ''}">$${twRent(t, f)} rent</span><span class="wt" role="img" aria-label="${f.w} weights">${'<i></i>'.repeat(f.w)}</span></button>`).join('') + `<button id="roof"${off || n < TW.roofAt ? ' disabled' : ''}>Put the roof on${n < TW.roofAt ? `<small>from ${TW.roofAt} floors</small>` : ''}</button>`;
+  cracks(); tip();
 }
 function cracks(){
   const t = T(); $('#cks').innerHTML = t.state === 'fell' || G.me.bits ? '' : t.cracks.map((c, i) => `<button class="ck ${c.wait > 0 ? 'wait' : 'rdy'}" data-c="${i}"${G.busy || c.wait > 0 ? ' disabled' : ''} title="${c.wait > 0 ? `Scaffolding is up in ${c.wait} turn${c.wait > 1 ? 's' : ''}` : 'Mend this crack'}" aria-label="${c.wait > 0 ? `Crack, scaffolding up in ${c.wait}` : 'Mend this crack'}">${c.wait > 0 ? '<svg viewBox="0 0 26 26"><path d="M15 1L8 9L15 13L9 25" fill="none" stroke="#cf3f32" stroke-width="' + (1.6 + c.sz * 1.2) + '" stroke-linejoin="round"/></svg><i>' + c.wait + '</i>' : '<svg viewBox="0 0 26 26"><path d="M3 23L14 11" stroke="#a5692c" stroke-width="4" stroke-linecap="round"/><path d="M9 8L15 2L24 10L18 16Z" fill="#33434f"/></svg>'}</button>`).join('');
@@ -179,21 +181,48 @@ window.onpointermove = e => { if (G.held && !G.busy) aim(e.clientX); };
 cv.onclick = e => { if (G.held && !G.busy){ aim(e.clientX); build(); } };
 cv.onkeydown = e => { if (!G.held || G.busy) return; if (e.key === 'ArrowLeft') G.pos = -1; else if (e.key === 'ArrowRight') G.pos = 1; else if (e.key === 'Enter') build(); else return; e.preventDefault(); };
 
-/* ---- the level at the foot of the tower ---- */
+/* ---- the level at the foot of the tower ----
+   One notch is one weight. Green is what the tower holds, a cracked notch is one the cracks have taken, red is a fall.
+   The storm's own sign sits on the notch where it will push the needle. */
+const CELL = 11, NMAX = 20, SGN = {gale: '#24303a', quake: '#8a4b22', freeze: '#2f83b8'};
 function level(){
-  const t = T(), st = storm(), X = v => clamp(v, -26, 26) * 8.6, prev = G.held && !G.busy, lean = prev ? t.lean + G.held.w * G.pos : t.lean;
-  let lim = twLimit(t); const later = st.t === 'freeze' ? Math.max(0, TW.lim - t.cracks.reduce((a, c) => a + Math.min(2, c.sz + 1), 0)) : lim, L = Math.max(0, lim);
-  const to = twReach(lean, st, G.w.dir), a = Math.min(lean, ...to), b = Math.max(lean, ...to), show = G.me.force != null ? G.me.force : lean, bad = to.some(x => twOverLimit(x, later));
-  $('#lev').innerHTML = `<defs><pattern id="hz" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="${bad ? '#f3b7ae' : '#ffffff'}"/><rect width="4.5" height="9" fill="${bad ? '#cf3f32' : '#7a8790'}"/></pattern></defs>
-    <rect x="-229" y="1" width="458" height="44" rx="9" fill="#33434f"/><rect x="-222" y="8" width="444" height="30" rx="4" fill="#e9b3aa"/><rect x="${X(-L)}" y="8" width="${X(L) * 2}" height="30" fill="#9fd3ae"/>
-    ${later < lim ? `<path d="M${X(-later)} 8V38M${X(later)} 8V38" stroke="#2f83b8" stroke-width="3" stroke-dasharray="4 4"/>` : ''}
-    ${G.over ? '' : `<rect x="${X(a)}" y="16" width="${Math.max(2, X(b) - X(a))}" height="14" rx="3" fill="url(#hz)" stroke="#33434f" stroke-width="1"/>`}
-    <path d="M0 8V14M0 32V38" stroke="#33434f" stroke-width="2"/>${prev ? `<path d="M${X(t.lean)} 8V38" stroke="#24303a" stroke-width="2" opacity=".4"/>` : ''}
-    <path d="M${X(show)} 5V41" stroke="#24303a" stroke-width="6" stroke-linecap="round"/><path d="M${X(show)} 5V41" stroke="${twOverLimit(show, lim) ? '#ff6a58' : '#ffd36b'}" stroke-width="2.6" stroke-linecap="round"/>`;
+  const t = T(), st = storm(), X = v => clamp(v, -NMAX, NMAX) * CELL, prev = G.held && !G.busy, lean = prev ? t.lean + G.held.w * G.pos : t.lean, lim = Math.max(0, twLimit(t));
+  const later = st.t === 'freeze' ? Math.max(0, TW.lim - t.cracks.reduce((a, c) => a + Math.min(2, c.sz + 1), 0)) : lim, to = twReach(lean, st, G.w.dir), show = G.me.force != null ? G.me.force : prev ? G.me.lean : lean;
+  let h = '<rect x="-236" y="34" width="472" height="38" rx="9" fill="#33434f"/>';
+  for (let v = -NMAX; v <= NMAX; v++){ const a = Math.abs(v); h += `<rect x="${v * CELL - CELL / 2 + .7}" y="40" width="${CELL - 1.4}" height="26" rx="2" fill="${a <= lim ? (v ? '#8fd0a3' : '#e9f7ec') : a <= TW.lim ? '#c98d7f' : '#d9574a'}"/>`; if (a > lim && a <= TW.lim) h += `<path d="M${v * CELL + 1} 40L${v * CELL - 2} 50L${v * CELL + 2} 55L${v * CELL - 1} 66" stroke="#4a201a" stroke-width="1.6" fill="none"/>`; }
+  if (!G.over && !G.hit) to.forEach(v => { const bad = twOverLimit(v, later), x = X(v), c = bad ? '#cf3f32' : '#2d8a58', d = Math.sign(v - lean) || 1;
+    if (Math.abs(x - X(lean)) > 20) h += `<path d="M${X(lean) + d * 6} 27H${x - d * 17}" stroke="${c}" stroke-width="3" stroke-dasharray="6 4"/>`;
+    h += `<path d="M${x - 5} 29H${x + 5}L${x} 38Z" fill="${c}"/><circle cx="${x}" cy="16" r="14.5" fill="#fffdf6" stroke="${c}" stroke-width="3.5"/><g transform="translate(${x - 9.5} 6.5) scale(.43)">${ICO[st.t](G.w.dir).replace(/<\/?svg[^>]*>/g, '')}</g>`; });
+  if (prev) h += `<path d="M${X(t.lean)} 38V68" stroke="#24303a" stroke-width="2.5" opacity=".45"/>`;
+  h += `<path d="M${X(show)} 32V74" stroke="#24303a" stroke-width="8" stroke-linecap="round"/><path d="M${X(show)} 32V74" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/>`;
+  const el = $('#lev'); if (el._h !== h){ el._h = h; el.innerHTML = h; }
 }
 
+/* ---- Dolores, on the job: she says each thing once, when it first comes up ---- */
+const way = () => G.w.dir > 0 ? 'right' : 'left';
+const TIPS = [
+  ['mend', () => T().cracks.some(c => c.wait <= 0), () => 'Scaffolding’s up. Click the hammer and you get another go at the question you missed. Get it right and the crack’s gone.', '#cks'],
+  ['crack', () => T().cracks.length, () => 'That load hit the wall and left a crack, so the building can’t lean as far as it could. My guys need three turns to get scaffolding up there.', '#lev'],
+  ['side', () => G.held, () => 'Now pick a side and click. It’ll hang out that way, and it pulls the whole building with it.', ''],
+  ['truck', () => !T().floors.length, () => 'Morning! Three trucks, three floors. Click the one you want.', '#bar'],
+  ['notch', () => T().floors.length, () => 'See the needle? Every weight on a truck moves it one notch. If it ends up in the red, the building goes over.', '#lev'],
+  ['gale', () => G.w.turn >= 2 && storm().t === 'gale', () => `There’s a gale coming, blowing ${way()}. The flag is where it’s going to push the needle. If the flag’s in the red when it hits, so are we.`, '#sky,#lev'],
+  ['rival', () => G.w.turn >= 3 && G.ri.t.state === 'up', () => 'That’s the other crew across the street. Whoever finishes the building with the most rent gets the whole block.', '#rent'],
+  ['roof', () => T().floors.length >= TW.roofAt, () => 'We’re tall enough for a roof. We don’t see any of that rent until it’s on, but more floors would mean more rent. Your call.', '#roof'],
+  ['quake', () => storm().t === 'quake', () => 'Earthquake’s next. That one shakes us both ways, so there are two marks to watch.', '#sky,#lev'],
+  ['freeze', () => storm().t === 'freeze', () => 'Deep freeze on the way. The ice piles up on whichever side we’re leaning, and it opens up every crack we’ve got.', '#sky,#lev']];
+let tipNow = null;
+function tip(){
+  const el = $('#tip'); document.querySelectorAll('.look').forEach(e => e.classList.remove('look'));
+  if (G.busy || G.over || $('#over').classList.contains('on')){ el.classList.remove('on'); if (G.busy && tipNow){ save.seen[tipNow] = 1; tipNow = null; store.set('tw.rough', save); } return; }
+  if (tipNow === 'truck' && G.held){ save.seen.truck = 1; tipNow = null; }
+  const at = TIPS.find(x => x[0] === tipNow) || TIPS.find(x => !save.seen[x[0]] && x[1]()); if (!at){ el.classList.remove('on'); return; }
+  tipNow = at[0]; $('#tipT').textContent = at[2](); el.classList.add('on'); if (at[3]) document.querySelectorAll(at[3]).forEach(e => e.classList.add('look'));
+}
+$('#tipX').onclick = () => { if (tipNow){ save.seen[tipNow] = 1; tipNow = null; store.set('tw.rough', save); } tip(); };
+
 /* ---- drawing ---- */
-const gy = () => H - 186, cxOf = i => i ? W * .85 : W * .55;
+const gy = () => H - 212, cxOf = i => i ? W * .85 : W * .55;
 // where every floor of a tower is, bent by its lean
 function place(s, x0, extra = 0){
   const t = s.t, n = t.floors.length, k = G.sc, A = clamp(s.lean, -26, 26) / 12 * .13, out = []; let x = x0, y = gy();
@@ -252,16 +281,16 @@ function crane(){
   if (d && d.miss){ const from = {x: land.x + 120, y: land.y - 48}; x = lerp(from.x, s.top.x + (FW * .62) * k, d.x); y = lerp(from.y, s.top.y + FH * .4 * k, d.x); a = -.3 * d.x; if (d.fall){ y += (gy() - y) * d.fall * d.fall; x += 60 * d.fall; a += d.fall * 1.6; cx.globalAlpha = 1 - d.fall * .8; } }
   else { const lift = d ? d.y * 48 : 48 + Math.sin(G.time * 1.6) * (CALM ? 0 : 2.5); x = land.x; y = land.y - lift; a *= d ? 1 - d.y : 0; }
   if (!f && !(d && d.roof)){ x = mx + 150; cx.strokeStyle = '#33434f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, jy); cx.lineTo(x, jy + 22); cx.stroke(); cx.lineWidth = 4; cx.beginPath(); cx.arc(x - 4, jy + 27, 5, -1, 2.6); cx.stroke(); return; }
-  if (!d) { block({...land, a: s.top.a}, {...f, pos}, k, .28); }
+  if (!d && !G.busy) for (const p of [-1, 1]){ const po2 = p * f.out, gx = s.top.x + Math.cos(s.top.a) * po2 * ST * k + Math.sin(s.top.a) * FH / 2 * k, g2 = s.top.y - FH / 2 * k + Math.sin(s.top.a) * po2 * ST * k, on = p === pos; if (on) block({x: gx, y: g2, a: s.top.a}, {...f, pos: p}, k, .4);
+    const ax = s.top.x + p * ((FW / 2 + 2.1 * ST) * k + 34); cx.fillStyle = on ? '#e8a93a' : '#fffdf6'; cx.strokeStyle = '#24303a'; cx.lineWidth = 3; cx.beginPath(); cx.arc(ax, g2, on ? 23 : 19, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = '#24303a'; cx.beginPath(); cx.moveTo(ax + p * 10, g2); cx.lineTo(ax - p * 6, g2 - 10); cx.lineTo(ax - p * 6, g2 + 10); cx.fill(); }
   if (!(d && d.fall)){ cx.strokeStyle = '#33434f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, jy); cx.lineTo(x, y - (FH / 2 + 14) * k); cx.moveTo(x - 60 * k, y - FH / 2 * k); cx.lineTo(x, y - (FH / 2 + 14) * k); cx.lineTo(x + 60 * k, y - FH / 2 * k); cx.stroke(); }
   if (d && d.roof) roofAt({x, y: y + FH / 2 * k, a}, k); else block({x, y, a}, {...f, pos}, k); cx.globalAlpha = 1;
-  if (!d && !G.busy){ const r = twRent(T(), f), m = twMood(twTop(T()), f); cx.font = '800 26px "Barlow Condensed", sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; const tx = x + (FW / 2) * k + 16; cx.lineWidth = 5; cx.strokeStyle = '#24303a'; cx.strokeText('$' + r, tx, y); cx.fillStyle = '#ffe08a'; cx.fillText('$' + r, tx, y); if (m){ cx.font = '20px serif'; cx.fillText(m > 0 ? '❤️' : '💢', tx + 50, y); } }
 }
 function frame(now){
   const dt = Math.min(.04, (now - (G.last || now)) / 1000); G.last = now; G.time = (G.time || 0) + dt;
   const R = devicePixelRatio || 1; if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)){ cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); } W = innerWidth; H = innerHeight; cx.setTransform(R, 0, 0, R, 0, 0);
   scene(dt); tower(G.ri, cxOf(1), false, dt); const P = tower(G.me, cxOf(0), true, dt); crane();
-  cx.font = '800 22px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const rn = G.ri.t.floors.length, rs = G.ri.t.state; cx.fillStyle = '#24303a'; cx.fillText(rs === 'fell' ? 'Rival: rubble' : `Rival: $${G.ri.t.rent}${rs === 'done' ? ', finished' : rn ? ` on ${rn} floor${rn === 1 ? '' : 's'}` : ''}`, cxOf(1), gy() + 30);
+  cx.font = '800 22px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const rn = G.ri.t.floors.length, rs = G.ri.t.state; cx.fillStyle = '#24303a'; cx.fillText(rs === 'fell' ? 'Rival: rubble' : `Rival: $${G.ri.t.rent}${rs === 'done' ? ', finished' : rn ? ` on ${rn} floor${rn === 1 ? '' : 's'}` : ''}`, cxOf(1), gy() + 32);
   if (G.dark > .02 && G.gust){ cx.strokeStyle = `rgba(255,255,255,${.35 * G.dark})`; cx.lineWidth = 2; cx.beginPath(); for (const [x, y, r] of flakes){ const X = ((x * W + G.time * 1500 * r * Math.sign(G.gust)) % W + W) % W; cx.moveTo(X, y * gy()); cx.lineTo(X + 60 * r, y * gy()); } cx.stroke(); }
   if (G.snow > .02){ cx.fillStyle = `rgba(255,255,255,${.9 * G.snow})`; for (const [x, y, r] of flakes){ cx.beginPath(); cx.arc((x * W + Math.sin(G.time + r * 9) * 20 + W) % W, (y + G.time * .28 * r) % 1 * gy(), 1.6 * r + 1, 0, 7); cx.fill(); } }
   if (G.note && G.me.top){ const N = G.note; N.at += dt; if (N.at > 1.4) G.note = null; else { cx.globalAlpha = Math.min(1, (1.4 - N.at) * 2); cx.font = '800 32px "Barlow Condensed", sans-serif'; cx.lineWidth = 6; cx.strokeStyle = '#24303a'; const nx = G.me.top.x + FW * .75 * G.sc + 20, ny = G.me.top.y + 10 - N.at * 34; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#ffe08a'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
@@ -272,5 +301,5 @@ function frame(now){
 function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(), g = G; (function go(){ if (G !== g) return r(); const k = Math.min(1, (performance.now() - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(go) : r(); })(); }); }
 window.TWT = {get G(){ return G; }, fresh, hud};
 fresh(); requestAnimationFrame(frame);
-card(HOW + '<button class="go" data-a="x">Start building</button>');
+card('<div class="who"><div class="face">👷‍♀️</div><div><h1>Dolores</h1>Site boss</div></div><p>“You’re the new builder? Good. We put up a tower, we get a roof on it before it falls over, and we keep the rent. Come on, I’ll show you as we go.”</p><button class="go" data-a="x">Start building</button>');
 }

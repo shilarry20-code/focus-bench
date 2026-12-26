@@ -2,7 +2,8 @@
    Everything that decides whether a tower stands, with no drawing in it (js/gmtower.js draws). The plan is "Tower design" in
    the notes. No floor sits level: each one hangs out over one side, and you only choose which. The tower leans by all those
    pulls added up. It holds TW.lim of lean, less one for each size of crack. The richer finished tower wins the block. A storm comes every TW.every turns; both towers on the street go through the same ones. */
-const TW = {lim: 12, every: 6, roofAt: 6, wait: 3};
+// near: whether neighbors like or hate each other (off until the basics are easy to follow). Everything counts in whole weights
+const TW = {lim: 12, every: 6, roofAt: 6, wait: 3, near: false};
 const TW_LIKES = {Homes: ['Food', 'Nature'], Food: ['Homes', 'Work'], Work: ['Food', 'Nature'], Nature: ['Homes', 'Work'], Fun: ['Odd'], Odd: ['Fun']};
 const TW_HATES = {Homes: 'Fun', Food: 'Nature', Work: 'Odd', Nature: 'Food', Fun: 'Homes', Odd: 'Work'};
 // w: how hard it pulls to its side, r: rent, out: how far it's drawn hanging out (in steps), c: how big a crack it leaves if it hits the tower, p: how often it's on a truck
@@ -28,15 +29,15 @@ function twOffer(rnd, t){
 }
 const twNew = () => ({lean: 0, floors: [], cracks: [], rent: 0, stood: false, state: 'up'});
 const twLimit = t => TW.lim - t.cracks.reduce((a, c) => a + c.sz, 0);
-const twStorm = k => { const t = ['gale', 'quake', 'freeze'][k % 3]; return {t, s: t === 'quake' ? 8 + .5 * k : 7 + 2 * k}; };
-const twMood = (a, b) => !a ? 0 : TW_LIKES[a.kind].includes(b.kind) ? 1 : TW_HATES[a.kind] === b.kind ? -1 : 0;
+const twStorm = k => { const t = ['gale', 'quake', 'freeze'][k % 3]; return {t, s: t === 'gale' ? 7 + 2 * k : t === 'quake' ? Math.floor(8 + .5 * k) : 3 + Math.ceil(.5 * k)}; };
+const twMood = (a, b) => !a || !TW.near ? 0 : TW_LIKES[a.kind].includes(b.kind) ? 1 : TW_HATES[a.kind] === b.kind ? -1 : 0;
 const twTop = t => t.floors[t.floors.length - 1];
 const twRent = (t, f) => Math.round(f.r * (1 + .25 * twMood(twTop(t), f)) * (1 + .25 * Math.floor(t.floors.length / 8)));
 // where a storm takes the lean: one place for a gale, both ways for a quake, further the way it leans already for a freeze
 function twReach(lean, st, dir){
   if (st.t === 'gale') return [lean + dir * st.s];
   if (st.t === 'quake'){ const a = Math.abs(lean) + st.s; return [-a, a]; }
-  return [(lean < 0 ? -1 : 1) * (Math.abs(lean) + st.s * .35)];
+  return [(lean < 0 ? -1 : 1) * (Math.abs(lean) + st.s)];
 }
 const twOverLimit = (lean, lim) => Math.abs(lean) > lim + 1e-9;
 const twGrow = t => t.cracks.forEach(c => { c.sz = Math.min(2, c.sz + 1); });
@@ -49,7 +50,7 @@ function twHit(t, st, dir){
   const to = twReach(t.lean, st, dir), held = !to.some(x => twOverLimit(x, twLimit(t))) && !twOverLimit(t.lean, twLimit(t));
   return {to, held};
 }
-function twRight(t){ t.stood = true; t.lean /= 2; t.cracks.sort((a, b) => a.sz - b.sz); t.cracks.length = Math.floor(t.cracks.length / 2); t.cracks.forEach(c => { c.wait = Math.min(c.wait, 2); }); }
+function twRight(t){ t.stood = true; t.lean = Math.trunc(t.lean / 2); t.cracks.sort((a, b) => a.sz - b.sz); t.cracks.length = Math.floor(t.cracks.length / 2); t.cracks.forEach(c => { c.wait = Math.min(c.wait, 2); }); }
 
 /* the rival: one turn at a time, by the same rules. b: {acc, roofAfter, nerve}; you: your tower */
 function twRivalPlan(t, w, b, you){
