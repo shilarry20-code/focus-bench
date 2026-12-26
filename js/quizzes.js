@@ -63,7 +63,7 @@ b) A wrong choice
 Why: Why the right choice is right.
 Review: The section or topic to go back to
 
-5. A short-answer question whose answer is a number (for example, a calculation)?
+5. A short-answer question (rare: leave these out of most quizzes) whose answer is one exact number?
 Answer: 1,250
 Why: Why that's the answer.
 Review: The section or topic to go back to`;
@@ -73,15 +73,18 @@ const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study ap
 ${QZ_FORMAT}
 
 Rules:
-- Write a question bank with as many questions as you can covering the whole topic, with a mix of question types and difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
+- Write a question bank with as many questions as you can covering the whole topic, with a mix of difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
+- Question types: the format above shows one of each type only so you know how to write it, not how many to make. Most of the bank, at least 80%, must be multiple choice. Use true/false for up to about 10%, select all for up to about 5%, and short answer for at most 1 question in 20 (none at all is fine, and none in a bank of fewer than 20). The app's games are played with multiple-choice and true/false questions, so the other types mostly can't be used there. Before you give me the quiz, count each type and turn any extra short-answer questions into multiple choice.
+- Calculations are multiple choice too: make each wrong choice the number I'd get from a real mistake (a skipped step, a flipped formula, the wrong figure), and say which mistake it was in its "Why not:" line.
 - Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - Test the subject itself, the way the exam would. If my materials or study guide use everyday comparisons or stories to explain an idea, don't ask about them or build a question or a choice around them.
+- Examples in my materials are there to teach an idea, so test the idea, not the example. Don't ask what happened in an example, who or what was in it, or what its numbers were, and don't reuse its names, story or numbers. When a question needs a situation, make up a new one of the kind an exam would use. Before keeping a question, ask: could someone who knows the subject well, but never saw my files, answer it? If not, leave it out. The exception is when the specific case is itself what the course teaches (a historical event, a landmark study, a named case or text) or my materials say it will be tested.
 - Don't make the right answer obvious. Every wrong choice should be believable, the kind of answer someone who half knows the topic might pick, so I can't spot the right one at a glance. Keep all the choices about the same length and style, so the right one isn't the longest or most detailed, and skip joke or off-topic choices. Don't let the wording give it away either: only the right choice shouldn't spell out an abbreviation from the question or reuse its key words, and every choice should be written the same way (for example, if one says "Instruction Set Architecture: the set of instructions...", the others should name a real term and explain it too).
 - True/false or short answer: no choices, just an "Answer:" line.
-- Short answer (I type the answer in, with no choices) is ONLY for questions whose answer is a single exact number (like a calculation or a count: 42, $1,250, 3.5%, 0.25) or a single definitive value with only one possible way to write it. Keep short-answer questions rare; never use short answer for definitions, terms, phrases, explanations, lists or anything that could be worded more than one way — make those multiple choice instead.
+- Short answer (I type the answer in, with no choices) is ONLY for the rare question that really is better typed than chosen, and its answer must be a single exact number (42, $1,250, 3.5%, 0.25). Having a number for an answer isn't a reason by itself to use it. Never use short answer for definitions, terms, phrases, explanations, lists or anything that could be worded more than one way — make those multiple choice instead.
 - Under every wrong choice of a multiple-choice or select-all question, put a "Why not:" line explaining why that choice is wrong (what mistake or misunderstanding would lead someone to pick it). Every wrong choice needs one, with no exceptions.
 - Give every question a "Why:" line explaining why the correct answer is right. For true/false, also say why the other answer is wrong; for short answer, mention the most common wrong answer and why it's wrong.
 - Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$.
