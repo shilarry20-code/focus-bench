@@ -37,7 +37,7 @@ function start(mode){
   const nm = NAMES.slice().sort(() => rnd() - .5);
   G = {mode, t: null, v: look(), deck: [], hov: -1, pick: null, phase: '', busy: true, cam: 0, zone: 0, missed: [], back: [], turn: 0, asked: 0, right: 0, over: false, note: null, score: [0, 0], round: 0, first: rnd() < .5 ? 0 : 1};
   if (mode === 'battle') G.foe = {n: nm[0], acc: near(.16), hand: .06 + rnd() * .06};
-  if (mode === 'sky') G.lobby = nm.slice(0, TB.lobby - 1).map(n => ({n, g: tbNew(rnd, {}, true), acc: near(.3), hand: .05 + rnd() * .08, bold: .2 + rnd() * .8, greed: 26 + rnd() * 14, v: look()}));
+  if (mode === 'sky') G.lobby = nm.slice(0, TB.lobby - 1).map(n => ({n, g: tbNew(rnd, {}, true), acc: near(.3), hand: .05 + rnd() * .08, bold: .2 + rnd() * .8, v: look()}));
   document.body.dataset.mode = mode; raise();
 }
 function raise(){
@@ -112,10 +112,10 @@ const best = g => { let b = null; for (const x of all(g)) if (x.g.over && x.g.ov
 const all = g => [g.me = Object.assign(g.me || {n: 'You', me: 1}, {g: g.t}), ...g.lobby];
 async function lobbyGo(g){
   g.busy = true; g.phase = ''; if (g.t.over && !g.me.at) g.me.at = g.turnN || 1; g.turnN = (g.turnN || 1) + 1; const b = best(g), top = b ? tbTall(b.g) : 0, news = [];
-  for (const x of g.lobby){ if (x.g.over) continue; tbTurn(x, top, rnd); const o = x.g.over; if (o){ x.at = g.turnN; if (o.fell){ collapse(x.g, x.v, x.x || 0, MINI(), 0); news.push(`${x.n} came down`); } else if (o.roof){ x.v.roof = {o: 0}; news.push(`${x.n} finished at ${tbTall(x.g)}`); } else news.push(`${x.n} ran out of time`); } }
+  for (const x of g.lobby){ if (x.g.over) continue; tbTurn(x, top, rnd); const o = x.g.over; if (o){ x.at = g.turnN; if (o.fell){ collapse(x.g, x.v, x.x || 0, MINI(), 0); news.push(`${x.n} came down`); } else if (o.roof){ x.v.roof = {o: 0}; news.push(`${x.n} finished at ${tbTall(x.g)}`); } } }
   hud(); if (news.length) say(news.length > 1 ? `${news.length} more are done` : news[0], 1500);
   if (!g.t.over){ await wait(news.length ? 900 : 200); if (G === g) myTurn(g); return; }
-  const more = g.lobby.some(x => !x.g.over); await wait(more ? 700 : 1400); if (G !== g) return; if (more) return lobbyGo(g); ended(g);
+  const more = g.lobby.some(x => !x.g.over); await wait(more ? 380 : 1400); if (G !== g) return; if (more) return lobbyGo(g); ended(g);
 }
 
 /* ---- the end of a tower ---- */
@@ -130,9 +130,9 @@ function ended(g){
     if (!w){ save.wins++; built(g, 1); } return card(`<h1>${w ? `${F} takes the match` : 'You win the match!'}</h1><p>${h}${h.endsWith('!') ? '' : '.'}</p><div class="vs"><div class="${w ? '' : 'up'}"><b>${g.score[0]}</b>You</div><div class="${w ? 'up' : ''}"><b>${g.score[1]}</b>${F}</div></div><p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('battle', 'Rematch')}${go('menu', 'Pick another mode', 1)}`);
   }
   const ok = !!t.over.roof; built(g, ok);
-  if (g.mode === 'climb'){ const rec = ok && n > save.climb; if (rec) save.climb = n; keep(); return card(`<h1>${ok ? 'The roof is on' : t.over.late ? 'Out of time' : 'It all came down'}</h1>${nums}<p>${rec ? 'That’s your tallest one yet.' : ok ? `Your tallest is ${save.climb}.` : `No roof, so it doesn’t count.${save.climb ? ` Your tallest is still ${save.climb}.` : ''}`}</p>${missedL(g)}${go('climb', 'Build another')}${go('menu', 'Pick another mode', 1)}`); }
+  if (g.mode === 'climb'){ const rec = ok && n > save.climb; if (rec) save.climb = n; keep(); return card(`<h1>${ok ? 'The roof is on' : 'It all came down'}</h1>${nums}<p>${rec ? 'That’s your tallest one yet.' : ok ? `Your tallest is ${save.climb}.` : `No roof, so it doesn’t count.${save.climb ? ` Your tallest is still ${save.climb}.` : ''}`}</p>${missedL(g)}${go('climb', 'Build another')}${go('menu', 'Pick another mode', 1)}`); }
   const b = best(g); if (b && b.me){ save.sky++; keep(); }
-  card(`<h1>${!b ? 'Nobody got a roof on' : b.me ? 'Tallest on the skyline!' : `${esc(b.n)} wins`}</h1><p>${!b ? 'Eight towers and not one of them finished.' : b.me ? `Your ${n} stories beat everyone.` : `They finished at ${tbTall(b.g)} stories. ${ok ? `Yours stopped at ${n}.` : t.over.late ? 'You never got your roof on.' : `Yours came down at ${n}.`}`}</p>${board(g)}<p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('sky', 'Play again')}${go('menu', 'Pick another mode', 1)}`);
+  card(`<h1>${!b ? 'Nobody got a roof on' : b.me ? 'Tallest on the skyline!' : `${esc(b.n)} wins`}</h1><p>${!b ? 'Eight towers and not one of them finished.' : b.me ? `Your ${n} stories beat everyone.` : `They finished at ${tbTall(b.g)} stories. ${ok ? `Yours stopped at ${n}.` : `Yours came down at ${n}.`}`}</p>${board(g)}<p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('sky', 'Play again')}${go('menu', 'Pick another mode', 1)}`);
 }
 let onGo = null;
 function card(h, f){ $('#card').innerHTML = h; onGo = f || null; $('#over').classList.add('on'); $('#over').scrollTop = 0; tip(); const b = $('#card .go'); if (b) b.focus({preventScroll: true}); }
@@ -141,8 +141,8 @@ function menu(){
   const bl = (c, n, st, x = 0) => `<span class="mb" style="--x:${x}">${c.slice(0, n).map((k, i) => `<i style="background:${COL[k]};margin-left:${(i % 2 ? 7 : -3)}px"></i>`).join('')}${st ? '<u></u>' : ''}</span>`, K = ['Work', 'Food', 'Fun', 'Homes', 'Nature', 'Odd', 'Food', 'Work'];
   card(`<div class="who"><div class="face">👷‍♀️</div><div><h1>Tower</h1>“What are we building today?”</div></div><div class="modes">
     <button data-a="battle"><span class="pic">${bl(K, 5)}</span><b>Battle</b>Two builders, one tower. Use up your floors first, and don’t knock it over.<em>${save.wins ? `${save.wins} won` : 'First to 3 towers'}</em></button>
-    <button data-a="sky"><span class="pic">${bl(K, 3, 1)}${bl(K.slice(2), 6, 1)}${bl(K.slice(1), 4, 1)}</span><b>Skyline</b>Eight builders, a tower each, twelve turns. The tallest one with a roof on wins.<em>${save.sky ? `${save.sky} won` : 'No roof, you’re out'}</em></button>
-    <button data-a="climb"><span class="pic">${bl(K, 7, 1)}</span><b>Climb</b>Just you and twelve turns. Go as high as you dare, then get the roof on.<em>${save.climb ? `Tallest: ${save.climb}` : 'Nothing built yet'}</em></button></div>`);
+    <button data-a="sky"><span class="pic">${bl(K, 3, 1)}${bl(K.slice(2), 6, 1)}${bl(K.slice(1), 4, 1)}</span><b>Skyline</b>Eight builders, a tower each. Stop whenever you like, but only a tower with its roof on counts, and the tallest wins.<em>${save.sky ? `${save.sky} won` : 'No roof, you’re out'}</em></button>
+    <button data-a="climb"><span class="pic">${bl(K, 7, 1)}</span><b>Climb</b>Just you. Go as high as you dare, then get the roof on before it falls.<em>${save.climb ? `Tallest: ${save.climb}` : 'Nothing built yet'}</em></button></div>`);
 }
 $('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo); }
 const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
@@ -150,14 +150,14 @@ const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; };
 /* ---- the panels ---- */
 function board(g){
   const dead = x => x.g.over && !x.g.over.roof ? 1 : 0, L = all(g).slice().sort((a, b) => dead(a) - dead(b) || tbTall(b.g) - tbTall(a.g) || (a.at || 99) - (b.at || 99));
-  return `<ol class="brd">${L.map(x => { const o = x.g.over; return `<li class="${x.me ? 'me' : ''}${dead(x) ? ' out' : ''}"><i class="${o ? (o.roof ? 'rf' : 'dn') : ''}"></i><span>${esc(x.n)}</span><b>${o && o.fell ? 'fell' : o && o.late ? 'no roof' : tbTall(x.g)}</b></li>`; }).join('')}</ol>`;
+  return `<ol class="brd">${L.map(x => { const o = x.g.over; return `<li class="${x.me ? 'me' : ''}${dead(x) ? ' out' : ''}"><i class="${o ? (o.roof ? 'rf' : 'dn') : ''}"></i><span>${esc(x.n)}</span><b>${o && o.fell ? 'fell' : tbTall(x.g)}</b></li>`; }).join('')}</ol>`;
 }
 // a floor as a button, drawn to size
 const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .5}px;height:${HT(f) * .5}px;background:${COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
 function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
   if (g.mode === 'battle') s.innerHTML = `<div class="vs sm"><div><b>${g.score[0]}</b>You</div><div><b>${g.score[1]}</b><span>${F}</span></div></div><div class="left">${[0, 1].map(k => `<p>${k ? 'Their' : 'Your'} floors left</p><div>${t.hands[k].slice().sort((a, b) => a.w - b.w).map(f => `<b class="c${k}">${f.w}</b>`).join('')}</div>`).join('')}</div>`; else if (g.mode === 'sky') s.innerHTML = board(g); else s.innerHTML = `<div class="nums"><div><b>${save.climb}</b>your tallest so far</div></div>`; s.style.display = g.mode === 'climb' && !save.climb ? 'none' : '';
-  const wd = t.wind; $('#turn').innerHTML = (g.over || t.over ? '' : (dr ? '<span>Click to drop it</span>' : pk ? `<span>${g.phase === 'mine' ? 'Pick a floor' : 'Pick one of their floors'}</span>` : t.solo ? `<span>${storyN(tbTall(t))}</span>` : `<span>${t.who ? (g.v.hook ? `${F} is dropping this one` : `${F}’s turn`) : 'Your turn'}</span>`) + (t.solo ? `<span class="tn">turn ${Math.min(TB.turns, t.turn + 1)} of ${TB.turns}</span>` : '')) + (wd && !t.over ? `<span class="wind"><svg viewBox="0 0 44 44"><g transform="${wd < 0 ? 'translate(44 0) scale(-1 1)' : ''}"><path d="M8 40V5" stroke="#33434f" stroke-width="4" stroke-linecap="round"/><path d="M10 7Q20 2 27 7T42 8L38 15L42 22Q34 25 27 21T10 22Z" fill="#cf3f32"/></g></svg></span>` : ''); $('#turn').style.display = $('#turn').textContent ? '' : 'none';
+  const wd = t.wind; $('#turn').innerHTML = (g.over || t.over ? '' : (dr ? '<span>Click to drop it</span>' : pk ? `<span>${g.phase === 'mine' ? 'Pick a floor' : 'Pick one of their floors'}</span>` : t.solo ? `<span>${storyN(tbTall(t))}</span>` : `<span>${t.who ? (g.v.hook ? `${F} is dropping this one` : `${F}’s turn`) : 'Your turn'}</span>`) + (t.solo ? `${dr || pk ? `<span class="tn">${storyN(tbTall(t))}</span>` : ''}` : '')) + (wd && !t.over ? `<span class="wind"><svg viewBox="0 0 44 44"><g transform="${wd < 0 ? 'translate(44 0) scale(-1 1)' : ''}"><path d="M8 40V5" stroke="#33434f" stroke-width="4" stroke-linecap="round"/><path d="M10 7Q20 2 27 7T42 8L38 15L42 22Q34 25 27 21T10 22Z" fill="#cf3f32"/></g></svg></span>` : ''); $('#turn').style.display = $('#turn').textContent ? '' : 'none';
   const show = pk || g.phase === 'sent', key = show ? g.phase + t.hands[t.who].map(f => f.n).join() : ''; H.classList.toggle('on', show); H.classList.toggle('foe', !!t.who);
   if (show){ const box = t.who ? $('#rgt') : $('#lft'); if (t.who) box.style.top = s.getBoundingClientRect().bottom + 12 + 'px'; if (H.parentNode !== box) box.prepend(H); }   // your floors on the left, theirs on the right
   if (H._k !== key){ H._k = key; if (show) H.innerHTML = t.hands[t.who].map((f, i) => [f, i]).sort((a, b) => a[0].w - b[0].w).map(([f, i]) => tk(f, i, pk)).join('') + (g.phase === 'mine' && tbCanRoof(t) ? '<button id="roof">Put the roof on</button>' : ''); }
@@ -180,7 +180,7 @@ function level(){
 /* ---- Dolores, on the job: she says each thing once, when it first comes up ----
    'ask' ones come before a question and wait for "Got it"; the rest sit beside the tower while you wait to drop */
 const TIPS = [
-  ['start', 'ask', () => 1, () => (G.foe ? 'You two are building the same tower. Use up all your floors before they do, and don’t be the one who knocks it over.' : 'You’ve got twelve turns, and it needs a roof on by the end or it doesn’t count.') + ' You answer a question before every floor.'],
+  ['start', 'ask', () => 1, () => (G.foe ? 'You two are building the same tower. Use up all your floors before they do, and don’t be the one who knocks it over.' : 'Build as high as you dare. It only counts once the roof’s on, and it gets harder every floor.') + ' You answer a question before every floor.'],
   ['pick', 'mine', () => 1, () => 'You got it right, so you choose. The number’s how heavy the floor is. Heavy ones are bigger and pull the building harder.', '#hand'],
   ['drop', 'drop', () => 1, () => 'Click when the floor’s where you want it, and it’ll drop straight down. There’s no rush, it’ll keep swinging.'],
   ['lean', 'drop', () => Math.abs(G.t.lean) > 1, () => `See how the building’s leaning ${G.t.lean < 0 ? 'left' : 'right'}? Land this one ${G.t.lean < 0 ? 'right' : 'left'} of the middle and its weight will pull it back.`, '#lev'],
@@ -189,7 +189,7 @@ const TIPS = [
   ['theirs', 'theirs', () => 1, () => 'They got it wrong, so you get to choose which of their floors they have to drop. Give them a hard one.', '#hand'],
   ['small', 'drop', () => G.t.floors[G.t.floors.length - 1].w < 3, () => 'Careful, that top floor’s a small one. If the middle of yours misses it, it’ll slide right off.'],
   ['wind', 'ask', () => G.t.wind, () => 'Wind’s up. It pushes the building over a little every time a floor goes on, whichever way that flag’s blowing.', '#turn'],
-  ['green', 'ask', () => tbUp(G.t) >= 6, () => 'Notice the green getting smaller? The taller the building, the less it can lean before it goes.', '#lev'],
+  ['green', 'ask', () => tbUp(G.t) >= (G.foe ? 6 : 4), () => 'Notice the green getting smaller? The taller the building, the less it can lean before it goes.', '#lev'],
   ['roof', 'mine', () => tbCanRoof(G.t), () => 'You can put the roof on now if you like, instead of a floor. Once it’s on you’re finished, so be sure it’s tall enough.', '#roof'],
   ['lobby', 'ask', () => G.mode === 'sky' && G.turn > 2, () => 'That’s everyone else over there. A red roof means they’re finished, and that’s the height you’ve got to beat.', '#side']];
 let tipNow = null, heard = null;
@@ -206,7 +206,7 @@ async function hear(g){ const x = TIPS.find(x => x[1] === 'ask' && !save.seen[x[
 $('#tipX').onclick = () => { if (heard) return heard(); done(); tip(); };
 
 /* ---- drawing ---- */
-const gy = () => H - 118, cxOf = () => W * .58, MINI = () => clamp((gy() - 170) / (48 * SH), .14, .4), tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
+const gy = () => H - 118, cxOf = () => W * .58, MINI = () => clamp((gy() - 190) / (Math.max(34, G && G.lobby ? Math.max(...G.lobby.map(x => tbTall(x.g))) : 0) * SH * 1.25), .1, .4), tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
 // where every floor of a tower is, bent by its lean. cam: how far the picture has scrolled up
 function place(t, v, x0, k, cam){
   const T = (v.ld * 1.1 + v.tilt * 4) * NP * k, all = Math.max(260, tallPx(t)) * k, out = [], X = y => T * Math.pow(y / all, 1.5); let y = 0;
