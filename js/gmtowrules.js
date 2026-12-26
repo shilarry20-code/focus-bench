@@ -1,80 +1,89 @@
 /* ---------- Tower: the rules ----------
-   Everything that decides whether a tower stands, with no drawing in it (js/gmtower.js draws). The plan is "Tower design" in
-   the notes. No floor sits level: each one hangs out over one side, and you only choose which. The tower leans by all those
-   pulls added up. It holds TW.lim of lean, less one for each size of crack. The richer finished tower wins the block. A storm comes every TW.every turns; both towers on the street go through the same ones. */
-// near: whether neighbors like or hate each other (off until the basics are easy to follow). Everything counts in whole weights
-const TW = {lim: 12, every: 6, roofAt: 6, wait: 3, near: false};
-const TW_LIKES = {Homes: ['Food', 'Nature'], Food: ['Homes', 'Work'], Work: ['Food', 'Nature'], Nature: ['Homes', 'Work'], Fun: ['Odd'], Odd: ['Fun']};
-const TW_HATES = {Homes: 'Fun', Food: 'Nature', Work: 'Odd', Nature: 'Food', Fun: 'Homes', Odd: 'Work'};
-// w: how hard it pulls to its side, r: rent, out: how far it's drawn hanging out (in steps), c: how big a crack it leaves if it hits the tower, p: how often it's on a truck
-const TW_TIERS = [{w: 2, r: 10, c: 1, p: .36, out: .6}, {w: 3, r: 16, c: 1, p: .22, out: 1}, {w: 3, r: 18, c: 1, p: .18, out: 1}, {w: 4, r: 28, c: 1, p: .15, out: 1.5}, {w: 6, r: 48, c: 2, p: .09, out: 2.1}];
-// each kind: two light, a plain and a fancy medium, a heavy, a special
-const TW_FLOORS = {
-  Homes: [['Studio flat', '🛏️'], ['Student digs', '🎒'], ['Family flat', '🧸'], ['Artist’s loft', '🎨'], ['Grandma’s parlor', '🪑'], ['Penthouse', '🛁']],
-  Food: [['Noodle bar', '🍜'], ['Juice stand', '🧃'], ['Bakery', '🥐'], ['Diner', '🍳'], ['Pizza kitchen', '🍕'], ['Revolving restaurant', '🍽️']],
-  Work: [['Post office', '📮'], ['Tailor', '🧵'], ['Newsroom', '📰'], ['Dentist', '🦷'], ['Print shop', '🖨️'], ['Clock tower works', '🕰️']],
-  Nature: [['Flower shop', '🌷'], ['Beehives', '🐝'], ['Greenhouse', '🪴'], ['Aviary', '🦜'], ['Koi pond', '🎏'], ['Whale tank', '🐋']],
-  Fun: [['Arcade', '🕹️'], ['Dance studio', '💃'], ['Cinema', '🎬'], ['Karaoke bar', '🎤'], ['Bowling alley', '🎳'], ['Roller coaster', '🎢']],
-  Odd: [['Lost and found', '🧤'], ['Cat hotel', '🐈'], ['Wizard’s study', '🔮'], ['Haunted hotel', '👻'], ['Meteorite museum', '☄️'], ['Dragon’s nest', '🐉']]};
-const twPick = (a, rnd) => a[Math.floor(rnd() * a.length)];
-function twFloor(rnd){
-  let x = rnd(), t = 0; while (t < TW_TIERS.length - 1 && x >= TW_TIERS[t].p){ x -= TW_TIERS[t].p; t++; }
-  const kind = twPick(Object.keys(TW_FLOORS), rnd), [n, ic] = TW_FLOORS[kind][t === 0 ? Math.floor(rnd() * 2) : t + 1];
-  return {n, ic, kind, special: t === 4, ...TW_TIERS[t]};
+   Everything that decides whether the tower stands, with no drawing in it (js/gmtower.js draws). The plan is "Tower design"
+   in the notes.
+   Battle: two builders, ONE tower. You take turns putting up a floor from your hand; whoever brings it down loses, and
+   whoever runs out of floors first wins. Climb: alone, as high as you dare. Skyline: a lobby of eight, each with their own
+   tower, and the tallest one with a roof on it wins. In those two, a tower only counts once its roof is on.
+   A floor always hangs out left or right and moves the lean by its weight. Answer right and it goes on the side you chose.
+   Miss and the other builder (or the wind, in Climb and Skyline) picks the side. The taller the tower, the less lean it can take. */
+const TB = {hand: 8, lim: 12, per: 3, min: 4, wins: 3, back: 3, roof: 5, lobby: 8};
+const TB_FLOORS = {   // by weight, 1 to 5
+  Homes: [['Studio flat', '🛏️'], ['Student digs', '🎒'], ['Family flat', '🧸'], ['Grandma’s parlor', '🪑'], ['Penthouse', '🛁']],
+  Food: [['Juice stand', '🧃'], ['Noodle bar', '🍜'], ['Bakery', '🥐'], ['Pizza kitchen', '🍕'], ['Revolving restaurant', '🍽️']],
+  Work: [['Tailor', '🧵'], ['Dentist', '🦷'], ['Newsroom', '📰'], ['Print shop', '🖨️'], ['Clock tower works', '🕰️']],
+  Nature: [['Flower shop', '🌷'], ['Beehives', '🐝'], ['Greenhouse', '🪴'], ['Aviary', '🦜'], ['Whale tank', '🐋']],
+  Fun: [['Arcade', '🕹️'], ['Dance studio', '💃'], ['Cinema', '🎬'], ['Ice rink', '⛸️'], ['Roller coaster', '🎢']],
+  Odd: [['Lost and found', '🧤'], ['Haunted hotel', '👻'], ['Wizard’s study', '🔮'], ['Meteorite museum', '☄️'], ['Dragon’s nest', '🐉']]};
+// floors that do something when they go up. They do nothing if you miss
+const TB_POWER = {
+  skip: {n: 'Cat hotel', ic: '🐈', kind: 'Odd', w: 2, say: 'They miss a turn'},
+  shake: {n: 'Bowling alley', ic: '🎳', kind: 'Fun', w: 4, say: 'Less green on their turn'},
+  send: {n: 'Post office', ic: '📮', kind: 'Work', w: 1, say: 'They get an extra floor'},
+  settle: {n: 'Koi pond', ic: '🎏', kind: 'Nature', w: 3, say: 'Needle moves 3 to the middle'}};
+// where each tower of a match goes up
+const TB_BLOCKS = [
+  {n: 'Main Street', say: 'A nice flat lot to start on.'},
+  {n: 'Market Square', say: 'Some of your floors do something special here.', pow: 1},
+  {n: 'Windy Corner', say: 'The wind pushes the building one notch every time a floor goes up.', pow: 1, wind: 1},
+  {n: 'Frost Lane', say: 'Everything’s iced over, so the building can’t lean as far.', pow: 1, ice: 2},
+  {n: 'Harbor Row', say: 'The ground’s soft, so the building starts out leaning.', pow: 1, tilt: 4}];
+const tbPick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+const tbMake = f => ({...f, out: .1 + .4 * f.w});
+function tbFloor(rnd, no){
+  for (;;){ const w = tbPick([1, 2, 2, 3, 3, 4, 5], rnd), kind = tbPick(Object.keys(TB_FLOORS), rnd), [n, ic] = TB_FLOORS[kind][w - 1]; if (!no || !no.includes(n)) return tbMake({n, ic, kind, w}); }
 }
-// three trucks: never two the same, no special the tower already has, and nothing from its last six floors
-function twOffer(rnd, t){
-  const o = [], fl = t ? t.floors : [], no = new Set([...fl.filter(f => f.special), ...fl.slice(-6)].map(f => f.n));
-  while (o.length < 3){ const f = twFloor(rnd); if (!no.has(f.n)){ no.add(f.n); o.push(f); } } return o;
+const tbPower = k => tbMake({...TB_POWER[k], pow: k});
+function tbHand(rnd, block){
+  const h = [], ks = Object.keys(TB_POWER); if (block.pow){ const a = tbPick(ks, rnd); h.push(tbPower(a), tbPower(tbPick(ks.filter(k => k !== a), rnd))); }
+  while (h.length < TB.hand) h.push(tbFloor(rnd, h.map(f => f.n))); return h.sort((a, b) => a.w - b.w);
 }
-const twNew = () => ({lean: 0, floors: [], cracks: [], rent: 0, stood: false, state: 'up'});
-const twLimit = t => TW.lim - t.cracks.reduce((a, c) => a + c.sz, 0);
-const twStorm = k => { const t = ['gale', 'quake', 'freeze'][k % 3]; return {t, s: t === 'gale' ? 7 + 2 * k : t === 'quake' ? Math.floor(8 + .5 * k) : 3 + Math.ceil(.5 * k)}; };
-const twMood = (a, b) => !a || !TW.near ? 0 : TW_LIKES[a.kind].includes(b.kind) ? 1 : TW_HATES[a.kind] === b.kind ? -1 : 0;
-const twTop = t => t.floors[t.floors.length - 1];
-const twRent = (t, f) => Math.round(f.r * (1 + .25 * twMood(twTop(t), f)) * (1 + .25 * Math.floor(t.floors.length / 8)));
-// where a storm takes the lean: one place for a gale, both ways for a quake, further the way it leans already for a freeze
-function twReach(lean, st, dir){
-  if (st.t === 'gale') return [lean + dir * st.s];
-  if (st.t === 'quake'){ const a = Math.abs(lean) + st.s; return [-a, a]; }
-  return [(lean < 0 ? -1 : 1) * (Math.abs(lean) + st.s)];
+// a new tower. solo: Climb. who: 0 is you, 1 is them
+function tbNew(rnd, block, solo, first){
+  const d = rnd() < .5 ? -1 : 1, g = {solo, block, lean: (block.tilt || 0) * d, wind: (block.wind || 0) * (rnd() < .5 ? -1 : 1), floors: [], who: first || 0, skip: [0, 0], shake: [0, 0], over: null};
+  g.hands = solo ? [tbOffer(rnd, g)] : [tbHand(rnd, block), tbHand(rnd, block)]; return g;
 }
-const twOverLimit = (lean, lim) => Math.abs(lean) > lim + 1e-9;
-const twGrow = t => t.cracks.forEach(c => { c.sz = Math.min(2, c.sz + 1); });
-function twAdd(t, f, pos){ const rent = twRent(t, f), mood = twMood(twTop(t), f); t.floors.push({...f, pos, rent, mood}); t.lean += f.w * pos; t.rent += rent; return rent; }
-function twCrack(t, sz, q, rnd){ const c = {sz, wait: TW.wait + 1, q, at: t.floors.length ? Math.max(0, t.floors.length - 1 - Math.floor(rnd() * Math.min(4, t.floors.length))) : 0}; t.cracks.push(c); return c; }
-const twWork = t => t.cracks.forEach(c => { if (c.wait > 0) c.wait--; });   // the end of a turn: scaffolding goes up
-// the storm hits: a freeze opens the cracks first. Says how far it leaned and whether it held
-function twHit(t, st, dir){
-  if (st.t === 'freeze') twGrow(t);
-  const to = twReach(t.lean, st, dir), held = !to.some(x => twOverLimit(x, twLimit(t))) && !twOverLimit(t.lean, twLimit(t));
-  return {to, held};
+function tbOffer(rnd, g){ const no = g.floors.slice(-6).map(f => f.n), o = []; if (rnd() < .22) o.push(tbPower('settle')); while (o.length < 3) o.push(tbFloor(rnd, [...no, ...o.map(f => f.n)])); return o; }
+// Climb: the wind gets up every eight floors and turns round every four
+function tbSky(g){ const n = g.floors.length; g.wind = Math.min(3, Math.floor(n / 8)) * (Math.floor(n / 4) % 2 ? -1 : 1); }
+// how far it can lean once the next floor is on
+const tbLimit = g => Math.max(TB.min, TB.lim - Math.floor(g.floors.length / (g.solo ? 2 : TB.per)) - (g.block.ice || 0)) - (g.shake[g.who] ? 2 : 0);
+// where the needle ends up if this floor goes on that side
+function tbLand(g, f, side, ok){ let l = g.lean + f.w * side; if (ok && f.pow === 'settle') l = Math.sign(l) * Math.max(0, Math.abs(l) - 3); return l + g.wind; }
+const tbFalls = (g, l) => Math.abs(l) > tbLimit(g);
+// the side that's worst for whoever is building
+const tbWorst = (g, f) => Math.abs(tbLand(g, f, 1)) >= Math.abs(tbLand(g, f, -1)) ? 1 : -1;
+// puts the floor up. Returns what happened: {fell, won, pow, extra}
+function tbPlace(g, i, side, ok, rnd){
+  const me = g.who, op = 1 - me, h = g.hands[me], f = h.splice(i, 1)[0], l = tbLand(g, f, side, ok), fell = tbFalls(g, l), r = {f, fell, pow: ok ? f.pow : null};
+  g.floors.push({...f, pos: side, by: me}); g.lean = l; g.shake[me] = 0;
+  if (fell){ g.over = {win: g.solo ? -1 : op, fell: 1}; return r; }
+  if (g.solo){ g.hands[0] = tbOffer(rnd, g); tbSky(g); return r; }
+  if (r.pow === 'skip') g.skip[op] = 1; if (r.pow === 'shake') g.shake[op] = 1; if (r.pow === 'send'){ r.extra = tbFloor(rnd, g.hands[op].map(x => x.n)); g.hands[op].push(r.extra); }
+  if (!h.length){ g.over = {win: me, fell: 0}; return r; }
+  return r;
 }
-function twRight(t){ t.stood = true; t.lean = Math.trunc(t.lean / 2); t.cracks.sort((a, b) => a.sz - b.sz); t.cracks.length = Math.floor(t.cracks.length / 2); t.cracks.forEach(c => { c.wait = Math.min(c.wait, 2); }); }
-
-/* the rival: one turn at a time, by the same rules. b: {acc, roofAfter, nerve}; you: your tower */
-function twRivalPlan(t, w, b, you){
-  const st = twStorm(w.k), left = TW.every - w.turn % TW.every, lim = twLimit(t), ready = t.cracks.filter(c => c.wait <= 0);
-  const sum = TW.lim - lim, worst = l => Math.max(...twReach(l, st, w.dir).map(Math.abs));
-  const n = t.floors.length, want = you.state === 'done' ? t.rent > you.rent || w.k >= 6 : you.state === 'fell' ? true : w.k >= b.roofAfter;
-  if (n >= TW.roofAt && want) return {do: 'roof'};
-  if (ready.length && (sum >= 2 || (left <= 3 && worst(t.lean) > lim - 2 - (st.t === 'freeze' ? 2 : 0)))) return {do: 'mend', c: ready.sort((a, c) => c.sz - a.sz)[0]};
-  let best = null;
-  for (const f of b.offer) for (const p of [-1, 1]){
-    const nl = t.lean + f.w * p, u = Math.max(0, 1 - (left - 1) / 6), goal = st.t === 'gale' ? -w.dir * st.s * .6 : 0;
-    const room = left <= 4 ? lim - worst(nl) : lim - Math.abs(nl) - 3;
-    const sc = twRent(t, f) / (1 + .25 * Math.floor(n / 8)) * b.acc * b.nerve - Math.abs(nl - goal * u) * (1.2 + 2 * u) - 25 * Math.max(0, 2 - room);
-    if (!best || sc > best.sc) best = {do: 'build', f, p, sc};
-  }
-  return best;
+// a question you'd missed before, answered right: they get your heaviest floor (Climb: the building settles)
+function tbReward(g, who){
+  if (g.over) return null; if (g.solo){ g.lean = Math.sign(g.lean) * Math.max(0, Math.abs(g.lean) - 2); return {settled: 1}; }
+  const h = g.hands[who]; if (h.length < 2) return null; let k = 0; h.forEach((f, i) => { if (!f.pow && (h[k].pow || f.w > h[k].w)) k = i; }); const f = h.splice(k, 1)[0]; g.hands[1 - who].push(f); return {gave: f};
 }
-// plays the plan out; says what happened
-function twRivalTurn(t, w, b, you, rnd){
-  if (t.state !== 'up') return null;
-  const a = twRivalPlan(t, w, b, you), ok = rnd() < (a.do === 'mend' ? Math.min(.97, b.acc + .12) : b.acc);
-  if (a.do === 'roof'){ if (ok) t.state = 'done'; else twCrack(t, 1, null, rnd); }
-  else if (a.do === 'mend'){ if (ok) t.cracks.splice(t.cracks.indexOf(a.c), 1); else a.c.wait = TW.wait + 1; }
-  else { if (ok) twAdd(t, a.f, a.p); else twCrack(t, a.f.c, null, rnd); b.offer = twOffer(rnd, t); }
-  return {...a, ok};
+function tbNext(g){ if (g.solo || g.over) return; const op = 1 - g.who; if (g.skip[op]){ g.skip[op] = 0; return 'skipped'; } g.who = op; }
+// the roof, in Climb and Skyline: one question. Miss and it slides off the bad side, which can be enough to bring it all down
+const TB_ROOF = {w: 2};
+const tbCanRoof = g => g.solo && !g.over && g.floors.length >= TB.roof;
+function tbRoof(g, ok){ if (ok){ g.over = {win: 0, roof: 1}; return {roof: 1}; } g.lean = tbLand(g, TB_ROOF, tbWorst(g, TB_ROOF), false); const fell = tbFalls(g, g.lean); if (fell) g.over = {win: -1, fell: 1}; return {fell}; }
+/* Skyline: one turn for one of the others. b: {g, acc, goal (floors they'd be happy with), nerve, miss}; top: the tallest
+   finished tower so far, which they have to beat */
+function tbLobbyTurn(b, top, rnd){
+  const g = b.g; if (g.over) return null; const n = g.floors.length, m = tbThink(g, b.acc, b.nerve), f = g.hands[0][m.i], risky = tbFalls(g, tbLand(g, f, tbWorst(g, f), false));
+  if (tbCanRoof(g) && n > top && (n >= b.goal || (risky && rnd() < b.nerve * .5))) return {roof: 1, ...tbRoof(g, rnd() < b.acc)};
+  const back = b.miss.length && b.miss[0] <= n, ok = rnd() < (back ? Math.min(.97, b.acc + .12) : b.acc); if (!ok) b.miss.push(n + TB.back); else if (back){ b.miss.shift(); }
+  const r = tbPlace(g, m.i, ok ? m.s : tbWorst(g, f), ok, rnd); if (back && ok) tbReward(g, 0); return r;
 }
-if (typeof module !== 'undefined') module.exports = {TW, twOffer, twNew, twLimit, twStorm, twHit, twOverLimit, twGrow, twWork, twRight, twRivalTurn, TW_FLOORS, twReach, twAdd, twCrack, twRent};
+// what the rival builds: safe if it can, and as awkward for you as it dares. nerve: how much it minds what a miss would do
+function tbThink(g, acc, nerve){
+  let best = null; g.hands[g.who].forEach((f, i) => { for (const s of [-1, 1]){
+    const l = tbLand(g, f, s, true), bad = tbFalls(g, tbLand(g, f, tbWorst(g, f), false)), sc = (tbFalls(g, l) ? -100 : 0) + (g.solo ? -Math.abs(l) : Math.abs(l)) - (bad ? (1 - acc) * 30 * nerve : 0) + (g.solo ? 0 : f.w * .8);
+    if (!best || sc > best.sc) best = {i, s, sc}; } }); return best;
+}
+if (typeof module !== 'undefined') module.exports = {TB, TB_BLOCKS, tbNew, tbLimit, tbLand, tbFalls, tbWorst, tbPlace, tbReward, tbNext, tbThink, tbLobbyTurn, tbRoof, tbCanRoof};
