@@ -338,3 +338,12 @@ document.addEventListener('click', e => {
   else if (a === 'how') fgSay(st, FG_HOW, 1);
   else { const [l, i] = GMR.talk; fgSay(st, a === 'skip' ? null : l, i + 1); if ((a === 'skip' || i + 1 >= l.length) && l === FG_HOW){ GM.opt['flower-hangman:met'] = 1; gmSave(); } }
 });
+
+// the mouse wheel moves the row of seed packets it's over sideways; at either end the wheel goes back to normal
+document.addEventListener('wheel', e => {
+  const rail = e.target.closest && e.target.closest('.fg-rail'); if (!rail || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  const max = rail.scrollWidth - rail.clientWidth; if (max < 2) return;
+  const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? rail.clientWidth : 1), to = Math.max(0, Math.min(max, rail.scrollLeft + by));
+  if (Math.abs(to - rail.scrollLeft) < 1) return;
+  e.preventDefault(); rail.scrollLeft = to;
+}, {passive: false});
