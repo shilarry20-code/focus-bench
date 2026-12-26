@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Tower rough version</title>
-<meta name="claude:search" content="A rough, playable test of Tower, a study game made of plain colored blocks. You answer questions to choose which odd floor goes up next, each pulling the tower left or right. Three modes: Battle, where two builders share one tower and whoever knocks it over loses; Skyline, a lobby of eight where the tallest tower with a roof wins; and Climb, a solo run. Similar to a stacking and balance party game.">
+<meta name="claude:search" content="A rough, playable test of Tower, a study game made of plain colored blocks. You answer questions to choose which odd floor goes up next, each pulling the tower left or right, then time the drop as it swings on the crane. Three modes: Battle, where two builders share one tower and whoever knocks it over loses; Skyline, a lobby of eight where the tallest tower with a roof wins; and Climb, a solo run. Similar to a stacking and balance party game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
 <style>
@@ -32,7 +32,8 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 .tk{flex:0 1 150px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:6px 5px;border-radius:8px;background:var(--paper);border-bottom:8px solid var(--k);transition:transform .15s}
 .tk:hover:not(:disabled){transform:translateY(-4px)}.tk.sel{transform:translateY(-10px);box-shadow:0 0 0 4px var(--brass)}.tk.pw{outline:3px solid var(--brass);outline-offset:-3px}
 .tk:disabled{cursor:default;filter:brightness(.88)}
-.tk strong{font:800 34px/1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:2px}.ar{width:20px;height:20px}.tk.bad strong{color:var(--red)}.tk.bad{background:#fbdcd6}
+.tk strong{font:800 34px/1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:2px}.ar{width:20px;height:20px}.tk.bad strong{color:var(--red)}.tk.bad{background:#fbdcd6}.tk.tight{background:#ffefb8}.tk.tight strong{color:#8a5a00}.chip.tight{background:#ffe08a}
+body[data-swing] #cv{cursor:pointer}
 body[data-pick=theirs] #bar{background:#7a1f17}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.chip{display:inline-flex;align-items:center;font:800 20px/1 "Barlow Condensed",sans-serif;padding:5px 5px;border-radius:6px;background:#d5ecdc}.chip .ar{width:12px;height:12px}.chip.bad{background:#f3b7ae;color:#8f1d12}.chip.pw{box-shadow:inset 0 0 0 2px var(--brass)}
 .tn{font:600 16px/1 Barlow,sans-serif}
