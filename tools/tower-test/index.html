@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Tower rough version</title>
-<meta name="claude:search" content="A rough, playable test of Tower, a study game made of plain colored blocks. You answer a question, then drop the next floor at the right moment as the tower sways side to side, to keep it balanced. Three modes: Battle, where two builders share one tower and whoever knocks it over loses; Skyline, a lobby of eight where the tallest tower with a roof wins; and Climb, a solo run. Similar to a stacking and balance party game.">
+<meta name="claude:search" content="A rough, playable test of Tower, a study game made of plain colored blocks. You answer a question, pick a floor by its weight, then drop it as it swings side to side on a crane, keeping the tower balanced. Three modes: Battle, where two builders share one tower and race to use up their floors without knocking it over; Skyline, a lobby of eight where the tallest tower with a roof wins; and Climb, a solo run. Similar to an arcade stacking game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
 <style>
@@ -24,12 +24,17 @@ h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;l
 /* balance */
 #lev{position:fixed;left:58%;transform:translateX(-50%);bottom:22px;width:min(480px,42vw);aspect-ratio:480/60;pointer-events:none;overflow:visible}
 .look{animation:look 1s ease-in-out infinite alternate}@keyframes look{from{filter:drop-shadow(0 0 2px #ffd36b)}to{filter:drop-shadow(0 0 9px #ffc21f) drop-shadow(0 0 3px #ffc21f)}}
-#tip{position:fixed;left:20px;top:76px;width:min(330px,28vw);padding:16px 18px;display:none;font-size:17px;z-index:2}#tip.on{display:block}
+#tip{padding:16px 18px;display:none;font-size:17px;z-index:2}#tip.on{display:block}
 .who{display:flex;gap:12px;align-items:center;margin-bottom:10px;font-size:16px}.face{width:52px;height:52px;border-radius:50%;background:#f3c65f;display:grid;place-items:center;font-size:30px;flex:none}.who h2{font-size:22px}.who h1{margin:0!important}
 #tipX{margin-top:12px;padding:8px 14px;border-radius:8px;background:#edeade;font-weight:700}#tipX:hover{background:#dfdbca}
 body[data-drop="1"] #cv{cursor:pointer}
 .tn{font:600 16px/1 Barlow,sans-serif}
-#roof{white-space:nowrap;position:fixed;left:calc(58% + min(270px,24vw));bottom:22px;padding:14px 16px;border-radius:8px;background:var(--red);color:#fff;font:800 clamp(18px,1.8vw,24px)/1.05 "Barlow Condensed",sans-serif;border-bottom:6px solid #8f271d;display:none}#roof:hover{filter:brightness(1.1)}
+#hand{display:none;padding:12px;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}#hand.on{display:grid}#hand.foe{background:#7a1f17}
+.tk{height:88px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 5px;border-radius:8px;background:#edeade}.tk i{border-bottom:3px solid #0003}.tk span{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.1;text-align:left}.tk strong{font:800 28px/1 "Barlow Condensed",sans-serif}.tk:disabled{cursor:default}
+.tk:hover:not(:disabled),.tk.sel{background:#ffe3a3;box-shadow:0 0 0 3px var(--brass)}
+#roof{grid-column:1/-1;padding:11px;border-radius:8px;background:var(--red);color:#fff;font:800 22px/1.05 "Barlow Condensed",sans-serif}#roof:hover{filter:brightness(1.1)}
+#lft{position:fixed;left:20px;top:76px;width:min(330px,30vw);display:flex;flex-direction:column;gap:12px;z-index:2;max-height:calc(100% - 84px);overflow:auto}
+.left p{font-size:14px;margin:10px 0 4px}.left div{display:flex;flex-wrap:wrap;gap:3px;min-height:24px}.left b{font:800 17px/24px "Barlow Condensed",sans-serif;width:20px;text-align:center;border-radius:4px;color:#fff;background:#17506b}.left .c1{background:#7a1f17}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.modes button{display:flex;flex-direction:column;text-align:left;font-size:15px;line-height:1.35;padding:0 14px 14px;border-radius:10px;background:#edeade;overflow:hidden;transition:transform .15s}.modes button:hover{transform:translateY(-4px);background:#ffe3a3}
 .modes b{font:800 28px/1 "Barlow Condensed",sans-serif;margin:12px 0 6px}.modes em{font-style:normal;font-size:14px;color:#6a4a00;margin-top:auto;padding-top:10px}
 .pic{height:150px;margin:0 -14px;background:linear-gradient(#8fc9e8,#e6f2ea);border-bottom:8px solid #87927f;display:flex;align-items:flex-end;justify-content:center;gap:12px}.mb{display:flex;flex-direction:column-reverse;align-items:center}.mb i{width:44px;height:14px;border-bottom:2px solid #0003}.mb u{border:26px solid transparent;border-width:0 26px 13px;border-bottom-color:#a93227;margin-left:3px}
@@ -52,17 +57,17 @@ body[data-drop="1"] #cv{cursor:pointer}
 #small{position:fixed;inset:0;display:none;place-items:center;background:var(--paper);padding:30px;text-align:center;font-size:18px}
 @media(max-width:899px){#small{display:grid}}
 @media(prefers-reduced-motion:reduce){.look{animation:none}}
-body:not([data-mode]) :is(#turn,#rnd,#side,#lev,#roof,#tip){display:none}
+body:not([data-mode]) :is(#turn,#rnd,#side,#lev,#lft){display:none}
 </style></head><body>
-<canvas id="cv" tabindex="0" aria-label="The building site. Answer the question, then click to drop the floor."></canvas>
+<canvas id="cv" tabindex="0" aria-label="The building site. Answer the question, pick a floor, then click to drop it."></canvas>
 <div id="turn" class="panel big" role="status"></div>
 <div id="rnd"><button id="bMenu">Menu</button><button id="bSnd">Sound on</button></div>
 <div id="side" class="panel"></div>
 <svg id="lev" viewBox="-240 0 480 60" aria-hidden="true"></svg>
-<div id="tip" class="panel" role="status"><div class="who"><div class="face">👷‍♀️</div><h2>Dolores</h2></div><div id="tipT"></div><button id="tipX">Got it</button></div>
+<div id="lft"><div id="hand" class="panel"></div><div id="tip" class="panel" role="status"><div class="who"><div class="face">👷‍♀️</div><h2>Dolores</h2></div><div id="tipT"></div><button id="tipX">Got it</button></div></div>
 <div id="q" class="panel"></div>
 <div id="say" class="big" role="status"></div>
-<button id="roof">Put the roof on</button>
+
 <div id="over"><div id="card" class="panel"></div></div>
 <div id="small">Tower needs a wider window. Open it on a computer, or make the window bigger.</div>
 <script src="gmtowrules.js"></script><script src="questions.js"></script><script src="gmtower.js"></script>
