@@ -11,7 +11,13 @@
    for as long as you dare, but a tower only counts once its roof is on. Those two get harder much faster, since nothing else ends them.
    Everything sideways is measured in notches (8 pixels on screen), from the middle of the tower. */
 const TB = {hand: 7, solo: 4, roof: 4, back: 3, lobby: 8, pull: .33, a: 11, w: 1.4, up: .03, fast: 3.2, wide: 1.25, yellow: .5, nerve: .04, w1: 2, up1: .12, fast1: 1.8, max1: 6.5, hold1: 8, tight1: .3, min1: 2.2};
-const TB_FLOORS = [['Studio flat', '🛏️', 0], ['Student digs', '🎒', 0], ['Family flat', '🧸', 0], ['Grandma’s parlor', '🪑', 0], ['Penthouse', '🛁', 0], ['Juice stand', '🧃', 1], ['Noodle bar', '🍜', 1], ['Bakery', '🥐', 1], ['Pizza kitchen', '🍕', 1], ['Fancy restaurant', '🍽️', 1], ['Tailor', '🧵', 2], ['Dentist', '🦷', 2], ['Newsroom', '📰', 2], ['Print shop', '🖨️', 2], ['Clock tower works', '🕰️', 2], ['Flower shop', '🌷', 3], ['Beehives', '🐝', 3], ['Greenhouse', '🪴', 3], ['Aviary', '🦜', 3], ['Whale tank', '🐋', 3], ['Arcade', '🕹️', 4], ['Dance studio', '💃', 4], ['Cinema', '🎬', 4], ['Bowling alley', '🎳', 4], ['Roller coaster', '🎢', 4], ['Cat hotel', '🐈', 5], ['Haunted hotel', '👻', 5], ['Wizard’s study', '🔮', 5], ['Meteorite museum', '☄️', 5], ['Dragon’s nest', '🐉', 5]].map(([n, ic, k]) => ({n, ic, kind: ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'][k]}));
+// every kind of floor, by weight (1 to 5): a kind always weighs the same. [name, icon, sort]
+const TB_FLOORS = [
+  [['Flower shop', '🌷', 3], ['Juice stand', '🧃', 1], ['Tailor', '🧵', 2], ['Student digs', '🎒', 0], ['Beehives', '🐝', 3], ['Studio flat', '🛏️', 0]],
+  [['Dentist', '🦷', 2], ['Wizard’s study', '🔮', 5], ['Cat hotel', '🐈', 5], ['Noodle bar', '🍜', 1], ['Grandma’s parlor', '🪑', 0], ['Bakery', '🥐', 1]],
+  [['Fancy restaurant', '🍽️', 1], ['Newsroom', '📰', 2], ['Aviary', '🦜', 3], ['Dance studio', '💃', 4], ['Greenhouse', '🪴', 3], ['Family flat', '🧸', 0]],
+  [['Pizza kitchen', '🍕', 1], ['Penthouse', '🛁', 0], ['Arcade', '🕹️', 4], ['Haunted hotel', '👻', 5], ['Meteorite museum', '☄️', 5], ['Print shop', '🖨️', 2]],
+  [['Whale tank', '🐋', 3], ['Dragon’s nest', '🐉', 5], ['Bowling alley', '🎳', 4], ['Roller coaster', '🎢', 4], ['Cinema', '🎬', 4], ['Clock works', '🕰️', 2]]].flatMap((L, w) => L.map(([n, ic, k]) => ({n, ic, w: w + 1, kind: ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'][k]})));
 const tbWide = f => 12.5 + (f.w - 1) * 2.75;   // how wide a floor is
 const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + f.w, 0);   // floors added so far, and stories
 function tbNew(rnd, solo, first){
@@ -20,8 +26,8 @@ function tbNew(rnd, solo, first){
 }
 // a new floor for someone's hand: nothing they've just seen, and never more than two of a weight
 function tbFloor(g, h, rnd){
-  const no = [...g.floors.slice(-6), ...g.hands[0], ...g.hands[1]].map(f => f.n); let f, w; do f = TB_FLOORS[Math.floor(rnd() * TB_FLOORS.length)]; while (no.includes(f.n));
-  let k = 0; do w = 1 + Math.floor(rnd() * 5); while (k++ < 20 && g.hands[h].filter(x => x.w === w).length > 1); return {...f, w};
+  let k = 0, w; do w = 1 + Math.floor(rnd() * 5); while (k++ < 20 && g.hands[h].filter(x => x.w === w).length > 1);
+  const L = TB_FLOORS.filter(f => f.w === w), held = [...g.hands[0], ...g.hands[1]].map(f => f.n), up = g.floors.slice(-6).map(f => f.n), A = L.filter(f => !held.includes(f.n) && !up.includes(f.n)), B = L.filter(f => !held.includes(f.n)), P = A.length ? A : B.length ? B : L; return {...P[Math.floor(rnd() * P.length)]};
 }
 const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; return g.solo ? Math.max(TB.min1, TB.hold1 - n * TB.tight1) : Math.max(3, 5.8 - n * .13); };   // how far it can lean
 // the swing for one drop: a: how far either side, w: how fast. ok: the question was answered right

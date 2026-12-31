@@ -151,7 +151,9 @@ function board(g){
   return `<ol class="brd">${L.map(x => { const o = x.g.over; return `<li class="${x.me ? 'me' : ''}${dead(x) ? ' out' : ''}"><i class="${o ? (o.roof ? 'rf' : 'dn') : ''}"></i><span>${esc(x.n)}</span><b>${o && o.fell ? 'fell' : tbTall(x.g)}</b></li>`; }).join('')}</ol>`;
 }
 // a floor as a button, drawn to size
-const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .5}px;height:${HT(f) * .5}px;background:${COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
+// the floors' pictures (assets/tower/floors), by name; the ones that aren't drawn yet stay plain blocks
+const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
+const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .4}px;height:${HT(f) * .4}px;background:${ART[f.n] ? `url(${ART[f.n].src}) 0 0/100% 100%` : COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
 function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
   if (g.mode === 'battle') s.innerHTML = `<div class="left">${[0, 1].map(k => `<p>${k ? F : 'You'}<b>${t.hands[k].length}</b></p><div>${t.hands[k].slice().sort((a, b) => a.w - b.w).map(f => `<b class="c${k}">${f.w}</b>`).join('')}</div>`).join('')}</div>`; else if (g.mode === 'sky') s.innerHTML = board(g); else s.innerHTML = `<div class="nums"><div><b>${save.climb}</b>your tallest so far</div></div>`; s.style.display = g.mode === 'climb' && !save.climb ? 'none' : '';
@@ -211,7 +213,8 @@ function place(t, v, x0, k, cam){
   v.top = {x: x0 + X(y), y: gy() + cam - y, a: out[out.length - 1].a}; return out;
 }
 function block(p, f, k){
-  const w = PX(f), h = HT(f); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k);
+  const w = PX(f), h = HT(f); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); const im = ART[f.n], side = f.by == null || !G.foe ? '' : f.by ? '#7a1f17' : '#17506b';
+  if (im && im.naturalWidth){ cx.imageSmoothingQuality = 'high'; cx.drawImage(im, -w / 2, -h / 2, w, h); if (side){ cx.fillStyle = side; cx.fillRect(-w / 2, h / 2 - 8, w, 8); } cx.restore(); return; }   // in a battle, the strip shows whose it is
   cx.fillStyle = COL[f.kind]; cx.fillRect(-w / 2, -h / 2, w, h); cx.fillStyle = '#ffffff30'; cx.fillRect(-w / 2, -h / 2, w, 4); cx.fillStyle = f.by == null || !G.foe ? '#0000002b' : f.by ? '#7a1f17' : '#17506b'; cx.fillRect(-w / 2 - 3, h / 2 - 5, w + 6, 5);
   cx.fillStyle = G && G.zone > 1.6 ? '#ffe08a' : '#fff6d8'; for (let r = 0; r < f.w; r++) for (const d of [-1, 1]) cx.fillRect(d * (w / 2 - 13) - 5, -h / 2 + 9 + r * SH, 10, 15);
   if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; if (f.w > 1){ cx.font = [0, 0, 20, 30, 38, 46][f.w] + 'px serif'; cx.fillText(f.ic, 0, -11); } cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, f.w > 1 ? h / 2 - 15 : -2, w - 46); }
