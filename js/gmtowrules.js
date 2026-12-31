@@ -1,7 +1,7 @@
 /* ---------- Tower: the rules ----------
    Everything that decides whether the tower stands, with no drawing in it (js/gmtower.js draws). The plan is "Tower design"
    in the notes.
-   Every floor has a weight, 1 to 5: that's how many stories tall it is, how big it is, and how hard it pulls. You pick one,
+   Every floor has a weight, 1 to 5: that's how big it is (a 1 is three stories tall, a 5 is seven) and how hard it pulls. You pick one,
    it swings on the crane, and you let go. It stays where it lands, and its weight pulls the tower to that side.
    Every turn starts with a question. Get it right and you pick your floor; miss it and someone else picks it for you and it
    swings faster. Nothing has a clock on it.
@@ -18,8 +18,8 @@ const TB_FLOORS = [
   [['Fancy restaurant', '🍽️', 1], ['Newsroom', '📰', 2], ['Aviary', '🦜', 3], ['Dance studio', '💃', 4], ['Greenhouse', '🪴', 3], ['Family flat', '🧸', 0]],
   [['Pizza kitchen', '🍕', 1], ['Penthouse', '🛁', 0], ['Arcade', '🕹️', 4], ['Haunted hotel', '👻', 5], ['Meteorite museum', '☄️', 5], ['Print shop', '🖨️', 2]],
   [['Whale tank', '🐋', 3], ['Dragon’s nest', '🐉', 5], ['Bowling alley', '🎳', 4], ['Roller coaster', '🎢', 4], ['Cinema', '🎬', 4], ['Clock works', '🕰️', 2]]].flatMap((L, w) => L.map(([n, ic, k]) => ({n, ic, w: w + 1, kind: ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'][k]})));
-const tbWide = f => 12.5 + (f.w - 1) * 2.75;   // how wide a floor is
-const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + f.w, 0);   // floors added so far, and stories
+const tbHigh = f => f.w + 2, tbWide = f => tbHigh(f) * 3.43;   // how many stories a floor is, and how wide: they're all the same shape, and heavier ones are bigger
+const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + tbHigh(f), 0);   // floors added so far, and stories
 function tbNew(rnd, solo, first){
   const g = {solo, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []]};
   for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (solo ? TB.solo : TB.hand)) g.hands[h].push(tbFloor(g, h, rnd)); return g;
@@ -68,4 +68,4 @@ function tbTurn(b, top, rnd){
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
   return {roof, ...tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(b.hand, rnd)), rnd, roof)};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbLean, tbSlips};
+if (typeof module !== 'undefined') module.exports = {TB, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips};

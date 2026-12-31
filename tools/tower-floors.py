@@ -10,4 +10,10 @@ B = [(s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(l) 
 B.sort(key=lambda b: (round(b[1] / (im.height * .25)), b[0])); assert len(B) == len(names) == 6, B
 out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'floors')
 for (x0, y0, x1, y1), nm in zip(B, names):
-    c = im.crop((x0 + 2, y0 + 2, x1 - 2, y1 - 2)); c.save(os.path.join(out, nm.lower().replace('’', '').replace(' ', '-') + '.webp'), quality=90, method=6); print(nm, c.size, round(c.width / c.height, 2))
+    # where the ceiling sticks out past the walls, trim back to the walls
+    mid = a[y0 + (y1 - y0) // 5: y1 - (y1 - y0) // 5].min(2)
+    white = lambda x: (mid[:, x] > 215).mean() > .3
+    x0 += 2; x1 -= 2
+    while white(x0): x0 += 1
+    while white(x1 - 1): x1 -= 1
+    c = im.crop((x0 + 1, y0 + 2, x1 - 1, y1 - 2)); c.save(os.path.join(out, nm.lower().replace('’', '').replace(' ', '-') + '.webp'), quality=90, method=6); print(nm, c.size, round(c.width / c.height, 2))

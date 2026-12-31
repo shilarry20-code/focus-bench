@@ -5,7 +5,7 @@
    Battle (two builders, one tower), Climb (alone) and Skyline (a lobby of eight, everyone on their own tower). */
 {
 const $ = s => document.querySelector(s), cv = $('#cv'), cx = cv.getContext('2d');
-const NP = 8, SH = 24, PX = f => tbWide(f) * NP, HT = f => 12 + f.w * SH, FALL = .2;
+const NP = 8, SH = 20, PX = f => tbWide(f) * NP, HT = f => tbHigh(f) * SH, FALL = .2;
 const COL = {Homes: '#e79a5b', Food: '#d9584a', Work: '#6d8fb3', Nature: '#5f9f62', Fun: '#d670a0', Odd: '#8368b3'};
 const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
@@ -122,7 +122,7 @@ async function lobbyGo(g){
 /* ---- the end of a tower ---- */
 const go = (a, s, alt) => `<button class="go${alt ? ' alt' : ''}" data-a="${a}">${s}</button>`;
 const missedL = g => g.missed.length ? `<ul>${g.missed.map(q => `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : '';
-const built = (g, ok) => { save.city = [...save.city, ok ? {c: g.t.floors.flatMap(f => Array(f.w).fill(f.kind))} : {r: 1}].slice(-14); keep(); };
+const built = (g, ok) => { save.city = [...save.city, ok ? {c: g.t.floors.flatMap(f => Array(tbHigh(f)).fill(f.kind))} : {r: 1}].slice(-14); keep(); };
 function ended(g){
   g.over = true; hud(); const t = g.t, n = tbTall(t), nums = `<div class="nums"><div><b>${n}</b>stories</div><div><b>${g.right} of ${g.asked}</b>answered right</div></div>`;
   if (g.mode === 'battle'){
@@ -152,7 +152,7 @@ function board(g){
 }
 // a floor as a button, drawn to size
 // the floors' pictures (assets/tower/floors), by name; the ones that aren't drawn yet stay plain blocks
-const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works', 'Pizza kitchen', 'Penthouse', 'Arcade', 'Haunted hotel', 'Meteorite museum', 'Print shop'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
+const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works', 'Pizza kitchen', 'Penthouse', 'Arcade', 'Haunted hotel', 'Meteorite museum', 'Print shop', 'Fancy restaurant', 'Newsroom', 'Aviary', 'Dance studio', 'Greenhouse', 'Family flat'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
 const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .4}px;height:${HT(f) * .4}px;background:${ART[f.n] ? `url(${ART[f.n].src}) 0 0/100% 100%` : COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
 function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
@@ -205,7 +205,7 @@ async function hear(g){ const x = TIPS.find(x => x[1] === 'ask' && !save.seen[x[
 $('#tipX').onclick = () => { if (heard) return heard(); done(); tip(); };
 
 /* ---- drawing ---- */
-const gy = () => H - 118, cxOf = () => W * .58, MINI = () => clamp((gy() - 190) / (Math.max(34, G && G.lobby ? Math.max(...G.lobby.map(x => tbTall(x.g))) : 0) * SH * 1.25), .1, .4), tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
+const gy = () => H - 118, cxOf = () => W * .58, MINI = () => clamp((gy() - 190) / (Math.max(50, G && G.lobby ? Math.max(...G.lobby.map(x => tbTall(x.g))) : 0) * SH * 1.1), .1, .4), tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
 // where every floor of a tower is, bent by its lean. cam: how far the picture has scrolled up
 function place(t, v, x0, k, cam){
   const T = (v.ld * 1.1 + v.tilt * 4) * NP * k, all = Math.max(260, tallPx(t)) * k, out = [], X = y => T * Math.pow(y / all, 1.5); let y = 0;
@@ -216,8 +216,8 @@ function block(p, f, k){
   const w = PX(f), h = HT(f); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); const im = ART[f.n], side = f.by == null || !G.foe ? '' : f.by ? '#7a1f17' : '#17506b';
   if (im && im.naturalWidth){ cx.imageSmoothingQuality = 'high'; cx.drawImage(im, -w / 2, -h / 2, w, h); if (side){ cx.fillStyle = side; cx.fillRect(-w / 2, h / 2 - 8, w, 8); } cx.restore(); return; }   // in a battle, the strip shows whose it is
   cx.fillStyle = COL[f.kind]; cx.fillRect(-w / 2, -h / 2, w, h); cx.fillStyle = '#ffffff30'; cx.fillRect(-w / 2, -h / 2, w, 4); cx.fillStyle = f.by == null || !G.foe ? '#0000002b' : f.by ? '#7a1f17' : '#17506b'; cx.fillRect(-w / 2 - 3, h / 2 - 5, w + 6, 5);
-  cx.fillStyle = G && G.zone > 1.6 ? '#ffe08a' : '#fff6d8'; for (let r = 0; r < f.w; r++) for (const d of [-1, 1]) cx.fillRect(d * (w / 2 - 13) - 5, -h / 2 + 9 + r * SH, 10, 15);
-  if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; if (f.w > 1){ cx.font = [0, 0, 20, 30, 38, 46][f.w] + 'px serif'; cx.fillText(f.ic, 0, -11); } cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, f.w > 1 ? h / 2 - 15 : -2, w - 46); }
+  cx.fillStyle = G && G.zone > 1.6 ? '#ffe08a' : '#fff6d8'; for (let r = 0; r < tbHigh(f) - 1; r++) for (const d of [-1, 1]) cx.fillRect(d * (w / 2 - 13) - 5, -h / 2 + 9 + r * SH, 10, 15);
+  if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.font = [0, 24, 30, 36, 42, 48][f.w] + 'px serif'; cx.fillText(f.ic, 0, -9); cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, h / 2 - 14, w - 44); }
   cx.restore();
 }
 function roofAt(p, k, al = 1){ cx.save(); cx.globalAlpha = al; cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.fillStyle = '#a93227'; cx.beginPath(); cx.moveTo(-70 - 12, 0); cx.lineTo(-30, -42); cx.lineTo(30, -42); cx.lineTo(70 + 12, 0); cx.fill(); cx.strokeStyle = '#33434f'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(0, -42); cx.lineTo(0, -78); cx.stroke(); cx.fillStyle = '#ffd36b'; cx.beginPath(); cx.moveTo(0, -78); cx.lineTo(30, -69); cx.lineTo(0, -60); cx.fill(); cx.restore(); }
@@ -238,7 +238,7 @@ const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.sub
 const stars = Array.from({length: 90}, () => [rnd(), rnd() * .8, rnd()]), flakes = Array.from({length: 140}, () => [rnd(), rnd(), .5 + rnd()]);
 
 function scene(dt){
-  const n = G && G.t ? tbTall(G.t) : 0, z = clamp((n - 14) / 14, 0, 3); if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
+  const n = G && G.t ? tbTall(G.t) : 0, z = clamp((n - 24) / 20, 0, 3); if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
   if (G){ const want = G.v.bits ? 0 : Math.max(0, tallPx(G.t) - (gy() - 330)); G.cam += (want - G.cam) * Math.min(1, dt * (G.v.bits ? 5 : 2.5)); }
   const g = cx.createLinearGradient(0, 0, 0, gy()); g.addColorStop(0, mix(SKY[a][0], SKY[a + 1][0], u)); g.addColorStop(1, mix(SKY[a][1], SKY[a + 1][1], u)); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
   if (Z > 1.8) for (const [x, y, r] of stars){ cx.fillStyle = `rgba(255,255,255,${(Z - 1.8) * r})`; cx.fillRect(x * W, y * gy(), 1 + r * 2, 1 + r * 2); }
