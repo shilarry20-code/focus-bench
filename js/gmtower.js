@@ -241,15 +241,30 @@ const SKY = [['#8fc9e8', '#e6f2ea'], ['#5fa3d6', '#ffd9a8'], ['#3f78bd', '#cfe3f
 const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), t)).toString(16).padStart(2, '0')).join('');
 const stars = Array.from({length: 90}, () => [rnd(), rnd() * .8, rnd()]), flakes = Array.from({length: 140}, () => [rnd(), rnd(), .5 + rnd()]);
 
+/* The sky has four parts, from the street up to the night: they fade into each other as your tower grows. The street is its
+   own picture in front, gets the light of whatever sky it's under, and drops away below as you build. A sky with no picture
+   yet is a plain fade */
+const BG = {sky: ['street-sky', null, null, null], tint: [null, '#f2b79a', '#b9c4e6', '#56609e']}, bgPic = n => { const im = new Image(); im.src = `assets/tower/bg/${n}.webp`; return im; };
+BG.pic = BG.sky.map(n => n && bgPic(n)); BG.front = bgPic('street-front'); BG.cloud = bgPic('cloud'); BG.lit = [];
+function street(i){   // the street in the light of sky i
+  const im = BG.front; if (!i) return im; if (BG.lit[i]) return BG.lit[i]; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = BG.tint[i]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return BG.lit[i] = c;
+}
+function sky(i, al){
+  if (al <= 0) return; cx.globalAlpha = al; const im = BG.pic[i]; if (im && im.naturalWidth){ const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k; cx.drawImage(im, (W - w) / 2, 0, w, im.naturalHeight * k); }
+  else { const g = cx.createLinearGradient(0, 0, 0, gy()); g.addColorStop(0, SKY[i][0]); g.addColorStop(1, SKY[i][1]); cx.fillStyle = g; cx.fillRect(0, 0, W, H); } cx.globalAlpha = 1;
+}
 function scene(dt){
   const n = G && G.t ? tbTall(G.t) : 0, z = clamp((n - 24) / 20, 0, 3); if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
   if (G){ const want = G.v.bits ? 0 : Math.max(0, tallPx(G.t) - (gy() - 330)); G.cam += (want - G.cam) * Math.min(1, dt * (G.v.bits ? 5 : 2.5)); }
-  const g = cx.createLinearGradient(0, 0, 0, gy()); g.addColorStop(0, mix(SKY[a][0], SKY[a + 1][0], u)); g.addColorStop(1, mix(SKY[a][1], SKY[a + 1][1], u)); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-  if (Z > 1.8) for (const [x, y, r] of stars){ cx.fillStyle = `rgba(255,255,255,${(Z - 1.8) * r})`; cx.fillRect(x * W, y * gy(), 1 + r * 2, 1 + r * 2); }
-  cloud = (cloud || 0) + dt * 8; for (let i = 0; i < 6; i++){ const x = ((i * 317 + cloud * (1 + i * .12)) % (W + 400) + W + 400) % (W + 400) - 200, y = 110 + (i * 97) % Math.max(120, gy() * .5); cx.fillStyle = '#ffffff8c'; for (const [dx, r] of [[-44, 22], [0, 34], [42, 25]]){ cx.beginPath(); cx.arc(x + dx, y, r, 0, 7); cx.fill(); } }
-  if (!G || G.mode !== 'sky') save.city.forEach((c, i) => { const x = 40 + i * (W - 80) / 14, CH = 9; if (c.r){ cx.fillStyle = '#6d6f6b88'; cx.beginPath(); cx.moveTo(x - 24, gy()); cx.lineTo(x - 8, gy() - 13); cx.lineTo(x + 10, gy() - 9); cx.lineTo(x + 26, gy()); cx.fill(); } else { cx.globalAlpha = .5; c.c.forEach((f, j) => { cx.fillStyle = COL[f]; cx.fillRect(x - 20, gy() - (j + 1) * CH, 40, CH - .5); }); cx.fillStyle = '#a93227'; cx.beginPath(); cx.moveTo(x - 23, gy() - c.c.length * CH); cx.lineTo(x, gy() - c.c.length * CH - 13); cx.lineTo(x + 23, gy() - c.c.length * CH); cx.fill(); cx.globalAlpha = 1; } });
-  cx.fillStyle = '#87927f'; cx.fillRect(0, gy(), W, H - gy()); cx.fillStyle = '#b9b4a4'; cx.fillRect(0, gy(), W, 9);
-  if (G && G.t){ cx.fillStyle = '#6e7378'; cx.fillRect(cxOf() - 100, gy() - 5 + G.cam, 200, 14); }
+  cx.imageSmoothingQuality = 'high'; sky(a, 1); sky(a + 1, u);
+  if (Z > 1.8 && !BG.pic[3]) for (const [x, y, r] of stars){ cx.fillStyle = `rgba(255,255,255,${(Z - 1.8) * r})`; cx.fillRect(x * W, y * gy(), 1 + r * 2, 1 + r * 2); }
+  cloud = (cloud || 0) + dt * 8; if (BG.cloud.naturalWidth) for (let i = 0; i < 4; i++){ const w = [150, 110, 180, 130][i], x = ((i * 430 + cloud * (1 + i * .14)) % (W + 400) + W + 400) % (W + 400) - 200, y = 90 + (i * 127) % Math.max(120, gy() * .45); cx.globalAlpha = .85 * (1 - clamp(Z - 2, 0, 1) * .7); cx.drawImage(BG.cloud, x, y, w, w * BG.cloud.naturalHeight / BG.cloud.naturalWidth); } cx.globalAlpha = 1;
+  // the pavement (612 down the 768 of the picture) lines up with the bottom of the tower. In Skyline it stays put, since the others are standing on it
+  const im = BG.front, drop = G && G.mode !== 'sky' ? G.cam : 0; if (im.naturalWidth && drop < H){
+    const f = im.naturalWidth / 1376, k = Math.max(W / 1376, gy() / 612, (H - gy()) / 150), w = 1376 * k, x = clamp((G ? cxOf() : W / 2) - 685 * k, W - w, 0), y = gy() - (612 - 424) * k + drop, h = im.naturalHeight / f * k;
+    cx.drawImage(street(a), x, y, w, h); if (u > .01){ cx.globalAlpha = u; cx.drawImage(street(a + 1), x, y, w, h); cx.globalAlpha = 1; }
+  }
+  if (G && G.t && G.cam < H){ cx.fillStyle = '#8f8a92'; cx.fillRect(cxOf() - 104, gy() - 1 + G.cam, 208, 9); }
 }
 let cloud = 0;
 // the crane hangs over the middle of the tower, and the floor swings side to side under it
