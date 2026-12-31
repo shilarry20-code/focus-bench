@@ -5,13 +5,14 @@
    Battle (two builders, one tower), Climb (alone) and Skyline (a lobby of eight, everyone on their own tower). */
 {
 const $ = s => document.querySelector(s), cv = $('#cv'), cx = cv.getContext('2d');
-const NP = 8, SH = 24, PX = f => tbWide(f) * NP, HT = f => 12 + f.w * SH, FALL = .2, CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NP = 8, SH = 24, PX = f => tbWide(f) * NP, HT = f => 12 + f.w * SH, FALL = .2;
 const COL = {Homes: '#e79a5b', Food: '#d9584a', Work: '#6d8fb3', Nature: '#5f9f62', Fun: '#d670a0', Odd: '#8368b3'};
 const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const NAMES = ["sarah_bernier", "sher13", "corduroy_canvas", "bauble.jamison", "process.ptsd", "window.pastel", "SpudTiny", "graphic_raccoon", "akuvalis", "maidatorp02", "meredith.h4", "Cyclonez7", "KingTorris793", "larry.eigenvalue", "lil_turkey", "idellahirthe", "xX_Alexanne_Xx", "Chukwub413", "itsclotilde", "supplyruinedme02", "xX_Mavshade_Xx", "krebs_d2205", "freudian_m07", "Daxrin02TTV", "friesicebreaker", "raspberry.lox", "XxTroyxX", "jack_b07", "nachocod11", "CyranTTV", "filmenjoyer06", "dotinghustle", "Ozzyfeta", "shany.marquardt", "tempuraknuckle39", "skimmed_it_all", "parfaitquail", "lunar_cinema", "modernruinedme", "Ploofendive", "Eldzar3k_TTV", "faint_velocity", "grizzledelver", "3amsnack"];   // a few of the app's players, for the test page
 let W = 0, H = 0, G = null, save = Object.assign({city: [], acc: [], seen: {}, climb: 0, wins: 0, sky: 0}, store.get('tw.v5', {}));
+let CALM = store.get('tw.calm', matchMedia('(prefers-reduced-motion:reduce)').matches);
 const keep = () => store.set('tw.v5', save), storyN = n => `${n} stories`;
 
 /* ---- sound: only knocks, cracks and wind, made from noise ---- */
@@ -138,7 +139,7 @@ function card(h, f){ $('#card').innerHTML = h; onGo = f || null; $('#over').clas
 $('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu'){ if (!TM.covers()) menu(); return; } $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
 let TM = null;   // the main menu (js/gmtowmenu.js)
 function menu(){
-  if (!TM) TM = towerMenu({save: () => save, start, snd: () => snd, setSnd: () => $('#bSnd').click(), tips: () => { save.seen = {}; keep(); }, noise, esc, COL});
+  if (!TM) TM = towerMenu({save: () => save, start, snd: () => snd, setSnd: () => $('#bSnd').click(), tips: () => { save.seen = {}; keep(); }, calm: () => CALM, setCalm: () => { CALM = !CALM; store.set('tw.calm', CALM); }, noise, COL});
   else TM.show(); setTimeout(() => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); }, G ? 460 : 0);
 }
 $('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo); }
