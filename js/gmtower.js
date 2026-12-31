@@ -153,6 +153,10 @@ function board(g){
 // a floor as a button, drawn to size
 // the floors' pictures (assets/tower/floors), by name; the ones that aren't drawn yet stay plain blocks
 const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works', 'Pizza kitchen', 'Penthouse', 'Arcade', 'Haunted hotel', 'Meteorite museum', 'Print shop', 'Fancy restaurant', 'Newsroom', 'Aviary', 'Dance studio', 'Greenhouse', 'Family flat', 'Dentist', 'Wizard’s study', 'Cat hotel', 'Noodle bar', 'Grandma’s parlor', 'Bakery', 'Flower shop', 'Juice stand', 'Tailor', 'Student digs', 'Beehives', 'Studio flat'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
+// the lobby, the roof and the crane (assets/tower/parts)
+const PART = Object.fromEntries(['lobby', 'roof', 'hook', 'weight', 'mast', 'arm'].map(n => { const im = new Image(); im.src = `assets/tower/parts/${n}.webp`; return [n, im]; })); ART.Lobby = PART.lobby;
+const pic = (im, x, y, w, h) => { if (im.naturalWidth) cx.drawImage(im, x, y, w, h); };
+const roofW = f => PX(f) + 22, roofH = f => roofW(f) * .33;   // the roof fits whatever floor it lands on; its height without the flag
 const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .4}px;height:${HT(f) * .4}px;background:${ART[f.n] ? `url(${ART[f.n].src}) 0 0/100% 100%` : COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
 function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
@@ -220,7 +224,7 @@ function block(p, f, k){
   if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.font = [0, 24, 30, 36, 42, 48][f.w] + 'px serif'; cx.fillText(f.ic, 0, -9); cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, h / 2 - 14, w - 44); }
   cx.restore();
 }
-function roofAt(p, k, al = 1){ cx.save(); cx.globalAlpha = al; cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.fillStyle = '#a93227'; cx.beginPath(); cx.moveTo(-70 - 12, 0); cx.lineTo(-30, -42); cx.lineTo(30, -42); cx.lineTo(70 + 12, 0); cx.fill(); cx.strokeStyle = '#33434f'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(0, -42); cx.lineTo(0, -78); cx.stroke(); cx.fillStyle = '#ffd36b'; cx.beginPath(); cx.moveTo(0, -78); cx.lineTo(30, -69); cx.lineTo(0, -60); cx.fill(); cx.restore(); }
+function roofAt(p, k, f){ const w = roofW(f), h = w * 266 / 562; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.imageSmoothingQuality = 'high'; pic(PART.roof, -w / 2, -h + 2, w, h); cx.restore(); }
 // breaks a tower into its floors, each flying off from where it was
 function collapse(t, v, x0, k, cam){
   if (k > .5) fx.fall(); const P = place(t, v, x0, k, cam), d = Math.sign(v.tilt || t.lean) || 1, n = P.length;
@@ -229,9 +233,9 @@ function collapse(t, v, x0, k, cam){
 function tower(t, v, x0, k, dt, cam){
   v.ld += (t.lean - v.ld) * Math.min(1, dt * 5); v.shake = Math.max(0, v.shake - dt * 2); const sh = CALM ? 0 : Math.sin(G.time * 55) * 4 * v.shake;
   if (v.bits){ for (const b of v.bits){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; const fl = gy() + cam - HT(b.f) / 2 * k - b.rest; if (b.y > fl){ b.y = fl; b.vy *= -.22; b.vx *= .72; b.vr *= .5; if (Math.abs(b.vy) < 40){ b.vy = 0; b.vx *= .8; b.vr = 0; } b.a += (Math.round(b.a / Math.PI) * Math.PI + b.flat - b.a) * Math.min(1, dt * 9); } block(b, b.f, k); } return; }
-  const P = place(t, v, x0 + sh, k, cam), L = P[P.length - 1]; P.forEach(p => { if (p.y < H + 80) block(p, p.f, k); }); if (v.roof) roofAt({x: v.top.x + (v.roof.o || L.f.o) * NP * k, y: v.top.y, a: v.top.a}, k);
+  const P = place(t, v, x0 + sh, k, cam), L = P[P.length - 1]; P.forEach(p => { if (p.y < H + 80) block(p, p.f, k); }); if (v.roof) roofAt({x: v.top.x + (v.roof.o || L.f.o) * NP * k, y: v.top.y, a: v.top.a}, k, L.f);
   v.puff = v.puff.filter(u => (u.k += dt * 2) < 1); for (const u of v.puff){ cx.fillStyle = `rgba(240,232,215,${.7 * (1 - u.k)})`; for (const d of [-1, 1]){ cx.beginPath(); cx.arc(L.x + d * (PX(L.f) / 2 + 30 * u.k) * k, L.y + HT(L.f) / 2 * k, (8 + 20 * u.k) * k, 0, 7); cx.fill(); } }
-  const b = v.loosebit; if (b){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; if (b.y > H + 100) v.loosebit = null; else if (b.f) block(b, b.f, 1); else roofAt(b, 1); }
+  const b = v.loosebit; if (b){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; if (b.y > H + 100) v.loosebit = null; else if (b.f) block(b, b.f, 1); else roofAt(b, 1, t.floors[t.floors.length - 1]); }
 }
 const SKY = [['#8fc9e8', '#e6f2ea'], ['#5fa3d6', '#ffd9a8'], ['#3f78bd', '#cfe3f3'], ['#101a3d', '#5a6fb0']];
 const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), t)).toString(16).padStart(2, '0')).join('');
@@ -250,14 +254,16 @@ function scene(dt){
 let cloud = 0;
 // the crane hangs over the middle of the tower, and the floor swings side to side under it
 function crane(){
-  const v = G.v, d = v.drop, t = G.t, cp = v.top; if (v.bits || v.roof || !cp) return; const hov = !v.hook && G.hov >= 0 ? t.hands[t.who][G.hov] : null, f = v.hook || hov, roof = v.asRoof && !!v.hook, h = roof ? 42 : f ? HT(f) : 40;
-  if (v.sw) v.ph += v.sw.w * G.dt; G.jy = lerp(G.jy || 80, Math.max(70, cp.y - 330), Math.min(1, G.dt * 4)); G.jx = lerp(G.jx || cp.x, cp.x, Math.min(1, G.dt * 6)); const mx = cxOf() - 270, jy = G.jy, o = d ? d.o : v.sw ? tbAt(v.sw, v.ph) : 0, x = cp.x + o * NP, by = cp.y - 40, hy = by - h - 14;
-  cx.strokeStyle = '#d99a26'; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(mx, H); cx.lineTo(mx, jy - 12); cx.stroke(); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(mx - 30, jy); cx.lineTo(mx + 430, jy); cx.stroke(); cx.fillStyle = '#5d666c'; cx.fillRect(mx - 40, jy - 4, 26, 26); cx.fillRect(cp.x - 13, jy - 5, 26, 12);
-  cx.strokeStyle = '#a56f12'; cx.lineWidth = 1.5; cx.beginPath(); for (let y = jy; y < H; y += 18){ cx.moveTo(mx - 4, y); cx.lineTo(mx + 4, y + 9); cx.lineTo(mx - 4, y + 18); } cx.stroke(); cx.strokeStyle = '#33434f'; cx.lineWidth = 2;
-  if (!f || d){ const q = d ? x : cp.x; cx.beginPath(); cx.moveTo(cp.x, jy); cx.lineTo(q, jy + 60); cx.stroke(); cx.lineWidth = 4; cx.beginPath(); cx.arc(q - 4, jy + 65, 5, -1, 2.6); cx.stroke(); if (!f) return; }
-  const w = roof ? 90 : PX(f), a = d ? 0 : -o * .012, y = d ? by + 40 * (1 - d.y) : by; if (!d){ cx.beginPath(); cx.moveTo(cp.x, jy); cx.lineTo(x, hy); cx.moveTo(x - w * .4, by - (roof ? 20 : h)); cx.lineTo(x, hy); cx.lineTo(x + w * .4, by - (roof ? 20 : h)); cx.stroke(); }
-  if (roof) roofAt({x, y, a}, 1); else block({x, y: y - h / 2, a}, {...f, by: t.who}, 1);
-  if (G.foe && v.hook){ const s = t.who ? G.foe.n : 'You'; cx.font = '700 17px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const q = cx.measureText(s).width + 22; cx.fillStyle = t.who ? '#7a1f17' : '#17506b'; cx.beginPath(); cx.roundRect(cp.x - q / 2, jy + 12, q, 28, 6); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(s, cp.x, jy + 27); }
+  const v = G.v, d = v.drop, t = G.t, cp = v.top; if (v.bits || v.roof || !cp) return; const hov = !v.hook && G.hov >= 0 ? t.hands[t.who][G.hov] : null, f = v.hook || hov, roof = v.asRoof && !!v.hook, last = t.floors[t.floors.length - 1], h = roof ? roofH(last) : f ? HT(f) : 40;
+  if (v.sw) v.ph += v.sw.w * G.dt; G.jy = lerp(G.jy || 80, Math.max(84, cp.y - 330), Math.min(1, G.dt * 4)); G.jx = lerp(G.jx || cp.x, cp.x, Math.min(1, G.dt * 6)); const mx = cxOf() - 270, jy = G.jy, o = d ? d.o : v.sw ? tbAt(v.sw, v.ph) : 0, x = cp.x + o * NP, by = cp.y - 40, hy = by - h - 22;
+  cx.imageSmoothingQuality = 'high'; for (let y = jy - 6; y < H; y += 35) pic(PART.mast, mx - 17, y, 34, 35.5); pic(PART.weight, mx - 62, jy - 4, 46, 49); pic(PART.arm, mx - 64, jy - 26, 540, 47);
+  // the cable, the hook, and whatever's on it
+  const w = roof ? roofW(last) : f ? PX(f) : 0, a = d ? 0 : -o * .012, y = d ? by + 40 * (1 - d.y) : by, ex = f && !d ? x : cp.x, ey = f && !d ? hy : jy + 96, tilt = Math.atan2(cp.x - ex, ey - jy); cx.strokeStyle = '#4a4d50'; cx.lineWidth = 2.5;
+  cx.beginPath(); for (const s of [-1, 1]){ cx.moveTo(cp.x + s * 9, jy + 14); cx.lineTo(ex + Math.sin(tilt) * 58 + s * 9, ey - Math.cos(tilt) * 58); } cx.stroke();
+  if (f && !d){ const top = roof ? h * .96 : h, lx = w * (roof ? .3 : .42), c = Math.cos(a), sn = Math.sin(a); cx.beginPath(); for (const s of [-1, 1]){ cx.moveTo(x, hy - 6); cx.lineTo(x + s * lx * c + top * sn, y + s * lx * sn - top * c); } cx.stroke(); }
+  if (f){ if (roof) roofAt({x, y, a}, 1, last); else block({x, y: y - h / 2, a}, {...f, by: t.who}, 1); }
+  cx.save(); cx.translate(ex, ey); cx.rotate(tilt); pic(PART.hook, -11.5, -62, 23, 64); cx.restore(); if (!f) return;
+  if (G.foe && v.hook){ const s = t.who ? G.foe.n : 'You'; cx.font = '700 17px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const q = cx.measureText(s).width + 22; cx.fillStyle = t.who ? '#7a1f17' : '#17506b'; cx.beginPath(); cx.roundRect(cp.x - q / 2, jy - 18, q, 28, 6); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(s, cp.x, jy - 3); }
 }
 function frame(now){
   if (TM && TM.covers()){ last = 0; return requestAnimationFrame(frame); }
