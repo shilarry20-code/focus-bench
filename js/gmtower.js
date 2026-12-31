@@ -135,13 +135,11 @@ function ended(g){
 }
 let onGo = null;
 function card(h, f){ $('#card').innerHTML = h; onGo = f || null; $('#over').classList.add('on'); $('#over').scrollTop = 0; tip(); const b = $('#card .go'); if (b) b.focus({preventScroll: true}); }
-$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu') return menu(); $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
+$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu'){ if (!TM.covers()) menu(); return; } $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
+let TM = null;   // the main menu (js/gmtowmenu.js)
 function menu(){
-  const bl = (c, n, st, x = 0) => `<span class="mb" style="--x:${x}">${c.slice(0, n).map((k, i) => `<i style="background:${COL[k]};margin-left:${(i % 2 ? 7 : -3)}px"></i>`).join('')}${st ? '<u></u>' : ''}</span>`, K = ['Work', 'Food', 'Fun', 'Homes', 'Nature', 'Odd', 'Food', 'Work'];
-  card(`<div class="who"><div class="face">👷‍♀️</div><div><h1>Tower</h1>“What are we building today?”</div></div><div class="modes">
-    <button data-a="battle"><span class="pic">${bl(K, 5)}</span><b>Battle</b>Two builders, one tower. Use up your floors first, and don’t knock it over.<em>${save.wins ? `${save.wins} won` : 'No wins yet'}</em></button>
-    <button data-a="sky"><span class="pic">${bl(K, 3, 1)}${bl(K.slice(2), 6, 1)}${bl(K.slice(1), 4, 1)}</span><b>Skyline</b>Eight builders, a tower each. Stop whenever you like, but only a tower with its roof on counts, and the tallest wins.<em>${save.sky ? `${save.sky} won` : 'No roof, you’re out'}</em></button>
-    <button data-a="climb"><span class="pic">${bl(K, 7, 1)}</span><b>Climb</b>Just you. Go as high as you dare, then get the roof on before it falls.<em>${save.climb ? `Tallest: ${save.climb}` : 'Nothing built yet'}</em></button></div>`);
+  if (!TM) TM = towerMenu({save: () => save, start, snd: () => snd, setSnd: () => $('#bSnd').click(), tips: () => { save.seen = {}; keep(); }, noise, esc, COL});
+  else TM.show(); setTimeout(() => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); }, G ? 460 : 0);
 }
 $('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo); }
 const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
@@ -258,6 +256,7 @@ function crane(){
   if (G.foe && v.hook){ const s = t.who ? G.foe.n : 'You'; cx.font = '700 17px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const q = cx.measureText(s).width + 22; cx.fillStyle = t.who ? '#7a1f17' : '#17506b'; cx.beginPath(); cx.roundRect(cp.x - q / 2, jy + 12, q, 28, 6); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(s, cp.x, jy + 27); }
 }
 function frame(now){
+  if (TM && TM.covers()){ last = 0; return requestAnimationFrame(frame); }
   const dt = Math.min(.04, (now - (last || now)) / 1000); last = now; const R = devicePixelRatio || 1; if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)){ cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); } W = innerWidth; H = innerHeight; cx.setTransform(R, 0, 0, R, 0, 0); scene(dt);
   if (G && G.t){
     G.time = (G.time || 0) + dt; G.dt = dt; const t = G.t;
