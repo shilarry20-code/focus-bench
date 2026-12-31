@@ -256,7 +256,7 @@ const stars = Array.from({length: 90}, () => [rnd(), rnd() * .8, rnd()]), flakes
 /* The sky has four parts, from the street up to the night: they fade into each other as your tower grows. The street is its
    own picture in front, gets the light of whatever sky it's under, and drops away below as you build. A sky with no picture
    yet is a plain fade */
-const BG = {sky: ['street-sky', 'sunset', 'clouds', null], tint: [null, '#f2b79a', '#b9c4e6', '#56609e']}, bgPic = n => { const im = new Image(); im.src = `assets/tower/bg/${n}.webp`; return im; };
+const BG = {sky: ['street-sky', 'sunset', 'clouds', 'night'], tint: [null, '#f2b79a', '#b9c4e6', '#56609e']}, bgPic = n => { const im = new Image(); im.src = `assets/tower/bg/${n}.webp`; return im; };
 BG.pic = BG.sky.map(n => n && bgPic(n)); BG.front = bgPic('street-front'); BG.cloud = bgPic('cloud'); BG.lit = [];
 function street(i){   // the street in the light of sky i
   const im = BG.front; if (!i) return im; if (BG.lit[i]) return BG.lit[i]; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = BG.tint[i]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return BG.lit[i] = c;
@@ -275,8 +275,9 @@ function scene(dt){
     G.pan += (Math.min(G.panTo, G.cam) - G.pan) * Math.min(1, dt * 4); G.eye = Math.max(0, G.cam - G.pan); if (!G.panTo !== G._pb){ G._pb = !G.panTo; panB(); }
   }
   // the sky goes by how high up you're looking, so it's always daytime on the street
-  const z = G && G.t ? clamp((G.eye / (SH * G.K) - 4) / 18, 0, 3) : 0; if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt * 4)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
+  const z = G && G.t ? clamp((G.eye / (SH * G.K) - 2) / 14, 0, 3) : 0; if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt * 4)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
   cx.imageSmoothingQuality = 'high'; sky(a, 1); sky(a + 1, u);
+  if (Z > 2.05 && BG.pic[3] && !CALM) nightLife(clamp((Z - 2.05) / .6, 0, 1));
   if (Z > 1.8 && !BG.pic[3]) for (const [x, y, r] of stars){ cx.fillStyle = `rgba(255,255,255,${(Z - 1.8) * r})`; cx.fillRect(x * W, y * gy(), 1 + r * 2, 1 + r * 2); }
   cloud = (cloud || 0) + dt * 8; if (BG.cloud.naturalWidth) for (let i = 0; i < 4; i++){ const w = [150, 110, 180, 130][i], x = ((i * 430 + cloud * (1 + i * .14)) % (W + 400) + W + 400) % (W + 400) - 200, y = 90 + (i * 127) % Math.max(120, gy() * .45); cx.globalAlpha = .85 * (1 - clamp(Z - 2, 0, 1) * .7); cx.drawImage(BG.cloud, x, y, w, w * BG.cloud.naturalHeight / BG.cloud.naturalWidth); } cx.globalAlpha = 1;
   // the pavement (612 down the 768 of the picture) lines up with the bottom of the tower. Everyone's tower stands on it
@@ -292,6 +293,13 @@ function scene(dt){
     if (G) streetLife(dt, drop);
   }
   if (G && G.t && G.eye < H){ cx.fillStyle = '#8f8a92'; cx.fillRect(cxOf() - 104 * G.K, gy() - 1 + G.eye, 208 * G.K, 9); }
+}
+// the paper stars twinkle, and now and then one falls
+const TWINKLE = [[83, 51], [268, 48], [144, 98], [466, 79], [492, 154], [376, 106], [600, 104], [797, 37], [962, 52], [875, 139], [930, 175], [738, 165], [1228, 42], [1310, 96], [1334, 213], [1267, 267], [1327, 304], [62, 212], [122, 281], [278, 253], [45, 370], [1205, 396]];
+function nightLife(al){
+  const im = BG.pic[3], k = Math.max(W / 1376, H / 768), x0 = (W - 1376 * k) / 2, t = cloud / 8; if (!im.naturalWidth) return;
+  TWINKLE.forEach(([X, Y], i) => { const g = Math.pow(Math.max(0, Math.sin(t * (.9 + i % 5 * .17) + i * 2.4)), 4); if (g < .03) return; const x = x0 + X * k, y = Y * k, r = 26 * k * (.7 + g * .4), q = cx.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,240,190,${.62 * g * al})`); q.addColorStop(1, 'rgba(255,240,190,0)'); cx.fillStyle = q; cx.fillRect(x - r, y - r, r * 2, r * 2); });
+  const s = (t % 11) / .9; if (s < 1){ const n = Math.floor(t / 11), x = W * (.15 + (n * .37) % .6) + s * 260, y = H * (.08 + (n * .23) % .2) + s * 110, q = cx.createLinearGradient(x - 90, y - 38, x, y); q.addColorStop(0, 'rgba(255,240,200,0)'); q.addColorStop(1, `rgba(255,246,220,${al * Math.sin(s * Math.PI)})`); cx.strokeStyle = q; cx.lineWidth = 3; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x - 90, y - 38); cx.lineTo(x, y); cx.stroke(); cx.lineCap = 'butt'; }
 }
 let cloud = 0;
 /* Everything that's alive in the background (assets/tower/life). Along the street: cars, a bus, bikes, people out walking.
