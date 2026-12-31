@@ -152,7 +152,7 @@ function board(g){
 }
 // a floor as a button, drawn to size
 // the floors' pictures (assets/tower/floors), by name; the ones that aren't drawn yet stay plain blocks
-const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
+const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works', 'Pizza kitchen', 'Penthouse', 'Arcade', 'Haunted hotel', 'Meteorite museum', 'Print shop'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
 const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .4}px;height:${HT(f) * .4}px;background:${ART[f.n] ? `url(${ART[f.n].src}) 0 0/100% 100%` : COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
 function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
