@@ -69,8 +69,8 @@ function towerMenu(opt){
     <div class="puffs"></div><div class="wind a">${wind(34, 2, 1)}</div><div class="wind b">${wind(16, 5, 5)}</div>
     <div class="tm-map"><div class="sheet"></div><div class="bill"></div></div>
     <div class="tm-in"><div class="pins">${PIN.map(([t, d, g], i) => `<figure><svg viewBox="0 0 200 122" aria-hidden="true">${g}</svg><figcaption><b>${i + 1}. ${t}</b>${d}</figcaption></figure>`).join('')}</div><div class="dsk"><span aria-hidden="true">👷‍♀️</span><div><p>Get a question wrong and somebody else picks your floor, and it swings faster too. If the needle goes into the red, the whole thing comes down.</p><button class="pb" data-p="tips">Teach me again in my next game</button></div><button class="exit" data-p="back"><i class="l"></i><i class="r"></i><b>Back to the elevator</b></button></div></div>
-    <div class="tm-no" aria-hidden="true"><small>Floor</small><b></b></div><div class="tm-say"><h2>Dolores</h2><p></p><em></em></div><button class="tm-any">Press any key</button><button class="tm-q">Quit</button></div>`);
-  const root = document.getElementById('tm'), zoom = $('.tm-z'), car = $('.car'), who = $('.car span'), rope = $('.rope'), cw = $('.cw'), say = $('.tm-say'), no = $('.tm-no'), num = $('.tm-no b'), map = $('.tm-map'), floors = {};
+    <div class="tm-say"><h2>Dolores</h2><p></p><em></em></div><button class="tm-any">Press any key</button><button class="tm-q">Quit</button></div>`);
+  const root = document.getElementById('tm'), zoom = $('.tm-z'), car = $('.car'), who = $('.car span'), rope = $('.rope'), cw = $('.cw'), say = $('.tm-say'), map = $('.tm-map'), floors = {};
   const E = Object.fromEntries(['.tm-sky', '.tm-star', '.tm-moon', '.tm-far', '.tm-near', '.tm-sea', '.tm-earth', '.tm-hot', '.tm-s', '.top', '.mid', '.base', '.loop.up', '.loop.low', '.smear.a', '.smear.b', '.puffs', '.wind.a', '.wind.b'].map(q => [q, $(q)]));
   $('.puffs').innerHTML = [0, 160].map(o => [[4, 10, 60], [66, 48, 74], [-12, 84, 66], [58, 122, 60]].map(([x, y, w]) => `<i style="left:${x}vw;top:${y + o}vh;width:${w}vh"></i>`).join('')).join('');
   root.querySelectorAll('.tm-f').forEach(f => { floors[f.dataset.f] = f; f.querySelector('svg').innerHTML = ROOM[f.dataset.f](); });
@@ -102,10 +102,11 @@ function towerMenu(opt){
     see(E['.puffs'], s * Math.max(0, Math.min(1, high * 6 - 1.5, (1 - high) * 9))); if (s > 0) T(E['.puffs'], -wrap(cam * .45, 160 * u));
     const vis = (a, b) => b > cam - g.vh * .3 && a < cam + g.vh * 1.3; live(E['.top'], vis(-13 * u, g.t)); live(E['.mid'], vis(g.midY, g.midY + g.m)); live(E['.base'], vis(g.baseY, g.end)); live(E['.loop.up'], vis(g.t, g.midY)); live(E['.loop.low'], vis(g.midY + g.m, g.baseY));
     const under = cam > g.ground + g.vh * .3; live(E['.tm-earth'], vis(g.ground, g.end + g.vh)); for (const q of ['.tm-sky', '.tm-star']) live(E[q], !under); live(E['.tm-moon'], high > .3); live(E['.tm-sea'], high > .62); live(E['.tm-far'], high < .9 && !under); live(E['.tm-near'], high < .7 && !under); live(cw, vis(geo.stop.climb + geo.stop.boil - y, geo.stop.climb + geo.stop.boil - y + 9 * u));
-    T(say, Math.max(16, Math.min(g.vh - g.say - 16, cy + g.c / 2 - g.say / 2))); T(no, Math.max(20, Math.min(g.vh - 24 * u, cy + g.c / 2 - 10 * u)));
-    if (trip && trip.ride){ const n = high > 0 ? Math.max(1, Math.round(high * 100)) : 'B' + Math.max(1, Math.round(deep * 100)); if (num._n !== n){ num._n = n; num.textContent = n; } }
+    T(say, Math.max(16, Math.min(g.vh - g.say - 16, cy + g.c / 2 - g.say / 2)));
   }
-  const doors = go => { if (go !== moving){ moving = go; car.classList.toggle('open', !go); if (!go && at !== 'title') ding(); } };
+  // the doors: shut while it moves, a crack open at the floor you're pointing at, and wide open (with the ding) once you click
+  const doors = go => { if (go !== moving){ moving = go; car.classList.toggle('ajar', !go); } }, shut = () => { car.classList.remove('open'); for (const k in floors) floors[k].classList.remove('entering'); };
+  async function openUp(k){ await arrive(k); ding(); car.classList.add('open'); floors[k].classList.add('entering'); await wait(400); }
   /* Every frame. On a ride the camera and the elevator share one ease that starts and lands softly and is flat out in the
      middle. The rest of the time the elevator pulls toward the floor you're pointing at, and can change its mind halfway */
   function tick(now){
@@ -117,7 +118,7 @@ function towerMenu(opt){
     if (dt) spd += (Math.abs(cam - was) / real / geo.u - spd) * Math.min(1, dt * 14); put(); raf = requestAnimationFrame(tick);
   }
   const run = () => { cancelAnimationFrame(raf); on = true; last = 0; spd = 0; raf = requestAnimationFrame(tick); }, set = a => { at = a; root.dataset.at = a; };
-  const ride = to => new Promise(done => { if (calm()){ cam = view(to); y = home(to); return done(); } root.classList.add('ride'); no.querySelector('small').textContent = 'Floor'; trip = {t: 0, d: 2.1, y0: cam, y1: view(to), c0: y, c1: home(to), ride: true, done: () => { root.classList.remove('ride'); done(); }}; });
+  const ride = to => new Promise(done => { if (calm()){ shut(); cam = view(to); y = home(to); return done(); } root.classList.add('ride'); shut(); trip = {t: 0, d: 2.1, y0: cam, y1: view(to), c0: y, c1: home(to), ride: true, done: () => { root.classList.remove('ride'); done(); }}; });
   function words(){ if (shown === sel) return; shown = sel; const f = F[sel], p = $('.tm-say p'); p.textContent = f[3]; $('.tm-say em').textContent = f[4] ? f[4](opt.save()) : ''; geo.say = say.offsetHeight; if (!calm()) p.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 240, easing: 'ease-out'}); }
   const light = k => { for (const n in floors) floors[n].classList.toggle('on', n === k); };
   function pick(k, focus){ if (at !== 'menu' || !SEC[sec] || !SEC[sec].includes(k)) return; if (k !== sel || !floors[k].classList.contains('on')){ sel = k; if (['climb', 'sky', 'battle'].includes(k)) mode = k; light(k); words(); opt.noise(.12, 300, .12); } if (focus) floors[k].focus({preventScroll: true}); }
@@ -128,7 +129,7 @@ function towerMenu(opt){
   async function arrive(k){ for (let n = 0; n < 70 && (moving || Math.abs(geo.stop[k] - y) > 8); n++) await new Promise(r => setTimeout(r, 16)); }
   const aim = (k, mid) => { const f = floors[k].getBoundingClientRect(); zoom.style.transformOrigin = `${f.left + f.width * (mid ? .5 : .62)}px ${mid ? f.bottom : f.top + f.height / 2}px`; };
   async function enter(k){
-    if (at !== 'menu') return; pick(k, true); set('go'); const to = {play: 'modes', down: 'main', set: 'set', up: 'main'}[k]; if (to) return goTo(to); await arrive(k);
+    if (at !== 'menu') return; pick(k, true); set('go'); await openUp(k); const to = {play: 'modes', down: 'main', set: 'set', up: 'main'}[k]; if (to) return goTo(to);
     if (k === 'towers') return out(); aim(k);
     if (k === 'how'){ await wait(120); sec = 'how'; root.classList.add('room'); reach(); await wait(520); set('menu'); $('.exit').focus({preventScroll: true}); return; }
     prime = true; opt.start(k); await frames(4); prime = false; await wait(200); await frames(1);   // the game's slow first frame is drawn while the doors open, before anything big moves
@@ -143,7 +144,7 @@ function towerMenu(opt){
   async function out(){ draw(); aim('towers', true); await frames(2); opt.noise(1.1, 700, .3, 'bandpass', 250); sec = 'city'; root.classList.add('far'); reach(); await wait(1250); set('menu'); $('.hq').focus({preventScroll: true}); }
   async function leave(){
     if (at !== 'menu' || sec === 'main') return; if (sec === 'modes') return enter('down'); if (sec === 'set') return enter('up');
-    const c = sec === 'city'; set('go'); root.classList.remove(c ? 'far' : 'room'); if (c) opt.noise(1, 250, .3, 'bandpass', 700); sec = 'main'; sel = c ? 'towers' : 'how'; reach(); await wait(c ? 1150 : 620); set('menu'); reach(); shown = ''; pick(sel, true);
+    const c = sec === 'city'; set('go'); root.classList.remove(c ? 'far' : 'room'); if (c) opt.noise(1, 250, .3, 'bandpass', 700); sec = 'main'; sel = c ? 'towers' : 'how'; reach(); await wait(c ? 1150 : 620); shut(); set('menu'); reach(); shown = ''; pick(sel, true);
   }
   /* The map: a town seen from up high, on a grid of blocks. This building's in the middle, your towers fill the lots around
      it (newest closest), all to the same scale, and the rest is houses, trees and a river */
@@ -179,6 +180,6 @@ function towerMenu(opt){
   return {
     covers: () => !prime && !root.hidden && !root.classList.contains('out'),
     show(){   // back from a game: the top of the building fades in, on the game you just played
-      root.classList.add('lit'); root.hidden = false; root.classList.add('out'); settings(); sec = 'modes'; sel = mode; set('menu'); reach(); snap(); run(); shown = ''; words(); light(sel); root.offsetWidth; requestAnimationFrame(() => { root.classList.remove('out'); floors[sel].focus({preventScroll: true}); });
+      root.classList.add('lit'); root.hidden = false; root.classList.add('out'); settings(); shut(); sec = 'modes'; sel = mode; set('menu'); reach(); snap(); run(); shown = ''; words(); light(sel); root.offsetWidth; requestAnimationFrame(() => { root.classList.remove('out'); floors[sel].focus({preventScroll: true}); });
     }};
 }
