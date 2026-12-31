@@ -42,7 +42,7 @@ function start(mode){
   document.body.dataset.mode = mode; raise();
 }
 function raise(){
-  const g = G, solo = g.mode !== 'battle'; g.t = tbNew(rnd, solo, solo || rnd() < .5 ? 0 : 1); g.v = look(); g.cam = g.eye = g.far = 0; g.K = 1; whole(false); g.hov = -1; g.phase = ''; g.busy = true; hud();
+  const g = G, solo = g.mode !== 'battle'; g.t = tbNew(rnd, solo, solo || rnd() < .5 ? 0 : 1); g.v = look(); g.cam = g.eye = g.pan = g.panTo = 0; whole(false); g.hov = -1; g.phase = ''; g.busy = true; hud();
   if (solo){ myTurn(g); return; }
   card(`<h1>You against ${esc(g.foe.n)}</h1><p>One tower, and you take turns building it. Use up all your floors first to win. Knock it over and you lose.</p><p>${g.t.who ? `${esc(g.foe.n)} goes first.` : 'You go first.'}</p>${go('go', 'Start building')}`, () => { if (g.t.who) foeTurn(g); else myTurn(g); });
 }
@@ -89,7 +89,7 @@ async function sent(g, i, s){ g.phase = 'sent'; g.hov = -1; hud(); if (s) say(s,
 /* It swings until someone lets go: you, by clicking (whenever you like), or the rival, as near to the moment they wanted
    as their hand allows. Then it drops straight down */
 async function drop(g, i, ok){
-  const t = g.t, me = t.who, v = g.v, S = tbSwing(t, ok), roof = i === 'roof', f = roof ? {w: 1, n: ''} : t.hands[me][i]; g.hov = -1; v.hook = f; v.asRoof = roof; v.sw = S; v.ph = rnd() < .5 ? 0 : Math.PI;
+  whole(false); const t = g.t, me = t.who, v = g.v, S = tbSwing(t, ok), roof = i === 'roof', f = roof ? {w: 1, n: ''} : t.hands[me][i]; g.hov = -1; v.hook = f; v.asRoof = roof; v.sw = S; v.ph = rnd() < .5 ? 0 : Math.PI;
   if (me){
     hud(); const to = tbAt(S, tbAim(t, f, S, g.foe.hand).ph); await wait(1100 + rnd() * 1000); let was = null;
     for (let k = 0; k < 900 && G === g; k++){ const d = tbAt(S, v.ph + S.w * .2) - to; if (Math.abs(d) < .12 || (was != null && d * was < 0)) break; was = d; await wait(8); }
@@ -100,11 +100,11 @@ async function drop(g, i, ok){
   if (r.slip){ v.loosebit = {f: roof ? null : f, x: top.x + o * NP, y: top.y - HT(f) / 2, a: 0, vx: Math.sign(o) * 130, vy: 60, vr: Math.sign(o) * 2.4}; fx.crack(); g.note = {s: 'It slid off!', at: 0}; } else { fx.thud(f.w); v.puff.push({k: 0}); v.roof = roof ? {o} : 0; }
   v.shake = .2 * f.w; hud(); if (r.extra && !r.fell){ g.note = null; say(`${r.slip ? 'It slid off! ' : 'Too crooked! '}${me ? 'They' : 'You'} get an extra floor`, 2000); } await wait(r.extra ? 1700 : r.slip ? 1100 : 750); if (G !== g) return;
   if (r.fell) return topple(g);
-  if (roof && !r.slip){ say('The roof is on!', 1600); whole(true); await wait(2400); }   // and a look at the whole thing
+  if (roof && !r.slip){ say('The roof is on!', 1600); whole(true); await wait(3000); }   // and a look down the whole thing
 }
 async function topple(g){
   const d = Math.sign(g.t.lean) || 1; fx.crack(); say(['Whoa…', 'Hold on…', 'Oh no…'][Math.floor(rnd() * 3)], 900); await tween(1000, k => { g.v.tilt = d * (2 * k + .4 * Math.sin(k * 22)); }); if (G !== g) return; await tween(420, k => { g.v.tilt = d * (2 + 6 * k * k); }); if (G !== g) return;
-  collapse(g.t, g.v, cxOf(), 1, g.eye); await wait(1900);
+  collapse(g.t, g.v, cxOf(), 1, g.eye / g.K); await wait(1900);
 }
 function after(g){ if (g.mode === 'sky') return lobbyGo(g); if (g.t.over) return ended(g); hud(); g.t.who ? foeTurn(g) : myTurn(g); }
 
@@ -113,7 +113,7 @@ const best = g => { let b = null; for (const x of all(g)) if (x.g.over && x.g.ov
 const all = g => [g.me = Object.assign(g.me || {n: 'You', me: 1}, {g: g.t}), ...g.lobby];
 async function lobbyGo(g){
   g.busy = true; g.phase = ''; if (g.t.over && !g.me.at) g.me.at = g.turnN || 1; g.turnN = (g.turnN || 1) + 1; const b = best(g), top = b ? tbTall(b.g) : 0, news = [];
-  for (const x of g.lobby){ if (x.g.over) continue; tbTurn(x, top, rnd); const o = x.g.over; if (o){ x.at = g.turnN; if (o.fell){ collapse(x.g, x.v, x.x || 0, MINI(), 0); news.push(`${x.n} came down`); } else if (o.roof){ x.v.roof = {o: 0}; news.push(`${x.n} finished at ${tbTall(x.g)}`); } } }
+  for (const x of g.lobby){ if (x.g.over) continue; tbTurn(x, top, rnd); const o = x.g.over; if (o){ x.at = g.turnN; if (o.fell){ collapse(x.g, x.v, x.x || 0, g.K, g.eye); news.push(`${x.n} came down`); } else if (o.roof){ x.v.roof = {o: 0}; news.push(`${x.n} finished at ${tbTall(x.g)}`); } } }
   hud(); if (news.length) say(news.length > 1 ? `${news.length} more are done` : news[0], 1500);
   if (!g.t.over){ await wait(news.length ? 900 : 200); if (G === g) myTurn(g); return; }
   const more = g.lobby.some(x => !x.g.over); await wait(more ? 380 : 1400); if (G !== g) return; if (more) return lobbyGo(g); ended(g);
@@ -143,11 +143,12 @@ function menu(){
   else TM.show(); setTimeout(() => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); }, G ? 460 : 0);
 }
 $('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo); }
-// pull back to see the whole tower: the button, the mouse wheel, or V
-function whole(on){ if (!G) return; G.whole = on; $('#bAll').textContent = on ? 'Back to the top' : 'See the whole tower'; }
-$('#bAll').onclick = () => { if (G) whole(!G.whole); $('#bAll').blur(); };
-addEventListener('wheel', e => { if (!G || !G.t || G.over || (TM && TM.covers()) || Math.abs(e.deltaY) < 4 || (e.target.closest && e.target.closest('#q, #lft, #rgt, #over'))) return; whole(e.deltaY > 0); }, {passive: true});
-addEventListener('keydown', e => { if (G && G.t && !G.over && !(TM && TM.covers()) && (e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.repeat) whole(!G.whole); });
+// look up and down the tower: the mouse wheel, the arrow keys, or the button (and V) for all the way down to the street and back
+function whole(on){ if (!G) return; G.panTo = on ? G.cam : 0; panB(); }
+const panB = () => { const t = G && G.panTo > G.cam * .5 && G.cam > 5 ? 'Back to the top' : 'Look down the tower', b = $('#bAll'); if (b.textContent !== t) b.textContent = t; }, canPan = () => G && G.t && !G.over && !(TM && TM.covers()), pan = d => { G.panTo = clamp(Math.min(G.panTo, G.cam) + d, 0, G.cam); panB(); };
+$('#bAll').onclick = () => { if (canPan()) whole(G.panTo <= G.cam * .5); $('#bAll').blur(); };
+addEventListener('wheel', e => { if (canPan() && !(e.target.closest && e.target.closest('#q, #lft, #rgt, #over'))) pan(e.deltaY * (e.deltaMode ? 40 : 1.3)); }, {passive: true});
+addEventListener('keydown', e => { if (!canPan() || e.ctrlKey || e.metaKey) return; if ((e.key === 'v' || e.key === 'V') && !e.repeat) whole(G.panTo <= G.cam * .5); if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); pan(e.key === 'ArrowDown' ? 160 : -160); } });
 const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
 
 /* ---- the panels ---- */
@@ -197,7 +198,7 @@ const TIPS = [
   ['bad', 'ask', () => G.back.length, () => `When you get one wrong, ${G.foe ? 'they choose your floor' : 'the wind chooses your floor'} and it swings a lot faster.${G.foe ? ' It works the other way round too.' : ''}`],
   ['theirs', 'theirs', () => 1, () => 'They got it wrong, so you get to choose which of their floors they have to drop. Give them a hard one.', '#hand'],
   ['small', 'drop', () => G.t.floors[G.t.floors.length - 1].w < 3, () => 'Careful, that top floor’s a small one. If the middle of yours misses it, it’ll slide right off.'],
-  ['whole', 'ask', () => G.cam > 60, () => 'Want to see the whole building? Scroll down, or use that button up there. You can keep building from back there too.', '#bAll'],
+  ['whole', 'ask', () => G.cam > 60, () => 'Want to see the rest of the building? Scroll down and have a look. It’ll come back up when it’s time to drop a floor.', '#bAll'],
   ['green', 'ask', () => tbUp(G.t) >= (G.foe ? 6 : 4), () => 'Notice the green getting smaller? The taller the building, the less it can lean before it goes.', '#lev'],
   ['roof', 'mine', () => tbCanRoof(G.t), () => 'You can put the roof on now if you like, instead of a floor. Once it’s on you’re finished, so be sure it’s tall enough.', '#roof'],
   ['lobby', 'ask', () => G.mode === 'sky' && G.turn > 2, () => 'That’s everyone else over there. A red roof means they’re finished, and that’s the height you’ve got to beat.', '#side']];
@@ -215,7 +216,7 @@ async function hear(g){ const x = TIPS.find(x => x[1] === 'ask' && !save.seen[x[
 $('#tipX').onclick = () => { if (heard) return heard(); done(); tip(); };
 
 /* ---- drawing ---- */
-const gy = () => H - 118, cxOf = () => W * .58, MINI = () => clamp((gy() - 190) / (Math.max(50, G && G.lobby ? Math.max(...G.lobby.map(x => tbTall(x.g))) : 0) * SH * 1.1), .1, .4), tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
+const gy = () => H - 118, cxOf = () => W * .58, tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
 // where every floor of a tower is, bent by its lean. cam: how far the picture has scrolled up
 function place(t, v, x0, k, cam){
   const T = (v.ld * 1.1 + v.tilt * 4) * NP * k, all = Math.max(260, tallPx(t)) * k, out = [], X = y => T * Math.pow(y / all, 1.5); let y = 0;
@@ -233,12 +234,12 @@ function block(p, f, k){
 function roofAt(p, k, f){ const w = roofW(f), h = w * 266 / 562; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.imageSmoothingQuality = 'high'; pic(PART.roof, -w / 2, -h + 2, w, h); cx.restore(); }
 // breaks a tower into its floors, each flying off from where it was
 function collapse(t, v, x0, k, cam){
-  if (k > .5) fx.fall(); const P = place(t, v, x0, k, cam), d = Math.sign(v.tilt || t.lean) || 1, n = P.length;
-  v.bits = P.map((p, i) => ({...p, vx: d * (30 + 330 * i / n) * (.7 + rnd() * .6) * k, vy: -40 * rnd(), vr: d * (.3 + 2 * rnd()), flat: (rnd() - .5) * .3, rest: (i % 3) * 26 * k * rnd()})); v.shake = CALM ? 0 : k > .5 ? 2 : 0; v.tilt = 0;
+  const mine = v === G.v; if (mine) fx.fall(); const P = place(t, v, x0, k, cam), d = Math.sign(v.tilt || t.lean) || 1, n = P.length;
+  v.bits = P.map((p, i) => ({...p, vx: d * (30 + 330 * i / n) * (.7 + rnd() * .6) * k, vy: -40 * rnd(), vr: d * (.3 + 2 * rnd()), flat: (rnd() - .5) * .3, rest: (i % 3) * 26 * k * rnd()})); v.shake = CALM ? 0 : mine ? 2 : 0; v.bc = cam; v.tilt = 0;
 }
 function tower(t, v, x0, k, dt, cam){
   v.ld += (t.lean - v.ld) * Math.min(1, dt * 5); v.shake = Math.max(0, v.shake - dt * 2); const sh = CALM ? 0 : Math.sin(G.time * 55) * 4 * v.shake;
-  if (v.bits){ for (const b of v.bits){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; const fl = gy() + cam - HT(b.f) / 2 * k - b.rest; if (b.y > fl){ b.y = fl; b.vy *= -.22; b.vx *= .72; b.vr *= .5; if (Math.abs(b.vy) < 40){ b.vy = 0; b.vx *= .8; b.vr = 0; } b.a += (Math.round(b.a / Math.PI) * Math.PI + b.flat - b.a) * Math.min(1, dt * 9); } block(b, b.f, k); } return; }
+  if (v.bits){ for (const b of v.bits){ b.y += cam - v.bc; b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; const fl = gy() + cam - HT(b.f) / 2 * k - b.rest; if (b.y > fl){ b.y = fl; b.vy *= -.22; b.vx *= .72; b.vr *= .5; if (Math.abs(b.vy) < 40){ b.vy = 0; b.vx *= .8; b.vr = 0; } b.a += (Math.round(b.a / Math.PI) * Math.PI + b.flat - b.a) * Math.min(1, dt * 9); } block(b, b.f, k); } v.bc = cam; return; }
   const P = place(t, v, x0 + sh, k, cam), L = P[P.length - 1]; P.forEach(p => { if (p.y < H + 80) block(p, p.f, k); }); if (v.roof) roofAt({x: v.top.x + (v.roof.o || L.f.o) * NP * k, y: v.top.y, a: v.top.a}, k, L.f);
   v.puff = v.puff.filter(u => (u.k += dt * 2) < 1); for (const u of v.puff){ cx.fillStyle = `rgba(240,232,215,${.7 * (1 - u.k)})`; for (const d of [-1, 1]){ cx.beginPath(); cx.arc(L.x + d * (PX(L.f) / 2 + 30 * u.k) * k, L.y + HT(L.f) / 2 * k, (8 + 20 * u.k) * k, 0, 7); cx.fill(); } }
   const b = v.loosebit; if (b){ b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; if (b.y > H + 100) v.loosebit = null; else if (b.f) block(b, b.f, 1); else roofAt(b, 1, t.floors[t.floors.length - 1]); }
@@ -250,7 +251,7 @@ const stars = Array.from({length: 90}, () => [rnd(), rnd() * .8, rnd()]), flakes
 /* The sky has four parts, from the street up to the night: they fade into each other as your tower grows. The street is its
    own picture in front, gets the light of whatever sky it's under, and drops away below as you build. A sky with no picture
    yet is a plain fade */
-const BG = {sky: ['street-sky', 'sunset', null, null], tint: [null, '#f2b79a', '#b9c4e6', '#56609e']}, bgPic = n => { const im = new Image(); im.src = `assets/tower/bg/${n}.webp`; return im; };
+const BG = {sky: ['street-sky', 'sunset', 'clouds', null], tint: [null, '#f2b79a', '#b9c4e6', '#56609e']}, bgPic = n => { const im = new Image(); im.src = `assets/tower/bg/${n}.webp`; return im; };
 BG.pic = BG.sky.map(n => n && bgPic(n)); BG.front = bgPic('street-front'); BG.cloud = bgPic('cloud'); BG.lit = [];
 function street(i){   // the street in the light of sky i
   const im = BG.front; if (!i) return im; if (BG.lit[i]) return BG.lit[i]; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = BG.tint[i]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return BG.lit[i] = c;
@@ -260,25 +261,41 @@ function sky(i, al){
   else { const g = cx.createLinearGradient(0, 0, 0, gy()); g.addColorStop(0, SKY[i][0]); g.addColorStop(1, SKY[i][1]); cx.fillStyle = g; cx.fillRect(0, 0, W, H); } cx.globalAlpha = 1;
 }
 function scene(dt){
-  const n = G && G.t ? tbTall(G.t) : 0, z = clamp((n - 24) / 20, 0, 3); if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
-  if (G){ const want = G.v.bits ? 0 : Math.max(0, tallPx(G.t) - (gy() - 330)); G.cam += (want - G.cam) * Math.min(1, dt * (G.v.bits ? 5 : 2.5));
-    // looking at the whole tower: far goes from 0 to 1, and the tower and the crane shrink to fit, down to the street
-    G.far += ((G.whole ? 1 : 0) - G.far) * Math.min(1, dt * 6); if (Math.abs((G.whole ? 1 : 0) - G.far) < .002) G.far = G.whole ? 1 : 0; const fit = clamp((gy() - 100) / (tallPx(G.t) + (G.t.over ? 110 : 360)), .12, 1); G.K = lerp(1, fit, G.far); G.eye = G.cam * (1 - G.far); }
+  // one camera for everyone. K is the scale of the whole street: in Skyline it's smaller, so all eight towers fit side by side
+  if (G){
+    G.K = G.mode === 'sky' ? clamp(W / 1366 * .59, .43, .85) : 1; const want = G.v.bits ? 0 : Math.max(0, tallPx(G.t) * G.K - (gy() - 84 - 246 * G.K)); G.cam += (want - G.cam) * Math.min(1, dt * (G.v.bits ? 5 : 2.5));
+    G.pan += (Math.min(G.panTo, G.cam) - G.pan) * Math.min(1, dt * 4); G.eye = Math.max(0, G.cam - G.pan); if (!G.panTo !== G._pb){ G._pb = !G.panTo; panB(); }
+  }
+  // the sky goes by how high up you're looking, so it's always daytime on the street
+  const z = G && G.t ? clamp((G.eye / (SH * G.K) - 4) / 18, 0, 3) : 0; if (G) G.zone = lerp(G.zone || 0, z, Math.min(1, dt * 4)); const Z = G ? G.zone : 0, a = Math.floor(Math.min(2.999, Z)), u = Z - a;
   cx.imageSmoothingQuality = 'high'; sky(a, 1); sky(a + 1, u);
   if (Z > 1.8 && !BG.pic[3]) for (const [x, y, r] of stars){ cx.fillStyle = `rgba(255,255,255,${(Z - 1.8) * r})`; cx.fillRect(x * W, y * gy(), 1 + r * 2, 1 + r * 2); }
   cloud = (cloud || 0) + dt * 8; if (BG.cloud.naturalWidth) for (let i = 0; i < 4; i++){ const w = [150, 110, 180, 130][i], x = ((i * 430 + cloud * (1 + i * .14)) % (W + 400) + W + 400) % (W + 400) - 200, y = 90 + (i * 127) % Math.max(120, gy() * .45); cx.globalAlpha = .85 * (1 - clamp(Z - 2, 0, 1) * .7); cx.drawImage(BG.cloud, x, y, w, w * BG.cloud.naturalHeight / BG.cloud.naturalWidth); } cx.globalAlpha = 1;
-  // the pavement (612 down the 768 of the picture) lines up with the bottom of the tower. In Skyline it stays put, since the others are standing on it
-  const im = BG.front, drop = G && G.mode !== 'sky' ? G.eye : 0; if (im.naturalWidth && drop < H){
+  // the pavement (612 down the 768 of the picture) lines up with the bottom of the tower. Everyone's tower stands on it
+  const im = BG.front, drop = G ? G.eye : 0; if (im.naturalWidth && drop < H){
     const f = im.naturalWidth / 1376, k = Math.max(W / 1376, gy() / 612, (H - gy()) / 150), w = 1376 * k, x = clamp((G ? cxOf() : W / 2) - 685 * k, W - w, 0), y = gy() - (612 - 424) * k + drop, h = im.naturalHeight / f * k;
     cx.drawImage(street(a), x, y, w, h); if (u > .01){ cx.globalAlpha = u; cx.drawImage(street(a + 1), x, y, w, h); cx.globalAlpha = 1; }
+    // smoke from the chimneys
+    if (!CALM && BG.cloud.naturalWidth) for (const [X, Y, o] of [[84, 484, 0], [262, 470, .4], [456, 474, .7], [872, 492, .2], [1062, 470, .55], [1290, 478, .85]]) for (let i = 0; i < 3; i++){ const t = (cloud * .02 + o + i / 3) % 1, w = (10 + 26 * t) * k; cx.globalAlpha = .75 * Math.min(1, t * 6) * (1 - t); cx.drawImage(BG.cloud, x + X * k + (t * t * 34 + Math.sin(t * 7 + o * 9) * 3) * k - w / 2, y + (Y - 424 - t * 62) * k - w * .4, w, w * .5); } cx.globalAlpha = 1;
   }
+  birds(dt, Z);
   if (G && G.t && G.eye < H){ cx.fillStyle = '#8f8a92'; cx.fillRect(cxOf() - 104 * G.K, gy() - 1 + G.eye, 208 * G.K, 9); }
 }
 let cloud = 0;
+// paper birds, flapping by on their own
+const FLOCK = Array.from({length: 7}, (_, i) => ({x: rnd(), y: .1 + rnd() * .4, v: (28 + rnd() * 26) * (i % 3 ? 1 : -1), s: .7 + rnd() * .7, p: rnd() * 9}));
+function birds(dt, Z){
+  if (CALM) return; for (const b of FLOCK){
+    b.x += b.v * dt / W; if (b.x > 1.08){ b.x = -.08; b.y = .08 + rnd() * .42; } if (b.x < -.08){ b.x = 1.08; b.y = .08 + rnd() * .42; } b.p += dt * (b.p % 9 < 6 ? 9 : 2.5); const up = Math.sin(b.p) * 7 - 2, d = Math.sign(b.v);
+    cx.save(); cx.globalAlpha = 1 - clamp(Z - 2, 0, 1); cx.translate(b.x * W, b.y * H + Math.sin(b.p * .23) * 9); cx.scale(b.s * d, b.s); cx.fillStyle = '#00000022'; cx.beginPath(); cx.ellipse(1, 3, 9, 3, .1, 0, 7); cx.fill();
+    cx.fillStyle = '#e4e6ee'; cx.beginPath(); cx.moveTo(-3, 0); cx.quadraticCurveTo(-9, -up * 1.1, -15, -up * 1.5); cx.quadraticCurveTo(-4, -up * .3 - 4, 5, 0); cx.fill(); cx.fillStyle = '#fbfaf6'; cx.beginPath(); cx.ellipse(0, 0, 9, 3.2, .08, 0, 7); cx.fill(); cx.beginPath(); cx.moveTo(-7, 0); cx.lineTo(-14, -2.5); cx.lineTo(-13, 3); cx.fill();
+    cx.beginPath(); cx.moveTo(-4, 0); cx.quadraticCurveTo(-2, -up * 1.4, -7, -up * 2.3); cx.quadraticCurveTo(5, -up * .8 - 2, 5, 0); cx.fill(); cx.fillStyle = '#e8a93a'; cx.beginPath(); cx.moveTo(8.5, -1.2); cx.lineTo(13, .4); cx.lineTo(8.5, 1.4); cx.fill(); cx.restore();
+  }
+}
 // the crane hangs over the middle of the tower, and the floor swings side to side under it
 function crane(){
   const v = G.v, d = v.drop, t = G.t, cp = v.top; if (v.bits || v.roof || !cp) return; const hov = !v.hook && G.hov >= 0 ? t.hands[t.who][G.hov] : null, f = v.hook || hov, roof = v.asRoof && !!v.hook, last = t.floors[t.floors.length - 1], h = roof ? roofH(last) : f ? HT(f) : 40;
-  if (v.sw) v.ph += v.sw.w * G.dt; G.jy = lerp(G.jy || 80, Math.max(gy() + (84 - gy()) / G.K, cp.y - 330), Math.min(1, G.dt * (G.far > 0 && G.far < 1 ? 30 : 4))); G.jx = lerp(G.jx || cp.x, cp.x, Math.min(1, G.dt * 6)); const mx = cxOf() - 270, jy = G.jy, o = d ? d.o : v.sw ? tbAt(v.sw, v.ph) : 0, x = cp.x + o * NP, by = cp.y - 40, hy = by - h - 22;
+  if (v.sw) v.ph += v.sw.w * G.dt; { const base = gy() + G.eye / G.K, to = Math.max(gy() + (84 - gy() - G.pan) / G.K, cp.y - 330) - base; G.jr = lerp(G.jr ?? to, to, Math.min(1, G.dt * 4)); G.jy = base + G.jr; }   /* the arm rides with the building, not the screen */ G.jx = lerp(G.jx || cp.x, cp.x, Math.min(1, G.dt * 6)); const mx = cxOf() - 270, jy = G.jy, o = d ? d.o : v.sw ? tbAt(v.sw, v.ph) : 0, x = cp.x + o * NP, by = cp.y - 40, hy = by - h - 22;
   cx.imageSmoothingQuality = 'high'; for (let y = jy - 6; y < gy() + (H - gy()) / G.K; y += 35) pic(PART.mast, mx - 17, y, 34, 35.5); pic(PART.weight, mx - 62, jy - 4, 46, 49); pic(PART.arm, mx - 64, jy - 26, 540, 47);
   // the cable, the hook, and whatever's on it
   const w = roof ? roofW(last) : f ? PX(f) : 0, a = d ? 0 : -o * .012, y = d ? by + 40 * (1 - d.y) : by, ex = f && !d ? x : cp.x, ey = f && !d ? hy : jy + 96, tilt = Math.atan2(cp.x - ex, ey - jy); cx.strokeStyle = '#4a4d50'; cx.lineWidth = 2.5;
@@ -293,8 +310,10 @@ function frame(now){
   const dt = Math.min(.04, (now - (last || now)) / 1000); last = now; const R = devicePixelRatio || 1; if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)){ cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); } W = innerWidth; H = innerHeight; cx.setTransform(R, 0, 0, R, 0, 0); scene(dt);
   if (G && G.t){
     G.time = (G.time || 0) + dt; G.dt = dt; const t = G.t;
-    if (G.lobby){ const k = MINI(); G.lobby.forEach((x, i) => { x.x = W * [.05, .15, .25, .35, .76, .85, .94][i]; tower(x.g, x.v, x.x, k, dt, 0); cx.font = '700 15px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = G.zone > .8 ? '#fff6df' : '#24303a'; cx.fillText(x.n.length > 11 ? x.n.slice(0, 10) + '…' : x.n, x.x, gy() + 24, W * .085); }); }
-    cx.save(); cx.translate(cxOf(), gy()); cx.scale(G.K, G.K); cx.translate(-cxOf(), -gy()); tower(t, G.v, cxOf(), 1, dt, G.eye); crane(); cx.restore(); level();
+    if (G.lobby){ const k = G.K; G.lobby.forEach((x, i) => {
+      x.x = W * [.05, .15, .25, .35, .76, .85, .94][i]; tower(x.g, x.v, x.x, k, dt, G.eye); const top = x.v.bits ? gy() + G.eye - 60 : (x.v.top ? x.v.top.y : 0) - (x.v.roof ? 62 : 14) * k - 4; if (top < -20 || top > H + 20) return;
+      const n = x.n.length > 13 ? x.n.slice(0, 12) + '…' : x.n; cx.font = '700 14px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = Math.min(W * .094, cx.measureText(n).width + 14); cx.fillStyle = '#fffdf6e6'; cx.beginPath(); cx.roundRect(x.x - w / 2, top - 20, w, 22, 6); cx.fill(); cx.fillStyle = '#24303a'; cx.fillText(n, x.x, top - 8, w - 8); }); }
+    cx.save(); cx.translate(cxOf(), gy()); cx.scale(G.K, G.K); cx.translate(-cxOf(), -gy()); tower(t, G.v, cxOf(), 1, dt, G.eye / G.K); crane(); cx.restore(); level();
     if (G.note && G.v.top){ const N = G.note; N.at += dt; if (N.at > 1.8) G.note = null; else { cx.globalAlpha = Math.min(1, (1.8 - N.at) * 2); cx.font = '800 30px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#24303a'; const nx = cxOf(), ny = gy() + (G.v.top.y - gy()) * G.K + 80 - N.at * 24; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#ffe08a'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
   }
   requestAnimationFrame(frame);
