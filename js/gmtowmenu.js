@@ -106,8 +106,8 @@ function towerMenu(opt){
   }
   // the doors: shut while it moves, a crack open at the floor you're pointing at, and wide open once you click
   const doors = go => { if (go !== moving){ moving = go; car.classList.toggle('ajar', !go); } }, shut = () => { car.classList.remove('open'); for (const k in floors) floors[k].classList.remove('entering'); };
-  const RIDE = {play: 'modes', down: 'main', set: 'set', up: 'main'};   // the floors that set off a ride: no ding for those, the wind's enough
-  async function openUp(k){ await arrive(k); if (!RIDE[k]) ding(); car.classList.add('open'); floors[k].classList.add('entering'); await wait(400); }
+  const RIDE = {play: 'modes', down: 'main', set: 'set', up: 'main'};   // the floors that set off a ride: no ding and no opening up for those, it just shuts the doors and goes
+  async function openUp(k){ await arrive(k); ding(); car.classList.add('open'); floors[k].classList.add('entering'); await wait(400); }
   /* Every frame. On a ride the camera and the elevator share one ease that starts and lands softly and is flat out in the
      middle. The rest of the time the elevator pulls toward the floor you're pointing at, and can change its mind halfway */
   function tick(now){
@@ -130,7 +130,7 @@ function towerMenu(opt){
   async function arrive(k){ for (let n = 0; n < 70 && (moving || Math.abs(geo.stop[k] - y) > 8); n++) await new Promise(r => setTimeout(r, 16)); }
   const aim = (k, mid) => { const f = floors[k].getBoundingClientRect(); zoom.style.transformOrigin = `${f.left + f.width * (mid ? .5 : .62)}px ${mid ? f.bottom : f.top + f.height / 2}px`; };
   async function enter(k){
-    if (at !== 'menu') return; pick(k, true); set('go'); await openUp(k); const to = RIDE[k]; if (to) return goTo(to);
+    if (at !== 'menu') return; pick(k, true); set('go'); const to = RIDE[k]; if (to) return goTo(to); await openUp(k);
     if (k === 'towers') return out(); aim(k);
     if (k === 'how'){ await wait(120); sec = 'how'; root.classList.add('room'); reach(); await wait(520); set('menu'); $('.exit').focus({preventScroll: true}); return; }
     prime = true; opt.start(k); await frames(4); prime = false; await wait(200); await frames(1);   // the game's slow first frame is drawn while the doors open, before anything big moves
