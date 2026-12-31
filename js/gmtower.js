@@ -44,7 +44,7 @@ function start(mode){
 function raise(){
   const g = G, solo = g.mode !== 'battle'; g.t = tbNew(rnd, solo, solo || rnd() < .5 ? 0 : 1); g.v = look(); g.cam = g.eye = g.pan = g.panTo = 0; g.q = 1; whole(false); wide(false); g.hov = -1; g.phase = ''; g.busy = true; hud();
   if (solo){ myTurn(g); return; }
-  card(`<h1>You against ${esc(g.foe.n)}</h1><p>One tower, and you take turns building it. Use up all your floors first to win. Knock it over and you lose.</p><p>${g.t.who ? `${esc(g.foe.n)} goes first.` : 'You go first.'}</p>${go('go', 'Start building')}`, () => { if (g.t.who) foeTurn(g); else myTurn(g); });
+  card(`<h1>You against ${esc(g.foe.n)}</h1><p>One tower, and you take turns building it. Use up all your floors first to win. Knock it over and you lose.</p><p>${g.t.who ? `${esc(g.foe.n)} goes first.` : 'You go first.'}</p>${go('go', 'Start building')}`, () => { if (g.t.who) foeTurn(g); else myTurn(g); }, 'face');
 }
 
 /* ---- questions ---- */
@@ -97,14 +97,14 @@ async function drop(g, i, ok){
   } else { g.busy = false; g.phase = 'drop'; hud(); const t0 = performance.now(); await new Promise(r => { g.drop = () => { if (performance.now() - t0 > 250){ g.drop = null; r(); } }; }); g.busy = true; g.phase = ''; }
   if (G !== g) return; const o = tbAt(S, v.ph); v.drop = {f, roof, o, y: 1}; v.sw = null; hud(); await tween(FALL * 1000, k => { v.drop.y = 1 - k * k; }); if (G !== g) return;
   const top = v.top, r = tbDrop(t, i, o, rnd, roof); v.drop = null; v.hook = null;
-  if (r.slip){ v.loosebit = {f: roof ? null : f, x: top.x + o * NP, y: top.y - HT(f) / 2, a: 0, vx: Math.sign(o) * 130, vy: 60, vr: Math.sign(o) * 2.4}; fx.crack(); g.note = {s: 'It slid off!', at: 0}; } else { fx.thud(f.w); v.puff.push({k: 0}); v.roof = roof ? {o} : 0; }
+  if (r.slip){ v.loosebit = {f: roof ? null : f, x: top.x + o * NP, y: top.y - HT(f) / 2, a: 0, vx: Math.sign(o) * 130, vy: 60, vr: Math.sign(o) * 2.4}; fx.crack(); g.note = {s: 'It slid off!', at: 0}; if (!me && !r.fell) pop('face-worried', 1500); } else { fx.thud(f.w); v.puff.push({k: 0}); v.roof = roof ? {o} : 0; }
   v.shake = .2 * f.w; hud(); if (r.extra && !r.fell){ g.note = null; say(`${r.slip ? 'It slid off! ' : 'Too crooked! '}${me ? 'They' : 'You'} get an extra floor`, 2000); } await wait(r.extra ? 1700 : r.slip ? 1100 : 750); if (G !== g) return;
   if (r.fell) return topple(g);
-  if (roof && !r.slip){ say('The roof is on!', 1600); if (g.lobby) wide(true); else whole(true); await wait(3000); }   // and a look at the whole thing, or at everybody's
+  if (roof && !r.slip){ say('The roof is on!', 1600); pop('cheer', 2800); if (g.lobby) wide(true); else whole(true); await wait(3000); }   // and a look at the whole thing, or at everybody's
 }
 async function topple(g){
   const d = Math.sign(g.t.lean) || 1; fx.crack(); say(['Whoa…', 'Hold on…', 'Oh no…'][Math.floor(rnd() * 3)], 900); await tween(1000, k => { g.v.tilt = d * (2 * k + .4 * Math.sin(k * 22)); }); if (G !== g) return; await tween(420, k => { g.v.tilt = d * (2 + 6 * k * k); }); if (G !== g) return;
-  collapse(g.t, g.v, cxOf(), 1, g.eye / g.K); await wait(1900);
+  pop(g.foe && g.t.over.win === 0 ? 'cheer' : 'uhoh'); collapse(g.t, g.v, cxOf(), 1, g.eye / g.K); await wait(1900);
 }
 function after(g){ if (g.mode === 'sky') return lobbyGo(g); if (g.t.over) return ended(g); hud(); g.t.who ? foeTurn(g) : myTurn(g); }
 
@@ -127,22 +127,26 @@ function ended(g){
   g.over = true; hud(); const t = g.t, n = tbTall(t), nums = `<div class="nums"><div><b>${n}</b>stories</div><div><b>${g.right} of ${g.asked}</b>answered right</div></div>`;
   if (g.mode === 'battle'){
     const w = t.over.win, F = esc(g.foe.n), h = t.over.out ? (w ? `${F} used up their floors first` : 'You used up all your floors!') : w ? 'You brought it down' : `${F} brought it down!`;
-    if (!w){ save.wins++; built(g, 1); } return card(`<h1>${w ? `${F} wins` : 'You win!'}</h1><p>${h}${h.endsWith('!') ? '' : '.'}</p><p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('battle', 'Rematch')}${go('menu', 'Pick another mode', 1)}`);
+    if (!w){ save.wins++; built(g, 1); } return card(`<h1>${w ? `${F} wins` : 'You win!'}</h1><p>${h}${h.endsWith('!') ? '' : '.'}</p><p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('battle', 'Rematch')}${go('menu', 'Pick another mode', 1)}`, null, w ? 'uhoh' : 'cheer');
   }
   const ok = !!t.over.roof; built(g, ok);
-  if (g.mode === 'climb'){ const rec = ok && n > save.climb; if (rec) save.climb = n; keep(); return card(`<h1>${ok ? 'The roof is on' : 'It all came down'}</h1>${nums}<p>${rec ? 'That’s your tallest one yet.' : ok ? `Your tallest is ${save.climb}.` : `No roof, so it doesn’t count.${save.climb ? ` Your tallest is still ${save.climb}.` : ''}`}</p>${missedL(g)}${go('climb', 'Build another')}${go('menu', 'Pick another mode', 1)}`); }
+  if (g.mode === 'climb'){ const rec = ok && n > save.climb; if (rec) save.climb = n; keep(); return card(`<h1>${ok ? 'The roof is on' : 'It all came down'}</h1>${nums}<p>${rec ? 'That’s your tallest one yet.' : ok ? `Your tallest is ${save.climb}.` : `No roof, so it doesn’t count.${save.climb ? ` Your tallest is still ${save.climb}.` : ''}`}</p>${missedL(g)}${go('climb', 'Build another')}${go('menu', 'Pick another mode', 1)}`, null, ok ? 'cheer' : 'uhoh'); }
   const b = best(g); if (b && b.me){ save.sky++; keep(); }
-  card(`<h1>${!b ? 'Nobody got a roof on' : b.me ? 'Tallest on the skyline!' : `${esc(b.n)} wins`}</h1><p>${!b ? 'Eight towers and not one of them finished.' : b.me ? `Your ${n} stories beat everyone.` : `They finished at ${tbTall(b.g)} stories. ${ok ? `Yours stopped at ${n}.` : `Yours came down at ${n}.`}`}</p>${board(g)}<p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('sky', 'Play again')}${go('menu', 'Pick another mode', 1)}`);
+  card(`<h1>${!b ? 'Nobody got a roof on' : b.me ? 'Tallest on the skyline!' : `${esc(b.n)} wins`}</h1><p>${!b ? 'Eight towers and not one of them finished.' : b.me ? `Your ${n} stories beat everyone.` : `They finished at ${tbTall(b.g)} stories. ${ok ? `Yours stopped at ${n}.` : `Yours came down at ${n}.`}`}</p>${board(g)}<p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('sky', 'Play again')}${go('menu', 'Pick another mode', 1)}`, null, b && b.me ? 'cheer' : ok ? 'face' : 'uhoh');
 }
 let onGo = null;
-function card(h, f){ $('#card').innerHTML = h; onGo = f || null; $('#over').classList.add('on'); $('#over').scrollTop = 0; tip(); const b = $('#card .go'); if (b) b.focus({preventScroll: true}); }
+const DOL = n => `assets/tower/dolores/${n}.webp`; ['cheer', 'uhoh', 'face', 'face-worried', 'talk'].forEach(n => { new Image().src = DOL(n); });
+// Dolores pops up from the bottom of the screen when something big happens
+let popT = 0; function pop(n, ms = 2200){ const e = $('#pop'); e.src = DOL(n); e.classList.add('on'); clearTimeout(popT); popT = setTimeout(() => e.classList.remove('on'), ms); }
+// who: Dolores on top of the card
+function card(h, f, who){ $('#pop').classList.remove('on'); $('#card').innerHTML = (who ? `<img class="dol" src="${DOL(who)}" alt="">` : '') + h; $('#over').classList.toggle('with', !!who); onGo = f || null; $('#over').classList.add('on'); $('#over').scrollTop = 0; tip(); const b = $('#card .go'); if (b) b.focus({preventScroll: true}); }
 $('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu'){ if (!TM.covers()) menu(); return; } $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
 let TM = null;   // the main menu (js/gmtowmenu.js)
 function menu(){
   if (!TM) TM = towerMenu({save: () => save, start, snd: () => snd, setSnd: () => $('#bSnd').click(), tips: () => { save.seen = {}; keep(); }, calm: () => CALM, setCalm: () => { CALM = !CALM; store.set('tw.calm', CALM); }, noise, COL});
   else TM.show(); setTimeout(() => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); }, G ? 460 : 0);
 }
-$('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo); }
+$('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo, 'face-worried'); }
 // look up and down the tower: the mouse wheel, the arrow keys, or the button (and V) for all the way down to the street and back
 function whole(on){ if (!G) return; G.panTo = on ? G.cam : 0; panB(); }
 const panB = () => { const t = G && G.panTo > G.cam * .5 && G.cam > 5 ? 'Back up' : 'Look down', b = $('#bAll'); if (b.textContent !== t) b.textContent = t; }, canPan = () => G && G.t && !G.over && !(TM && TM.covers()), pan = d => { G.panTo = clamp(Math.min(G.panTo, G.cam) + d, 0, G.cam); panB(); };
@@ -210,14 +214,15 @@ const TIPS = [
 let tipNow = null, heard = null;
 const lookAt = q => { document.querySelectorAll('.look').forEach(e => e.classList.remove('look')); if (q) document.querySelectorAll(q).forEach(e => e.classList.add('look')); };
 const done = () => { if (tipNow){ save.seen[tipNow] = 1; tipNow = null; keep(); } };
+const mood = k => { const s = DOL(['bad', 'yellow', 'green', 'small'].includes(k) ? 'face-worried' : 'face'), e = $('#tipF'); if (e.getAttribute('src') !== s) e.src = s; };
 function tip(){
   const el = $('#tip'); if (heard) return; const g = G, ok = g && g.t && !g.busy && !g.over && ['mine', 'theirs', 'drop'].includes(g.phase) && !$('#over').classList.contains('on');
   if (!ok){ el.classList.remove('on'); lookAt(); if (g && g.busy) done(); return; }
   const at = TIPS.find(x => x[0] === tipNow && x[1] === g.phase) || (done(), 0) || TIPS.find(x => x[1] === g.phase && !save.seen[x[0]] && x[2]()); if (!at){ tipNow = null; el.classList.remove('on'); lookAt(); return; }
-  tipNow = at[0]; $('#tipT').textContent = at[3](); el.classList.add('on'); lookAt(at[4]);
+  tipNow = at[0]; mood(at[0]); $('#tipT').textContent = at[3](); el.classList.add('on'); lookAt(at[4]);
 }
 // says anything that has to be heard before the question, one at a time
-async function hear(g){ const x = TIPS.find(x => x[1] === 'ask' && !save.seen[x[0]] && x[2]()); if (!x) return; $('#tipT').textContent = x[3](); $('#tip').classList.add('on'); lookAt(x[4]); await new Promise(r => { heard = r; }); heard = null; save.seen[x[0]] = 1; keep(); $('#tip').classList.remove('on'); lookAt(); }
+async function hear(g){ const x = TIPS.find(x => x[1] === 'ask' && !save.seen[x[0]] && x[2]()); if (!x) return; mood(x[0]); $('#tipT').textContent = x[3](); $('#tip').classList.add('on'); lookAt(x[4]); await new Promise(r => { heard = r; }); heard = null; save.seen[x[0]] = 1; keep(); $('#tip').classList.remove('on'); lookAt(); }
 $('#tipX').onclick = () => { if (heard) return heard(); done(); tip(); };
 
 /* ---- drawing ---- */
