@@ -1,4 +1,4 @@
-"""Cuts a sheet of wide floors (stacked on white) into assets/tower/menu, one picture each.   python3 tools/tower-homes.py sheet.png home
+"""Cuts a sheet of wide floors (stacked on white) into assets/tower/menu, one picture each.   python3 tools/tower-homes.py sheet.png home   (or under, for the basements)
    The last word is what to call them: home-0, home-1 and so on, top to bottom."""
 import sys, os
 import numpy as np
