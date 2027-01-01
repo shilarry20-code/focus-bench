@@ -1,6 +1,6 @@
 'use strict';
 /* The story's cities, written short. TS_TEXT[country] holds them in travel order, and tsRead turns them into levels.
-     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums; more than one with a space between) | lean | soft | scene | ground
+     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums, an l puts a cliff on the right (on the left if it's under 0): how much room it leaves, and how much the building tips away from it after each floor; more than one with a space between) | lean | soft | scene | ground
      @ key Name | skin | hair | clothes | hairstyle                    a customer (they can turn up again in later cities)
      kind | the job's name | who: what they say // who: more | the floors
    kinds: tall, order, calm, fixed, rescue, race, side (always the 7th, and it can be skipped), mark (always the 8th).
@@ -792,15 +792,167 @@ rescue|The river took a bite|raoni: The river moves. It took a piece out of this
 race|Mercer meets Otávio|mercer: I've gone into business with a local fellow, and he's exactly like me. It's been awful. He sold me my own hat. // otavio: It was a good price. Shall we race them, partner?|mercer
 side|Where the rivers meet|raoni: Black water and white water, and a lot of soft mud in the middle. At night you can hear drums from the other bank. I've been over there to look. There's nobody there.
 mark|The Jungle Carnival|jussara: This is the last one, so I want everybody in it. Samba studio, and a toucan house somewhere above it. The drummers are coming up from Rio, and Duda's bringing the whole team. // dolores: I'd better find something to wear.|Toucan house > Samba studio => jussara: You should have seen Dolores dance! // dolores: We don't need to talk about that. That's four countries finished. The next job's in Lima, and they've asked if we're good with heights.
+`, pe: `
+= lima | .32 | l5.0,0.25 | 0 | 0 | cove | desert
+@ gaston Gastón|#c98f66|#a8a29c|#2f4a73|curly
+@ wong Señor Wong|#ecc49c|#2a2426|#e0b43a|bald
+tall|The edge of the city|gaston: The whole city stops at a cliff, and there's the ocean. My restaurant's right up against the rock. You can't swing a cat in there. // dolores: Or a floor. And the ledge slopes, so the building'll tip away from the rock. Land them near it, and mind you don't hit it.
+order|Raw fish and hot rice|gaston: I do raw fish with lime, and my friend Wong does the best fried rice in the country. I want his noodle bar, with my fancy restaurant right on top of it. We've been arguing about it for nine years.|Fancy restaurant ^ Noodle bar
+calm|The lime|gaston: You squeeze the lime, and then you've got exactly four minutes. Not five. If I jump, I'll lose count, and we'll have to throw it out and start crying.
+race|Two Wongs|wong: My cousin opened a restaurant across the road, and he called it Wong's. Mine's called Wong's. Now he's building upstairs as well. I'm not angry. I'd only like to be taller.|wong:the other Wong
+fixed|Kitchen clearance|wong: I'm clearing out the storeroom. My wife says some of it was there when we bought the place. I've been putting soup on top of a wizard's study for thirty years.|Noodle bar,Potato stall,Wizard's study,Bakery,Juice stand,Tailor
+rescue|It followed the cliff|gaston: The man who built that looked up at the cliff, and he made it the same shape. I told him, the cliff's allowed to do that, it's a cliff.|L Noodle bar,Bakery,Tailor
+side|Right under the rock|wong: There's a spot behind the market with the cliff so close that you can touch it from the window. It's cheap. I know why it's cheap.
+mark|The Long Lunch|gaston: I want the kind of building where you come in for lunch and you leave after breakfast. Potato stall, we've got four thousand kinds, and a fancy restaurant somewhere above it.|Fancy restaurant > Potato stall => wong: He put my soup on his menu. He didn't ask me. He put my name next to it, in big letters, so I've let it go.
+
+= ica | .33 | l-4.96,0.26 | 0 | 0 | mesa | desert
+@ milagros Milagros|#d9a67c|#6b4a3a|#8fd0b4|long
+tall|Sand on one side, rock on the other|milagros: I race buggies down the dunes, and I surf in the winter. My mom says I'm allergic to sitting down. Build me something high, and I'll work out how to get down from it.
+order|The little lake|milagros: There's a lake in the middle of the desert here, with palm trees and everything. I want a cave pool, and a juice stand somewhere above it. After four hours of sand, you'd cry if you saw a juice.|Juice stand > Cave pool
+calm|The grape harvest|gaston: I've come for the grapes. They're in those baskets, and they've got to stay whole until they're pressed. If one goes, they all start going. It's just like my kitchen staff.
+race|The buggy boys|milagros: They've got four buggies and no brakes. I beat them down the dune yesterday, and now they want to go the other way. Up. So let's go up.|milagros:the buggy boys
+rescue|The dune got in|milagros: They left a window open. That's all it was. One window, for one night. Now half the building's full of sand, and it's the wrong half.|R Juice stand,Flute shop,Cinema
+fixed|In the back of the buggy|milagros: I've been driving around with this lot since March. I thought that noise was the engine.|Flute shop,Cave pool,Taco stand,Kite shop,Juice stand,Dance studio
+side|Behind the big dune|milagros: There's a rock sticking out behind the tallest dune, and the wind's scooped out a hole next to it. It fits one building. Just one, and only if it breathes in.
+mark|The Oasis|milagros: I want it to look like the lake does when you come over the top of the dune, and you can't believe it's real. Cave pool in it, and the greenhouse on the very top.|+Cave pool;Greenhouse ! => milagros: A man crawled over the dune this morning, and he looked at it, and he said, oh, come on. He thought he was seeing things. I gave him a juice.
+
+= nazca | .34 | l4.91,0.27 | 0 | 0 | mesa | desert
+@ salas Doctora Salas|#c98f66|#2a2426|#5f86b5|cap
+tall|You have to see it from above|salas: There's a hummingbird down there as long as a football field. Somebody drew it in the ground two thousand years ago, and you can't see it from the ground! Please, get me up high.
+calm|Don't step on the monkey|salas: You're about four meters away from its tail. It's lasted two thousand years with nobody stepping on it. I'd love for it not to be us.
+order|Who were they drawing for?|salas: I think it was for the stars. My professor thinks it was for rain. I'd like a star observatory, somewhere above a print shop, so I can prove it and then post him the proof.|Star observatory > Print shop
+fixed|The dig's finished|salas: We ran out of money, so the dig's over. I've labeled everything. That one's labeled "no idea." So's that one.|Print shop,Weaving studio,Meteorite museum,Potato stall,Flute shop,Haunted hotel
+race|The alien man|salas: There's a man with a television show who says that aliens drew the lines. He's putting up a landing tower. I've been very professional about it until now.|salas:the alien man
+rescue|They dug under it|salas: That was my students. They were looking for a pot. They found the pot, and it's a beautiful pot, but it was holding up the corner.|L Print shop,Weaving studio,Potato stall
+side|Next to the old tombs|salas: You can have the strip between the rock and the rope. If you hear a noise, it's the wind. I've been telling my students that for years, and I've nearly started to believe it.
+mark|The Hummingbird Tower|salas: I want children to come up here and see it all at once, the bird and the monkey and the spider. Weaving studio in it, they used the same patterns, and a star observatory on the very top.|+Weaving studio;Star observatory ! => salas: A little boy looked down for a long time, and he said, they must've been really bored. I'm putting that in my paper.
+
+= arequipa | .35 | l-4.87,0.27 4,1 | 0 | 0 | volcano | desert
+@ quispe Señora Quispe|#a9683f|#1f1a1f|#e0559a|cap
+tall|The white city|quispe: This whole city's built out of a volcano. It came out hot, it went hard, and we cut it into blocks and put windows in it. You don't waste a thing like that. So how high will you go?
+order|Warm wool|quispe: I've got ninety alpacas, and I sell everything they don't need. Alpaca barn, and a weaving studio right on top. The wool goes up the stairs, and the sweaters come down.|Weaving studio ^ Alpaca barn
+calm|The guinea pig race|quispe: My grandson's guinea pig is in a race today. There are six little houses, and they run into one. Everybody's got money on it. If you bang, they'll all go home.
+race|The other sweater lady|quispe: There's a woman on the corner who says hers are baby alpaca. I know that alpaca. He's eleven. He's got a beard.|quispe:the other sweater lady
+fixed|My sister's shop|quispe: My sister's giving up the shop, and she says I can have what's in it if I stop telling her how to run it. I've agreed. She's left the lights on, by the way.|Weaving studio,Hat maker,Flute shop,Bakery,Tailor,Family flat
+rescue|The volcano coughed|quispe: It's only a little cough. It does that. But that house was built by my nephew, and he's the kind of man who falls over when somebody sneezes.|R Weaving studio,Flute shop,Bakery
+side|The condors' ledge|salas: It's one of the deepest canyons in the world. You get the rock on one side, and on the other side you get a very long time to think. The condors will come and look at you.
+mark|The White House on the Hill|quispe: I've been selling on the street since I was seven, rain and sun. I'd like one good warm building with my name on it. Alpaca barn, and grandma's parlor on the very top. I'm the grandma.|+Alpaca barn;Grandma's parlor ! => quispe: I sat in it on the first night, and I didn't sell anybody anything. Then a tourist knocked, and I sold him two hats.
+
+= tacna | .35 | l4.82,0.28 | 0 | 0 | mission | desert
+@ ines Inés|#d9a67c|#9a4a2f|#d0a03a|long
+tall|Right before the border|ines: I'm a journalist. I write about buildings that fall down. So I'll just be over here, with my notebook. Don't mind me. You carry on.
+order|The morning edition|ines: I want a newsroom, and I want a coffee roaster somewhere under it. I've got a deadline at six, and nobody's ever met a deadline on tea.|Newsroom > Coffee roaster
+calm|The recording|ines: I'm interviewing the mayor in there, and he's about to admit something. I can feel it. He's gone red. Don't make a sound.
+fixed|Evidence|ines: It was all in a warehouse the police had for eight years. The case is closed. I can't tell you what it was about, but I'd wipe down that bowling alley.|Bowling alley,Newsroom,Hat maker,Juice stand,Flute shop,Studio flat
+rescue|My last story|ines: I wrote four pages about that one. The builder rang me up and shouted at me, and while he was shouting, a bit more of it came off. You can hear it on the tape.|L Newsroom,Hat maker,Juice stand
+race|The rival paper|ines: The other paper's moving to a bigger office. Their last headline had two mistakes in it. One of them was the word "headline."|ines:the rival paper
+side|Under the cliff road|ines: I've written about this lot three times. The cliff's too close, the road's above it, and nobody's ever finished anything here. I've already got the article half done. Prove me wrong.
+mark|The Good News|ines: I've never once written a nice story. My editor says I don't know how. Newsroom in it, so I can work, and a flower shop on the very top. Go on, give me something to be nice about.|+Newsroom;Flower shop ! => ines: I wrote it. It took me all night. The headline's "It Stood Up." My editor's had it framed.
+
+= puno | .36 | l4.78,0.29 | 0 | .1 | lake | snow
+@ hilario Don Hilario|#7a4a30|#c9c2b8|#3a2a2a|cap
+@ kusi Kusi|#b97a50|#1a1a1f|#3a6ab0|short
+tall|The highest lake|hilario: My grandfather lived on an island made of reeds. I live on an island made of reeds. You put down new ones on the top, and the old ones rot away underneath. So the ground's soft. Everything is, up here.
+order|Potatoes for the winter|hilario: We freeze the potatoes at night, and we step on them in the morning. They'll keep for ten years. I want a potato stall, and a family flat somewhere above it.|Family flat > Potato stall
+calm|Grandpa's asleep|kusi: Shh! Grandpa's having his nap. He says he isn't, he says he's resting his eyes, but he's snoring. If you wake him up, he'll tell us the one about the fox again.
+race|My cousins' island|kusi: My cousins have got their own island, and it's got a slide! They say we can't have a tower, because we'll sink. We won't sink! Will we?|kusi:Kusi's cousins
+rescue|The island turned around|hilario: Somebody forgot to tie it down, and in the night the whole island turned around. The sun used to come in the kitchen. Now it comes in the other side, and so does the lake.|R Potato stall,Flute shop,Family flat
+fixed|Grandpa's boats|kusi: Grandpa made all these boats out of reeds, and this was inside them. I got to unpack it! I found a star observatory! Well, I found the box.|Potato stall,Flute shop,Star observatory,Weaving studio,Juice stand,Log cabin
+side|The rocky shore|hilario: There's rock on the one side, and there's water on the other, and in the middle there's about as much room as a donkey needs. I've measured it. With the donkey.
+mark|The Island in the Sky|kusi: I want it to be so tall that Grandpa can see his old house on the other side! Flute shop in it, because he plays, and the cloud terrace on the very top. He says he's touched a cloud, but I don't believe him.|+Flute shop;Cloud terrace ! => hilario: I saw the house. The door's still blue. Then a cloud came in and sat down right next to us, and Kusi didn't say a word. That's never happened.
+
+= cusco | .37 | l-4.73,0.3 | 0 | 0 | plaza | south
+@ wayra Wayra|#a9683f|#1f1a1f|#5f8a4a|cap
+@ chasqui Chasqui|#a9683f|#1a1a1f|#e8793a|short
+tall|The middle of the world|chasqui: Sorry! Sorry, one second. I just ran here. I'm a mountain runner, like in the old days, they ran messages over the whole empire. I've got one for you. It says, build it tall. That's it!
+order|Somewhere for the alpacas|wayra: I look after my family's alpacas. The smallest one's called Button. They need a barn, and a cloud terrace right on top of it, because that's where the good grass is.|Cloud terrace ^ Alpaca barn
+calm|Twelve corners|salas: There's a stone in that wall with twelve corners, and it fits so well that you can't get a piece of paper in. They had no mortar. They had no wheels! Please don't be the one who knocks it loose.
+race|The message|chasqui: There's a guy on a motorbike who says he's faster than me. He is, on a road. This isn't a road. Let's see him carry a dance studio up it.|chasqui:the motorbike guy
+fixed|Off the train|wayra: The train stopped, and they put all this out on the grass, and then the train went away. I think it's for us. Button's eaten the label.|Alpaca barn,Flute shop,Potato stall,Cinema,Dance studio,Weaving studio
+rescue|Button did it|wayra: She didn't mean to. She leans on things when she's tired. And then the others all came and leaned on it too, because she was.|L Flute shop,Potato stall,Cinema
+side|On the old terraces|salas: They cut these steps into the mountain five hundred years ago, to grow corn on. Each one's about as wide as a bus. There's a wall behind you, and in front of you there's the next step down.
+mark|The City in the Clouds|salas: There's an old city up there on the ridge, and nobody from outside knew about it for four hundred years. I'd like to leave something next to it that deserves the view. Alpaca barn, they were here first, and a star observatory on the very top.|+Alpaca barn;Star observatory ! => wayra: Button went all the way up by herself. She looked at the old city, and she looked at me, and then she ate my hat. I think that means she likes it.
+
+= ayacucho | .38 | l4.68,0.31 | 0 | 0 | mission | desert
+@ tiarosa Tía Rosa|#5d3a28|#ece6de|#3fb0b0|curly
+tall|Thirty-three churches|tiarosa: There's a church here for every year of your life, as long as you die at thirty-three! Ha! I'm seventy-four, so I've started going around again. Come on, build me something with a bit of fun in it.
+order|Sunday lunch|tiarosa: I cook on Sundays, and anybody can come. I've never counted them. I want a family flat right on top of a bakery. Then nobody can say they couldn't find it, because of the smell!|Family flat ^ Bakery
+calm|The carpet of flowers|tiarosa: They've made a carpet out of flower petals, right down the middle of the street. It took them all night. Ha! Don't make me laugh, I'll blow it away.
+race|My ex-husband|tiarosa: He's a builder. He's a good builder, too, I'll give him that. He was a terrible dancer. Let's beat him, and then I'll ask him how his knees are.|tiarosa:Tía Rosa's ex-husband
+rescue|My ex-husband's second house|tiarosa: I know I said he was good. That's from the year I left him. He wasn't concentrating. Ha! Look at it. That's a broken heart, that is.|R Bakery,Flute shop,Student digs
+fixed|Left over from the wedding|tiarosa: It was my niece's wedding, and there were nine hundred people. The cake was so big that two of the cousins moved into it. You'd better take the rest before they come back.|Bakery,Dance studio,Flute shop,Flower shop,Cloud terrace,Hat maker
+side|Behind the bell tower|tiarosa: There's just enough room for a building between the hill and the bells. They ring on the hour. You'll find out how loud, on the hour. Ha!
+mark|The Sunday House|tiarosa: I want a big loud house full of people. Bakery in there, and a dance studio on the very top, so they can bang on the floor and I'll know they're happy.|+Bakery;Dance studio ! => tiarosa: He came! My ex-husband! He ate three plates, and then he danced, and he's still terrible. I laughed so hard that I had to go and sit on the stairs.
+
+= huancayo | .39 | l-4.64,0.31 | 0 | 0 | peaks | snow
+tall|The train above the clouds|chasqui: I raced the train up here. It's one of the highest railroads in the world, and they give you oxygen on it! Nobody gave me any oxygen. Can I just sit on this for a second? Go ahead, start.
+order|The Sunday market|quispe: People walk down from eleven villages to sell here. I want a weaving studio, and a potato stall somewhere under it. You buy a potato to keep your hands warm, and then you go up and buy the gloves.|Weaving studio > Potato stall
+calm|Thin air|chasqui: There's not much air up here. So everybody just has to breathe really slowly, and not do anything exciting. That's hard for me. I'm going to go and stand over there.
+fixed|Freight car nine|quispe: They uncoupled it because it was too heavy for the hill. So it's been sitting there, and the snow's been coming in. I only wanted the wool. But I'm not a person who can leave things in the snow.|Weaving studio,Hockey rink,Potato stall,Cat hotel,Flute shop,Alpaca barn
+race|The train crew|chasqui: The train crew says they can get a tower up before I can run to the top of that hill and back. I said that isn't the same race. They've already started. Do you mind?|chasqui:the train crew
+rescue|Built at a run|chasqui: That was mine. I did it in one day. I was so fast! I've been told that the cement's supposed to dry between floors. Nobody tells you that when you're running.|L Weaving studio,Potato stall,Cat hotel
+side|Between the tunnel and the drop|quispe: The train comes out of the mountain, and it goes straight onto a bridge, and there's a little shelf in between. My cousin had a stall there. She sold very fast. She had to.
+mark|The Station in the Sky|chasqui: I want somewhere to run to. Everybody needs somewhere to run to. Potato stall, because I'll be starving, and a cloud terrace on the very top, and I'm going to lie down on it.|+Potato stall;Cloud terrace ! => chasqui: I lay down. I was there for a whole hour, and I just looked at things. I think I've been going past a lot of stuff.
+
+= trujillo | .4 | l4.59,0.32 | 0 | .1 | pyramid | desert
+tall|A city made of mud|salas: A thousand years ago there was a city here with fifty thousand people in it, and every wall was made of mud. It's still standing. So don't let anybody tell you that mud's no good. It's a little soft, though.
+order|Surfing's oldest beach|milagros: They were surfing here three thousand years ago. On reeds! Dr. Salas showed me a pot with a guy doing it. I want a cave pool, with a flute shop right on top of it, because that guy looked like he'd have a flute.|Flute shop ^ Cave pool
+calm|The painted wall|salas: We've just uncovered it. It's a wall with a face on it, still red, still yellow. Nobody's seen it in fifteen hundred years. He's looking at you. Say hello quietly.
+race|The bulldozers|salas: There's a company that wants to put a parking lot on top of all this. The judge says whoever's got a building standing first can keep the land. I've never run so fast in my life, and I wasn't wearing shoes.|salas:the parking lot company
+fixed|The museum's basement|salas: The museum's moving, and the basement's full. I've found four things down here that we've been looking for since 1987, and one thing that we reported stolen.|Meteorite museum,Cave pool,Weaving studio,Newsroom,Flute shop,Dentist
+rescue|It rained once|salas: It only rains here about once every ten years. They'd built it in year nine.|R Flute shop,Newsroom,Weaving studio
+side|The back of the old pyramid|milagros: There's a pyramid, and it's so old that it just looks like a hill. Dr. Salas says we can go next to it, and not on it, and not in it. She said it to me twice. She was looking right at me.
+mark|The House of the Painted Face|salas: I'd like him to have a proper home, with a roof, where people can come and look back at him. Meteorite museum's the closest thing you've got, and a weaving studio somewhere above it.|Weaving studio > Meteorite museum => salas: A woman stood in front of him for an hour. She said that he looks like her uncle. I've checked. He does.
+
+= cajamarca | .41 | l-4.55,0.33 | 0 | 0 | aqueduct | south
+tall|Land of cheese and hats|hilario: I've walked over to see my brother. It took four days. They make cheese here, and they make very tall hats, and I think it's so they can carry more cheese. Build it high. I'll look for it on the way home.
+order|A proper hat|hilario: My hat's forty years old. My brother says I should get a new one. I want a hat maker, and an alpaca barn somewhere under it. I don't want a new one. I want them to fix this one.|Hat maker > Alpaca barn
+calm|The milking|hilario: My brother calls each cow by her name, and she comes when she hears it. It's Margarita's turn now. She's shy. If you make a noise, she'll go home, and so will the cheese.
+fixed|Carnival buckets|kusi: At carnival here they throw water and paint at everybody! It was the best day of my whole life! This is all the stuff they threw it at. Some of it's still a bit orange.|Hat maker,Piñata workshop,Potato stall,Bakery,Alpaca barn,Juice stand
+race|The brothers|hilario: My brother says he's the older one. I say that I am. There's nobody left to ask. So we've decided that whoever's tower goes up first is the older brother.|hilario:Don Hilario's brother
+rescue|My brother's cheese house|hilario: He keeps all the cheese on one side, because it's cooler. I've told him. I told him in 1974, and I told him again on Tuesday.|L Hat maker,Bakery,Juice stand
+side|The ledge with the windows|salas: There are hundreds of little windows cut into that cliff. They're tombs, and they're nearly two thousand years old. You'll have neighbors on one side, and they're very quiet.
+mark|The Brothers' House|hilario: We're too old to walk four days. So we'd like one house for the both of us. Alpaca barn, and grandma's parlor on the very top. It was her chair we always fought over.|+Alpaca barn;Grandma's parlor ! => hilario: He sits in it in the morning, and I sit in it in the afternoon. We found her recipe under the cushion. She'd written our birthdays on the back. He's older.
+
+= piura | .42 | l4.5,0.34 3,.9 | 0 | 0 | deco | desert
+tall|Summer all year|milagros: I followed the waves all the way up here. There's a wave that goes left, and it goes on for so long that you forget what you were doing. What were we doing? Oh, yeah. Tall!
+order|After the surf|gaston: I drove for fourteen hours to taste one fish stew. It was worth it. I want a fancy restaurant right on top of a juice stand. By the time people have climbed up, they'll be ready to understand it.|Fancy restaurant ^ Juice stand
+calm|The pelican|milagros: There's a pelican on your hook. He's got a fish, and he's trying to work out how to swallow it. He looks so worried. Let's give him a minute.
+race|The seaside hotel|gaston: They're building a hotel next to my stew. It'll be forty rooms, and the lady who makes the stew will have to move. She's eighty-one! She made me a second bowl! We're going to win this.|gaston:the seaside hotel
+rescue|The wrong wave|milagros: There was this really big wave. I was on it, and I was having such a good time, and then I saw where it was going. I shouted. I don't think the building heard me.|R Juice stand,Kite shop,Flute shop
+fixed|The fishing co-op|gaston: The fishermen paid her in whatever they had, for sixty years. She's never thrown any of it away. She says somebody might come back for it.|Whale tank,Kite shop,Potato stall,Juice stand,Flute shop,Bakery
+side|The pelicans' cliff|milagros: It's the cliff where all the pelicans sleep. So there's rock on that side, and wind on the other, and, um, you're going to want a hat. Not for the sun.
+mark|The Stew Pot|gaston: It's for her. Señora Elvira, eighty-one, the best cook I've ever met, and she's never had a real kitchen. Fancy restaurant in it, and a penthouse on the very top, so she can put her feet up.|+Fancy restaurant;Penthouse ! => gaston: I asked her for the recipe. She laughed at me for quite a long time. Then she gave me an apron, and she told me to start with the onions.
+
+= tarapoto | .43 | l-4.46,0.35 d3 | 0 | 0 | volcano | tropic
+@ rojas Capitán Rojas|#a9683f|#1a1a1f|#2f4a73|cap
+tall|Where the mountains end|rojas: Captain Rojas, at your service! I run a riverboat, and the river's two days that way. I had to park it. Ha! You've got a mountain on your left and a jungle on your right, and somebody's always drumming in it.
+calm|The smallest monkey|rojas: There's a monkey on my shoulder the size of my thumb. I don't know how long he's been there. He's fallen asleep, and I've got a cramp, and I'm not going to move until he does.
+order|Chocolate|rojas: The best chocolate in the world grows right here, and my passengers eat all of it. I want a bakery to cook it in, and a toucan house somewhere above it. They're terrible thieves, but they're good company.|Toucan house > Bakery
+fixed|Cargo for upstream|rojas: I've got a boat that holds forty tons, and I've got forty-six tons. I've thought about it from every side. I think you'd better take some.|Toucan house,Coffee roaster,Bakery,Potato stall,Kite shop,Soccer field
+race|The zip line crew|milagros: There's a crew here putting up a zip line, and they said that I could go first if I beat them to the top. I want to go first! I always want to go first!|milagros:the zip line crew
+rescue|Under the waterfall|rojas: They built it next to a waterfall, for the sound. I'm a captain. I could've told them that the sound comes with water.|L Bakery,Kite shop,Coffee roaster
+side|The ledge by the falls|rojas: You've got wet rock on the one hand, and on the other you've got nothing whatsoever. And the frogs keep time, all night long. I slept there once. I woke up with a frog in each boot.
+mark|The Captain's Lookout|rojas: I've been on the river for thirty-five years, and I've only ever seen it from the bottom. Toucan house, and a star observatory on the very top. I'd like to see how we look to the stars.|+Toucan house;Star observatory ! => rojas: It's the same shape as the river! That bright bit in the sky, it bends the same way. I've been sailing under a map of it my whole life. I had to sit down.
+
+= iquitos | .44 | l4.42,0.35 3,.8 | 0 | .12 | harbor | tropic
+tall|No road in|rojas: There's no road to this city! You come by boat, or you come by air, and everything you see had to be carried here by somebody like me. So I hope you packed light. Ha!
+order|The floating market|rojas: Half of the houses here float. When the river comes up, so do they. I want a potato stall, and a tailor right on top of it, and if it floats away, I'll tow it back.|Tailor ^ Potato stall
+calm|The manatee|kusi: Captain Rojas brought us on the boat! There's a baby manatee, and she's drinking out of a bottle, and she's holding it with her flippers! Look! Don't look too loud!
+fixed|Everybody's presents|rojas: I've stopped at every village for a thousand kilometers, and they all had something for you. That one's from Wayra. He says to tell you that Button helped pack it.|Alpaca barn,Flute shop,Cloud terrace,Potato stall,Weaving studio,Toucan house,Hat maker
+rescue|Two lines on the wall|rojas: You see that line on the wall? That's where the river came to last year. And you see that other line, up there? That's the year before. The man who built it only asked about last year.|R Tailor,Potato stall,Weaving studio
+race|Mercer buys a boat|mercer: I've bought a boat. I'm going to sell the jungle, one piece at a time, and deliver it. // rojas: Son, that's my boat. I only let you sit in it. // mercer: Then we'll race for it.|mercer
+side|The bend in the river|ines: I've come up here to write about you. I've told my editor that it's a nice story again, and he's worried about me. The river bends here, and it's eaten everything but one little shelf. So. No pressure.
+mark|The River Star|rojas: There are people out there on the water at night with no lights at all. I'd like to give them one. Potato stall, so nobody goes hungry, and a star observatory on the very top, with the lamp left on. // dolores: We can do that.|+Potato stall;Star observatory ! => ines: Here's my headline: "You Can See It From the River." I got a letter from a man nine hundred kilometers away. He said, yes, you can. // dolores: That's five countries. There's a lady in London who'd like a word with us about the weather.
 `};
 
 // the towers in a level get taller and the goals get harder with the city's number (e) and the kind of job
 const TS_SHAPE = {tall: [0, 0], order: [.04, 2], calm: [.03, 0], fixed: [.1, 0], rescue: [.09, 8], race: [.1, 7], side: [.22, 3], mark: [.13, 22]};
 function tsRead(land, text){
-  let c = null, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
+  let c = null, cliff = 0, tip = 0, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
   for (const line of text.replace(/'/g, '’').split('\n')){
     if (!line.trim()) continue; const a = P(line.slice(line[0] === '=' || line[0] === '@' ? 1 : 0));
-    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
+    if (line[0] === '='){ cliff = 0; a[2] = a[2].replace(/l(-?[\d.]+),([\d.]+) ?/, (_, x, y) => { cliff = +x; tip = +y; return ''; }); c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
     if (line[0] === '@'){ const i = a[0].indexOf(' '); TS_WHO[a[0].slice(0, i)] = [a[0].slice(i + 1), ...a.slice(1)]; continue; }
     const [kind, name, said, more = ''] = a, [say, after] = said.split(' => '), [what, after2] = more.split('=>').map(x => x.trim()), i = TS_LEVELS[c].length, s = TS_SHAPE[kind], T = Math.round((26 + E * 26) / 1) + s[1], way = (i + n) % 2 ? 1 : -1, L = {kind, e: +(E + s[0]).toFixed(3), n: name, say: talk(say), job: {}, stars: []};
     if (kind !== 'fixed') L.job.tall = T; if (kind === 'calm') L.job.calm = 1; if (kind === 'rescue') L.job.level = 1.2;
@@ -808,6 +960,7 @@ function tsRead(land, text){
     if (kind === 'fixed') L.fixed = what.split(',').map(x => x.trim());
     if (kind === 'rescue'){ const d = what[0] === 'L' ? -1 : 1; L.start = what.slice(2).split(',').map((x, k) => [x.trim(), d * [1.8, 3.4, 4.6][k]]); L.lean = d * 3.9; }
     if (kind === 'race'){ const [who, nm] = what.split(':'); L.rival = {who: who.trim(), ...(nm ? {n: nm.trim()} : {}), acc: .79 + E * .08, hand: .112}; }
+    if (cliff) L.ledge = {side: Math.sign(cliff), room: Math.abs(cliff), tip: +(tip * (kind === 'side' ? 1.15 : kind === 'calm' ? .85 : kind === 'rescue' ? .75 : kind === 'mark' ? .88 : 1)).toFixed(2)};
     for (const [what, every, f] of W) L[what] = {every: kind === 'side' ? 1 : every, ...(f ? {f: +(f * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)} : {})}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
     L.stars = {tall: [['slip'], ['smart', 1]], order: [['smart', 1], ['tall', T + 10]], calm: [['steady'], [i % 2 ? 'slip' : 'smart', 1]], fixed: [['smart', 1], ['steady']], rescue: [['slip'], ['few', 4]], race: [['slip'], ['smart', 1]], side: [['smart', 0], i % 2 || n % 2 ? ['steady'] : ['tall', T + 10]], mark: [['smart', 1], ['tall', T + 9]]}[kind];
     const end = after || after2; if (end) L.after = talk(end); TS_LEVELS[c].push(L);

@@ -34,16 +34,19 @@ function tbFloor(g, h, rnd){
 }
 const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; if (g.tune) return Math.max(TB.min1, g.tune.hold - n * g.tune.tight); return g.solo ? Math.max(TB.min1, TB.hold1 - n * TB.tight1) : Math.max(3, 5.8 - n * .13); };   // how far it can lean
 // the swing for one drop: a: how far either side, w: how fast. ok: the question was answered right
-const tbSwing = (g, ok) => { const s = tbSwing0(g, ok); return g.beat ? {...s, w: s.w * 1.15, beat: 1} : s; };   // beat: the drums are playing, so it goes quick, quick, slow
+const tbSwing = (g, ok) => { const s = tbSwing0(g, ok); if (g.beat){ s.w *= 1.15; s.beat = 1; } return s; };   // beat: the drums are playing, so it goes quick, quick, slow
 const tbSwing0 = (g, ok) => g.tune ? {a: TB.a * (ok ? 1 : 1.1), w: Math.min(TB.max1, g.tune.w * (1 + tbUp(g) * g.tune.up) * (ok ? 1 : TB.fast1))} : ({a: TB.a * (ok ? 1 : g.solo ? 1.1 : TB.wide), w: g.solo ? Math.min(TB.max1, TB.w1 * (1 + tbUp(g) * TB.up1) * (ok ? 1 : TB.fast1)) : TB.w * (1 + Math.min(.6, tbUp(g) * TB.up)) * (ok ? 1 : TB.fast)});
 const tbAt = (s, ph) => s.a * Math.sin(ph);
-const tbLean = (g, f, o) => g.lean + o * f.w * TB.pull, tbSlips = (g, o) => { const t = g.floors[g.floors.length - 1]; return Math.abs(o - t.o) > tbWide(t) / 2; };   // slips: its middle has nothing under it
+/* ledge: {side, room, tip}: there's a cliff on that side (1 right, -1 left). A floor that comes down further over than room hits
+   the rock and is lost, and the ledge slopes, so the building tips away from the cliff after every floor */
+const tbRock = (g, o) => !!g.ledge && o * g.ledge.side > g.ledge.room;
+const tbLean = (g, f, o) => g.lean + o * f.w * TB.pull, tbSlips = (g, o) => { const t = g.floors[g.floors.length - 1]; return tbRock(g, o) || Math.abs(o - t.o) > tbWide(t) / 2; };   // slips: its middle has nothing under it
 const tbSloppy = (g, was, l, n) => !g.solo && Math.abs(l) > tbHolds(g, n) * TB.yellow && Math.abs(l) > Math.abs(was) + .05;   // Battle: left it leaning into the yellow, and worse than they found it
-const tbKnock = (g, f, o) => g.lean + Math.sign(o) * f.w * .35;
+const tbKnock = (g, f, o) => g.lean + (tbRock(g, o) ? -1 : 1) * Math.sign(o) * f.w * .35;
 /* floor i (or the roof) comes down o from the middle. Returns {slip, fell} */
 function tbDrop(g, i, o, rnd, roof){
   const me = g.who, r = {}, left = g.fixed; was = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
-  if (tbSlips(g, o)){ r.slip = 1; if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) g.floors.push({...f, o, by: me}); }
+  if (tbSlips(g, o)){ r.slip = 1; r.rock = tbRock(g, o); if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) g.floors.push({...f, o, by: me}); }
   if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.solo && !left) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: g.solo ? -1 : 1 - me, fell: 1}; return r; }
   if (roof && !r.slip){ g.over = {win: 0, roof: 1}; return r; }
@@ -76,7 +79,7 @@ function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust 
    street doesn't count toward its height any more */
 const tbSinks = f => Math.ceil(f.w / 2);
 function tbSky(g, rnd){ if (g.drum){ g.drumN = (g.drumN || 0) + 1; g.beat = !(g.drumN % g.drum.every); } if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
-const tbAfter = (g, l, o) => l + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
+const tbAfter = (g, l, o) => l - (g.ledge ? g.ledge.side * g.ledge.tip : 0) + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
 function tbTwist(g, rnd){
   const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; if (g.down){ r.sunk = tbSinks(tp); g.sunk = (g.sunk || 0) + r.sunk; } tbSky(g, rnd);
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: -1, fell: 1}; return r; }
@@ -87,7 +90,7 @@ function tbTwist(g, rnd){
    hand: how steady they are, in seconds off (about .05 is sharp, .12 is sloppy) */
 const TB_Q = [-1.6, -.9, -.4, 0, .4, .9, 1.6], TB_QW = [.09, .15, .17, .18, .17, .15, .09];
 // letting go of f at that point of the swing: the chance it brings the tower down (a slip counts a little), and where it'd leave the lean
-function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft || g.flakes) nl = tbAfter(g, nl, sl ? g.floors[g.floors.length - 1].o : o); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
+function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft || g.flakes || g.ledge) nl = tbAfter(g, nl, sl ? g.floors[g.floors.length - 1].o : o); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
 // the best moment to let go of f. Returns {ph, bad, l}
 function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5){ const ph = Math.asin(o / s.a), r = tbRisk(g, f, s, ph, hand), v = r.bad * 10 + r.l * .25; if (!b || v < b.v) b = {ph, v, ...r}; } return b; }
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)
@@ -101,4 +104,4 @@ function tbTurn(b, top, rnd){
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
   const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(b.hand, rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
+if (typeof module !== 'undefined') module.exports = {TB, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
