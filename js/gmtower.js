@@ -149,16 +149,18 @@ function menu(){
 $('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo, 'face-worried'); }
 // look up and down the tower: the mouse wheel, the arrow keys, or the button (and V) for all the way down to the street and back
 function whole(on){ if (!G) return; G.panTo = on ? G.cam : 0; panB(); }
-const panB = () => { const t = G && G.panTo > G.cam * .5 && G.cam > 5 ? 'Back up' : 'Look down', b = $('#bAll'); if (b.textContent !== t) b.textContent = t; }, canPan = () => G && G.t && !G.over && !(TM && TM.covers()), pan = d => { G.panTo = clamp(Math.min(G.panTo, G.cam) + d, 0, G.cam); panB(); };
+// the round buttons: their name, and which of their two pictures shows
+const lab = (q, t, alt) => { const b = $(q); if (b.getAttribute('aria-label') !== t){ b.setAttribute('aria-label', t); b.classList.toggle('alt', !!alt); } };
+const panB = () => { const up = G && G.panTo > G.cam * .5 && G.cam > 5; lab('#bAll', up ? 'Back up' : 'Look down', up); }, canPan = () => G && G.t && !G.over && !(TM && TM.covers()), pan = d => { G.panTo = clamp(Math.min(G.panTo, G.cam) + d, 0, G.cam); panB(); };
 $('#bAll').onclick = () => { if (canPan()) whole(G.panTo <= G.cam * .5); $('#bAll').blur(); };
 const mouse = {x: -99}; addEventListener('pointermove', e => { mouse.x = e.clientX; }, {passive: true});
 // zoom the whole street out and back in: the button, Z, or Ctrl and the wheel
-function wide(on){ if (!G) return; G.wide = on; $('#bWide').textContent = on ? 'Zoom in' : 'Zoom out'; }
+function wide(on){ if (!G) return; G.wide = on; lab('#bWide', on ? 'Zoom in' : 'Zoom out', on); }
 $('#bWide').onclick = () => { if (canPan()) wide(!G.wide); $('#bWide').blur(); };
 addEventListener('wheel', e => { if (e.ctrlKey && canPan()){ e.preventDefault(); if (Math.abs(e.deltaY) > 1) wide(e.deltaY > 0); } }, {passive: false});
 addEventListener('wheel', e => { if (!e.ctrlKey && canPan() && !(e.target.closest && e.target.closest('#q, #lft, #rgt, #over'))) pan(e.deltaY * (e.deltaMode ? 40 : 1.3)); }, {passive: true});
 addEventListener('keydown', e => { if (!canPan() || e.ctrlKey || e.metaKey) return; if ((e.key === 'z' || e.key === 'Z') && !e.repeat) wide(!G.wide); if ((e.key === 'v' || e.key === 'V') && !e.repeat) whole(G.panTo <= G.cam * .5); if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); pan(e.key === 'ArrowDown' ? 160 : -160); } });
-const sndB = () => { $('#bSnd').textContent = snd ? 'Sound on' : 'Sound off'; }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
+const sndB = () => { lab('#bSnd', snd ? 'Sound on' : 'Sound off', !snd); }; $('#bSnd').onclick = () => { snd = !snd; store.set('tw.snd', snd); sndB(); }; sndB();
 
 /* ---- the panels ---- */
 function board(g){
@@ -192,7 +194,9 @@ document.addEventListener('keydown', e => { if (G && G.drop && (e.key === ' ' ||
 /* ---- the level: how far the tower leans. In the red, it falls ---- */
 function level(){
   const t = G.t, v = G.v, S = 26, lim = tbHolds(t), X = x => clamp(x, -9, 9) * S; v.nd = lerp(v.nd || 0, t.lean, .12);
-  const n = X(v.nd), h = `<rect x="-240" y="8" width="480" height="44" rx="10" fill="#33434f"/><rect x="-234" y="14" width="468" height="32" rx="6" fill="#d9574a"/><rect x="${X(-lim)}" y="14" width="${X(lim) * 2}" height="32" fill="${t.solo ? '#8fd0a3' : '#f2c94c'}"/>${t.solo ? '' : `<rect x="${X(-lim * TB.yellow)}" y="14" width="${X(lim * TB.yellow) * 2}" height="32" fill="#8fd0a3"/>`}<rect x="-1.5" y="14" width="3" height="32" fill="#33434f88"/><path d="M${n} 5V55" stroke="#24303a" stroke-width="11" stroke-linecap="round"/><path d="M${n} 5V55" stroke="#ffd36b" stroke-width="6" stroke-linecap="round"/>`;
+  // three strips of paper, each laid over the last: red, yellow, then green, in a brass frame with a pointer riding over it
+  const n = X(v.nd), strip = (w, c) => `<rect x="${-w}" y="15.5" width="${w * 2}" height="32" rx="3" fill="#201a34" opacity=".28"/><rect x="${-w}" y="14" width="${w * 2}" height="32" rx="3" fill="${c}"/><rect x="${-w + 1}" y="14.6" width="${w * 2 - 2}" height="1.4" fill="#fff" opacity=".35"/>`;
+  const h = `<rect x="-240" y="9" width="480" height="47" rx="11" fill="#201a34" opacity=".3"/><rect x="-240" y="5" width="480" height="48" rx="11" fill="#8f5d10"/><rect x="-240" y="4" width="480" height="47" rx="11" fill="#e3ab3f"/><rect x="-233" y="11" width="466" height="36" rx="6" fill="#8f5d10"/><rect x="-231" y="13" width="462" height="33" rx="4" fill="#d9574a"/>${strip(X(lim), t.solo ? '#86c98f' : '#f6c750')}${t.solo ? '' : strip(X(lim * TB.yellow), '#86c98f')}<path d="M0 14V21M0 39V46" stroke="#2c2a45" stroke-width="3" stroke-linecap="round" opacity=".55"/><g transform="translate(${n.toFixed(1)} 0)"><path d="M-13 1H13L4 17V46L0 52L-4 46V17Z" transform="translate(1 2.5)" fill="#201a34" opacity=".35"/><path d="M-13 -1H13L4 15V46L0 52L-4 46V15Z" fill="#2d2e4a"/><path d="M-9 1.5H9L2.2 13V44L0 47L-2.2 44V13Z" fill="#ffcf66"/></g>`;
   const el = $('#lev'); if (el._h !== h){ el._h = h; el.innerHTML = h; }
 }
 
@@ -234,11 +238,11 @@ function place(t, v, x0, k, cam){
   v.top = {x: x0 + X(y), y: gy() + cam - y, a: out[out.length - 1].a}; return out;
 }
 function block(p, f, k){
-  const w = PX(f), h = HT(f); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); const im = ART[f.n], side = f.by == null || !G.foe ? '' : f.by ? '#7a1f17' : '#17506b';
+  const w = PX(f), h = HT(f); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); const im = ART[f.n], side = f.by == null || !G.foe ? '' : f.by ? '#cf4b3d' : '#3f74ad';
   if (im && im.naturalWidth){ cx.imageSmoothingQuality = 'high'; cx.drawImage(im, -w / 2, -h / 2, w, h); if (side){ cx.fillStyle = side; cx.fillRect(-w / 2, h / 2 - 8, w, 8); } cx.restore(); return; }   // in a battle, the strip shows whose it is
-  cx.fillStyle = COL[f.kind]; cx.fillRect(-w / 2, -h / 2, w, h); cx.fillStyle = '#ffffff30'; cx.fillRect(-w / 2, -h / 2, w, 4); cx.fillStyle = f.by == null || !G.foe ? '#0000002b' : f.by ? '#7a1f17' : '#17506b'; cx.fillRect(-w / 2 - 3, h / 2 - 5, w + 6, 5);
+  cx.fillStyle = COL[f.kind]; cx.fillRect(-w / 2, -h / 2, w, h); cx.fillStyle = '#ffffff30'; cx.fillRect(-w / 2, -h / 2, w, 4); cx.fillStyle = f.by == null || !G.foe ? '#0000002b' : f.by ? '#cf4b3d' : '#3f74ad'; cx.fillRect(-w / 2 - 3, h / 2 - 5, w + 6, 5);
   cx.fillStyle = G && G.zone > 1.6 ? '#ffe08a' : '#fff6d8'; for (let r = 0; r < tbHigh(f) - 1; r++) for (const d of [-1, 1]) cx.fillRect(d * (w / 2 - 13) - 5, -h / 2 + 9 + r * SH, 10, 15);
-  if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.font = [0, 24, 30, 36, 42, 48][f.w] + 'px serif'; cx.fillText(f.ic, 0, -9); cx.font = '700 14px "Barlow Condensed", sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, h / 2 - 14, w - 44); }
+  if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.font = [0, 24, 30, 36, 42, 48][f.w] + 'px serif'; cx.fillText(f.ic, 0, -9); cx.font = '700 14px Fredoka, Nunito, sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, h / 2 - 14, w - 44); }
   cx.restore();
 }
 function roofAt(p, k, f){ const w = roofW(f), h = w * 266 / 562; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); cx.imageSmoothingQuality = 'high'; pic(PART.roof, -w / 2, -h + 2, w, h); cx.restore(); }
@@ -332,7 +336,7 @@ function skyLife(dt){
 // the crane hangs over the middle of the tower, and the floor swings side to side under it
 function crane(){
   const v = G.v, d = v.drop, t = G.t, cp = v.top; if (v.bits || v.roof || !cp) return; const hov = !v.hook && G.hov >= 0 ? t.hands[t.who][G.hov] : null, f = v.hook || hov, roof = v.asRoof && !!v.hook, last = t.floors[t.floors.length - 1], h = roof ? roofH(last) : f ? HT(f) : 40;
-  if (v.sw) v.ph += v.sw.w * G.dt; { const base = gy() + G.eye / G.K, to = Math.max(gy() + (84 - gy() - G.pan) / G.K, cp.y - 330) - base; G.jr = lerp(G.jr ?? to, to, Math.min(1, G.dt * 4)); G.jy = base + G.jr; }   /* the arm rides with the building, not the screen */ G.jx = lerp(G.jx || cp.x, cp.x, Math.min(1, G.dt * 6)); const mx = cxOf() - 270, jy = G.jy, o = d ? d.o : v.sw ? tbAt(v.sw, v.ph) : 0, x = cp.x + o * NP, by = cp.y - 40, hy = by - h - 22;
+  if (v.sw) v.ph += v.sw.w * G.dt; { const base = gy() + G.eye / G.K, to = Math.max(gy() + (98 - gy() - G.pan) / G.K, cp.y - 330) - base; G.jr = lerp(G.jr ?? to, to, Math.min(1, G.dt * 4)); G.jy = base + G.jr; }   /* the arm rides with the building, not the screen */ G.jx = lerp(G.jx || cp.x, cp.x, Math.min(1, G.dt * 6)); const mx = cxOf() - 270, jy = G.jy, o = d ? d.o : v.sw ? tbAt(v.sw, v.ph) : 0, x = cp.x + o * NP, by = cp.y - 40, hy = by - h - 22;
   cx.imageSmoothingQuality = 'high'; for (let y = jy - 6; y < gy() + (H - gy()) / G.K; y += 35) pic(PART.mast, mx - 17, y, 34, 35.5); pic(PART.weight, mx - 62, jy - 4, 46, 49); pic(PART.arm, mx - 64, jy - 26, 540, 47);
   // the cable, the hook, and whatever's on it
   const w = roof ? roofW(last) : f ? PX(f) : 0, a = d ? 0 : -o * .012, y = d ? by + 40 * (1 - d.y) : by, ex = f && !d ? x : cp.x, ey = f && !d ? hy : jy + 96, tilt = Math.atan2(cp.x - ex, ey - jy); cx.strokeStyle = '#4a4d50'; cx.lineWidth = 2.5;
@@ -340,7 +344,7 @@ function crane(){
   if (f && !d){ const top = roof ? h * .96 : h, lx = w * (roof ? .3 : .42), c = Math.cos(a), sn = Math.sin(a); cx.beginPath(); for (const s of [-1, 1]){ cx.moveTo(x, hy - 6); cx.lineTo(x + s * lx * c + top * sn, y + s * lx * sn - top * c); } cx.stroke(); }
   if (f){ if (roof) roofAt({x, y, a}, 1, last); else block({x, y: y - h / 2, a}, {...f, by: t.who}, 1); }
   cx.save(); cx.translate(ex, ey); cx.rotate(tilt); pic(PART.hook, -11.5, -62, 23, 64); cx.restore(); if (!f) return;
-  if (G.foe && v.hook){ const s = t.who ? G.foe.n : 'You'; cx.font = '700 17px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const q = cx.measureText(s).width + 22; cx.fillStyle = t.who ? '#7a1f17' : '#17506b'; cx.beginPath(); cx.roundRect(cp.x - q / 2, jy - 18, q, 28, 6); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(s, cp.x, jy - 3); }
+  if (G.foe && v.hook){ const s = t.who ? G.foe.n : 'You'; cx.font = '600 18px Fredoka, Nunito, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const q = cx.measureText(s).width + 22; cx.fillStyle = t.who ? '#cf4b3d' : '#3f74ad'; cx.beginPath(); cx.roundRect(cp.x - q / 2, jy - 18, q, 28, 6); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(s, cp.x, jy - 3); }
 }
 function frame(now){
   if (TM && TM.covers()){ last = 0; return requestAnimationFrame(frame); }
@@ -349,9 +353,9 @@ function frame(now){
     G.time = (G.time || 0) + dt; G.dt = dt; const t = G.t;
     if (G.lobby){ const k = G.K; G.lobby.forEach((x, i) => {
       x.x = cxOf() + (W * [.05, .15, .25, .35, .76, .85, .94][i] - cxOf()) * G.q; tower(x.g, x.v, x.x, k, dt, G.eye); const top = x.v.bits ? gy() + G.eye - 60 : (x.v.top ? x.v.top.y : 0) - (x.v.roof ? 62 : 14) * k - 4; if (top < -20 || top > H + 20 || (G.q < .75 && Math.abs(mouse.x - x.x) > W * .045 * G.q)) return;   // zoomed out they'd run into each other, so only the one you point at
-      const n = x.n.length > 13 ? x.n.slice(0, 12) + '…' : x.n; cx.font = '700 14px Barlow, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = Math.min(G.q < .75 ? 200 : W * .094, cx.measureText(n).width + 14); cx.fillStyle = '#fffdf6e6'; cx.beginPath(); cx.roundRect(x.x - w / 2, top - 20, w, 22, 6); cx.fill(); cx.fillStyle = '#24303a'; cx.fillText(n, x.x, top - 8, w - 8); }); }
+      const n = x.n.length > 13 ? x.n.slice(0, 12) + '…' : x.n; cx.font = '700 14px Fredoka, Nunito, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = Math.min(G.q < .75 ? 200 : W * .094, cx.measureText(n).width + 14); cx.fillStyle = '#fffdf6e6'; cx.beginPath(); cx.roundRect(x.x - w / 2, top - 20, w, 22, 6); cx.fill(); cx.fillStyle = '#24303a'; cx.fillText(n, x.x, top - 8, w - 8); }); }
     cx.save(); cx.translate(cxOf(), gy()); cx.scale(G.K, G.K); cx.translate(-cxOf(), -gy()); tower(t, G.v, cxOf(), 1, dt, G.eye / G.K); crane(); cx.restore(); level();
-    if (G.note && G.v.top){ const N = G.note; N.at += dt; if (N.at > 1.8) G.note = null; else { cx.globalAlpha = Math.min(1, (1.8 - N.at) * 2); cx.font = '800 30px "Barlow Condensed", sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#24303a'; const nx = cxOf(), ny = gy() + (G.v.top.y - gy()) * G.K + 80 - N.at * 24; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#ffe08a'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
+    if (G.note && G.v.top){ const N = G.note; N.at += dt; if (N.at > 1.8) G.note = null; else { cx.globalAlpha = Math.min(1, (1.8 - N.at) * 2); cx.font = '700 32px Fredoka, Nunito, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 9; cx.lineJoin = 'round'; cx.strokeStyle = '#e8793a'; const nx = cxOf(), ny = gy() + (G.v.top.y - gy()) * G.K + 80 - N.at * 24; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#fff1cf'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
   }
   requestAnimationFrame(frame);
 }
