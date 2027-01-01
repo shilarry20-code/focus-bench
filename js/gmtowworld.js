@@ -86,6 +86,8 @@ const TS_WHO = {
 /* The levels. kind is what sort of job it is; say: who talks and what they say before you start; job and the rest are for
    tbNew; stars: the two extra goals. ease runs from 0 (gentle) to 1 (hard) */
 const tsTune = e => ({hold: 9.2 - 2.4 * e, tight: .2 + .14 * e, w: 1.35 + .75 * e, up: .05 + .05 * e}), F_ = (n, o) => ({...TB_KINDS[n], o});
+// the countries whose six floors are drawn (assets/tower/floors, cut with tools/tower-floors.py), and where a floor's picture is
+const TS_DRAWN = ['us'], tsPic = n => `assets/tower/floors/${n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’]/g, '').replace(/ /g, '-')}.webp`;
 const TS_KINDS = {tall: 'Height', order: 'Order', calm: 'Careful', fixed: 'Fixed set', rescue: 'Rescue', race: 'Race', side: 'Side job', mark: 'Landmark'};
 const TS_LEVELS = {
   hometown: [
