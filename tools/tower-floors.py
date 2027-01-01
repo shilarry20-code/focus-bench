@@ -13,7 +13,7 @@ out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'floors')
 for (x0, y0, x1, y1), nm in zip(B, names):
     # where the ceiling sticks out past the walls, trim back to the walls
     mid = a[y0 + (y1 - y0) // 5: y1 - (y1 - y0) // 5].min(2)
-    white = lambda x: (mid[:, x] > 243).mean() > .3
+    white = lambda x: (mid[:, x] > 243).mean() > .03   # log ends and the like leave gaps too
     x0 += 2; x1 -= 2
     while white(x0): x0 += 1
     while white(x1 - 1): x1 -= 1
