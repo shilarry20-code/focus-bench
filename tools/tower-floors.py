@@ -17,5 +17,13 @@ for (x0, y0, x1, y1), nm in zip(B, names):
     x0 += 2; x1 -= 2
     while white(x0): x0 += 1
     while white(x1 - 1): x1 -= 1
+    # the sheet's shadow under the bottom beam and beside the walls is gray, and the beam is brown
+    col = lambda v: np.median(v.max(-1) - v.min(-1)); xm = slice(x0 + 20, x1 - 20)
+    while col(a[y1 - 1, xm]) < 34: y1 -= 1
+    while col(a[y0, xm]) < 34: y0 += 1
+    side = lambda x: np.percentile(np.abs(a[y0 + 30:y1 - 30, x] - a[y0 + 30:y1 - 30, x + (4 if x < (x0 + x1) / 2 else -4)]).max(1), 75) > 22   # not the same color as a little further in
+    for _ in range(6):
+        if side(x0): x0 += 1
+        if side(x1 - 1): x1 -= 1
     c = im.crop((x0 + 5, y0 + 4, x1 - 5, y1 - 6));
     c.save(os.path.join(out, ''.join(ch for ch in unicodedata.normalize('NFD', nm.lower()) if not unicodedata.combining(ch)).replace('’', '').replace(' ', '-') + '.webp'), quality=90, method=6); print(nm, c.size, round(c.width / c.height, 2))
