@@ -6,14 +6,15 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 src, names = sys.argv[1], sys.argv[2:]
-im = Image.open(src).convert('RGB'); a = np.asarray(im).astype(int); m = nd.binary_closing(a.min(2) < 238, iterations=3); l, n = nd.label(m)
+im = Image.open(src).convert('RGB'); a = np.asarray(im).astype(int); bg = int(np.median(a[:12].min(2)))   # some sheets come back a little gray
+m = nd.binary_closing(a.min(2) < min(238, bg - 9), iterations=3); l, n = nd.label(m)
 B = [(s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(l) if s[1].stop - s[1].start > im.width * .15]
 B.sort(key=lambda b: (round(b[1] / (im.height * .25)), b[0])); assert len(B) == len(names) == 6, B
 out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'floors')
 for (x0, y0, x1, y1), nm in zip(B, names):
     # where the ceiling sticks out past the walls, trim back to the walls
     mid = a[y0 + (y1 - y0) // 5: y1 - (y1 - y0) // 5].min(2)
-    white = lambda x: (mid[:, x] > 243).mean() > .03   # log ends and the like leave gaps too
+    white = lambda x: (mid[:, x] > min(243, bg - 5)).mean() > .03   # log ends and the like leave gaps too
     x0 += 2; x1 -= 2
     while white(x0): x0 += 1
     while white(x1 - 1): x1 -= 1
