@@ -78,7 +78,8 @@ function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust 
 /* sink: {every}: the building goes down into the ground, and the heavier the floor that just landed, the further. What's under the
    street doesn't count toward its height any more */
 const tbSinks = f => Math.ceil(f.w / 2);
-function tbSky(g, rnd){ if (g.drum){ g.drumN = (g.drumN || 0) + 1; g.beat = !(g.drumN % g.drum.every); } if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
+/* fog: {every}: it comes down over the top of the building and the balance bar for one turn, and you know a turn ahead */
+function tbSky(g, rnd){ if (g.fog){ g.fogN = (g.fogN || 0) + 1; g.mist = !(g.fogN % g.fog.every); g.fogNext = !((g.fogN + 1) % g.fog.every); } if (g.drum){ g.drumN = (g.drumN || 0) + 1; g.beat = !(g.drumN % g.drum.every); } if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
 const tbAfter = (g, l, o) => l - (g.ledge ? g.ledge.side * g.ledge.tip : 0) + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
 function tbTwist(g, rnd){
   const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; if (g.down){ r.sunk = tbSinks(tp); g.sunk = (g.sunk || 0) + r.sunk; } tbSky(g, rnd);
@@ -96,12 +97,13 @@ function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5)
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)
 function tbPick(g, s, hand, bold = .5){ let b = -1, v = -1e9; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = -r.bad * (g.solo ? 14 : 10) - r.l * .25 + f.w * (g.solo ? .35 * bold * 2 : .22); if (x > v){ v = x; b = i; } }); return b; }
 function tbSpite(g, s, hand){ let b = -1, v = -1; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = r.bad * 10 + r.l * .25 + f.w * .01; if (x > v){ v = x; b = i; } }); return b; }
+const tbSee = (g, hand) => g.mist ? hand * 1.6 : hand;   // how much worse everyone is when they can't see
 const tbNoise = (hand, rnd) => hand * (rnd() + rnd() + rnd() - 1.5) * 2;
 // one whole turn for someone else, with no crane to watch. b: {g, acc, hand, bold (0 to 1: how much of a chance they'll take)}; top: the tallest finished tower
 function tbTurn(b, top, rnd){
   const g = b.g; if (g.over) return null; const ok = rnd() < b.acc, s = tbSwing(g, ok); let i = ok ? tbPick(g, s, b.hand, b.bold) : tbSpite(g, s, b.hand), f = g.hands[0][i], a = tbAim(g, f, s, b.hand), roof = false;
   if (g.job) roof = ok && tbCanRoof(g); else if (ok && tbCanRoof(g) && tbTall(g) > top){ const s2 = tbSwing(g, false), x = tbAim(g, g.hands[0][tbSpite(g, s2, b.hand)], s2, b.hand).bad; roof = b.acc * a.bad + (1 - b.acc) * x > TB.nerve + b.bold * TB.nerve * 2; }   // ahead of everyone finished: stop when going on looks too risky
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
-  const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(b.hand, rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
+  const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(tbSee(g, b.hand), rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
+if (typeof module !== 'undefined') module.exports = {TB, tbSee, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};

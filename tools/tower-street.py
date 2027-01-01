@@ -25,11 +25,14 @@ if '@' in names[0]:   # name@x,y: when the sheet ignored the grid, each piece is
 K = sorted(cell); assert len(K) == len(names), (len(K), K)
 for key, nm in zip(K, names):
     if nm == '-': continue
+    cut = 0
+    if '/' in nm: nm, cut = nm.split('/'); cut = int(cut)   # name/9 takes 9 pixels off the bottom: a strip it was standing on
     op = '*' in nm; pale = '+' in nm; vivid = '%' in nm; nm = nm.rstrip('*+%'); k = np.isin(l, cell[key]).astype('uint8'); raw = k.copy(); cs, _ = cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); k = cv2.drawContours(np.zeros_like(k), cs, -1, 1, -1)
     if op:
         gl, gn = nd.label(k & ((d < (14 if pale else 30)) & (sat < 12)).astype('uint8'))
         sz = nd.sum(np.ones_like(gl), gl, range(1, gn + 1)) if gn else []; k[np.isin(gl, [g + 1 for g, s in enumerate(sz) if s > 5])] = 0
     if vivid: k[(sat < 62) & (a.min(2) > 95)] = 0
+    if cut: k[np.where(k.any(1))[0].max() - cut + 1:] = 0
     for _ in range(6): k[(cv2.erode(k, np.ones((3, 3)), borderValue=1) == 0) & (d < (46 if pale else 105)) & (sat < 20) & (a.min(2) > 120)] = 0   # the pale rim and the shadow on the sheet
     k = cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((2, 2))); k = k if op else cv2.erode(k, cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)), borderValue=1)
     core = cv2.erode(k, np.ones((3, 3)), borderValue=1) > 0; core = core if core.sum() > 50 else k > 0; ix = nd.distance_transform_edt(~core, return_indices=True, return_distances=False); thin = nd.distance_transform_edt(~core) > 2.2; c = np.where((core | thin)[..., None], a, a[tuple(ix)]); al = cv2.GaussianBlur(k.astype(float), (0, 0), .6)

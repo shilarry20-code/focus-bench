@@ -1,6 +1,6 @@
 'use strict';
 /* The story's cities, written short. TS_TEXT[country] holds them in travel order, and tsRead turns them into levels.
-     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums, an l puts a cliff on the right (on the left if it's under 0): how much room it leaves, and how much the building tips away from it after each floor; more than one with a space between) | lean | soft | scene | ground
+     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums, an f brings fog, an l puts a cliff on the right (on the left if it's under 0): how much room it leaves, and how much the building tips away from it after each floor; more than one with a space between) | lean | soft | scene | ground
      @ key Name | skin | hair | clothes | hairstyle                    a customer (they can turn up again in later cities)
      kind | the job's name | who: what they say // who: more | the floors
    kinds: tall, order, calm, fixed, rescue, race, side (always the 7th, and it can be skipped), mark (always the 8th).
@@ -944,6 +944,198 @@ rescue|Two lines on the wall|rojas: You see that line on the wall? That's where 
 race|Mercer buys a boat|mercer: I've bought a boat. I'm going to sell the jungle, one piece at a time, and deliver it. // rojas: Son, that's my boat. I only let you sit in it. // mercer: Then we'll race for it.|mercer
 side|The bend in the river|ines: I've come up here to write about you. I've told my editor that it's a nice story again, and he's worried about me. The river bends here, and it's eaten everything but one little shelf. So. No pressure.
 mark|The River Star|rojas: There are people out there on the water at night with no lights at all. I'd like to give them one. Potato stall, so nobody goes hungry, and a star observatory on the very top, with the lamp left on. // dolores: We can do that.|+Potato stall;Star observatory ! => ines: Here's my headline: "You Can See It From the River." I got a letter from a man nine hundred kilometers away. He said, yes, you can. // dolores: That's five countries. There's a lady in London who'd like a word with us about the weather.
+`, uk: `
+= london | 0.3 | f3 | 0 | 0 | gothic | green
+@ pem Mrs. Pemberton|#f2cdb0|#e6e0da|#8fa3c8|bun
+@ hargreaves Inspector Hargreaves|#efc4a0|#6b5a4a|#b09a78|slick
+tall|A touch of weather|pem: You'll be the builders. Come in, mind the step. I'm afraid we've got a bit of fog, and it comes right down over the top of everything. You can't see a thing until it lifts. // dolores: So when you know it's coming, have a good look at where the building is, and remember it.
+order|A proper tea|pem: I've let rooms in this house for forty years. I'd like a tea room, and a family flat somewhere above it. My lodgers can come down for a biscuit, and I can keep an eye on them.|Family flat > Tea room
+calm|The guard at the gate|pem: That young man in the big hat isn't allowed to move. He's been standing there since six. There's a wasp on his nose. Please don't make things any harder for him.
+race|The other landlady|pem: Mrs. Crisp across the road's putting on two more floors. She says it's for her nephew. She hasn't got a nephew. I've known that woman since school.|pem:Mrs. Crisp
+fixed|The evidence room|hargreaves: Hargreaves, of the police. The evidence room's been flooded. It's all solved, these, nobody wants them back. I'd be obliged if you didn't touch the handle on that one.|Detective's office,Umbrella shop,Tea room,Tailor,Newsroom,Haunted hotel
+rescue|The crooked lodging house|hargreaves: I was called out to this one in the night. Nobody's hurt. The lady on the top floor rang to say that her bath had moved. It had.|L Tea room,Umbrella shop,Tailor
+side|Fog on the river|hargreaves: There's a wharf down by the river where the fog hardly ever lifts. I followed a man in there once. I followed him for twenty minutes, and then I found out it was a lamppost.
+mark|The Clock and Kettle|pem: The whole city sets its watch by one big bell, and he's being mended. I thought that we might help out. Tea room in it, naturally, and a clock works on the very top.|+Tea room;Clock works ! => pem: It was four minutes fast on the first day, so the whole of London had its tea early. Nobody complained at all.
+
+= brighton | 0.3 | f3 4,.8 | 0 | 0 | harbor | green
+@ poppy Poppy|#f2cdb0|#e0559a|#3a3a44|short
+tall|Stones, not sand|poppy: All right? This is the beach. Yeah, it's stones. You get used to it. My band needs somewhere to practice, and every neighbor we've ever had has moved away. So, up?
+order|Chips first|poppy: The drummer won't play till he's eaten. So we need a fish and chip shop, with a dance studio somewhere above it. And don't leave any chips out. The gulls are massive, and they've got no shame.|Dance studio > Fish and chip shop
+calm|The gull|poppy: There's one on the crane right now, look. He's got somebody's whole sandwich. If you wake him up, he'll want yours as well, and he'll win.
+race|The band next door|poppy: There's this other band, yeah, and they're called exactly the same as us. We had it first. Whoever's got the taller building keeps the name. We shook on it.|poppy:the other band
+rescue|End of the pier|poppy: They built it on the end of the pier, and then the sea had a go at it. It's still standing, though, sort of. I respect that.|R Fish and chip shop,Arcade,Tea room
+fixed|The pier's having a clear-out|poppy: My nan runs the pier. She says I can have this lot if I promise not to dye the dog again. He liked it! He looked brilliant!|Arcade,Roller coaster,Fish and chip shop,Juice stand,Umbrella shop,Popcorn factory
+side|The far end of the seafront|pem: I came down for the sea air, and I can't see the sea. I can't see the air, either. It's only a mile that way, dear, and do take a cardigan.
+mark|The Loud House|poppy: I want a place where you can be as loud as you want, all night, and nobody knocks on the wall. Fish and chip shop, and a jazz club on the very top. We're not jazz. We'll ruin it, it'll be great.|+Fish and chip shop;Jazz club ! => poppy: Somebody knocked on the wall. I went round to say sorry, and it was this little old lady, and she wanted to know if we did requests.
+
+= oxford | 0.31 | f3 | 0 | 0 | gothic | green
+@ okafor Professor Okafor|#5d3a28|#a8a29c|#6b3a4a|short
+@ priti Priti|#b97a50|#2a2024|#3f8a7a|long
+tall|Eight hundred years of books|okafor: We've got a library here with thirteen million books in it, and every week a thousand more arrive. I did the sums last night, and I'm afraid that the only answer is you.
+order|The bookshop|priti: I run a little bookshop, and it's full. I can't open the door all the way. So, a print shop, please, and a tea room right on top of it. People buy more books if they're sitting down.|Tea room ^ Print shop
+calm|Exams|okafor: There are two hundred students in there writing about the same four lines of Latin. It's so quiet that I can hear them regretting things. Let's not add to it.
+fixed|The college attic|okafor: We opened the attic for the first time since 1790. There was a stuffed crocodile, a great deal of port, and all of this. The crocodile's staying with me.|Wizard's study,Clock works,Print shop,Meteorite museum,Detective's office,Dentist
+race|The boat crew|priti: The rowing team wants a boathouse on the same bit of river. They're up at five, they're all seven feet tall, and they say "morning" in one voice. I've got a stepladder and a flask. Let's go.|priti:the rowing team
+rescue|Bicycles|priti: Everybody leaned their bicycle on it. That's all it was. One bicycle doesn't weigh anything, and then it was term time, and there were four hundred.|L Print shop,Tea room,Studio flat
+side|The wet meadow|okafor: The college owns a meadow. Nothing's ever been built on it. There's a cow, and there's fog, and a rule from 1562 that says you mustn't upset the cow.
+mark|The Last Shelf|priti: I want one building where every book gets a shelf, even the boring ones. Print shop in it, and a wizard's study on the very top, with the comfy chair.|+Print shop;Wizard's study ! => okafor: I've found a book in there that I've been looking for since I was nineteen. It was mine. I'd lent it to somebody. She's married to me now, and she never said a word.
+
+= bath | 0.31 | f3 | 0 | .1 | rows | green
+@ nigel Nigel|#f0c6a2|#b9b0a4|#7a8f5a|bald
+tall|Hot water for nothing|nigel: The Romans found hot water coming up out of the ground here, and they never wanted to go home. It does make the soil a bit soft. Nice for my leeks. Not so nice for you.
+order|The Roman way|nigel: My wife says we should have a proper spa. Cave pool at the bottom somewhere, and a tea room above it. You get very hot, and then you have a very hot drink. I don't make the rules.|Tea room > Cave pool
+calm|The giant leek|nigel: That's my leek. He's four foot nine. The show's on Saturday, and he mustn't be shaken, or shouted at. I've been reading to him. He likes the racing results.
+race|Mr. Blight|nigel: There's a man called Blight, and he's got a leek as well. He's building a tower to keep it in. His is fed on beer. I don't think that's right, and I don't think it's fair on the leek.|nigel:Mr. Blight
+fixed|The period drama|priti: They've been filming one of those dramas with the bonnets, and they've finished. They left the sets, and a horse. Somebody's come back for the horse.|Tailor,Dance studio,Tea room,Grandma's parlor,Flower shop,Umbrella shop
+rescue|Roman concrete|nigel: The bottom half's Roman, and it's perfect. The top half's from 1983. I'm not going to say who did it. He's a member of my allotment.|R Tea room,Tailor,Umbrella shop
+side|Behind the hot spring|nigel: It's steam as well as fog back there. You can't tell where one stops and the other starts. I lost a wheelbarrow in it in March.
+mark|The Warm House|nigel: I'd like somewhere warm for the whole allotment society. We're outside a lot. Cave pool, and a greenhouse on the very top. And if my leek happened to live in it, well, who'd know?|+Cave pool;Greenhouse ! => nigel: First prize! Six foot one! Blight came over and he shook my hand, and then he shook the leek. He's not a bad man.
+
+= cardiff | 0.32 | f3 | 0 | 0 | harbor | green
+@ gwen Gwen|#f0c6a2|#7a3a2a|#c8453a|curly
+tall|Bring your voice|gwen: Oh, lovely, you're here! There's a match on, so everybody's in red and everybody's singing. You don't need to know the words. Just open your mouth and mean it, and build it high, will you?
+order|Choir practice|gwen: There's ninety of us in the choir, and we practice in a garage. I want a jazz club right on top of a bakery. You can't sing on an empty stomach, and you can't sing on a full one. It has to be one bun.|Jazz club ^ Bakery
+calm|The soloist|gwen: Little Dafydd's singing on his own for the first time. He's six. He's got his eyes shut and his fists in his pockets. If you drop anything, I'll drop you.
+race|The other choir|gwen: They're all men, and they're ever so good, and they know it. Their hall's got a balcony. I'm not competitive. I've just got a feeling about balconies.|gwen:the men's choir
+rescue|Sing it straight|gwen: We hit a low note in there, all ninety of us, and I felt the floor go. It was the best note we've ever done. We've been asked not to do it again.|L Bakery,Fish and chip shop,Tea room
+fixed|The castle jumble sale|gwen: They're clearing out the castle, and everything's a pound. I only had eleven pounds on me, or you'd have got the drawbridge.|Castle hall,Bakery,Jazz club,Umbrella shop,Tea room,Hat maker
+side|Out on the headland|gwen: It's beautiful out there, or so I'm told. I've been nine times, and I've never once seen it. You can hear the sea, and you can hear a sheep, and you hope the sheep knows where the edge is.
+mark|The Singing House|gwen: I want the kind of place where you go in on your own and you come out with your arm round somebody. Bakery in it, and a jazz club on the very top with all the windows open.|+Bakery;Jazz club ! => gwen: They all came, the men as well, and we did it together, the low one. And it held! You should have heard it, love. They heard it in England.
+
+= plymouth | 0.32 | f3 3,.9 | 0 | 0 | harbor | green
+@ ashby Lord Ashby|#f2cdb0|#d9d0c4|#4a5a3f|slick
+tall|The old harbor|ashby: Ashby. Lord Ashby, if you like, though it doesn't pay anything. I've got a castle, a title and nine buckets. They're for the roof. I'm told that you're rather good with roofs.
+order|Visitors|ashby: If I let the public in, I can pay for the heating. So I'd like a castle hall, and a tea room somewhere below it. They have to walk past the tea to get to the history. My idea!|Castle hall > Tea room
+calm|The ship in the bottle|ashby: My grandfather's spent sixty years putting that ship in that bottle. There's one sail left. He's holding his breath. He's ninety-four, so I do wish that he wouldn't.
+race|The National Trust lady|ashby: She's got a clipboard, and she's doing up the house next door. She's got a gift shop. They've got fudge. I've only got buckets. I simply can't lose to fudge.|ashby:the lady with the clipboard
+fixed|The east wing|ashby: I had an east wing until Thursday. The ceiling's come down, so we may as well use what was under it. Don't worry about the ghost. He's gone to live in the west one.|Castle hall,Haunted hotel,Tea room,Clock works,Hat maker,Bowling alley
+rescue|The west wing|ashby: Yes, well. This is the west one. I did say to the ghost.|R Tea room,Haunted hotel,Hat maker
+side|The lighthouse rock|macleod: I was passing with a load of fish, and I can't see my own hand. There's a rock out there, and it wants something on it that people can see. I'd have said a light. You do what you're good at.
+mark|The New East Wing|ashby: I'd like it to be a proper one this time, so that my children could have it, if they ever speak to me. Castle hall in it, and a penthouse on the very top, with no buckets at all.|+Castle hall;Penthouse ! => ashby: It rained all night, and I lay there and waited for the drip. And there wasn't one! I couldn't sleep a wink. I've put out a bucket, just for the company.
+
+= birmingham | 0.33 | f3 | 0 | 0 | glass | green
+@ desmond Desmond|#6a3f2a|#4a4040|#3f5f9a|cap
+tall|Number eleven|desmond: I drive the number eleven bus. It goes all the way around the city and back to where it started, and I've done that for twenty-nine years. I'd like to try going up for a change!
+order|End of the line|desmond: My bus needs a bed for the night. So a bus garage, and a noodle bar somewhere above it. When you finish your shift at one in the morning, you want something hot that you didn't have to cook.|Noodle bar > Bus garage
+calm|The sleeping passenger|desmond: There's a lady on my back seat who's been around four times now. She's got two jobs and three kids, and she's fast asleep. I'm not stopping, and you're not waking her.
+race|The tram drivers|desmond: They've got a bell, they've got rails, and they think they're it. They said a bus driver couldn't build a bus stop. I've brought forty bus drivers, and we've got sandwiches.|desmond:the tram drivers
+fixed|Left on the bus|desmond: You know people leave umbrellas on the bus. That's fine, that's normal. But how do you get off and forget a whole detective's office? How do you even get on with it?|Umbrella shop,Detective's office,Tailor,Bus garage,Noodle bar,Dance studio,Dentist
+rescue|Somebody reversed|desmond: It wasn't me. I'm not saying who it was. I'm saying that he's very sorry, and he's only been driving for a week, and it's a very big bus.|L Noodle bar,Umbrella shop,Tailor
+side|Under the big junction|desmond: There are so many roads crossing over each other here that they named it after spaghetti. There's a bit of ground right in the middle of it. In the fog, you just hear the traffic going over, like the sea.
+mark|The Last Stop|desmond: I want the end of the line to be somewhere you'd actually want to go. Bus garage in there, and a cinema on the very top, and your ticket gets you into both.|+Bus garage;Cinema ! => desmond: That lady from the back seat came. She woke up at the last stop, and she looked around, and she took her shoes off and watched two films. I've never been prouder of a bus.
+
+= liverpool | 0.33 | f3 3,.9 | 0 | 0 | harbor | green
+@ jez Jez|#e6b48c|#5a3a28|#c8a03a|cap
+tall|Start of the tour|jez: Our band's on tour. Well, it's me and a van. The biggest band ever came from this city, and I've stood outside all of their houses. I want to play on a roof. So I need a roof.
+order|Backstage|jez: I've got to have a studio flat to write songs in, and a fish and chip shop right under it. I've written eleven songs, and nine of them are about chips. I write about what I know.|Studio flat ^ Fish and chip shop
+calm|The ferry|desmond: I'm on my holidays. I'm a bus driver, and I've come to look at a boat. He's bringing her in now, in this fog, with about a foot to spare on each side. That's an artist, that is. Hush.
+race|The tribute act|jez: There are four lads who dress up as the famous ones, and they're dead good, and they're building a stage. How am I meant to compete with that? They've got the haircuts!|jez:the tribute act
+fixed|Out of a shipping container|jez: I thought I was buying guitars. It said guitars on the side. I've opened it now, and I've been crying, and I've been laughing, and there's one guitar.|Jazz club,Fish and chip shop,Bus garage,Cat hotel,Umbrella shop,Arcade
+rescue|The dock wall|desmond: They built it on the old dock, and the old dock's mostly water with a lid on. I asked a man about it, and he said, don't jump.|R Fish and chip shop,Cat hotel,Umbrella shop
+side|The end of the docks|jez: It's so foggy out there that the ships have to hoot at each other. It's always the same two notes. I've nicked it for a chorus. Don't tell the ships.
+mark|The Rooftop|jez: This is it. A jazz club, because you've got to respect the old stuff, and a penthouse on the very top, so I can climb out of the window and onto the roof with my guitar.|+Jazz club;Penthouse ! => jez: I played for forty minutes, and the police came up, and I thought, here we go. They wanted the one about chips again.
+
+= belfast | 0.34 | f3 | 0 | 0 | harbor | green
+@ niamh Niamh|#f2cdb0|#3a2a24|#d9822f|bun
+tall|Two yellow giants|niamh: See those two big yellow cranes? I drive the one on the left. We built the most famous ship in the world here, and before you say anything, she was fine when she left.
+order|Shift change|niamh: There's four hundred of us coming off shift at once, and we're all starving. Fish and chip shop, please, and a tea room somewhere above it. One's for your dinner, and one's for complaining about it.|Tea room > Fish and chip shop
+calm|The last rivet|niamh: My granda's putting in the last rivet on his last ship. Forty-eight years. He said he wouldn't cry, and he's crying. Just give him a wee minute.
+race|The crane on the right|niamh: Colm drives the other one. We've been up there ten years, waving at each other. I've never spoken to the man. He sent over a note today, and all it says is, "Race you."|niamh:Colm
+rescue|A good strong lean|niamh: The fella who did that one builds boats, and boats are allowed to lean. I told him that houses have a different set of rules. He said that's no way to live.|L Tea room,Umbrella shop,Fish and chip shop
+fixed|The captain's cabin|niamh: They fitted out a ship for some millionaire, and then he went off boats. So that's his bowling alley, and that's his cinema. I think the cat hotel was going to be for one cat.|Bowling alley,Cinema,Cat hotel,Tea room,Umbrella shop,Hat maker
+side|The giant's steps|niamh: There's a place up the coast made of stone steps, thousands of them, and they say a giant put them there so he could walk to Scotland. You could build on the third one along. He's never complained.
+mark|The Third Crane|niamh: I want something as tall as those cranes that isn't for work. Fish and chip shop at the bottom somewhere, and a dance studio on the very top. And it's got to have a good view of both of them.|+Fish and chip shop;Dance studio ! => niamh: He was up there. Colm. He's shorter than I thought, and he can't dance at all. We were up there till it got light.
+
+= glasgow | 0.34 | f3 4,1 | 0 | 0 | rows | green
+@ hamish Hamish|#e6b48c|#f0ebe2|#3f6a5a|cap
+tall|Rain with fog on top|hamish: I've come down off my hill for the day, and I don't care for it. There are too many people, and they all want to talk to me. They're awful friendly. It's exhausting. Get me up high.
+order|The umbrella man|hamish: There's a fella here sells umbrellas out of a suitcase, and he's never once been dry himself. He deserves an umbrella shop. And put a tea room right on top of it, so he can warm his feet.|Tea room ^ Umbrella shop
+race|The comedians|jez: I did a gig here, and the crowd was funnier than me. Now two of them are building something, and they haven't stopped laughing once. I don't know what's so funny. I think it might be me.|jez:the two comedians
+calm|The traffic cone|hamish: There's a fine statue of a duke on a horse, and somebody's climbed up and put a traffic cone on his head. They do it every night. He's up there now with the cone. Let the man work.
+fixed|The shop that sells everything|hamish: I went in for a packet of nails. That's all I wanted, a packet of nails. They're very good salesmen in this town.|Umbrella shop,Tailor,Bus garage,Fish and chip shop,Arcade,Basketball court
+rescue|Held up by the neighbors|hamish: The folk next door have been leaning on it since Tuesday, in shifts. They've got a rota. They brought me a pie. You'd better sort it out before I start to like it here.|R Umbrella shop,Tailor,Tea room
+side|The shipyard ramp|niamh: I came over on the ferry to look at their cranes. They're very nice. They've a ramp down to the water here, and it's all fog and seagulls, and you can hear a fella playing the pipes. We never found him.
+mark|The Warm Welcome|hamish: They wouldn't let me pay for anything. Not once. So I'd like to leave them something. Umbrella shop in there, and the greenhouse on the very top, so there's one place in this city where the sun's out.|+Umbrella shop;Greenhouse ! => hamish: I've said that I might come back in the spring. They cheered. I've never been cheered for going home before, or I don't think that's what it was for.
+
+= inverness | 0.35 | f2 | 0 | 0 | lake | green
+tall|My hill|hamish: This is my hill, and those are my sheep, and that down there's the loch. You've heard about what's in the loch, I suppose. Everybody has. I've lived here for seventy years, and I'll tell you nothing.
+calm|Did you see that?|hamish: There's a wee ripple out there. It's likely just a duck. It's a very long duck. I'm going to stand here quietly for a while, and I'd take it as a kindness if you did the same.
+order|Something for the sheep|hamish: They're outside all winter, and they never say a word about it. A weaving studio's no use to me, they'd take it personally. Put in a tea room, and a castle hall right on top. They can use the hall.|Castle hall ^ Tea room
+race|The monster hunter|hargreaves: I'm on leave. I'm not here about the monster. But there's a fellow with a boat and a lot of cameras, and he's putting up a watchtower, and I don't like his mustache.|hargreaves:the monster hunter
+fixed|Out of the loch|hamish: The water was low this summer, so you could see the bottom. Well, some of the bottom. All of this was on it. I didn't look any further than that, and neither should you.|Tea room,Castle hall,Meteorite museum,Umbrella shop,Cave pool,Clock works
+rescue|The sheep got in|hamish: I left the gate open, and they all went to the same end, because one of them had. They were in there for a week before I thought to look.|L Tea room,Umbrella shop,Clock works
+side|The wee island|hamish: There's an island in the loch, and it isn't on the map. Some days it isn't there either. It was there this morning, so I'd be quick, and I'd not tie anything to it.
+mark|The Loch House|hargreaves: I've watched that water for nine days, and I've filled four notebooks. I'd like somewhere dry to do it from. Detective's office in it, and a whale tank on the very top. You never know. It might want to come in.|+Detective's office;Whale tank ! => hamish: The inspector saw it. He'll not say so. He's torn up his notebooks, and he's bought himself a wee house by the water, and he waves at night.
+
+= aberdeen | 0.35 | f3 3,1 | 0 | 0 | harbor | green
+tall|The gray city|niamh: The whole place is built out of gray stone, and it glitters when the sun comes out. I asked when that is, and they all looked at each other. Somebody said, June?
+order|Dinner at sea|niamh: The fellas on the oil rigs get home after three weeks, and they want two things. Fish and chip shop, and a family flat right on top of it. I'll let you guess which one they go to first.|Family flat ^ Fish and chip shop
+calm|The dolphins|hamish: There are dolphins in the mouth of the harbor. I'm a sheep man myself. But one of them looked at me, and I took my hat off. I don't know why. It seemed the right thing.
+fixed|Off the supply boat|niamh: The weather was too bad for the boat to go out, so it's turned around and brought everything back. It's all marked urgent. It's been urgent since October.|Tea room,Fish and chip shop,Detective's office,Umbrella shop,Hockey rink,Log cabin
+race|The oil company|niamh: They've got helicopters, and they've got a canteen with four kinds of pudding. I've got you. So will I go and tell them that they've lost, or will we wait and let it be a surprise?|niamh:the oil company
+rescue|Battered|hamish: They'll put batter on anything in this town. I had a pizza in batter. I don't know if that's what's wrong with the building, but it was leaning when I came out, and so was I.|R Fish and chip shop,Umbrella shop,Tea room
+side|The rocks by the castle|ashby: There's a ruined castle on a rock out there, and do you know, it's in better shape than mine. You could squeeze in next to it. I went to have a look, and I couldn't see it until I walked into it.
+mark|The Harbor Lamp|niamh: When you've been out there for three weeks in the dark, you want to see something with its lights on. Family flat, for the wee ones to wait up in, and a castle hall somewhere above it, all lit up.|Castle hall > Family flat => niamh: A whole boat of them came in last night. There was a wee girl up in the window in her pajamas, jumping up and down. I've something in my eye. It's the wind.
+
+= edinburgh | 0.36 | f3 | 0 | 0 | chateau | green
+tall|The biggest festival there is|jez: There are three thousand shows on here at the same time, and I'm in one of them, and last night there were two people. One of them was the other one's dad. I need a bigger sign. Like, a building.
+order|The case of the missing crown|hargreaves: The crown jewels are up in that castle. They're all accounted for. I've counted them. I'd still like a detective's office, and I'd like it somewhere above a castle hall, where I can go on counting.|Detective's office > Castle hall
+calm|The one o'clock gun|hargreaves: They fire a cannon from the castle every day at one. Everybody jumps. It's five to one, and the man's just picked up the shell. I'd sooner that he wasn't startled first.
+race|The street magician|jez: He can do a card trick while he's on a unicycle, and now he's building a theater, and he's doing that on the unicycle too. I can play four chords. I know four chords. Come on.|jez:the street magician
+fixed|The props department|jez: The festival's over, and everybody just sort of went home, and they've left a city's worth of stuff behind. That one might still have an actor in it. I'd knock.|Castle hall,Haunted hotel,Wizard's study,Umbrella shop,Jazz club,Fish and chip shop
+rescue|Built on an old street|hargreaves: There's another street underneath this one. They built on top of it, and they forgot to mention it. I found it myself. I found it with my left leg.|L Umbrella shop,Jazz club,Tea room
+side|Up on the old volcano|hamish: It's a volcano, right in the middle of the city. It's been asleep for three hundred million years, and the folk go up it with sandwiches. You'll get a bit of a breeze. You'll get a bit of everything.
+mark|The Main Stage|jez: I want a stage that anybody can have a go on. Even if they're rubbish. Especially if they're rubbish. Castle hall for the crowd, and a jazz club on the very top.|+Castle hall;Jazz club ! => jez: There were nine hundred people there. I did all four chords. And somebody shouted for another one, and I said, I don't know another one, and the whole place sang the first one back to me.
+
+= newcastle | 0.36 | f2 | 0 | 0 | bridges | green
+tall|Seven bridges|desmond: I've swapped routes for the week, just to see what it's like up here. It's two degrees, and nobody's wearing a coat! I've got three on. There's a young lady over there in a T-shirt, and she asked me if I was feeling all right.
+calm|The bridge tips up|desmond: There's a bridge here that tips up like an eye opening, so the boats can go under it. It's doing it now. The whole street's stopped to look. I've seen it eleven times, and I'd like to see it twelve.
+order|Night out|poppy: We're playing here tonight, and nobody's going home. So I need a bus garage, and a dance studio somewhere above it. That way, when it finishes, you just fall down the stairs and onto the bus.|Dance studio > Bus garage
+race|The brass band|poppy: They're all about seventy, and they've got tubas, and they are so much louder than us. I've never been so jealous of anyone in my life. They want a practice hall too. I don't think we can win. Let's win.|poppy:the brass band
+fixed|The coal boat|desmond: This old boat used to carry coal, and it's been empty since 1984. Only it isn't empty. I think that somebody was going to open a shop. I think that they were going to open all of them.|Bus garage,Tea room,Tailor,Fish and chip shop,Umbrella shop,Pizza kitchen,Hat maker
+rescue|Under the bridge|desmond: The trains go over it every four minutes. You can't put a cup down. The man on the second floor's been holding the same cup of tea since I got here.|R Tea room,Tailor,Umbrella shop
+side|The long stone pier|poppy: You walk out on it, and the sea just comes over your head. And at the end there's a load of fog, and this old guy, fishing in shorts! Shorts!
+mark|The Eighth Bridge|desmond: They've got seven bridges to go across. I'd like to build them one to go up. Fish and chip shop in it, and a penthouse on the very top, so you can see all seven lit up at night.|+Fish and chip shop;Penthouse ! => desmond: I can't drive anywhere now without somebody saying, all right, Des? I'm only here for the week! I've asked for another week.
+
+= york | 0.37 | f3 | 0 | 0 | gothic | green
+tall|Mind the ghosts|ashby: They say that this is the most haunted city in the country. I've brought mine along, as it happens. He was getting lonely. He's in the back of the car. He won't be any trouble.
+order|The chocolate smell|priti: The whole city used to smell of chocolate, from the factory. I want to bring it back. Bakery, with a popcorn factory right on top, and we'll do them both in chocolate. I've thought of nothing else since the train.|Popcorn factory ^ Bakery
+calm|The stained glass|priti: There's a window in there the size of a tennis court, and it's six hundred years old, and they're putting the last piece back. She's on a ladder. It's the blue one. I can't look.
+race|The Vikings|ashby: There's a club that dresses up as Vikings at the weekend. They've got axes, and beards, and they were terribly polite. They've said that they'll have it up by teatime. I do believe them.|ashby:the Vikings
+fixed|My ghost's belongings|ashby: He's told me that he'd like to settle here, so I've brought his things. I didn't know he had a roller coaster. We've lived together for forty years. You never really know a person.|Haunted hotel,Roller coaster,Castle hall,Clock works,Tea room,Grandma's parlor
+rescue|The leaning street|priti: The houses here lean in so far that you can shake hands across the street. It's very famous. That one's stopped shaking hands, though, and it's about to hug somebody.|L Tea room,Bakery,Umbrella shop
+side|On top of the old wall|hargreaves: There's a wall around the city, and a path along the top of it. I've had nineteen reports of a headless man up there, in fog. He waved at me. I thought that was decent of him.
+mark|The Happy Haunting|ashby: I'd like him to have friends. He won't say so, but he sighs. So let's have a haunted hotel, and a castle hall somewhere above it. And do leave the lights off. He's shy.|Castle hall > Haunted hotel => ashby: I went up to say good night, and I could hear dancing. There was nobody there, of course. But someone had put out a chair for me.
+
+= manchester | 0.37 | f2 | 0 | 0 | glass | green
+tall|Home game|jez: This is me! This is home! That's my mum's house, and that's where I learned to play, and that's where I got told to stop. It's raining. It's always raining. I've missed it so much.
+order|Mum's rules|jez: My mum says that if I'm going to have a party, there's got to be grandma's parlor, for my nan, and it's got to be right on top of a tea room. And shoes off. All of you. Even the crane.|Grandma's parlor ^ Tea room
+race|Red and blue|desmond: Half this city wears red, and the other half wears blue, and you mustn't ever ask somebody why. Both sides want a clubhouse. I'm wearing green. I've never felt so alone in my life.|desmond:the blue side
+calm|The penalty|desmond: I'm on the bus, and the whole bus is listening to one man's radio. It's the last kick of the match. Nobody's breathing. I've pulled over. I'm allowed to, I'm the driver.
+fixed|The old cotton mill|jez: They're turning the mill into flats, so they've got to empty it. My great-nan worked on that floor there, for fifty years, in clogs. So we're going to be really careful with it, yeah?|Weaving studio,Tailor,Umbrella shop,Bus garage,Jazz club,Tea room,Studio flat
+rescue|The party house|jez: All right, so that's my flat. Everybody was on one side, because that's where the crisps were. In my defense, it was a really good playlist.|R Umbrella shop,Tea room,Studio flat
+side|By the ship canal|niamh: They wanted to be a port, and they're nowhere near the sea. So they dug one! Thirty-six miles of it! I've never respected a city so much. There's a wee bit of fog on it. There's all of it, actually.
+mark|The Homecoming|jez: My mum's never seen me play. She says she's busy. She isn't busy. So I want it right there, where she can see it from her kitchen. Tea room in it for her, and a jazz club on the very top.|+Tea room;Jazz club ! => jez: She came in her slippers. She stood at the back. I did the one about the chips, and she knew all the words! She'd been listening through the door the whole time.
+
+= cambridge | 0.38 | f2 | 0 | .1 | gothic | green
+tall|The other place|okafor: I'm not supposed to be here. I'm from Oxford, and we've been rivals for eight hundred years. I've come in disguise. It's a hat. Would you hurry, please? I think that the porter knows.
+order|Falling apples|okafor: A man sat under a tree here, an apple hit him on the head, and he worked out why we don't float away. I want a greenhouse, and a wizard's study somewhere below it. Then we'll see what else falls on people.|Greenhouse > Wizard's study
+calm|Punting|priti: You stand on the back of a boat, and you push it along with a pole. I've been doing it for eleven minutes, and I've lost the pole. It's all right. I'm just going to drift, and nobody's going to make any waves.
+fixed|The professor's rooms|okafor: An old friend's retiring, and he's never thrown out a piece of paper. We found a sandwich that was marking a page. He's asked for the sandwich back.|Wizard's study,Print shop,Umbrella shop,Tea room,Meteorite museum,Clock works
+race|The rival professor|okafor: She discovered a comet. I discovered one the week after, and it was the same comet. She's been very gracious about it for thirty years, and I can't stand it. She's building an observatory.|okafor:the other professor
+rescue|The night climbers|priti: The students climb up the buildings at night and leave things on the roof. They once put a car up there. I think that this might have been the night they put up the piano.|L Umbrella shop,Tea room,Print shop
+side|Out on the marsh|nigel: It's as flat as a plate out here, and it's black soil, the best in the country. It's very soft, and you can't see past your own elbow. I've brought some leeks. I thought they'd like to see it.
+mark|The Meeting House|okafor: Eight hundred years is long enough. I'd like one building that belongs to both of us. Print shop, for the books that we'll argue over, and a tea room somewhere above it, for afterward.|Tea room > Print shop => okafor: She came. We had tea. I told her about the comet, and she said, I know, dear, I saw your window lit up that night. I've never told anybody, either.
+
+= norwich | 0.38 | f2 4,.9 | 0 | 0 | rows | green
+tall|A flask for the road|pem: I've come up on the train, dear, I didn't like to think of you finishing without a flask. Everybody's here. They're all in the fog somewhere. I can hear that boy with the guitar.
+order|Nelson's hat|ashby: We had an admiral from around here, and he had a very good hat. I'd like a hat maker, and a castle hall right on top. I've borrowed some chairs, and I've borrowed the castle.|Castle hall ^ Hat maker
+calm|The bittern|nigel: There's a bird out in those reeds that nobody ever sees. It goes "boom," like somebody blowing over a bottle. I've waited for it for thirty-one years. Did you hear that? Don't say anything. Did you hear that?
+fixed|Everybody brought something|gwen: We've had a whip-round, love! The umbrella shop's from Glasgow, and the bus garage is from Des, and he's been crying about it all morning. Put them somewhere nice.|Umbrella shop,Bus garage,Fish and chip shop,Tea room,Detective's office,Castle hall,Jazz club
+race|Mercer sells the fog|mercer: I've been putting it in jars. Genuine fog, five pounds. Nobody's noticed that it's just a jar. And now I'll need somewhere to keep them. // hargreaves: I've noticed, sir. I've been standing behind you since Tuesday.|mercer
+rescue|The windmill|nigel: It used to be a windmill. They took the sails off, and they put some floors on, and nobody told the building. It still turns to face the wind.|R Umbrella shop,Hat maker,Tea room
+side|The sinking coast|pem: The sea takes a little bit more of it every year. There's a whole town out there under the water, and they do say that on a quiet night you can hear the church bells. I'd keep well back from the edge, dear.
+mark|The Last Cup|pem: I think that we should all sit down together, before you go. Tea room, with every chair we can find, and a clock works on the very top, set a little bit slow, so you needn't leave just yet. // dolores: I'm not crying. It's foggy.|+Tea room;Clock works ! => pem: There's always a bed for you at mine, dear. Mind how you go. // dolores: That's six countries. We've had a letter from Paris. It's four pages long, and as far as I can tell, it's about a cheese.
 `};
 
 // the towers in a level get taller and the goals get harder with the city's number (e) and the kind of job
@@ -952,7 +1144,7 @@ function tsRead(land, text){
   let c = null, cliff = 0, tip = 0, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
   for (const line of text.replace(/'/g, '’').split('\n')){
     if (!line.trim()) continue; const a = P(line.slice(line[0] === '=' || line[0] === '@' ? 1 : 0));
-    if (line[0] === '='){ cliff = 0; a[2] = a[2].replace(/l(-?[\d.]+),([\d.]+) ?/, (_, x, y) => { cliff = +x; tip = +y; return ''; }); c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
+    if (line[0] === '='){ cliff = 0; a[2] = a[2].replace(/l(-?[\d.]+),([\d.]+) ?/, (_, x, y) => { cliff = +x; tip = +y; return ''; }); c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum', f: 'fog'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
     if (line[0] === '@'){ const i = a[0].indexOf(' '); TS_WHO[a[0].slice(0, i)] = [a[0].slice(i + 1), ...a.slice(1)]; continue; }
     const [kind, name, said, more = ''] = a, [say, after] = said.split(' => '), [what, after2] = more.split('=>').map(x => x.trim()), i = TS_LEVELS[c].length, s = TS_SHAPE[kind], T = Math.round((26 + E * 26) / 1) + s[1], way = (i + n) % 2 ? 1 : -1, L = {kind, e: +(E + s[0]).toFixed(3), n: name, say: talk(say), job: {}, stars: []};
     if (kind !== 'fixed') L.job.tall = T; if (kind === 'calm') L.job.calm = 1; if (kind === 'rescue') L.job.level = 1.2;
@@ -961,7 +1153,7 @@ function tsRead(land, text){
     if (kind === 'rescue'){ const d = what[0] === 'L' ? -1 : 1; L.start = what.slice(2).split(',').map((x, k) => [x.trim(), d * [1.8, 3.4, 4.6][k]]); L.lean = d * 3.9; }
     if (kind === 'race'){ const [who, nm] = what.split(':'); L.rival = {who: who.trim(), ...(nm ? {n: nm.trim()} : {}), acc: .79 + E * .08, hand: .112}; }
     if (cliff) L.ledge = {side: Math.sign(cliff), room: Math.abs(cliff), tip: +(tip * (kind === 'side' ? 1.15 : kind === 'calm' ? .85 : kind === 'rescue' ? .75 : kind === 'mark' ? .88 : 1)).toFixed(2)};
-    for (const [what, every, f] of W) L[what] = {every: kind === 'side' ? 1 : every, ...(f ? {f: +(f * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)} : {})}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
+    for (const [what, every, f] of W) L[what] = {every: kind === 'side' ? (what === 'fog' ? 2 : 1) : every, ...(f ? {f: +(f * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)} : {})}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
     L.stars = {tall: [['slip'], ['smart', 1]], order: [['smart', 1], ['tall', T + 10]], calm: [['steady'], [i % 2 ? 'slip' : 'smart', 1]], fixed: [['smart', 1], ['steady']], rescue: [['slip'], ['few', 4]], race: [['slip'], ['smart', 1]], side: [['smart', 0], i % 2 || n % 2 ? ['steady'] : ['tall', T + 10]], mark: [['smart', 1], ['tall', T + 9]]}[kind];
     const end = after || after2; if (end) L.after = talk(end); TS_LEVELS[c].push(L);
   }
