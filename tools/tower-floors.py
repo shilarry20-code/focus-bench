@@ -17,4 +17,5 @@ for (x0, y0, x1, y1), nm in zip(B, names):
     x0 += 2; x1 -= 2
     while white(x0): x0 += 1
     while white(x1 - 1): x1 -= 1
-    c = im.crop((x0 + 1, y0 + 2, x1 - 1, y1 - 2)); c.save(os.path.join(out, ''.join(ch for ch in unicodedata.normalize('NFD', nm.lower()) if not unicodedata.combining(ch)).replace('’', '').replace(' ', '-') + '.webp'), quality=90, method=6); print(nm, c.size, round(c.width / c.height, 2))
+    c = im.crop((x0 + 5, y0 + 4, x1 - 5, y1 - 6));
+    c.save(os.path.join(out, ''.join(ch for ch in unicodedata.normalize('NFD', nm.lower()) if not unicodedata.combining(ch)).replace('’', '').replace(' ', '-') + '.webp'), quality=90, method=6); print(nm, c.size, round(c.width / c.height, 2))
