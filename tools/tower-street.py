@@ -15,6 +15,13 @@ cell = {}
 for i, o in enumerate(obj):
     if (l[o] == i + 1).sum() < 40: continue
     cy, cx = (o[0].start + o[0].stop) / 2, (o[1].start + o[1].stop) / 2; cell.setdefault((int(cy / H * R), int(cx / W * C)), []).append(i + 1)
+if '@' in names[0]:   # name@x,y: when the sheet ignored the grid, each piece is whatever is at that spot
+    at = [tuple(map(int, n.split('@')[1].split(','))) for n in names]; names = [n.split('@')[0] for n in names]; cell = {(0, i): [l[y, x]] for i, (x, y) in enumerate(at)}; used = {c[0] for c in cell.values()}; assert 0 not in used
+    for i, o in enumerate(obj):
+        if i + 1 not in used and (l[o] == i + 1).sum() >= 40:
+            for c in cell.values():
+                q = obj[c[0] - 1]
+                if all(q[a].start - 4 <= o[a].start and o[a].stop <= q[a].stop + 4 for a in (0, 1)): c.append(i + 1); break
 K = sorted(cell); assert len(K) == len(names), (len(K), K)
 for key, nm in zip(K, names):
     if nm == '-': continue

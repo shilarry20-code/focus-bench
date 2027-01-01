@@ -34,7 +34,8 @@ function tbFloor(g, h, rnd){
 }
 const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; if (g.tune) return Math.max(TB.min1, g.tune.hold - n * g.tune.tight); return g.solo ? Math.max(TB.min1, TB.hold1 - n * TB.tight1) : Math.max(3, 5.8 - n * .13); };   // how far it can lean
 // the swing for one drop: a: how far either side, w: how fast. ok: the question was answered right
-const tbSwing = (g, ok) => g.tune ? {a: TB.a * (ok ? 1 : 1.1), w: Math.min(TB.max1, g.tune.w * (1 + tbUp(g) * g.tune.up) * (ok ? 1 : TB.fast1))} : ({a: TB.a * (ok ? 1 : g.solo ? 1.1 : TB.wide), w: g.solo ? Math.min(TB.max1, TB.w1 * (1 + tbUp(g) * TB.up1) * (ok ? 1 : TB.fast1)) : TB.w * (1 + Math.min(.6, tbUp(g) * TB.up)) * (ok ? 1 : TB.fast)});
+const tbSwing = (g, ok) => { const s = tbSwing0(g, ok); return g.beat ? {...s, w: s.w * 1.15, beat: 1} : s; };   // beat: the drums are playing, so it goes quick, quick, slow
+const tbSwing0 = (g, ok) => g.tune ? {a: TB.a * (ok ? 1 : 1.1), w: Math.min(TB.max1, g.tune.w * (1 + tbUp(g) * g.tune.up) * (ok ? 1 : TB.fast1))} : ({a: TB.a * (ok ? 1 : g.solo ? 1.1 : TB.wide), w: g.solo ? Math.min(TB.max1, TB.w1 * (1 + tbUp(g) * TB.up1) * (ok ? 1 : TB.fast1)) : TB.w * (1 + Math.min(.6, tbUp(g) * TB.up)) * (ok ? 1 : TB.fast)});
 const tbAt = (s, ph) => s.a * Math.sin(ph);
 const tbLean = (g, f, o) => g.lean + o * f.w * TB.pull, tbSlips = (g, o) => { const t = g.floors[g.floors.length - 1]; return Math.abs(o - t.o) > tbWide(t) / 2; };   // slips: its middle has nothing under it
 const tbSloppy = (g, was, l, n) => !g.solo && Math.abs(l) > tbHolds(g, n) * TB.yellow && Math.abs(l) > Math.abs(was) + .05;   // Battle: left it leaning into the yellow, and worse than they found it
@@ -74,7 +75,7 @@ function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust 
 /* sink: {every}: the building goes down into the ground, and the heavier the floor that just landed, the further. What's under the
    street doesn't count toward its height any more */
 const tbSinks = f => Math.ceil(f.w / 2);
-function tbSky(g, rnd){ if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
+function tbSky(g, rnd){ if (g.drum){ g.drumN = (g.drumN || 0) + 1; g.beat = !(g.drumN % g.drum.every); } if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
 const tbAfter = (g, l, o) => l + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
 function tbTwist(g, rnd){
   const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; if (g.down){ r.sunk = tbSinks(tp); g.sunk = (g.sunk || 0) + r.sunk; } tbSky(g, rnd);

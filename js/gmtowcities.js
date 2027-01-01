@@ -1,6 +1,6 @@
 'use strict';
 /* The story's cities, written short. TS_TEXT[country] holds them in travel order, and tsRead turns them into levels.
-     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink; more than one with a space between) | lean | soft | scene | ground
+     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums; more than one with a space between) | lean | soft | scene | ground
      @ key Name | skin | hair | clothes | hairstyle                    a customer (they can turn up again in later cities)
      kind | the job's name | who: what they say // who: more | the floors
    kinds: tall, order, calm, fixed, rescue, race, side (always the 7th, and it can be skipped), mark (always the 8th).
@@ -600,6 +600,198 @@ rescue|The drawing|ximena: I'd better tell you. This was mine. I was twenty-two,
 race|Mercer's shortcut|mercer: The ground sinks, does it? Then I'll sell the basement. It's going to get bigger every year. // ximena: That's not how any of that works.|mercer
 side|The dry river|ximena: It's only a river about once every ten years. I've checked the forecast. I've also brought boots.
 mark|The Saddle Tower|ximena: This is the one from the drawing. I was six, so it's got a butterfly garden in it, and a mariachi stage on the very top. I've done the math. It works. I can't believe that it works. // dolores: Then let's go and build it.|+Butterfly garden;Mariachi stage ! => ximena: My mother's put the old drawing up in the lobby. I spelled tower wrong. I'm leaving it. // dolores: That's three countries done. I can hear drums from here, and the next one's all the way down in Rio.
+`, br: `
+= rio | .3 | d3 | 0 | 0 | cove | tropic
+@ jussara Jussara|#7a4a30|#1f1a1f|#e0b43a|bun
+@ zeca Seu Zeca|#a9683f|#e8e2da|#c8453a|cap
+tall|Here come the drums|jussara: Carnival's in six weeks, and the drummers are practicing right next to your crane. They won't stop, so you'll have to listen. It goes quick, quick, slow. // dolores: Drop it on the slow one.
+order|Costumes first|jussara: I've got three hundred costumes, and nobody can dance until they fit. Samba studio, and a tailor somewhere under it. They can get sewn in on the way up.|Samba studio > Tailor
+calm|Sunday on the beach|zeca: It's Sunday, and everybody I know is asleep on the sand. I've sold coconuts here for fifty years, and I've never woken up a customer. Let's keep it that way.
+race|The other samba school|jussara: The school on the next hill won last year. Their float had a waterfall on it. I'm not upset about it. I've just been thinking about it every day since.|jussara:the other samba school
+fixed|After the parade|jussara: This is what comes off a float when you take it apart. I don't remember putting a dentist on there, but it was a very long night.|Coconut stand,Samba studio,Tailor,Dentist,Popcorn factory,Flower shop
+rescue|Halfway up the hill|zeca: Everybody on this hill builds their own house, one floor at a time, when they've got the money. This man got some money, and then he got a dog. The dog comes first.|R Coconut stand,Tailor,Family flat
+side|Right behind the drummers|zeca: There's a lot behind the practice hall. The drums never stop, not for lunch, not for anything. I lived there for a year. I still walk in time.
+mark|The Parade Tower|jussara: The parade's one night a year, and then it's gone. I want somewhere it's always carnival. Samba studio inside, and a toucan house on the very top, because nobody dresses better than a toucan.|+Samba studio;Toucan house ! => jussara: We won! By half a point! I've been screaming since Tuesday, so I'm writing this down for you.
+
+= saopaulo | .31 | d3 | 0 | 0 | rows | green
+@ tanaka Dr. Tanaka|#ecc49c|#4a4448|#3f8a8a|short
+@ luana Luana|#6a3f2a|#1a1a1f|#6b4a9a|long
+tall|Twelve million neighbors|tanaka: I'm a doctor here. There are twelve million of us, and it feels as though they're all in my waiting room. I'd be very glad of some more space, and up is the only way left.
+order|Night shift|tanaka: I need coffee, and I need it close. Please put a coffee roaster right on top of a noodle bar. My grandfather would have liked that. He came here to pick one, and he missed the other.|Coffee roaster ^ Noodle bar
+race|Rush hour|luana: So I DJ, and my crew's putting up a club. There's this other crew doing the same thing, and it took them four hours to get here in the traffic. That's our lead. Let's use it.|luana:the other crew
+calm|Operating theater|tanaka: My colleague's operating on the third floor of that building. He has very steady hands. I'd like you to have them, too, for about the next half hour.
+fixed|The night market|luana: My uncle runs a night market, and he's moving it across town. He can't stop the trucks here, so you've got to grab it as it goes by. I'm serious. They're not stopping.|Noodle bar,Kite shop,Tailor,Arcade,Coffee roaster,Newsroom
+rescue|Too much bass|luana: Okay, that was us. We had a party on one side of the building, and it was a really good party, and now the building's like that.|L Noodle bar,Dance studio,Kite shop
+side|Under the overpass|luana: There's a spot under the big overpass where the drum groups go, because of the echo. It's every night, and it's the whole night. I love it. You might not.
+mark|The Night Light|luana: I want one place that never closes. Coffee roaster, obviously, and a dance studio somewhere above it. People come down for a coffee, and then they go straight back up.|Dance studio > Coffee roaster => tanaka: I went in for a coffee after work. I'm told I danced. There's a video, and all of my patients have seen it.
+
+= curitiba | .31 | d4 | 0 | 0 | glass | green
+@ neide Dona Neide|#f2cdb0|#b99ad0|#6a9a5f|curly
+tall|I see everything|neide: I've lived across the street since 1961, and I see everything. I saw you park. I'd like something nice to look at out of this window, please, and I'd like it tall.
+calm|The bingo|neide: We've got bingo at three, and Dulce's only got one number left. If you drop something and her card goes on the floor, I'll never hear the end of it. Neither will you.
+fixed|Mrs. Pacheco is moving|neide: She says she isn't taking any of it with her. I said, not even the cat hotel? And she looked at me. So I think something happened with the cats.|Cat hotel,Grandma's parlor,Kite shop,Flower shop,Coffee roaster,Bakery
+order|A room with a view|neide: I'd like grandma's parlor somewhere above a newsroom. If there's any news, I want to hear it through the floor before it's printed.|Grandma's parlor > Newsroom
+race|The bus drivers|tanaka: The buses here are the best in the world, and the drivers know it. They've decided that they can build as well. They've already got a timetable for it.|tanaka:the bus drivers
+rescue|I told him so|neide: I watched that man build it, and I knocked on the window every time he went wrong. He waved back. He thought I was being friendly.|R Newsroom,Cat hotel,Kite shop
+side|Behind the band school|neide: There's a school for drummers over there. I wrote them a letter about the noise. They wrote back to say thank you, and would I like to join? I did think about it.
+mark|The Best Window|neide: I want the best window in the whole city. Put a greenhouse in there for my orchids, and grandma's parlor on the very top, with the chair facing out.|+Greenhouse;Grandma's parlor ! => neide: I can see all the way to the airport. A man at number forty-two has a lady friend, and nobody knows it but me. And now you.
+
+= florianopolis | .32 | d3 4,.9 | 0 | 0 | cove | tropic
+@ caio Caio|#d9a06c|#d9b45a|#e8795f|long
+tall|Forty-two beaches|caio: This island's got forty-two beaches, and I've surfed all of them. Today's kind of windy, so the waves are a mess. That's the only reason I'm here, to be honest.
+order|Breakfast after|caio: Okay, so you surf, and then you're starving. Coconut stand, with a kite shop right on top of it. Then if there's wind, you grab a kite, and if there isn't, you have another coconut.|Kite shop ^ Coconut stand
+calm|Turtle night|caio: The baby turtles are hatching on the beach tonight, and they go toward the light. So we've turned everything off. If you could build in the dark, and really quietly, that'd be amazing.
+race|The guys from the north beach|caio: They say their waves are better, and they're wrong. Now they say they can build faster, and I don't know, man. They might be right about that one.|caio:the north beach guys
+rescue|Somebody else's surf shack|caio: My friend built that in an afternoon. He says he was going with the flow. You can see which way it was flowing.|L Coconut stand,Kite shop,Juice stand
+fixed|Washed out of a van|caio: There was a van on the beach, and then the tide came in, and now there's some stuff on the beach. Nobody wants to say whose van it was. It was mine.|Kite shop,Whale tank,Coconut stand,Dance studio,Cinema,Taco stand
+side|The windy point|caio: Right at the end of the island there's wind, and there's drums, because that's where they have the bonfire. It's the best place in the world. You can't hold on to your hat, though.
+mark|The Wave Watch|caio: I want to be able to see all forty-two at once. Whale tank in it, they come by in the winter, and a kite shop on the very top. If the kites are going crazy, stay in bed.|+Whale tank;Kite shop ! => caio: I can see forty-one. There's one behind the hill. I think that's going to be my secret one.
+
+= portoalegre | .32 | d4 | 0 | 0 | bridges | green
+@ bento Bento|#c98f66|#1a1a1f|#5f86b5|cap
+tall|My first city|bento: I'm a cowboy, ma'am, sir. I've got two hundred cows, and I've never been above the second floor of anything. My daughter lives here now. I'd like to see her from up high, if that's all right.
+order|Something I know|bento: I don't know about restaurants. I'd like a bakery, and a coffee roaster somewhere under it. If I can smell both of those in the morning, I'll feel at home.|Bakery > Coffee roaster
+calm|Estrela's having her calf|bento: I had to bring one cow with me. She's due any minute. She's down there in the parking lot, and she's being so good about it. Just go gently, please.
+fixed|The farm auction|bento: My neighbor's selling up, and nobody was bidding. I felt bad for him. I put my hand up, and then I couldn't get it to come down again.|Beehives,Coffee roaster,Bakery,Samba studio,Log cabin,Soccer field
+race|The barbecue|bento: Two families are cooking for the whole street, and whoever's done building gets to light the first fire. I've never lost a barbecue. I don't like to talk about it.|bento:the Ferreira family
+rescue|The old barn|bento: My father put that up with his brother, and they weren't speaking to each other at the time. He did that side, and my uncle did this side.|R Bakery,Beehives,Coffee roaster
+side|By the river stage|bento: They have a dance down there every Saturday, and the drums go until sunrise. My daughter took me. I stood by the wall. I did tap my foot, though.
+mark|The Cowboy's Window|bento: My daughter's having a baby, so I'll be coming a lot. Family flat in there for the three of them, and a log cabin on the very top, so there's somewhere I can take my boots off.|+Family flat;Log cabin ! => bento: It's a girl. She holds on to my mustache and she won't let go. I've been on the top floor for nine days, and I've forgotten to be scared.
+
+= iguacu | .33 | d3 | 0 | .1 | falls | tropic
+@ iara Iara|#a9683f|#2a1f1f|#b9a46a|long
+@ otavio Otávio|#f0c6a2|#6b4a30|#f0dfb8|slick
+tall|Two hundred and seventy-five waterfalls|iara: I map forests for a living, and I've counted all of these waterfalls. Twice, because the first time I got to two hundred and somebody asked me a question. Watch the ground, it's wet.
+calm|The jaguar|iara: Don't look now. There's a jaguar lying on the path just behind the crane, and she's licking her foot. She doesn't mind us. I'd like to keep it like that.
+order|Wings|iara: The toucans nest right next to the falls, so let's give them something better. Toucan house, and a flower shop right underneath it. They'll eat the flowers, but they'll be very happy.|Toucan house ^ Flower shop
+race|Otávio has a better idea|otavio: Waterfalls are free. Did you know that? It's a terrible waste. I'm putting up a tower in front of them, with a ticket office. // iara: Please, please beat him.|iara:Otávio
+fixed|Delivered to the wrong side|iara: There are three countries here, and the truck went to the wrong one. Then it went to the other wrong one. It's finally here, and the driver's gone to lie down.|Toucan house,Log cabin,Coconut stand,Noodle bar,Flower shop,Cinema
+rescue|Water under it|iara: They built it next to a small waterfall. It isn't small anymore. I could have told them that, but they didn't ask me, they asked a man in a suit.|L Flower shop,Cinema,Toucan house
+side|The rock in the middle|iara: There's a rock right in the middle of the river with water going past on both sides. It sounds like a hundred drums. Then a real drum group turned up as well, for the echo.
+mark|The Open Window|iara: I want people to come and look at the forest without standing on it. Toucan house in there, and a greenhouse somewhere above, and we'll leave the windows open for whoever wants to come in.|Greenhouse > Toucan house => iara: A hundred and six kinds of bird so far, and something that took my sandwich. I've put it on the list as unknown.
+
+= campogrande | .33 | d3 5,1.3 | 0 | 0 | prairie | green
+tall|Cattle country|bento: This is more like it. You can see a cow from here. They tell me the macaws fly right down the main street, big as dogs, and nobody looks up. I looked up. I walked into a bench.
+order|The macaws' breakfast|iara: The blue ones only eat one kind of nut, and it's as hard as a rock. Coconut stand for practice, and a toucan house somewhere above it. I know they aren't toucans. Don't tell them.|Toucan house > Coconut stand
+fixed|The cattle truck|bento: The cows got off, and this was underneath them. I don't know how long it's been there. The cows didn't say anything.|Coconut stand,Tailor,Soccer field,Coffee roaster,Kite shop,Haunted hotel
+calm|Two hundred cows|bento: They're all asleep standing up, and it only takes one. One of them gets a fright, and then you've got two hundred cows going down the main street. I've seen it. It was my fault.
+rescue|The termites|iara: They didn't use the right wood. The termites here build towers as well, and I have to say, theirs are straighter.|R Tailor,Coconut stand,Haunted hotel
+race|The rodeo clowns|bento: They build a stage for every show, and they fall off it on purpose. I never know if they're any good or not. They could be very good.|bento:the rodeo clowns
+side|In the big swamp|iara: It floods for half the year, and it's full of alligators, and every frog in there sings in time. It's louder than any carnival. I go there on vacation.
+mark|The Macaw Hotel|iara: They've lost a lot of their trees, so they need somewhere tall to sleep. Toucan house in the middle, and the beehives on the very top for the flowers. Macaws and bees get on fine.|+Toucan house;Beehives ! => iara: Two hundred and nine last night. They talk until about ten o'clock, and then one of them says something, and they all go quiet.
+
+= cuiaba | .34 | d3 | 0 | 0 | mesa | desert
+tall|The hottest city in the country|neide: I've come to visit my sister, and it's forty-one degrees. She hasn't stopped talking about her fan. Build something tall, would you, so there's some shade to stand in?
+order|Cooling down|neide: My sister wants a juice stand, and she wants it right on top of a hockey rink. I don't know where she heard of a hockey rink. I think she just liked the sound of ice.|Juice stand ^ Hockey rink
+calm|Nap time|neide: Nobody does anything here between noon and three. They lie down, and they close the curtains. I've never seen my sister so quiet. Don't spoil it for me.
+fixed|The church fair|neide: It's all donated, and it's for a good cause. They didn't say which cause. I asked, and Father Ivo changed the subject.|Juice stand,Dentist,Samba studio,Bakery,Kite shop,Grandma's parlor
+race|My sister's builder|neide: She says her builder's better than mine. She's always been like this. She told everybody that her wedding cake was taller, and it was, but it was mostly cream.|neide:her sister's builder
+rescue|It melted|neide: My sister says that the heat did it. I said it can't have been the heat. Then I put my hand on the wall, and, well, perhaps it was the heat.|L Juice stand,Bakery,Dentist
+side|Up on the red cliffs|iara: It's cooler up there, and you can see the exact middle of South America. People come from everywhere to play drums on it. They say it's got energy. It's mostly got wind and goats.
+mark|The Big Fan|neide: We want somewhere for the whole family to keep cool, and there are sixty-one of us. Cinema in there, they've got good air-conditioning, and a juice stand on the very top.|+Cinema;Juice stand ! => neide: We've watched eleven films this week. I don't know what any of them were about. It was nineteen degrees in there, and I've never been so happy.
+
+= brasilia | .35 | d3 | 0 | 0 | glass | green
+tall|Built from nothing|otavio: They put up this whole city in four years, in the middle of nowhere. Somebody made a fortune, and it wasn't me. I've come to put that right. What? I'm allowed to hire you. Just make it tall.
+race|The minister's cousin|otavio: There's a contract, and it's between me and the minister's cousin. He's a nice fellow. He's got no talent at all. I hate how much we have in common.|otavio:the minister's cousin
+order|Important people|otavio: The important people go upstairs, and they need to be seen going upstairs. A penthouse, somewhere above a newsroom. Then they'll be in the paper before they've even sat down.|Penthouse > Newsroom
+calm|The speech|otavio: The president's giving a speech on the other side of that wall, and it's live on television. If there's a crash, they'll ask who did it. I'd have to point at you, you understand.
+fixed|Office supplies|otavio: The government's getting rid of some office furniture. I said that I'd take it away for free. I didn't look in the boxes. I never look in the boxes.|Newsroom,Coffee roaster,Kite shop,Aviary,Penthouse,Studio flat
+rescue|My last project|otavio: We don't need to talk about whose that was. It's got a curved wall, that's modern. It wasn't meant to be curved. Just fix it, and I'll tell everyone it was a tribute.|R Penthouse,Newsroom,Coffee roaster
+side|The empty lawn|otavio: There's a big empty lawn in front of the parliament. Nobody's allowed to build there, and today there's a protest on it, with drums. I've got a permit. It's a very new permit.
+mark|The Honest Tower|otavio: My mother's coming to visit. She thinks I build schools. So just this once, could you build me a school? Print shop for the books, and a wizard's study on the very top, for the teachers.|+Print shop;Wizard's study ! => otavio: She cried. She's told the whole family. Three hundred children start on Monday, and do you know, I might do another one. Don't tell anybody that.
+
+= belohorizonte | .36 | d3 | 0 | 0 | rows | green
+@ duda Duda|#b97a50|#4a2f24|#f0c83a|puffs
+tall|One pitch, nine teams|duda: I'm the captain of my team, and we've got to share one field with eight other teams! Our practice is at five in the morning. If there's no room down here, let's go up!
+order|Half-time|duda: We need a soccer field, and a juice stand somewhere above it, so people can watch us and have a juice. My brother says you can't put a soccer field in a building. My brother's on the bench.|Juice stand > Soccer field
+race|The boys' team|duda: The boys' team says they need a clubhouse more than we do. We beat them four to one on Saturday. I scored three. So, you know, let's do that again.|duda:the boys' team
+calm|Penalty kick|duda: It's the final, and Bia's taking the penalty! She's putting the ball down. Nobody move. Nobody even blink. You too!
+rescue|My brother built it|duda: He said it'd be easy. He said I could help by standing over there. So I stood over there, and I watched, and it was really funny until it started to lean on our changing room.|L Juice stand,Kite shop,Samba studio
+fixed|The lost property cupboard|duda: The sports center gave us everything in their cupboard, because they want us to stop asking for things. It's mostly left boots. And a roller coaster.|Roller coaster,Soccer field,Juice stand,Basketball court,Kite shop,Bakery
+side|Next to the stadium|zeca: I came down for the big match. Sixty thousand people, and every one of them's got a drum. There's an empty lot next to the gate. You won't hear me shouting, but I'll be shouting.
+mark|The Home Field|duda: Everybody gets a turn on this one. Little kids, and girls, and my brother if he asks nicely. Soccer field in it, and a penthouse on the very top where we keep the cup. We haven't got the cup yet.|+Soccer field;Penthouse ! => duda: WE GOT THE CUP! Bia scored, and then I scored, and then I fell over! It's up there right now! Go and look at it!
+
+= salvador | .37 | d2 | 0 | 0 | fort | tropic
+@ lia Mãe Lia|#5d3a28|#f0dfb8|#f0dfb8|bun
+tall|The heart of the drum|lia: My child, this is where the drums come from. They play them in the street, sixty at once, and you feel it here, in your chest. Don't fight it. Breathe with it, and you'll be just fine.
+order|Something in the pan|lia: I fry my bean cakes on the corner, and I've done it since I was a girl. I'd like a coconut stand, and a dance studio right on top. Their feet can keep time for my spoon.|Dance studio ^ Coconut stand
+calm|The blessing|lia: They're washing the church steps today, with flowers and sweet water. It's been done every year for two hundred and fifty years. Come and watch, or work softly. Either's good.
+fixed|From all my neighbors|lia: Everybody on my street gave something. They don't have much, so please don't leave any of it behind. That one's from Mr. Jorge. He's ninety-six, and he carried it here himself.|Coconut stand,Samba studio,Tailor,Family flat,Fancy restaurant,Flower shop
+rescue|Old as the hills|lia: That house has held up six families and one very large piano. It's only tired. Anybody would lean a little. Help it up gently, now.|R Coconut stand,Tailor,Family flat
+race|Two drum schools|jussara: I've come up here to learn from the best, and they've split into two groups, and now they won't talk to each other. Each one wants a hall. Whoever's first gets the good street.|jussara:the other drum school
+side|Between two drum schools|lia: You'd have one on your left, and one on your right, and they don't agree on the time. I wouldn't want it. But somebody has to live in the middle, or how will they ever make peace?
+mark|The Mother House|lia: I want a big house for anybody who needs a mother for the day. Fancy restaurant, and nobody pays, and a samba studio somewhere above it. You always feed them first, and then they can dance.|Samba studio > Fancy restaurant => lia: They all came. Both drum schools, and they sat at the same table. I put them there on purpose. Nobody argues with their mouth full.
+
+= recife | .37 | d3 3,.9 | 0 | 0 | deco | tropic
+tall|The city of bridges|luana: There's a river, and then there's another river, and it's all bridges. And the music's totally different here! It's so fast. People dance to it with tiny umbrellas. I've got to have one.
+order|The umbrella shop|luana: So they dance with these tiny umbrellas, and a tailor makes them. Put a tailor in, and a samba studio right on top. Whoever drops an umbrella, it goes right back down to get fixed.|Samba studio ^ Tailor
+calm|Sharks|caio: So there are actual sharks here. There's a sign and everything. My friend's out there getting his board back, and he's doing it super slowly. Let's all just be really chill for a minute.
+race|Battle of the speakers|luana: This guy's sound truck is three stories tall, and he says it's the tallest in the north. It's basically a building already. I'm not letting a truck beat me.|luana:the sound truck
+fixed|The giant rooster|luana: They build a rooster for carnival that's taller than a house, and this is everything that was holding it up. They've still got the rooster. They don't know where to put it, either.|Tailor,Samba studio,Cinema,Coconut stand,Aviary,Bowling alley
+rescue|Built on a bridge|caio: I asked the guy why he built it on the bridge, and he said for the view. And then I looked, and okay, the view's really good.|L Tailor,Cinema,Coconut stand
+side|The end of the breakwater|caio: It's just rocks, and then sea on both sides. The wind's nuts. And there's this old guy who sits out there and drums all day. I asked him why, and he said, why not?
+mark|The Frevo Tower|luana: I want this to be where the two kinds of music meet. Samba studio in there, mine, and a jazz club on the very top, for theirs. I'm going to wire it all together, and I'm not going to ask anyone.|+Samba studio;Jazz club ! => luana: It worked! It was so loud that a boat sent us a message. I thought it was a complaint. They wanted to know the name of the song.
+
+= natal | .38 | d3 | 0 | .12 | deco | tropic
+tall|Santa's other house|zeca: This town's name means Christmas, and it's thirty degrees all year. I came here for a rest, and they've put me in charge of the nativity. It's all sand, so mind it doesn't lean.
+calm|The biggest cashew tree|zeca: See that forest? That's one tree. One! It's been growing for a hundred and thirty years, and my grandson's somewhere inside it, looking for his shoe. Don't frighten him.
+order|Christmas dinner|zeca: I'm cooking for forty people. I want a bakery, and a fancy restaurant somewhere under it. My wife says I can't cook. That's why I want it to be fancy, so they'll be looking at the curtains.|Bakery > Fancy restaurant
+race|Santa number two|zeca: There's another Santa on this beach. He's got a better beard. He's building a grotto. I've been Santa here for five days, and I've never felt so strongly about anything.|zeca:the other Santa
+fixed|The sleigh|zeca: He left it with the engine running and went for a swim. It's a dune buggy, it isn't really a sleigh, but this is what was in the sack.|Kite shop,Coconut stand,Grandma's parlor,Tailor,Bakery,Toucan house
+rescue|The dune moved|caio: The sand dunes here are as big as hills, and they walk. That's what they told me. They just walk along, really slowly. And that one walked under a building.|R Bakery,Kite shop,Coconut stand
+side|On the big dune|caio: People slide down it on, like, trays. It's so good. The top's totally soft, though, and there's a guy with a drum who goes boom when you hit the water. He does it every time.
+mark|The Star on Top|zeca: They want a Christmas tree you can see from the sea. Well, I've seen your work. Kite shop in there for the decorations, and the northern lights on the very top. That's the star.|+Kite shop;Northern lights room ! => zeca: The fishing boats turned toward it. All of them, a whole line of little lights coming home. I had sand in my eyes. It was the sand.
+
+= fortaleza | .39 | d3 2,.9 | 0 | 0 | deco | tropic
+tall|Wind, wind and more wind|caio: This is the best place for kites in the world. It blows from July to January and it doesn't even stop for lunch. I've had sand in my ears for a week, and I've never been happier.
+order|Kite repairs|caio: I've broken four kites since I got here. So, kite shop, and a coconut stand right underneath it. Then when I come in to get one fixed, I've got something to cry into.|Kite shop ^ Coconut stand
+fixed|The raft fishermen|caio: These guys go out on, like, six logs and a sail. For days! And they brought all this back with them. I've got a wetsuit and a whistle, and I get scared at the buoy.|Whale tank,Coconut stand,Coffee roaster,Kite shop,Hat maker,Jazz club
+race|The kite club|caio: There's a club here, and they've got matching kites. They said they'd race me, and I said at what, and they said anything. And then they pointed at your crane.|caio:the kite club
+calm|The lacemaker|lia: My cousin makes lace, and she's got four hundred little threads on that pillow. One bump, and she'd have to start the whole thing again. She's been at it since June, my child.
+rescue|Blown over|caio: It was straight when I went in the water. I was in there for twenty minutes. That's just what it's like here. My van's facing the other way, too.|L Kite shop,Hat maker,Jazz club
+side|The kite beach|caio: So it's all wind, and there's always a drum circle at sunset, and I'd say there are about two hundred kites. You'll be fine. Just keep looking up. And also down.
+mark|The Wind Tower|caio: I want to build something the wind's allowed to be in. Kite shop, and a jazz club somewhere above it. If we leave the windows open at the right places, I think it'll play a note.|Jazz club > Kite shop => caio: It plays a note! It's a really low one, and you feel it in your teeth. The fishermen use it to find the beach. I made something useful, man.
+
+= saoluis | .4 | d2 | 0 | 0 | fort | tropic
+tall|Everybody in blue tiles|tanaka: I've come for a medical conference, and I've skipped all of it. Every house here is covered in little blue tiles. I've walked around with my mouth open for two days. Let's add something worthy of it.
+order|Doctor's orders|tanaka: I'd advise a dentist, and a popcorn factory right underneath. I know how that sounds. But I've been a doctor for thirty years, and people should be allowed to enjoy the problem first.|Dentist ^ Popcorn factory
+calm|The patient|tanaka: There's a very old gentleman asleep in that window. He's a hundred and two. I asked him for his secret, and he said, nobody wakes me up.
+fixed|The ox festival|jussara: They've got a festival where a dancing ox dies and comes back to life, and I've never cried so much at a costume. They're packing up now. They said take what you want, so I did.|Samba studio,Hat maker,Popcorn factory,Coffee roaster,Tailor,Dance studio
+race|Two oxen|jussara: There are two teams, and each of them's got its own ox. Now each ox wants its own theater. I can't believe I'm saying this, but I'm with the black one with the sequins.|jussara:the other ox
+rescue|Loose tiles|tanaka: I'd call it a slipped disc. You can see exactly where it's gone. We need to take the weight off it, and then put everything back over the middle. It's what I tell my patients.|R Popcorn factory,Dentist,Hat maker
+side|Out on the white dunes|iara: It's a desert, and it's full of lakes. Blue ones, hundreds of them, and there are fish in them, and nobody's sure how they got there. The drums carry for miles. It's like they're right next to you.
+mark|The Blue House|tanaka: I'd like to retire here one day, in a tall blue house. Hat maker in it, because I'll need one, and a clock works on the very top. I won't be looking at it. I just like to know it's there.|+Hat maker;Clock works ! => tanaka: I've told the hospital I'll be back next week. I said that last week, too.
+
+= belem | .41 | d3 | 0 | .14 | harbor | tropic
+@ raoni Raoni|#a9683f|#1a1a1f|#c96f4a|long
+tall|Where the Amazon ends|raoni: This is where the Amazon meets the sea. My grandfather was a boat builder, I'm a boat builder, and I've never made anything that had to stand still. I'd like to try. The bank's soft, so take your time.
+order|The morning market|raoni: The boats come in at four with the fruit, and it's gone by six. I want a juice stand, and a bakery somewhere above it. People will eat breakfast before the sun's up if you make it easy.|Bakery > Juice stand
+fixed|A boat with too much on it|raoni: I told him it was too much for that boat. He said the boat would tell him if it was too much. Well, it told him.|Juice stand,Toucan house,Piñata workshop,Bakery,Kite shop,Soccer field,Coconut stand
+calm|The rope|raoni: Two million people walk behind one rope here, and they all hold on to it. It's going past now. If you drop something, they'll all look up, and somebody will trip over somebody.
+race|The steel boats|raoni: There's a yard across the water that only makes steel boats. They say wood's finished. My grandfather's first boat is still out there, working. So yes, I'd like to win this.|raoni:the steel boat yard
+rescue|Two o'clock rain|raoni: It rains every day at two o'clock. You can set your watch by it. The man who built this didn't own a watch.|L Juice stand,Toucan house,Bakery
+side|The tide flats|raoni: The river comes up four meters here and then it goes down again. Everybody's house is on legs. It's the only place I've ever seen a dog wait for the tide to go for a walk.
+mark|The Boat Builder's House|raoni: I know how to make a thing that leans and comes back. That's all a boat does. Put a soccer field in there, for my boys, and a toucan house somewhere above it. I'll do the railings myself.|Toucan house > Soccer field => raoni: I made the railings out of an old mast. My youngest says the whole building smells like the river now. He meant it as a good thing.
+
+= santarem | .42 | d2 | 0 | .12 | island | tropic
+tall|Two rivers|iara: Look at that! One river's brown, and the other one's blue, and they run next to each other for miles and don't mix. I've been waiting my whole life to put that on a map. I need to get higher!
+calm|The pink dolphin|iara: There's a pink dolphin right there. They're real! I've drawn them on maps, and I've never actually seen one, and I've got something in my eye, so please, don't make a splash.
+order|Field notes|iara: I've got eleven years of notes, and they're getting damp. Print shop, and a greenhouse right on top of it. I want to look something up, and then go upstairs and check.|Greenhouse ^ Print shop
+fixed|The river library|raoni: My sister runs a library on a boat. She's getting a bigger boat. The books are going across tonight, and you can have whatever's left, if you can keep up with her.|Print shop,Wizard's study,Coconut stand,Kite shop,Greenhouse,Coffee roaster,Cat hotel
+race|Otávio's hotel|otavio: I'm in tourism now. A hotel, right here on the beach, before the river comes up. What do you mean, the beach goes under water? For how long? // iara: Six months.|iara:Otávio
+rescue|Six months later|iara: That's the hotel he built last time. Nobody told him about the river. I did tell him about the river. I drew him a picture.|R Print shop,Coconut stand,Kite shop
+side|The beach that disappears|raoni: It's the prettiest beach on the whole river, and it's only there half of the year. They have a big party to say goodbye to it. There are a lot of drums. It's a good party.
+mark|The Map Room|iara: I'd like to make one map with everything on it. Every river, every tree that's got a name. Greenhouse in it, and a wizard's study on the very top. That's the closest thing you've got to a map room.|+Greenhouse;Wizard's study ! => iara: I've started on the wall. It's nine meters long already, and a little girl came in and showed me a creek I'd missed. So I've named it after her.
+
+= manaus | .43 | d2 | 0 | .12 | plaza | tropic
+tall|An opera house in the jungle|jussara: Somebody built an opera house out here, in the middle of the forest, a hundred and thirty years ago! They carried it up the river in pieces. So don't you tell me that anything's too much.
+order|Ninety dancers|jussara: I'm putting on a show, and it needs a samba studio right on top of a hat maker. I've got ninety dancers, and every single one of them's wearing a fish.|Samba studio ^ Hat maker
+calm|The high C|jussara: She's about to sing the highest note in the whole opera. She's closed her eyes. I'm holding hands with a man I've never met. Don't you dare drop anything.
+fixed|The last boat up the river|raoni: I brought it all in one boat, and it took me nine days. The goat isn't for you. Everything else is.|Cave pool,Toucan house,Soccer field,Hat maker,Kite shop,Coffee roaster,Flower shop
+rescue|The river took a bite|raoni: The river moves. It took a piece out of this bank in the night. It wasn't angry, it was only going past. Let's get her straight before it comes back for the rest.|L Hat maker,Coffee roaster,Flower shop
+race|Mercer meets Otávio|mercer: I've gone into business with a local fellow, and he's exactly like me. It's been awful. He sold me my own hat. // otavio: It was a good price. Shall we race them, partner?|mercer
+side|Where the rivers meet|raoni: Black water and white water, and a lot of soft mud in the middle. At night you can hear drums from the other bank. I've been over there to look. There's nobody there.
+mark|The Jungle Carnival|jussara: This is the last one, so I want everybody in it. Samba studio, and a toucan house somewhere above it. The drummers are coming up from Rio, and Duda's bringing the whole team. // dolores: I'd better find something to wear.|Toucan house > Samba studio => jussara: You should have seen Dolores dance! // dolores: We don't need to talk about that. That's four countries finished. The next job's in Lima, and they've asked if we're good with heights.
 `};
 
 // the towers in a level get taller and the goals get harder with the city's number (e) and the kind of job
@@ -608,7 +800,7 @@ function tsRead(land, text){
   let c = null, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
   for (const line of text.replace(/'/g, '’').split('\n')){
     if (!line.trim()) continue; const a = P(line.slice(line[0] === '=' || line[0] === '@' ? 1 : 0));
-    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
+    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
     if (line[0] === '@'){ const i = a[0].indexOf(' '); TS_WHO[a[0].slice(0, i)] = [a[0].slice(i + 1), ...a.slice(1)]; continue; }
     const [kind, name, said, more = ''] = a, [say, after] = said.split(' => '), [what, after2] = more.split('=>').map(x => x.trim()), i = TS_LEVELS[c].length, s = TS_SHAPE[kind], T = Math.round((26 + E * 26) / 1) + s[1], way = (i + n) % 2 ? 1 : -1, L = {kind, e: +(E + s[0]).toFixed(3), n: name, say: talk(say), job: {}, stars: []};
     if (kind !== 'fixed') L.job.tall = T; if (kind === 'calm') L.job.calm = 1; if (kind === 'rescue') L.job.level = 1.2;
