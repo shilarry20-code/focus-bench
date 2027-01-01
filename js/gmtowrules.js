@@ -41,7 +41,7 @@ const tbAt = (s, ph) => s.a * Math.sin(ph);
 /* ledge: {side, room, tip}: there's a cliff on that side (1 right, -1 left). A floor that comes down further over than room hits
    the rock and is lost, and the ledge slopes, so the building tips away from the cliff after every floor */
 const tbRock = (g, o) => !!g.ledge && o * g.ledge.side > g.ledge.room;
-const tbLean = (g, f, o) => g.lean + o * f.w * TB.pull, tbSlips = (g, o) => { const t = g.floors[g.floors.length - 1]; return tbRock(g, o) || Math.abs(o - t.o) > tbWide(t) / 2; };   // slips: its middle has nothing under it
+const tbLean = (g, f, o) => g.lean + o * f.w * TB.pull, tbSlips = (g, o) => { const t = g.floors[g.floors.length - 1]; return tbRock(g, o) || Math.abs(o - t.o) > tbWide(t) * (g.slim || 1) / 2; };   // slim: how narrow the houses are here, 1 is the usual   // slips: its middle has nothing under it
 const tbSloppy = (g, was, l, n) => !g.solo && Math.abs(l) > tbHolds(g, n) * TB.yellow && Math.abs(l) > Math.abs(was) + .05;   // Battle: left it leaning into the yellow, and worse than they found it
 const tbKnock = (g, f, o) => g.lean + (tbRock(g, o) ? -1 : 1) * Math.sign(o) * f.w * .35;
 /* floor i (or the roof) comes down o from the middle. Returns {slip, fell} */

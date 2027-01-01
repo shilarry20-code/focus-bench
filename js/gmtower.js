@@ -6,7 +6,7 @@
    Story is Climb with a job to do: its levels are in js/gmtowworld.js and its maps in js/gmtowstory.js. */
 {
 const $ = s => document.querySelector(s), cv = $('#cv'), cx = cv.getContext('2d');
-const NP = 8, SH = 20, PX = f => tbWide(f) * NP, HT = f => tbHigh(f) * SH, FALL = .2;
+const NP = 8, SH = 20, PX = f => tbWide(f) * NP * (G && G.t && G.t.slim || 1), HT = f => tbHigh(f) * SH, FALL = .2;
 const COL = {Homes: '#e79a5b', Food: '#d9584a', Work: '#6d8fb3', Nature: '#5f9f62', Fun: '#d670a0', Odd: '#8368b3'};
 const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
@@ -264,6 +264,7 @@ const TIPS = [
   ['bad', 'ask', () => G.back.length, () => `When you get one wrong, ${G.foe ? 'they choose your floor' : 'the wind chooses your floor'} and it swings a lot faster.${G.foe ? ' It works the other way round too.' : ''}`],
   ['theirs', 'theirs', () => 1, () => 'They got it wrong, so you get to choose which of their floors they have to drop. Give them a hard one.', '#hand'],
   ['plan', 'mine', () => G.t.ask, () => 'They’ve got a plan, and every few floors it says what kind has to go in next. Look over there to see what’s coming, and keep one back for it. If it’s the wrong kind, it has to come out again.', '#side'],
+  ['slim', 'mine', () => G.t.slim, () => 'The houses are really narrow here, so a floor slides off a lot sooner. A big one gives you more room for the next, and a little one leaves you hardly any.', '#hand'],
   ['small', 'drop', () => !G.t.mist && (G.t.floors[G.t.floors.length - 1].w < 3), () => 'Careful, that top floor’s a small one. If the middle of yours misses it, it’ll slide right off.'],
   ['whole', 'ask', () => G.cam > 60, () => 'Want to see the rest of the building? Scroll down and have a look. You can zoom out and see the whole street too.', '#bAll'],
   ['green', 'ask', () => !G.lv && tbUp(G.t) >= (G.foe ? 6 : 4), () => 'Notice the green getting smaller? The taller the building, the less it can lean before it goes.', '#lev'],
@@ -292,9 +293,14 @@ function place(t, v, x0, k, cam){
   t.floors.forEach((f, i) => { const h = HT(f) * k, a = Math.atan2(X(y + h) - X(y), h); out.push({x: x0 + X(y + h / 2) + (f.o || 0) * NP * k, y: gy() + cam - y - h / 2, a, f, i}); y += h; });
   v.top = {x: x0 + X(y), y: gy() + cam - y, a: out[out.length - 1].a}; return out;
 }
+// a narrow floor: a strip of back wall comes out on each side first, so what's in the room keeps more of its shape
+function thin(c, im, x, y, w, h){
+  const W = im.naturalWidth, N = im.naturalHeight, e = .14, cut = .09, u = w / (1 - cut * 2); let at = x;
+  for (const [a, b] of [[0, e], [e + cut, 1 - e - cut], [1 - e, 1]]){ c.drawImage(im, a * W, 0, (b - a) * W, N, at, y, (b - a) * u + (b < 1 ? .6 : 0), h); at += (b - a) * u; }
+}
 function block(p, f, k){
   const w = PX(f), h = HT(f); cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.scale(k, k); const im = ART[f.n], side = f.by == null || !G.foe ? '' : f.by ? '#cf4b3d' : '#3f74ad';
-  if (im && im.naturalWidth){ cx.imageSmoothingQuality = 'high'; cx.drawImage(im, -w / 2, -h / 2, w, h); if (side){ cx.fillStyle = side; cx.fillRect(-w / 2, h / 2 - 8, w, 8); } if (f.snow){ cx.fillStyle = '#fffdf6'; cx.beginPath(); cx.moveTo(-w / 2 - 3, -h / 2 + 3); cx.quadraticCurveTo(-w / 2, -h / 2 - 7, -w / 3, -h / 2 - 7); cx.lineTo(w / 3, -h / 2 - 7); cx.quadraticCurveTo(w / 2, -h / 2 - 7, w / 2 + 3, -h / 2 + 3); for (let i = 0; i < 9; i++) cx.quadraticCurveTo(w / 2 + 3 - (i + .5) * (w + 6) / 9, -h / 2 + 7 + i * 5 % 4 * 2.4, w / 2 + 3 - (i + 1) * (w + 6) / 9, -h / 2 + 3); cx.fill(); } cx.restore(); return; }   // in a battle, the strip shows whose it is
+  if (im && im.naturalWidth){ cx.imageSmoothingQuality = 'high'; if (w / h < 1.25) thin(cx, im, -w / 2, -h / 2, w, h); else cx.drawImage(im, -w / 2, -h / 2, w, h); if (side){ cx.fillStyle = side; cx.fillRect(-w / 2, h / 2 - 8, w, 8); } if (f.snow){ cx.fillStyle = '#fffdf6'; cx.beginPath(); cx.moveTo(-w / 2 - 3, -h / 2 + 3); cx.quadraticCurveTo(-w / 2, -h / 2 - 7, -w / 3, -h / 2 - 7); cx.lineTo(w / 3, -h / 2 - 7); cx.quadraticCurveTo(w / 2, -h / 2 - 7, w / 2 + 3, -h / 2 + 3); for (let i = 0; i < 9; i++) cx.quadraticCurveTo(w / 2 + 3 - (i + .5) * (w + 6) / 9, -h / 2 + 7 + i * 5 % 4 * 2.4, w / 2 + 3 - (i + 1) * (w + 6) / 9, -h / 2 + 3); cx.fill(); } cx.restore(); return; }   // in a battle, the strip shows whose it is
   cx.fillStyle = COL[f.kind]; cx.fillRect(-w / 2, -h / 2, w, h); cx.fillStyle = '#ffffff30'; cx.fillRect(-w / 2, -h / 2, w, 4); cx.fillStyle = f.by == null || !G.foe ? '#0000002b' : f.by ? '#cf4b3d' : '#3f74ad'; cx.fillRect(-w / 2 - 3, h / 2 - 5, w + 6, 5);
   cx.fillStyle = G && G.zone > 1.6 ? '#ffe08a' : '#fff6d8'; for (let r = 0; r < tbHigh(f) - 1; r++) for (const d of [-1, 1]) cx.fillRect(d * (w / 2 - 13) - 5, -h / 2 + 9 + r * SH, 10, 15);
   if (k > .5){ cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.font = [0, 24, 30, 36, 42, 48][f.w] + 'px serif'; cx.fillText(f.ic, 0, -9); cx.font = '700 14px Fredoka, Nunito, sans-serif'; cx.fillStyle = '#fff'; cx.fillText(f.n, 0, h / 2 - 14, w - 44); }
