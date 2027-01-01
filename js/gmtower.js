@@ -112,7 +112,7 @@ async function drop(g, i, ok){
 }
 // Story: what the place does to your tower once the floor's down, and what the customer thinks of it
 async function place2(g){
-  const r = tbTwist(g.t, rnd); if (r.gust){ G.gustN = {d: r.gust.d, k: 0}; fx.wind(); say(r.gust.d < 0 ? 'A gust to the left!' : 'A gust to the right!', 1500); g.v.shake = .5; await wait(1300); } else if (r.snow){ G.snowN = {k: 0}; noise(.9, 900, .12, 'lowpass'); say(Math.abs(r.moved) < .8 ? 'Snow! It settled nicely' : r.moved < 0 ? 'Snow! It’s pulling left' : 'Snow! It’s pulling right', 1700); await wait(1400); } else if (g.t.soft && Math.abs(r.moved) > .05){ noise(.5, 110, .4); g.note = {s: 'The ground gives…', at: 0}; await wait(700); }
+  const r = tbTwist(g.t, rnd); if (r.gust){ G.gustN = {d: r.gust.d, k: 0}; fx.wind(); say(r.gust.d < 0 ? 'A gust to the left!' : 'A gust to the right!', 1500); g.v.shake = .5; await wait(1300); } else if (r.sunk){ noise(1.1, 140, .3, 'lowpass'); tone(70, 1, 'sine', .2); if (!CALM) G.v.shake = .6; say(`It sank ${r.sunk === 1 ? 'a story' : r.sunk + ' stories'}`, 1700); await wait(1400); } else if (r.snow){ G.snowN = {k: 0}; noise(.9, 900, .12, 'lowpass'); say(Math.abs(r.moved) < .8 ? 'Snow! It settled nicely' : r.moved < 0 ? 'Snow! It’s pulling left' : 'Snow! It’s pulling right', 1700); await wait(1400); } else if (g.t.soft && Math.abs(r.moved) > .05){ noise(.5, 110, .4); g.note = {s: 'The ground gives…', at: 0}; await wait(700); }
   if (G !== g) return; hud(); if (r.strike && !r.fell){ pop('face-worried', 1900); say(g.t.over ? 'That’s it, they’re leaving!' : g.t.job.calm > r.strike ? 'Too wobbly!' : 'Too wobbly! One more and they’ll walk away', 2100); await wait(1700); }
 }
 async function topple(g){
@@ -201,7 +201,7 @@ function board(g){
 function jobs(g){
   const t = g.t, J = t.job, n = tbTall(t), x = g.lobby && g.lobby[0], li = (ok, s, c = '') => `<li class="${ok ? 'ok' : ''} ${c}"><i></i><span>${s}</span></li>`, miss = g.asked - g.right;
   const star = ([k, v]) => { const bad = k === 'slip' ? t.slips : k === 'steady' ? t.maxr > TB_EDGE : k === 'smart' ? miss > v : k === 'few' ? t.floors.length - 1 - (t.start ? t.start.length : 0) > v : 0; return `<li class="s${bad ? ' bad' : ''}">${ST.star(!bad && (k !== 'tall' || n >= v))}<span>${esc(TS_STAR[k](v))}</span></li>`; };
-  return `<ul class="jl">${t.fixed ? li(!t.hands[0].length, `${t.hands[0].length} floor${t.hands[0].length === 1 ? '' : 's'} left to use`) : ''}${J.tall ? li(n >= J.tall, `${Math.min(n, 999)} of ${J.tall} stories`) : ''}${(J.order || []).map(c => li(tbMet(t, c), esc(tsSay(c)))).join('')}${J.level != null ? li(Math.abs(t.lean) <= J.level, 'Standing straight') : ''}${J.calm != null ? li(0, t.strikes ? 'In the yellow once already' : 'Into the yellow once at most', t.strikes ? 'warn' : 'note') : ''}</ul>${x ? `<p class="riv"><b>${esc(x.n)}</b>${x.g.over && x.g.over.fell ? 'fell down' : `${tbTall(x.g)} of ${x.g.job.tall}`}</p>` : ''}<ul class="jl st2">${g.L.stars.map(star).join('')}</ul>${t.wind ? `<p class="wnd${t.gust ? ' up' : ''}">${t.gust ? `<svg viewBox="0 0 24 24" aria-hidden="true"${t.gust.d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M4 12H19M13 6L19.5 12L13 18"/></svg>Gust to the ${t.gust.d < 0 ? 'left' : 'right'} after this floor` : 'No wind this turn'}</p>` : ''}${t.snow ? `<p class="wnd${t.flakes ? ' up' : ''}">${t.flakes ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M4.2 7.5L19.8 16.5M19.8 7.5L4.2 16.5"/></svg>Snow after this floor' : 'No snow this turn'}</p>` : ''}`;
+  return `<ul class="jl">${t.fixed ? li(!t.hands[0].length, `${t.hands[0].length} floor${t.hands[0].length === 1 ? '' : 's'} left to use`) : ''}${J.tall ? li(n >= J.tall, `${Math.min(n, 999)} of ${J.tall} stories`) : ''}${(J.order || []).map(c => li(tbMet(t, c), esc(tsSay(c)))).join('')}${J.level != null ? li(Math.abs(t.lean) <= J.level, 'Standing straight') : ''}${J.calm != null ? li(0, t.strikes ? 'In the yellow once already' : 'Into the yellow once at most', t.strikes ? 'warn' : 'note') : ''}</ul>${x ? `<p class="riv"><b>${esc(x.n)}</b>${x.g.over && x.g.over.fell ? 'fell down' : `${tbTall(x.g)} of ${x.g.job.tall}`}</p>` : ''}<ul class="jl st2">${g.L.stars.map(star).join('')}</ul>${t.wind ? `<p class="wnd${t.gust ? ' up' : ''}">${t.gust ? `<svg viewBox="0 0 24 24" aria-hidden="true"${t.gust.d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M4 12H19M13 6L19.5 12L13 18"/></svg>Gust to the ${t.gust.d < 0 ? 'left' : 'right'} after this floor` : 'No wind this turn'}</p>` : ''}${t.sink ? `<p class="wnd${t.down ? ' up' : ''}">${t.down ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V17M6 11L12 17L18 11M4 21H20"/></svg>Sinks after this floor' : 'Not sinking this turn'}</p>` : ''}${t.snow ? `<p class="wnd${t.flakes ? ' up' : ''}">${t.flakes ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M4.2 7.5L19.8 16.5M19.8 7.5L4.2 16.5"/></svg>Snow after this floor' : 'No snow this turn'}</p>` : ''}`;
 }
 // a floor as a button, drawn to size
 // the floors' pictures (assets/tower/floors), by name; the ones that aren't drawn yet stay plain blocks
@@ -243,6 +243,7 @@ function level(){
    'ask' ones come before a question and wait for "Got it"; the rest sit beside the tower while you wait to drop */
 const TIPS = [
   ['gust', 'ask', () => G.t.gust, () => `The wind’s about to push the whole building ${G.t.gust.d < 0 ? 'left' : 'right'}. Land your floor on the other side and it’ll even out. The pale pointer shows where it’d end up if you did nothing.`, '#lev'],
+  ['sink', 'ask', () => G.t.down, () => 'The building’s going to sink after this one, and a heavy floor pushes it down further. A 1 or a 2 only costs you a story. A 5 costs you three. Whatever’s under the street doesn’t count.', '#hand'],
   ['snow', 'ask', () => G.t.flakes, () => 'It’s about to snow. The snow lands on the top floor and weighs it down, so if that floor’s sticking out to one side, the whole building gets pulled that way. Put this one as close to the middle as you can.', '#lev'],
   ['soft', 'ask', () => G.t.soft, () => 'The ground’s soft here. Whichever way the building’s leaning, it sinks a little more after every floor. Get it back to the middle before it goes too far.', '#lev'],
   ['order', 'mine', () => G.lv && tbNeeds(G.t).length, () => 'That’s what the customer asked for, up in the corner. The floors you need for it keep coming back until you’ve used them.', '#side'],
@@ -274,10 +275,10 @@ async function hear(g){ const x = TIPS.find(x => x[1] === 'ask' && !save.seen[x[
 $('#tipX').onclick = () => { if (heard) return heard(); done(); tip(); };
 
 /* ---- drawing ---- */
-const gy = () => H - 118, cxOf = () => W * .58, tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0);
+const gy = () => H - 118, cxOf = () => W * .58, tallPx = t => t.floors.reduce((n, f) => n + HT(f), 0) - (t.sunkV || 0) * SH;
 // where every floor of a tower is, bent by its lean. cam: how far the picture has scrolled up
 function place(t, v, x0, k, cam){
-  const T = (v.ld * 1.1 + v.tilt * 4) * NP * k, all = Math.max(260, tallPx(t)) * k, out = [], X = y => T * Math.pow(y / all, 1.5); let y = 0;
+  const T = (v.ld * 1.1 + v.tilt * 4) * NP * k, all = Math.max(260, tallPx(t)) * k, out = [], X = y => T * Math.pow(Math.max(0, y) / all, 1.5); let y = -(t.sunkV || 0) * SH * k;   // what's sunk is under the street
   t.floors.forEach((f, i) => { const h = HT(f) * k, a = Math.atan2(X(y + h) - X(y), h); out.push({x: x0 + X(y + h / 2) + (f.o || 0) * NP * k, y: gy() + cam - y - h / 2, a, f, i}); y += h; });
   v.top = {x: x0 + X(y), y: gy() + cam - y, a: out[out.length - 1].a}; return out;
 }
@@ -296,6 +297,10 @@ function collapse(t, v, x0, k, cam){
   v.bits = P.map((p, i) => ({...p, vx: d * (30 + 330 * i / n) * (.7 + rnd() * .6) * k, vy: -40 * rnd(), vr: d * (.3 + 2 * rnd()), flat: (rnd() - .5) * .3, rest: (i % 3) * 26 * k * rnd()})); v.shake = CALM ? 0 : mine ? 2 : 0; v.bc = cam; v.tilt = 0;
 }
 function tower(t, v, x0, k, dt, cam){
+  if (t.sunk){ t.sunkV = t.sunkV || 0; t.sunkV += Math.sign(t.sunk - t.sunkV) * Math.min(Math.abs(t.sunk - t.sunkV), dt * 2.4); const gx = PX(t.floors[0]) * k, y = gy() + cam + 2; cx.save(); cx.beginPath(); cx.rect(-9999, -9999, 99999, y + 9999); cx.clip(); try { towerOn(t, v, x0, k, dt, cam); } finally { cx.restore(); } if (y < H + 30){ cx.fillStyle = '#a98d70'; for (const d of [-1, 1]) for (let i = 0; i < 4; i++){ cx.beginPath(); cx.ellipse(x0 + d * (gx * .5 + (i - 1.4) * 17 * k), y + 1, (17 - i * 2) * k, (9 - Math.abs(i - 1) * 2) * k, 0, Math.PI, 0); cx.fill(); } } return; }
+  towerOn(t, v, x0, k, dt, cam);
+}
+function towerOn(t, v, x0, k, dt, cam){
   v.ld += (t.lean - v.ld) * Math.min(1, dt * 5); v.shake = Math.max(0, v.shake - dt * 2); const sh = CALM ? 0 : Math.sin(G.time * 55) * 4 * v.shake;
   if (v.bits){ for (const b of v.bits){ b.y += cam - v.bc; b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vr * dt; const fl = gy() + cam - HT(b.f) / 2 * k - b.rest; if (b.y > fl){ b.y = fl; b.vy *= -.22; b.vx *= .72; b.vr *= .5; if (Math.abs(b.vy) < 40){ b.vy = 0; b.vx *= .8; b.vr = 0; } b.a += (Math.round(b.a / Math.PI) * Math.PI + b.flat - b.a) * Math.min(1, dt * 9); } block(b, b.f, k); } v.bc = cam; return; }
   const P = place(t, v, x0 + sh, k, cam), L = P[P.length - 1]; P.forEach(p => { if (p.y < H + 80) block(p, p.f, k); }); if (v.roof) roofAt({x: v.top.x + (v.roof.o || L.f.o) * NP * k, y: v.top.y, a: v.top.a}, k, L.f);

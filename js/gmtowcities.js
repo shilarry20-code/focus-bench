@@ -1,6 +1,6 @@
 'use strict';
 /* The story's cities, written short. TS_TEXT[country] holds them in travel order, and tsRead turns them into levels.
-     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow) | lean | soft | scene | ground
+     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink; more than one with a space between) | lean | soft | scene | ground
      @ key Name | skin | hair | clothes | hairstyle                    a customer (they can turn up again in later cities)
      kind | the job's name | who: what they say // who: more | the floors
    kinds: tall, order, calm, fixed, rescue, race, side (always the 7th, and it can be skipped), mark (always the 8th).
@@ -275,7 +275,7 @@ tall|The stairs are outside|sylvie: In this city we put the stairs on the outsid
 order|Bagels at three in the morning|sylvie: My bakery never closes. People come straight from the jazz club, so put the bakery right under it. They should be able to find me with their eyes shut.|Jazz club ^ Bakery
 calm|The soufflé|sylvie: It's in the oven. It's for a critic, and he's already here, and he's already unhappy. If you drop something, I lose my soufflé and he wins.
 race|Two bakers|sylvie: There's another baker on the next street. He says his bagels are older than mine. That's nothing to boast about in a bagel. Now he's building too.|sylvie:the other baker
-fixed|Moving day|sylvie: Here, everybody moves house on the same day. The whole city. It's madness, and this is what was left on my sidewalk at the end of it.|Dance studio,Studio flat,Fries counter,Flower shop,Fancy restaurant,Jazz club,Tailor
+fixed|The first of July|sylvie: Here, everybody moves house on the same day. The whole city. It's madness, and this is what was left on my sidewalk at the end of it.|Dance studio,Studio flat,Fries counter,Flower shop,Fancy restaurant,Jazz club,Tailor
 rescue|The philosopher's house|sylvie: My neighbor says a building doesn't need to be straight, because what is straight? He's a philosopher. I'd still like you to fix it. I live next to it.|L Bakery,Print shop,Fries counter
 side|Up the mountain|sylvie: It isn't really a mountain. We only call it that so we can complain about walking up it. But it does snow more up there, I'm not making that up.
 mark|The Long Night|sylvie: I want one building where you can eat, dance and eat again without putting your coat on. Dance studio, with a fries counter somewhere above it. At four in the morning, nobody wants a salad.|Fries counter > Dance studio => sylvie: It's perfect. I've found four things wrong with it, but that's because I like it.
@@ -428,15 +428,187 @@ fixed|The last truck north|amrit: It's me! I drove four days to get here. They t
 race|Mercer goes north|mercer: I was told there was gold up here. There isn't. So I'm building a hotel, and I'll tell everybody there is. // pete: Son, I've met bears I liked better.|mercer
 side|The longest night|pete: In December it's dark for nineteen hours a day, and the snow doesn't wait for the light. Bring a lamp. Bring two.
 mark|The Last Light|pete: I want somebody way out in the dark to be able to look up and know which way home is. Log cabin in the middle with a fire going, and the northern lights on the very top, in case the real ones are late. // dolores: They're never late, Pete. You just have to wait for them.|+Log cabin;Northern lights room ! => pete: They came out last night, the real ones, right over the top of yours. I couldn't tell you where one stopped and the other started. // dolores: That's two countries. There's a postcard here from Mexico City, and it's got a question mark on it. Just a question mark.
+`, mx: `
+= mexicocity | .3 | k4 | 0 | 0 | plaza | south
+@ licha Licha|#a9683f|#1f1a1f|#e58fa8|bun
+@ beto Don Beto|#b97a50|#a8a29c|#a9cfe0|cap
+tall|Built on a lake|licha: You've got my postcard? Good. This whole city's sitting on an old lake, and it's still sinking. My stall used to have three steps up to it. Now it has one. // dolores: So when it's about to go down, give it something light.
+order|Lunch for the whole street|licha: I've sold tacos on this corner for twenty-six years. I want my taco stand, and a family flat somewhere above it, so my kids can shout down when they're hungry. They do it anyway.|Family flat > Taco stand
+calm|The organ grinder|beto: There's an old fellow downstairs playing the organ, and he only knows the one song. He's nearly at the end. If you startle him, he'll start again from the beginning.
+fixed|Under the market|licha: They opened up the floor of the market, and there was another market underneath. Same stalls and everything. So now I've got two of it all, and I only need one.|Taco stand,Hat maker,Piñata workshop,Tailor,Bakery,Cinema
+rescue|The leaning neighbor|beto: See that one? My cousin lives there. He put a marble on the kitchen floor in 1988, and it's never once stopped on its own.|R Hat maker,Bakery,Newsroom
+race|Two taquerías|licha: There's a man across the street who says his are better. I tried one. It was all right. I didn't tell him that, and don't you tell him either.|licha:the man across the street
+side|The softest lot in the city|licha: There's a corner where the sidewalk's lower every time I look. Nobody'll build there. It goes down with every single floor, and I'd love to see somebody's face if you managed it.
+mark|The Floating Market|licha: I want something up there that isn't going anywhere. My taco stand inside, and a mariachi stage on the very top, so they can hear us all the way to the airport.|+Taco stand;Mariachi stage ! => licha: I measured it this morning. It's gone down a little. So has everything else, so we're still the tallest!
+
+= puebla | .31 | k4 | 0 | 0 | volcano | south
+@ tono Toño|#c98a5e|#2a2426|#e8793a|short
+tall|The mountain smokes|tono: That volcano smokes every morning, and so does my kitchen. We've got a lot in common. Build me something taller than my chimney!
+calm|Twenty-two ingredients|tono: This sauce has twenty-two things in it, and I've been stirring since yesterday. I can't stop and I can't spill. Scratch my nose for me, would you? No, no, keep building.
+order|The kitchen upstairs|tono: I want a bakery right on top of a fancy restaurant. The bread comes down the stairs still hot, and it gets to the table before the people do.|Bakery ^ Fancy restaurant
+rescue|Too much sauce|tono: My brother-in-law built this, and he cooks the same way. He never measures anything. You can taste it, and now you can see it.|L Bakery,Tailor,Fancy restaurant
+fixed|A tile for every wall|beto: My sister's moving out of a house with nine thousand painted tiles in it. She's only leaving the big things. I said I'd take them. I didn't know how big.|Hat maker,Bakery,Cave pool,Grandma's parlor,Dance studio,Juice stand
+race|The cook-off|tono: There's a chef on the other side of the square who says I put too much chocolate in. Too much chocolate! I don't even know what that means.|tono:the chef across the square
+side|At the foot of the volcano|tono: There's a field of ash out there, very soft, very cheap. You take a step and your shoe stays behind. I've lost three pairs.
+mark|The Big Table|tono: Everybody in this city ought to be able to eat at the same time. Fancy restaurant, with a taco stand somewhere above it, for when they're still hungry afterward.|Taco stand > Fancy restaurant => tono: I fed six hundred people! Then I sat down, and somebody brought me a sandwich. I nearly cried.
+
+= veracruz | .32 | k4 | 0 | 0 | fort | tropic
+@ chava Chava|#b97a50|#1a1a1f|#2a2a33|short
+tall|Right off the boat|chava: Everybody who ever came to this country came in right here, and somebody was always playing when they did. I'd like that to be me. Give me some height!
+order|Play it louder|chava: I need a mariachi stage somewhere above a noodle bar. People clap harder when they've had soup. I don't know why, but I've been doing this for eleven years, and it's true.|Mariachi stage > Noodle bar
+race|Two trumpets|chava: The band down the pier's building their own stage. They've got two trumpets. I've got one trumpet, but he's very, very loud.|chava:the other band
+calm|Domino night|beto: I've got four friends down there who've been playing the same game of dominoes since noon. Nobody's allowed to bump the table. Ernesto says he's winning. He's always saying that.
+fixed|The storm sale|chava: A storm took the roof off a warehouse, so the man's selling it all by the kilo. I only went in for guitar strings.|Mariachi stage,Juice stand,Cat hotel,Taco stand,Newsroom,Bakery
+rescue|Salt in the walls|beto: They mixed the cement with seawater to save some money. It did save them some money. About a month of it.|R Juice stand,Noodle bar,Cinema
+side|The old fort's sandbar|chava: There's a fort out there that pirates used to attack, and it's sinking, too. I'd say that's the pirates' problem now, but I've told a girl I can play a concert next to it.
+mark|The Bandstand|chava: I want a building people can dance in on every floor. Mariachi stage, and a dance studio right on top of it. They'll feel the trumpet in their shoes!|Dance studio ^ Mariachi stage => chava: We played until four in the morning. She came! She danced with the trumpet player. It's all right. He's a nice guy.
+
+= oaxaca | .33 | k3 | 0 | 0 | plaza | south
+@ elena Elena|#c98f66|#2a2426|#3f6a4a|bun
+@ cuca Doña Cuca|#7a4a30|#ece6de|#3a4f7a|bun
+tall|Room for the big ones|elena: I paint wooden animals, and they keep getting bigger. The last one was a giraffe with wings. I can't get it out of the front door, so I'd like some higher ceilings.
+calm|Sixty little foxes|elena: I've got sixty little foxes drying on a shelf. They're all the wrong color, but they're beautiful. Just don't shake anything until they're dry, please.
+order|Worth the climb|cuca: I sell chocolate, and I'm eighty-four. I don't go up stairs for nothing. Put a bakery in there, and a butterfly garden somewhere above it, and I'll think about it.|Butterfly garden > Bakery
+fixed|The festival's over|elena: We built all of this for the parade. Nobody planned what would happen to it the day after. That was my job, as it turns out.|Piñata workshop,Hat maker,Tailor,Butterfly garden,Dance studio,Flower shop,Taco stand
+rescue|My first studio|elena: I built it myself. I was nineteen, and I thought straight lines were boring. I still do, but the rain comes in.|L Bakery,Butterfly garden,Print shop
+race|Who's older|cuca: There's a woman on the next street who says she's been selling chocolate longer than me. She's eighty-one. I know she is, I was at her baptism. Build mine first.|cuca:the other chocolate lady
+side|Below the old tombs|cuca: My grandmother told me not to dig on that hill, and I never have. You won't be digging. You'll only be putting something very heavy on top. She never said anything about that.
+mark|The House of Colors|elena: I'd like to paint a whole building, inside and out, with everybody helping. Piñata workshop for the paper and the glue, and the greenhouse on the very top, for the light.|+Piñata workshop;Greenhouse ! => elena: Every kid on the street painted a piece of it. There's a purple dog on the eighth floor that I'd give anything to have thought of.
+
+= campeche | .34 | k4 | 0 | .1 | fort | tropic
+@ rubio Señor Rubio|#c9a97c|#b9b5ae|#7a3f6a|short
+tall|Safe behind the wall|rubio: I sell insurance. I've seen what can go wrong. This town has a wall all the way around it, to keep out pirates, and I still don't sleep very well.
+fixed|The claims office|rubio: These are all things people said were destroyed. They weren't. They were in a shed. I'd be grateful if you could put them somewhere I can count them.|Dentist,Hat maker,Print shop,Cave pool,Juice stand,Cat hotel
+calm|Paperwork|rubio: I've got nine hundred forms laid out on that floor, in order. There's no wind, thank goodness. Please don't make any.
+order|Nothing above the kitchen|rubio: I don't like kitchens. They catch fire. If we have to have a pizza kitchen, then I want a dentist right on top of it. Nobody's ever started a fire at the dentist's.|Dentist ^ Pizza kitchen
+race|The pirate|rubio: There's a man here who dresses as a pirate for the tourists. Now he's putting up a tower. He doesn't have a permit, he has a parrot. I've never wanted to beat anybody before.|rubio:the pirate
+rescue|I told them so|rubio: I said this would happen. I wrote them a letter. They've framed it, and it's hanging on the wall in there, and it's crooked as well.|R Dentist,Hat maker,Pizza kitchen
+side|Outside the wall|rubio: You want to build out there? On the mud? Past the wall? I can't insure that. I can't even look at it. I'll hold your coat.
+mark|The Safe House|rubio: I'd like to build one thing in my life that I don't have to worry about. Clock works, so it's always on time, and a penthouse on the very top. Far, far away from everything.|+Clock works;Penthouse ! => rubio: I slept for nine hours. I thought something was wrong with me.
+
+= merida | .34 | k3 | 0 | 0 | pyramid | tropic
+@ itzel Itzel|#a9683f|#1f1a1f|#f3ead8|long
+tall|Older than anybody|itzel: My people were putting up towers here when most places were still living in tents. So please don't be offended if my uncle comes and gives you some advice.
+order|The water below|itzel: There are caves under us, all full of clear blue water. I'd like a cave pool, and a flower shop somewhere above it, so the petals can drift down.|Flower shop > Cave pool
+calm|The snake at sunset|itzel: Twice a year the sun makes a snake out of shadows, and it goes all the way down the steps of the old pyramid. That's today, in about ten minutes. Gently, please.
+rescue|My uncle's advice|itzel: This is what happened the last time my uncle gave somebody advice. He says they didn't listen properly.|L Flower shop,Cat hotel,Butterfly garden
+fixed|The hammock maker|itzel: My neighbor's sold his shop, and he's gone to lie in one of his own hammocks. He says he isn't getting up until Thursday, so it's on us.|Tailor,Butterfly garden,Cave pool,Taco stand,Hat maker,Family flat
+race|Uncle knows best|itzel: My uncle's going to show you how it's done. He's seventy-nine. He's brought a chair, a hat and eleven grandchildren, and he's only going to point.|itzel:Itzel's uncle
+side|Over the sinkhole|itzel: The ground's as thin as an eggshell there, and there's a lake under it. People have known that for two thousand years. I've marked where not to step.
+mark|The New Pyramid|itzel: I'd like to add one to the list. A cave pool with the water that's always been here, and a butterfly garden somewhere above it. Then my uncle can stop telling me about the old days.|Butterfly garden > Cave pool => itzel: He walked all the way around it twice. Then he said it was a bit narrow at the top. That's the nicest thing he's ever said about anything.
+
+= cancun | .35 | k3 | 0 | .1 | deco | tropic
+@ paco Paco|#7a4a30|#1a1a1f|#4fb0a8|curly
+tall|It's all sand|paco: So this whole beach is, like, a really long sandbar with hotels on it. Nobody thinks about that too much. I try not to. How tall do you want to go?
+calm|Do not disturb|paco: There's a guy asleep on a pool float down there. He's been out since breakfast. He's drifted around the pool four times. I'm kind of proud of him.
+order|Swim-up|paco: I want a juice stand right on top of a whale tank. Then you get your drink, and you look down, and there's a whale. That's it. That's the whole idea.|Juice stand ^ Whale tank
+race|Spring break|paco: The hotel next door has, like, forty guys and a speaker. They build really fast, and they don't measure anything. It's honestly kind of scary.|paco:the hotel next door
+fixed|Left at the front desk|paco: You wouldn't believe what people leave in a hotel. Phones, sunglasses. Somebody left a cinema. They said they'd call about it.|Cinema,Juice stand,Cat hotel,Tailor,Dance studio,Taco stand
+rescue|High tide|paco: I told them the beach moves. They said, no, the water moves. And I was like, okay, man. Anyway, here we are.|R Juice stand,Butterfly garden,Cat hotel
+side|The far end of the sand|paco: There's a spot past the last hotel where you can't even leave a chair overnight. It's just gone in the morning. I've lost a lot of chairs.
+mark|The Sunrise|paco: I get up at five every day to see the sun come up. I know, nobody believes me. I want a place for that. Juice stand in it, and a penthouse on the very top with the curtains open.|+Juice stand;Penthouse ! => paco: There were eighty people up there this morning, and nobody said anything. I didn't know people could be that quiet on vacation.
+
+= acapulco | .36 | k3 | 0 | 0 | cove | tropic
+@ marta Marta|#c98f66|#8a5a34|#e8793a|long
+tall|I jump off things|marta: I dive off that cliff for a living. Thirty-five meters, straight down, twice on Saturdays. So when I say I'd like something high, I mean it.
+race|The Perez brothers|marta: There are four of them, and they all dive, too. They've never let me forget that I hit the water sideways in 2019. It's a race, and I'd like to win it.|marta:the Perez brothers
+order|Wait for the wave|marta: You have to jump when the wave's coming in, not when it's there. It's the same with lunch. Taco stand somewhere above a cave pool, and you don't eat until after.|Taco stand > Cave pool
+calm|On the edge|marta: My little sister's up there for her first dive. She's been standing on the edge for twenty minutes. Nobody rush her, and nobody make a noise.
+rescue|Sideways|marta: Oh, I know exactly how that feels. You lean a tiny bit at the top, and by the bottom it's a very big problem. Straighten it out, would you?|L Cave pool,Taco stand,Hat maker
+fixed|The old hotel|beto: Movie stars used to stay in this hotel. I parked their cars. They're knocking it down on Monday, and I can't watch, so let's take the good parts with us.|Cinema,Penthouse,Fancy restaurant,Hat maker,Taco stand,Mariachi stage
+side|The ledge|marta: There's a ledge halfway down the cliff. Everybody says it's crumbling. They've said that since I was nine, and I've only ever fallen off it once.
+mark|The High Dive|marta: I want to go higher than anybody ever has. Cave pool at the bottom somewhere, please don't forget that part, and a dance studio on the very top, because I'll need to warm up.|+Cave pool;Dance studio ! => marta: I did it! I had my eyes shut the whole way down, so you'll have to tell me what it looked like.
+
+= morelia | .37 | k3 | 0 | 0 | aqueduct | south
+@ nacho Nacho|#a9683f|#1a1a1f|#3f8a4a|short
+tall|The butterflies are coming|nacho: A million butterflies come here every winter! They fly all the way from Canada! I've counted four hundred so far. Can you make it really, really tall, so I can count faster?
+order|A place to land|nacho: They need a butterfly garden. And my mom says I can't go up by myself, so there has to be a family flat somewhere under it, for her.|Butterfly garden > Family flat
+calm|Don't even breathe|nacho: There's one on your crane! Don't move! If you move slow, it's okay. If you bump anything, they'll all go up at once, and I'll have to start counting again!
+fixed|My whole class's stuff|nacho: We're doing a show about bugs, and everybody brought something. Mateo brought a bakery. It isn't even about bugs!|Beehives,Butterfly garden,Bakery,Piñata workshop,Flower shop,Roller coaster
+race|Mateo's team|nacho: Mateo says his tower's going to be taller, and if he wins, I have to say that moths are better. Moths! Please, please, please don't let him win.|nacho:Mateo
+rescue|We built a fort|nacho: Me and my cousins did this one. It was straight when we started! Then we all sat on the same side.|R Family flat,Butterfly garden,Beehives
+side|Under the old arches|beto: They brought the water in over those arches for two hundred years, and every bit of it that leaked went into this lot. It's like standing on a cake. My grandson wants a tower on it, and I can't say no to him.
+mark|The Butterfly Hotel|nacho: It's for when they get here and they're tired. Butterfly garden in it, and then flower shops and stuff, but the flower shop has to be on the very top, so they can see it from Canada!|+Butterfly garden;Flower shop ! => nacho: They came! They came! It was orange, the whole building was orange! I lost count at nine thousand, and I don't even care!
+
+= guadalajara | .38 | k3 | 0 | 0 | plaza | south
+tall|Where the music's from|chava: Mariachi music comes from right around here, so nobody in this town's impressed by my jacket. They've all got the jacket. I need something bigger.
+calm|The wedding|chava: I'm playing at a wedding downstairs. She's walking in, he's crying, his mother's crying, and I'm a little bit crying too. Please don't drop anything until they've kissed.
+order|A good hat|chava: You can't sing without a hat. You can try, but nobody'll pay you. Hat maker, and a tailor right on top of it, and I'll walk out the door looking like a million pesos.|Tailor ^ Hat maker
+race|The horse riders|chava: There's a riding club here where they do everything standing up on the horse. They say they can build standing up as well. I believe them, and I'm worried.|chava:the riding club
+fixed|The band broke up|chava: The guitar player's getting married, and the violin's going to law school. This is everything we owned. I said I'd keep it all together.|Mariachi stage,Tailor,Hat maker,Noodle bar,Arcade,Student digs
+rescue|The high note|chava: My trumpet player held a note for forty-one seconds in there. We were all so proud. Then we heard the cracking.|L Hat maker,Tailor,Mariachi stage
+side|Behind the tequila fields|tono: My cousin grows agave out there, and he's dug so many holes that the whole field's gone soft. He says it'll be fine. He says that about everything, and he's got nine fingers.
+mark|The Serenade|chava: I want to sing from so high up that the whole city thinks it's for them. Hat maker inside, and the mariachi stage somewhere above it. I'm not going up there without a hat.|Mariachi stage > Hat maker => chava: People opened their windows. All of them, all the way across town. A man shouted, play it again! So we did.
+
+= puertovallarta | .39 | k3 | 0 | .1 | cove | tropic
+tall|Look out for whales|marta: The whales come into this bay to have their babies. I swim with them, sort of. They swim, and I try not to be in the way. Build me somewhere to spot them from.
+order|Early warning|marta: I want a newsroom somewhere above a whale tank. The second they see a whale, they can tell the whole town. The rest of the news can wait.|Newsroom > Whale tank
+calm|A brand-new whale|marta: There's a baby out there that was born last night. It's only about as big as your truck. Its mom's watching you. I'd be very, very careful.
+fixed|Off the cruise ship|paco: They're redoing the cruise ship, and they just left all this on the dock. I asked if I could have it, and the guy was like, yeah. So now I have to, like, do something about it.|Whale tank,Juice stand,Arcade,Grandma's parlor,Tailor,Dance studio
+race|The tour boats|marta: There are two tour boats, and only one of them's going to get the good spot. They've both started building. Captain Lalo's never lost at anything, and he's very boring about it.|marta:Captain Lalo
+rescue|Wrong side of the bay|marta: All the rain comes down one side of that hill. They built on that side. There was another side. It was right there.|R Newsroom,Juice stand,Grandma's parlor
+side|Mouth of the river|paco: So the river comes out here, and it just kind of takes the ground with it. It's super pretty. There were two trees there last week.
+mark|The Whale Watch|marta: I want everybody to see one at least once. Whale tank for the ones we're looking after, and an aviary on the very top. If you watch the birds, they'll always show you where the whales are.|+Whale tank;Aviary ! => marta: There were eleven of them this morning. One jumped right out of the water, and nobody got a picture, because we were all just standing there.
+
+= mazatlan | .4 | k3 | 0 | 0 | harbor | tropic
+tall|The second-tallest lighthouse|beto: Our lighthouse is the second highest in the world, or it was. My wife says I tell everybody that. Well, now I've told you.
+calm|The shrimp boats|beto: The boats go out at four, so all those men are sleeping. My brother's one of them. If you wake him up, he'll want to talk, and then none of us will get anything done.
+order|Sunday best|beto: My wife and I have gone dancing every Sunday for fifty-one years. Dance studio, and a bakery right underneath it. She'll say she doesn't want anything, and then she'll eat mine.|Dance studio ^ Bakery
+race|The young fellas|beto: There's a crew of young fellas with a brand-new crane. They called me grandpa. I am a grandpa. I'd still like to beat them.|beto:the young fellas
+rescue|Carnival weekend|beto: They put it up during carnival. There was music, there was beer, and I think there was a clown in charge. I can't say I'm surprised.|L Bakery,Dance studio,Piñata workshop
+fixed|Fifty-one years|beto: We're moving to a smaller place, and she says it can't all come with us. I said which part? She said, you choose. That's a trap. I've been married a long time.|Grandma's parlor,Hat maker,Dance studio,Bakery,Beehives,Bowling alley
+side|The old pier|beto: The far end of the pier's been going down since I was a boy. I caught my first fish off it. I'd like there to be something on it again, even if it's only for a while.
+mark|The Anniversary|beto: It's for her. Don't tell her. Grandma's parlor in it, just the way she likes, and a flower shop on the very top. I'll say I got lost and we ended up here.|+Grandma's parlor;Flower shop ! => beto: She knew. She's known for a month. She'd already bought a new dress. But she let me get us lost.
+
+= lapaz | .41 | k2 | 0 | 0 | mesa | desert
+tall|Desert and sea|ximena: I'm an engineer. I came out here because it's quiet and there's nobody to ask me if I'm really the engineer. Let's build something, and let's do the math first.
+@ ximena Ximena|#d9a67c|#1f1a1f|#e0b43a|short
+order|Sea lion problems|ximena: There are thirty sea lions on my dock, and they won't move. I've tried being reasonable. Cave pool for them, and a tailor somewhere above it, because one of them ate my sleeve.|Tailor > Cave pool
+calm|Measuring|ximena: I've got an instrument down there that can feel a person walking a mile away. It's extremely expensive, and I've borrowed it. Let's both be very careful.
+fixed|Leftover parts|ximena: I ordered everything twice, in case the first lot got lost. It didn't get lost. I've never been so annoyed by something going right.|Cave pool,Tailor,Hat maker,Newsroom,Taco stand,Meteorite museum,Cat hotel
+rescue|Somebody else's math|ximena: They forgot to carry the one. I've got their notes, and I've found the exact spot. It's right there, where the coffee stain is.|R Tailor,Newsroom,Hat maker
+race|The boss from the head office|ximena: My old boss has come to show me how it's done. He's got a hard hat with his name on it. It's never been worn, it's still got the sticker.|ximena:Ximena's old boss
+side|On the sandbar|ximena: The tide covers this twice a day. I've worked out that it'll hold. I've worked it out four times, and I got the same answer three of them.
+mark|The Lookout|marta: It's me again! I heard there were whale sharks here. Put a cave pool in, for practice, and a newsroom somewhere above it, and we'll tell everybody. // ximena: I'll check her numbers.|Newsroom > Cave pool => ximena: It's sunk exactly as far as I said it would, to the centimeter. I know nobody else is excited. I'm very excited.
+
+= tijuana | .42 | k3 | 0 | 0 | arch | south
+tall|As far as you can go|licha: I've come to help my niece with her first stall. It's the end of the country up here, you can see the other one from the roof. She's nervous. Build her something she can brag about.
+order|Her first stall|licha: She wants a taco stand with an arcade right on top of it. I said, who goes to an arcade for tacos? There's already a line, so I've stopped talking.|Arcade ^ Taco stand
+race|The salad man|tono: Did you know a famous salad was invented in this city? The man who makes it says it's better than my sauce. A salad! Hold my spoon.|tono:the salad man
+calm|First day|licha: My niece is making her very first order down there. Her hands are shaking enough already. Let's not help.
+fixed|Stuck at the border|licha: The truck's been waiting in line for two days, and the driver says he's going home. He's left the trailer. He's left his sandwiches, too, but I wouldn't.|Arcade,Taco stand,Studio flat,Roller coaster,Bakery,Aviary,Tailor
+rescue|Built in one night|licha: They put up houses very fast here. My niece's landlord did this one between dinner and breakfast. He's very proud of it, so let me do the talking.|L Arcade,Taco stand,Studio flat
+side|The hillside|licha: Everybody's built on that hill, and every time it rains, everybody moves down a bit. My niece says you get to know your neighbors that way.
+mark|The Welcome Sign|licha: This is the first thing a lot of people see of this country, and I want it to be a good one. Piñata workshop for the color, and a taco stand on the very top, because nobody should arrive hungry.|+Piñata workshop;Taco stand ! => licha: My niece runs the one at the top. She told me I was holding up the line. I've never been so proud.
+
+= chihuahua | .42 | k2 | 0 | 0 | mission | desert
+tall|Dogs not included|rubio: Everybody asks me about the little dogs. I have one. His name's Hércules, and he's been sick in my hat. Please build something, I need to think about something else.
+calm|He's finally asleep|rubio: Hércules has stopped barking. It's the first time since Tuesday. If you wake him up, I'll be very polite about it, but inside, I'll be screaming.
+order|The canyon train|ximena: I'm mapping the railroad through the canyons. It has thirty-seven bridges, and I've stood on all of them. I want a clock works, and a print shop somewhere above it for the maps.|Print shop > Clock works
+rescue|The mine shaft|rubio: There's a silver mine under the building. They knew. It was on the form. Next to it they'd written, it's probably okay.|R Print shop,Hat maker,Clock works
+race|Hércules goes missing|rubio: The circus is building next door, and they say they've never seen a dog with such talent. They want to keep him. If I win, I get him back. I've thought about it, and I do want him back.|rubio:the circus
+fixed|The circus left|rubio: They left in the middle of the night. They took the tent, and they left me this, and a note that says sorry about the dog.|Hat maker,Roller coaster,Popcorn factory,Cat hotel,Dance studio,Print shop
+side|The edge of the canyon|ximena: It's deeper than the famous one. I've measured them both. The edge is a little loose, so I wouldn't stand there. I've also measured that.
+mark|The Little Dog's Palace|rubio: He saved my life, you know. I fell asleep with the stove on, and he bit my ear. So I owe him something nice. Cat hotel, he likes the company, and a penthouse on the very top.|+Cat hotel;Penthouse ! => rubio: He's got his own elevator button, down at the bottom, where he can reach it. I don't worry about him at all. Well. A little.
+
+= monterrey | .425 | k2 | 0 | 0 | saddle | desert
+tall|The big one|ximena: This is where I grew up. See that mountain, the one that looks like a saddle? I've wanted to build something next to it since I was six. I've still got the drawing.
+order|My mother's requests|ximena: My mother has opinions. She wants grandma's parlor, she wants it right on top of a greenhouse, and she wants to know if I'm eating properly.|Grandma's parlor ^ Greenhouse
+calm|The steel works|beto: My nephew pours steel in there. When he's pouring, he can't so much as sneeze. So let's us not sneeze either.
+fixed|Everybody sent something|licha: I told them all you were finishing up here, and everybody wanted to give you a little something for the last one. I'm sorry about the cave pool. That's from Itzel.|Cave pool,Mariachi stage,Hat maker,Taco stand,Butterfly garden,Piñata workshop,Bakery
+rescue|The drawing|ximena: I'd better tell you. This was mine. I was twenty-two, it was my first job, and I didn't do the math twice. That's why I do it four times now.|L Greenhouse,Grandma's parlor,Hat maker
+race|Mercer's shortcut|mercer: The ground sinks, does it? Then I'll sell the basement. It's going to get bigger every year. // ximena: That's not how any of that works.|mercer
+side|The dry river|ximena: It's only a river about once every ten years. I've checked the forecast. I've also brought boots.
+mark|The Saddle Tower|ximena: This is the one from the drawing. I was six, so it's got a butterfly garden in it, and a mariachi stage on the very top. I've done the math. It works. I can't believe that it works. // dolores: Then let's go and build it.|+Butterfly garden;Mariachi stage ! => ximena: My mother's put the old drawing up in the lobby. I spelled tower wrong. I'm leaving it. // dolores: That's three countries done. I can hear drums from here, and the next one's all the way down in Rio.
 `};
 
 // the towers in a level get taller and the goals get harder with the city's number (e) and the kind of job
 const TS_SHAPE = {tall: [0, 0], order: [.04, 2], calm: [.03, 0], fixed: [.1, 0], rescue: [.09, 8], race: [.1, 7], side: [.22, 3], mark: [.13, 22]};
 function tsRead(land, text){
-  let c = null, E, W, snowy, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
+  let c = null, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
   for (const line of text.replace(/'/g, '’').split('\n')){
     if (!line.trim()) continue; const a = P(line.slice(line[0] === '=' || line[0] === '@' ? 1 : 0));
-    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; snowy = a[2][0] === 's'; W = a[2] && a[2] !== '-' ? a[2].replace('s', '').split(',').map(Number) : null; lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
+    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
     if (line[0] === '@'){ const i = a[0].indexOf(' '); TS_WHO[a[0].slice(0, i)] = [a[0].slice(i + 1), ...a.slice(1)]; continue; }
     const [kind, name, said, more = ''] = a, [say, after] = said.split(' => '), [what, after2] = more.split('=>').map(x => x.trim()), i = TS_LEVELS[c].length, s = TS_SHAPE[kind], T = Math.round((26 + E * 26) / 1) + s[1], way = (i + n) % 2 ? 1 : -1, L = {kind, e: +(E + s[0]).toFixed(3), n: name, say: talk(say), job: {}, stars: []};
     if (kind !== 'fixed') L.job.tall = T; if (kind === 'calm') L.job.calm = 1; if (kind === 'rescue') L.job.level = 1.2;
@@ -444,7 +616,7 @@ function tsRead(land, text){
     if (kind === 'fixed') L.fixed = what.split(',').map(x => x.trim());
     if (kind === 'rescue'){ const d = what[0] === 'L' ? -1 : 1; L.start = what.slice(2).split(',').map((x, k) => [x.trim(), d * [1.8, 3.4, 4.6][k]]); L.lean = d * 3.9; }
     if (kind === 'race'){ const [who, nm] = what.split(':'); L.rival = {who: who.trim(), ...(nm ? {n: nm.trim()} : {}), acc: .79 + E * .08, hand: .112}; }
-    if (W) L[snowy ? 'snow' : 'wind'] = {every: kind === 'side' ? 1 : W[0], f: +(W[1] * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
+    for (const [what, every, f] of W) L[what] = {every: kind === 'side' ? 1 : every, ...(f ? {f: +(f * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)} : {})}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
     L.stars = {tall: [['slip'], ['smart', 1]], order: [['smart', 1], ['tall', T + 10]], calm: [['steady'], [i % 2 ? 'slip' : 'smart', 1]], fixed: [['smart', 1], ['steady']], rescue: [['slip'], ['few', 4]], race: [['slip'], ['smart', 1]], side: [['smart', 0], i % 2 || n % 2 ? ['steady'] : ['tall', T + 10]], mark: [['smart', 1], ['tall', T + 9]]}[kind];
     const end = after || after2; if (end) L.after = talk(end); TS_LEVELS[c].push(L);
   }

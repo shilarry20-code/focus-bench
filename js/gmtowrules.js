@@ -19,7 +19,7 @@ const TB_FLOORS = [
   [['Pizza kitchen', '🍕', 1], ['Penthouse', '🛁', 0], ['Arcade', '🕹️', 4], ['Haunted hotel', '👻', 5], ['Meteorite museum', '☄️', 5], ['Print shop', '🖨️', 2]],
   [['Whale tank', '🐋', 3], ['Dragon’s nest', '🐉', 5], ['Bowling alley', '🎳', 4], ['Roller coaster', '🎢', 4], ['Cinema', '🎬', 4], ['Clock works', '🕰️', 2]]].flatMap((L, w) => L.map(([n, ic, k]) => ({n, ic, w: w + 1, kind: ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'][k]})));
 const tbHigh = f => f.w + 2, tbWide = f => tbHigh(f) * 3.43;   // how many stories a floor is, and how wide: they're all the same shape, and heavier ones are bigger
-const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + tbHigh(f), 0);   // floors added so far, and stories
+const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + tbHigh(f), 0) - (g.sunk || 0);   // floors added so far, and stories
 // o: what a story level changes (see js/gmtowworld.js): tune, pool, local, job, wind, soft, lean, start, fixed
 function tbNew(rnd, solo, first, o){
   const g = {solo, slips: 0, maxr: 0, strikes: 0, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []], ...o};
@@ -71,10 +71,13 @@ const TB_EDGE = .6, tbRatio = g => Math.abs(g.lean) / tbHolds(g);   // in the st
    next one. soft: the ground gives on whichever side it's leaning */
 function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust = g.windN % w.every ? null : {d: rnd() < .5 ? -1 : 1, f: w.f * (.8 + rnd() * .4)}; }
 /* snow: {every, f}: it weighs f and lands on the top floor, so it pulls toward whichever side that floor sticks out (o: how far) */
-function tbSky(g, rnd){ if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
+/* sink: {every}: the building goes down into the ground, and the heavier the floor that just landed, the further. What's under the
+   street doesn't count toward its height any more */
+const tbSinks = f => Math.ceil(f.w / 2);
+function tbSky(g, rnd){ if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
 const tbAfter = (g, l, o) => l + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
 function tbTwist(g, rnd){
-  const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; tbSky(g, rnd);
+  const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; if (g.down){ r.sunk = tbSinks(tp); g.sunk = (g.sunk || 0) + r.sunk; } tbSky(g, rnd);
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: -1, fell: 1}; return r; }
   g.maxr = Math.max(g.maxr, tbRatio(g)); if (g.job && g.job.calm != null && tbRatio(g) > TB_EDGE){ r.strike = ++g.strikes; if (g.strikes > g.job.calm) g.over = {win: -1, quit: 1}; } return r;
 }
@@ -97,4 +100,4 @@ function tbTurn(b, top, rnd){
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
   const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(b.hand, rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
+if (typeof module !== 'undefined') module.exports = {TB, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
