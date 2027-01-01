@@ -38,6 +38,9 @@ const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; if (g.tune) return Math
 const tbSwing = (g, ok) => { const s = tbSwing0(g, ok); if (g.beat){ s.w *= 1.15; s.beat = 1; } return s; };   // beat: the drums are playing, so it goes quick, quick, slow
 const tbSwing0 = (g, ok) => g.tune ? {a: TB.a * (ok ? 1 : 1.1), w: Math.min(TB.max1, g.tune.w * (1 + tbUp(g) * g.tune.up) * (ok ? 1 : TB.fast1))} : ({a: TB.a * (ok ? 1 : g.solo ? 1.1 : TB.wide), w: g.solo ? Math.min(TB.max1, TB.w1 * (1 + tbUp(g) * TB.up1) * (ok ? 1 : TB.fast1)) : TB.w * (1 + Math.min(.6, tbUp(g) * TB.up)) * (ok ? 1 : TB.fast)});
 const tbAt = (s, ph) => s.a * Math.sin(ph);
+/* ice: it keeps going the way it was swinging once it's down: this far if it was let go at full speed in the middle, and not at all
+   from the very end of a swing. tbLand: where it comes to rest */
+const tbSkid = (g, ph) => g.ice ? g.ice * Math.cos(ph) : 0, tbLand = (g, s, ph) => tbAt(s, ph) + tbSkid(g, ph);
 /* ledge: {side, room, tip}: there's a cliff on that side (1 right, -1 left). A floor that comes down further over than room hits
    the rock and is lost, and the ledge slopes, so the building tips away from the cliff after every floor */
 const tbRock = (g, o) => !!g.ledge && o * g.ledge.side > g.ledge.room;
@@ -106,7 +109,7 @@ function tbTwist(g, rnd){
    hand: how steady they are, in seconds off (about .05 is sharp, .12 is sloppy) */
 const TB_Q = [-1.6, -.9, -.4, 0, .4, .9, 1.6], TB_QW = [.09, .15, .17, .18, .17, .15, .09];
 // letting go of f at that point of the swing: the chance it brings the tower down (a slip counts a little), and where it'd leave the lean
-function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft || g.flakes || g.ledge) nl = tbAfter(g, nl, sl ? g.floors[g.floors.length - 1].o : o); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
+function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbLand(g, s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft || g.flakes || g.ledge) nl = tbAfter(g, nl, sl ? g.floors[g.floors.length - 1].o : o); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
 // the best moment to let go of f. Returns {ph, bad, l}
 function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5){ const ph = Math.asin(o / s.a), r = tbRisk(g, f, s, ph, hand), v = r.bad * 10 + r.l * .25; if (!b || v < b.v) b = {ph, v, ...r}; } return b; }
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)
@@ -119,6 +122,6 @@ function tbTurn(b, top, rnd){
   const g = b.g; if (g.over) return null; const ok = rnd() < b.acc, s = tbSwing(g, ok); let i = ok ? tbPick(g, s, b.hand, b.bold) : tbSpite(g, s, b.hand), f = g.hands[0][i], a = tbAim(g, f, s, b.hand), roof = false;
   if (g.job) roof = ok && tbCanRoof(g); else if (ok && tbCanRoof(g) && tbTall(g) > top){ const s2 = tbSwing(g, false), x = tbAim(g, g.hands[0][tbSpite(g, s2, b.hand)], s2, b.hand).bad; roof = b.acc * a.bad + (1 - b.acc) * x > TB.nerve + b.bold * TB.nerve * 2; }   // ahead of everyone finished: stop when going on looks too risky
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
-  const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(tbSee(g, b.hand), rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
+  const r = tbDrop(g, i, tbLand(g, s, a.ph + s.w * tbNoise(tbSee(g, b.hand), rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbDue, tbOff, tbPlan, tbSame, tbSee, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
+if (typeof module !== 'undefined') module.exports = {TB, tbLand, tbSkid, tbDue, tbOff, tbPlan, tbSame, tbSee, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
