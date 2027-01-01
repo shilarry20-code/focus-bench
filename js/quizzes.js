@@ -622,11 +622,12 @@ function beginRun(g, base, items){
 // An unfinished attempt is kept on this device (fb.qrun) after every answer, so a reload, a closed tab or a crash doesn't lose
 // it: the guide's quiz page offers to pick it up again. Questions are matched by id, so editing the quiz in between is safe.
 function qrStash(){
-  if (!QR || QR.submitted || QR.past) return;
+  if (!QR || QR.past || QR.saved || (QR.submitted && !QR.grade.some(v => v === null))) return;
   const g = guideById(QR.gid); if (!g) return;
   const items = QR.items.map(it => { const qz = guideQuizzes(g).find(z => z.id === it.q), x = qz && qz.questions[it.k]; return x ? {q: it.q, x: x.id, perm: it.perm, ...(it.ty ? {ty: 1} : {})} : null; });
   store.set('fb.qrun', {gid: QR.gid, mode: QR.mode, qid: QR.qid || null, full: QR.full, bank: QR.bank, nQuizzes: QR.nQuizzes || 0, items, ans: QR.ans, flags: [...QR.flags],
-    clock: QR.clock, limit: QR.limit, spent: Date.now() - QR.t0, at: Date.now()});
+    clock: QR.clock, limit: QR.limit, spent: QR.submitted ? (QR.took || 0) : Date.now() - QR.t0, at: Date.now(),
+    ...(QR.submitted ? {submitted: true, grade: QR.grade, cleared: QR.cleared, timeUp: !!QR.timeUp} : {})});
 }
 const qrDrop = () => store.set('fb.qrun', null);
 function qrSaved(g){ const r = store.get('fb.qrun', null); return r && r.gid === g.id && Array.isArray(r.items) && r.items.length ? r : null; }
@@ -640,13 +641,17 @@ function qrResume(g){
   QR = {gid: g.id, mode: r.mode, qid: r.qid, full: r.full && items.length === r.items.length, bank: r.bank, nQuizzes: r.nQuizzes, items,
     ans: idx.map(i => r.ans[i] == null ? null : r.ans[i]), grade: items.map(() => undefined), flags: new Set(idx.map((i, j) => r.flags.includes(i) ? j : -1).filter(j => j >= 0)),
     submitted: false, saved: false, cleared: 0, onlyMissed: false, clock: r.clock, t0: Date.now() - (r.spent || 0), limit: r.limit || 0};
+  // handed in but some typed answers still waiting for you to mark them: the rest were already scored and recorded
+  if (r.submitted && Array.isArray(r.grade) && items.length === r.items.length){ Object.assign(QR, {submitted: true, grade: idx.map(i => r.grade[i] === undefined ? false : r.grade[i]), cleared: r.cleared || 0, took: r.spent || 0, timeUp: !!r.timeUp}); }
+  else if (r.submitted){ qrDrop(); toast('That attempt changed too much to pick up.'); renderGuides(); return; }
   MBV = null; MXV = null; HV = null; renderGuides(); window.scrollTo(0, 0);
 }
 function resumeCard(g){
   const r = qrSaved(g); if (!r) return '';
   const qz = r.qid && guideQuizzes(g).find(z => z.id === r.qid), name = r.mode === 'mistakes' ? 'Mistake bank practice' : r.mode === 'mixed' ? 'Mixed test' : qz ? qz.title : 'Practice quiz';
   const done = (r.ans || []).filter(a => Array.isArray(a) ? a.length : a && String(a).trim()).length;
-  return `<div class="card g-qz-resume"><div class="g-mb-info"><b>Unfinished: ${esc(name)}</b><small>${done} of ${r.items.length} answered · ${agoText(r.at)}</small></div><div class="g-mb-btns"><button class="small-btn" data-qz="discard">Discard</button><button class="small-btn accent" data-qz="resume">Pick up where you left off</button></div></div>`;
+  const left = r.submitted && Array.isArray(r.grade) ? r.grade.filter(v => v === null).length : 0;
+  return `<div class="card g-qz-resume"><div class="g-mb-info"><b>Unfinished: ${esc(name)}</b><small>${left ? `handed in · ${left} typed answer${left === 1 ? '' : 's'} to mark` : `${done} of ${r.items.length} answered`} · ${agoText(r.at)}</small></div><div class="g-mb-btns"><button class="small-btn" data-qz="discard">Discard</button><button class="small-btn accent" data-qz="resume">Pick up where you left off</button></div></div>`;
 }
 function startQuiz(g, qz, retry){
   if (retry) return beginRun(g, {mode: 'quiz', qid: qz.id, full: false, bank: qz.questions.length}, retry);
@@ -878,7 +883,7 @@ function qxSubmit(btn){
     const first = QR.items.findIndex((_, i) => !isAnswered(i)); const el = document.getElementById('qx-' + first); el && el.scrollIntoView({block: 'center', behavior: motion() === 'off' ? 'auto' : 'smooth'});
     return;
   }
-  QR.submitted = true; qrDrop();
+  QR.submitted = true;
   if (QR.clock) QR.took = Math.min(Date.now() - QR.t0, QR.limit || Infinity);
   QR.items.forEach((it, i) => {
     const c = itemQ(it); if (!c) return; const {x} = c, a = QR.ans[i];
@@ -889,7 +894,7 @@ function qxSubmit(btn){
     if (ok !== null && recordAnswer(x, ok) === 'cleared') QR.cleared++;
     if (QR.flags.has(i)) (x.st || (x.st = {seen: 0, right: 0, lastOk: null, last: 0, streak: 0, missed: false})).fl = Date.now();
   });
-  saveGuides(); qxFinish(); renderQuizRun(); window.scrollTo(0, 0);
+  saveGuides(); qxFinish(); if (QR.saved) qrDrop(); else qrStash(); renderQuizRun(); window.scrollTo(0, 0);
 }
 function qxFinish(){
   if (QR.saved || QR.grade.some(v => v === null)) return;
@@ -1271,7 +1276,7 @@ $('#page-guides').addEventListener('click', e => {
     if (QR.grade[i] !== null) return;
     const ok = b.dataset.ok === '1'; QR.grade[i] = ok;
     if (recordAnswer(itemQ(QR.items[i]).x, ok) === 'cleared') QR.cleared++;
-    saveGuides(); qxFinish(); const y = scrollY; renderQuizRun(); scrollTo(0, y);
+    saveGuides(); qxFinish(); if (QR.saved) qrDrop(); else qrStash(); const y = scrollY; renderQuizRun(); scrollTo(0, y);
   }
   else if (a === 'onlymissed'){ QR.onlyMissed = !QR.onlyMissed; renderQuizRun(); }
   else if (a === 'copy') copyQuizResults();
@@ -1285,7 +1290,8 @@ $('#page-guides').addEventListener('click', e => {
   }
   else if (a === 'quit'){
     if (!QR.submitted && QR.items.some((_, k) => isAnswered(k)) && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Leave? Answers won’t be saved'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '← Back to quizzes'; b.classList.remove('danger'); } }, 3500); return; }
-    gView = QR.gid; setGuideTab(QR.gid, 'quizzes'); QR = null; qrDrop(); renderGuides(); window.scrollTo(0, 0);
+    if (!QR.submitted || QR.saved) qrDrop();   // handed in with answers still to mark: keep it, so the card can finish it
+    gView = QR.gid; setGuideTab(QR.gid, 'quizzes'); QR = null; renderGuides(); window.scrollTo(0, 0);
   }
 });
 $('#page-guides').addEventListener('input', e => {
