@@ -26,5 +26,5 @@ def make(name, top, back=None, r=7, inset=10, lip=4):
     else: lay(sheet(rng, (i, i, i, i), r, .26), top, [(1, .9, .3), (2.2, 2.2, .2)])
     p = np.dstack([rgb, al * 255]).clip(0, 255).astype('uint8'); Image.fromarray(p).resize((S // 2, S // 2), Image.LANCZOS).save(os.path.join(out, name + '.webp'), quality=90, method=6)
 CREAM = '#fff6e2'
-for n, t, b in [('you', CREAM, '#3f74ad'), ('foe', CREAM, '#cf4b3d'), ('tip', CREAM, '#f0a93a'), ('card', CREAM, '#ee8244'), ('kraft', '#f0dfbd', None), ('gold', '#ffcf66', '#c07f1f'), ('ok', '#bfe2b6', '#3f9a5f'), ('no', '#f7c1b2', '#cf4b3d'), ('sign', '#2d2e4a', '#d9a441'), ('red', '#dc5040', '#8f2c25'), ('blue', '#3f74ad', None), ('rust', '#b8432f', None)]: make(n, t, b)
+for n, t, b in [('you', CREAM, '#3f74ad'), ('foe', CREAM, '#cf4b3d'), ('tip', CREAM, '#f0a93a'), ('card', CREAM, '#ee8244'), ('kraft', '#f0dfbd', None), ('gold', '#ffcf66', '#c07f1f'), ('ok', '#bfe2b6', '#3f9a5f'), ('no', '#f7c1b2', '#cf4b3d'), ('sign', '#2d2e4a', '#d9a441'), ('red', '#dc5040', '#8f2c25')]: make(n, t, b)
 g = tile(np.random.default_rng(8), 1); Image.fromarray(np.dstack([np.where(g > 0, 255, 0)] * 3 + [np.abs(g) * 7]).clip(0, 255).astype('uint8')).save(os.path.join(out, 'grain.webp'), quality=80)
