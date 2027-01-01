@@ -77,7 +77,7 @@ Rules:
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
 - Question types: the format above shows one of each type only so you know how to write it, not how many to make. Most of the bank, at least 80%, must be multiple choice. Use true/false for up to about 10%, select all for up to about 5%, and short answer for at most 1 question in 20 (none at all is fine, and none in a bank of fewer than 20). The app's games are played with multiple-choice and true/false questions, so the other types mostly can't be used there. Before you give me the quiz, count each type and turn any extra short-answer questions into multiple choice.
-- Calculations are multiple choice too: make each wrong choice the number I'd get from a real mistake (a skipped step, a flipped formula, the wrong figure), and say which mistake it was in its "Why not:" line.
+- Calculations are multiple choice too: make each wrong choice the number I'd get from a real mistake (a skipped step, a flipped formula, the wrong figure), and say which mistake it was in its "Why not:" line. Write every choice of a number question as a plain number ($1,250, 3.5%, 0.48), with the unit in the question, not the choices: the app sometimes asks a number question typed instead of multiple choice, so the right choice has to work as a typed answer too.
 - Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - Test the subject itself, the way the exam would. If my materials or study guide use everyday comparisons or stories to explain an idea, don't ask about them or build a question or a choice around them.
@@ -538,12 +538,22 @@ function mistakePool(g){
 }
 
 const runQuiz = id => { const g = QR && guideById(QR.gid); return g ? guideQuizzes(g).find(x => x.id === id) : null; };
-function itemQ(it){ const qz = runQuiz(it.q), x = qz && qz.questions[it.k]; return x ? {qz, x} : null; }
+function itemQ(it){ const qz = runQuiz(it.q), x = qz && qz.questions[it.k]; return x ? {qz, x: it.ty && canType(x) ? typedView(x) : x} : null; }
+// Number questions are interchangeable: a multiple-choice question whose choices are all plain numbers is sometimes asked
+// typed instead (about 1 in 4 times), marked like any typed number. The view shares the question's history (st), so the
+// answer counts toward it and the mistake bank as usual.
+const PLAIN_NUM = /^[-−]?\$?\d[\d,]*(\.\d+)?%?$/;
+const canType = x => x.type === 'mc' && x.correct.length === 1 && x.choices.length >= 2 && x.choices.every(c => PLAIN_NUM.test(String(c).replace(/\s+/g, '')));
+const TYPE_ODDS = .25;
+function typedView(x){
+  if (!x.st) x.st = {seen: 0, right: 0, lastOk: null, last: 0, streak: 0, missed: false};
+  return {...x, type: 'short', answer: x.choices[x.correct[0]], choices: [], correct: [], wn: null, from: x};
+}
 function beginRun(g, base, items){
   const quizzes = guideQuizzes(g);
   items = items.filter(it => { const qz = quizzes.find(z => z.id === it.q); return qz && qz.questions[it.k]; });
   if (!items.length){ toast('No questions to practice.'); return; }
-  QR = {gid: g.id, ...base, items: items.map(it => { const qz = quizzes.find(z => z.id === it.q); return {q: it.q, k: it.k, perm: choicePerm(qz, qz.questions[it.k])}; }),
+  QR = {gid: g.id, ...base, items: items.map(it => { const qz = quizzes.find(z => z.id === it.q), x = qz.questions[it.k]; return {q: it.q, k: it.k, perm: choicePerm(qz, x), ...(canType(x) && Math.random() < TYPE_ODDS ? {ty: 1} : {})}; }),
     ans: items.map(() => null), grade: items.map(() => undefined), flags: new Set(), submitted: false, saved: false, cleared: 0, onlyMissed: false,
     clock: QT.mode !== 'off', t0: Date.now(), limit: QT.mode === 'limit' ? QT.per * items.length * 1000 : 0};
   MBV = null; MXV = null; HV = null; renderGuides(); window.scrollTo(0, 0);
@@ -686,6 +696,9 @@ function qxCard(i){
       const wl = c => `<p class="qz-wn"><b>Why ${esc(shownLabel(it, x, c))} is wrong:</b> ${qInline(wn[c])}</p>`;
       fb = `<div class="qz-fb ${gr ? 'ok' : 'bad'}"><b>${gr ? 'Correct.' : answered ? 'Not quite.' : 'Not answered.'}</b>${gr && x.type !== 'short' ? '' : ` The answer is <b>${ans}</b>.`}
       ${mine.map(wl).join('')}${x.why ? `<p>${!gr && mine.length ? '<b>Why the answer is right:</b> ' : ''}${qInline(x.why)}</p>` : ''}${rest.length ? `<details class="qz-wnall"><summary>Why the other choices are wrong</summary>${rest.map(wl).join('')}</details>` : ''}`;
+      // asked typed: if what you typed is one of the wrong choices, say why that number is wrong
+      const hit = x.from && x.from.wn && answered && !gr ? x.from.choices.findIndex((c, k) => !x.from.correct.includes(k) && x.from.wn[k] && shortGrade(a, c) === true) : -1;
+      if (hit >= 0) fb = fb.replace('</b>.', `</b>.<p class="qz-wn"><b>Why ${esc(x.from.choices[hit])} is wrong:</b> ${qInline(x.from.wn[hit])}</p>`);
       fb += `${!gr && x.review ? `<p class="qz-rev"><b>Review:</b> ${qInline(x.review)}</p>` : ''}</div>`;
     }
   }
@@ -796,7 +809,7 @@ function qxFinish(){
     qz.last = pct; qz.best = qz.best == null ? pct : Math.max(qz.best, pct); qz.tries = (qz.tries || 0) + 1; qz.lastAt = Date.now();
     qz.scores = [...(qz.scores || []), pct].slice(-500);
     const rec = {at: Date.now(), r: QR.grade.filter(v => v === true).length, n: QR.items.length, ...(QR.took ? {time: Math.round(QR.took / 1000)} : {}), ...(QR.limit ? {lim: QR.limit / 1000} : {}), ...(QR.timeUp ? {up: 1} : {}),
-      it: QR.items.map((it, i) => { const c = itemQ(it); return {q: it.q, x: c ? c.x.id : null, a: QR.ans[i], g: QR.grade[i] === true ? 1 : 0, f: QR.flags.has(i) ? 1 : 0, p: it.perm}; })};
+      it: QR.items.map((it, i) => { const c = itemQ(it); return {q: it.q, x: c ? c.x.id : null, a: QR.ans[i], g: QR.grade[i] === true ? 1 : 0, f: QR.flags.has(i) ? 1 : 0, p: it.perm, ...(it.ty ? {t: 1} : {})}; })};
     const h = qz.hist || (qz.hist = []); h.push(rec);
     if (h.length > HIST_MAX) h.splice(0, h.length - HIST_MAX);
     h.slice(0, Math.max(0, h.length - HIST_FULL)).forEach(o => { delete o.it; });
@@ -858,7 +871,7 @@ function openAttempt(g, src, k){
   const items = r.it.map(e => {
     const qz = guideQuizzes(g).find(z => z.id === e.q), kk = qz ? qz.questions.findIndex(x => x.id === e.x) : -1, x = kk >= 0 ? qz.questions[kk] : null;
     const n = x ? (x.choices || []).length : 0, ok = Array.isArray(e.p) && e.p.length === n && e.p.every(v => v >= 0 && v < n);
-    return {q: e.q, k: kk, perm: ok ? e.p : Array.from({length: n}, (_, i) => i)};
+    return {q: e.q, k: kk, perm: ok ? e.p : Array.from({length: n}, (_, i) => i), ...(e.t && typeof e.a === 'string' ? {ty: 1} : {})};
   });
   const before = Math.max(0, (hs.o.tries || 0) - hs.h.length);
   QR = {gid: g.id, mode: src === 'mixed' ? 'mixed' : 'quiz', qid: src === 'mixed' ? null : src, full: true, bank: 0, items,
