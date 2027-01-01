@@ -1,20 +1,28 @@
-"""Splits the street picture into the sky (street-sky), everything standing in front of it (street-front, see-through above
-   the roofs) and a loose cloud to drift by (cloud), all in assets/tower/bg.   python3 tools/tower-street.py street.png"""
+"""Cuts a sheet of street pieces or landmarks (on plain white) into assets/tower/street/<country>.
+   python3 tools/tower-street.py sheet.png us rowhouse flats ... watertank* ...   names in reading order; - skips a piece, and a *
+   means the sheet shows through it (legs, arches, spokes), so those gaps are cut out too. --rows 3 if there aren't three rows"""
 import sys, os
-import numpy as np
+import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as nd
-im = Image.open(sys.argv[1]).convert('RGB'); a = np.asarray(im).astype(float); H, W = a.shape[:2]; out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'bg')
-top = int(H * 430 / 768); light = a.min(2) > 212; light[:top] = True
-l, n = nd.label(light); sky = l == l[0, 0]; l, n = nd.label(~sky); front = l == l[H - 1, W // 2]   # what's joined to the ground
-front = nd.binary_fill_holes(nd.binary_opening(front, iterations=1)); al = nd.gaussian_filter(nd.binary_erosion(front, iterations=1).astype(float), .7); al[H - 3:] = 1; al[top + 60:, :2] = front[top + 60:, :2]; al[top + 60:, -2:] = front[top + 60:, -2:]
-Image.fromarray(np.dstack([a, al * 255]).astype('uint8')).crop((0, top - 6, W, H)).save(os.path.join(out, 'street-front.webp'), quality=90, method=6)
-s = a.copy(); big = nd.binary_dilation(front, iterations=9)
-for x in range(W):   # behind the town the sky just carries on down
-    y = np.argmax(big[:, x]); s[y:, x] = a[max(0, y - 14):y - 2, x].mean(0)
-b = np.dstack([nd.gaussian_filter1d(s[..., c], 9, axis=1) for c in range(3)]); s = np.where(big[..., None], b, s)
-haze = a[int(H * .54):int(H * .55), W // 2 - 60:W // 2 + 60].reshape(-1, 3).mean(0); t = np.clip((np.arange(H) - H * .57) / (H * .2), 0, 1)[:, None, None]; s = s * (1 - t) + haze * t   # and melts into haze lower down
-Image.fromarray(s.astype('uint8')).save(os.path.join(out, 'street-sky.webp'), quality=88, method=6)
-k = W / 1376; x0, y0, x1, y1 = [int(v * k) for v in (70, 254, 206, 312)]; c = a[y0:y1, x0:x1]; w = np.clip((c.min(2) - 196) / 40, 0, 1); l, n = nd.label(w > .5); m = l == np.argmax(np.bincount(l.ravel())[1:]) + 1; w = nd.gaussian_filter(nd.binary_fill_holes(m).astype(float), .6)
-Image.fromarray(np.dstack([c, w * 255]).astype('uint8')).save(os.path.join(out, 'cloud.webp'), quality=92, method=6)
-print(W, H, 'front from', top - 6)
+A = sys.argv[1:]; R = 3
+if '--rows' in A: i = A.index('--rows'); R = int(A[i + 1]); del A[i:i + 2]
+src, land, names = A[0], A[1], A[2:]; out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'street', land); os.makedirs(out, exist_ok=True)
+a = np.asarray(Image.open(src).convert('RGB')).astype(float); H, W = a.shape[:2]; bg = np.median(np.concatenate([a[:8].reshape(-1, 3), a[-8:].reshape(-1, 3)]), axis=0); d = np.abs(a - bg).max(2); sat = a.max(2) - a.min(2); C = (len(names) + R - 1) // R
+m = ((d > 26) | (sat > 18)).astype('uint8'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3))); l, n = nd.label(m); obj = nd.find_objects(l)
+# every piece belongs to the cell its middle is in, so loose bits stay with it
+cell = {}
+for i, o in enumerate(obj):
+    if (l[o] == i + 1).sum() < 40: continue
+    cy, cx = (o[0].start + o[0].stop) / 2, (o[1].start + o[1].stop) / 2; cell.setdefault((int(cy / H * R), int(cx / W * C)), []).append(i + 1)
+K = sorted(cell); assert len(K) == len(names), (len(K), K)
+for key, nm in zip(K, names):
+    if nm == '-': continue
+    op = nm.endswith('*'); nm = nm.rstrip('*'); k = np.isin(l, cell[key]).astype('uint8'); raw = k.copy(); cs, _ = cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); k = cv2.drawContours(np.zeros_like(k), cs, -1, 1, -1)
+    if op:
+        gl, gn = nd.label(k & ((d < 30) & (sat < 12)).astype('uint8'))
+        sz = nd.sum(np.ones_like(gl), gl, range(1, gn + 1)) if gn else []; k[np.isin(gl, [g + 1 for g, s in enumerate(sz) if s > 5])] = 0
+    for _ in range(6): k[(cv2.erode(k, np.ones((3, 3)), borderValue=1) == 0) & (d < 105) & (sat < 20) & (a.min(2) > 120)] = 0   # the pale rim and the shadow on the sheet
+    k = cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((2, 2))); k = k if op else cv2.erode(k, cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)), borderValue=1)
+    core = cv2.erode(k, np.ones((3, 3)), borderValue=1) > 0; core = core if core.sum() > 50 else k > 0; ix = nd.distance_transform_edt(~core, return_indices=True, return_distances=False); thin = nd.distance_transform_edt(~core) > 2.2; c = np.where((core | thin)[..., None], a, a[tuple(ix)]); al = cv2.GaussianBlur(k.astype(float), (0, 0), .6)
+    ys, xs = np.where(k > 0); q = np.s_[max(0, ys.min() - 1):ys.max() + 1, max(0, xs.min() - 1):xs.max() + 2]; im = Image.fromarray(np.dstack([c, al * 255])[q].clip(0, 255).astype('uint8')); im.save(os.path.join(out, nm + '.webp'), quality=90, method=6); print(nm, *im.size)
