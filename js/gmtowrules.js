@@ -23,12 +23,13 @@ const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n
 // o: what a story level changes (see js/gmtowworld.js): tune, pool, local, job, wind, soft, lean, start, fixed
 function tbNew(rnd, solo, first, o){
   const g = {solo, slips: 0, maxr: 0, strikes: 0, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []], ...o};
-  if (g.start) g.floors.push(...g.start.map(f => ({...f}))); tbSky(g, rnd); if (g.fixed){ g.hands[0] = g.fixed.map(f => ({...f})); return g; }
-  for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (solo ? TB.solo : TB.hand)) g.hands[h].push(tbFloor(g, h, rnd)); return g;
+  if (g.start) g.floors.push(...g.start.map(f => ({...f}))); tbSky(g, rnd); if (g.fixed){ g.hands[0] = g.fixed.map(f => ({...f})); tbPlan(g, rnd); return g; }
+  for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (solo ? TB.solo : TB.hand)) g.hands[h].push(tbFloor(g, h, rnd)); tbPlan(g, rnd); return g;
 }
 // a new floor for someone's hand: nothing they've just seen, and never more than two of a weight
 function tbFloor(g, h, rnd){
   const want = g.job && tbNeeds(g).find(n => !g.hands[h].some(f => f.n === n)); if (want) return {...tbKind(want)};   // what the order needs is never missing for long
+  if (g.ask && g.floors.length <= g.ask.at && !g.hands[h].some(f => f.kind === g.ask.kind)){ const A = [...(g.pool || TB_FLOORS), ...(g.local || [])].filter(f => f.kind === g.ask.kind); if (A.length) return {...A[Math.floor(rnd() * A.length)]}; }   // and there's always one of what the plan wants
   let k = 0, w; do w = 1 + Math.floor(rnd() * 5); while (k++ < 20 && g.hands[h].filter(x => x.w === w).length > 1);
   const held = [...g.hands[0], ...g.hands[1]].map(f => f.n), own = g.local && rnd() < .5 ? g.local.filter(f => f.w === w && !held.includes(f.n)) : [], L = own.length ? own : (g.pool || TB_FLOORS).filter(f => f.w === w), up = g.floors.slice(-6).map(f => f.n), A = L.filter(f => !held.includes(f.n) && !up.includes(f.n)), B = L.filter(f => !held.includes(f.n)), P = A.length ? A : B.length ? B : L; return {...P[Math.floor(rnd() * P.length)]};
 }
@@ -45,7 +46,7 @@ const tbSloppy = (g, was, l, n) => !g.solo && Math.abs(l) > tbHolds(g, n) * TB.y
 const tbKnock = (g, f, o) => g.lean + (tbRock(g, o) ? -1 : 1) * Math.sign(o) * f.w * .35;
 /* floor i (or the roof) comes down o from the middle. Returns {slip, fell} */
 function tbDrop(g, i, o, rnd, roof){
-  const me = g.who, r = {}, left = g.fixed; was = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
+  const me = g.who, r = {}, left = g.fixed, was = g.before = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
   if (tbSlips(g, o)){ r.slip = 1; r.rock = tbRock(g, o); if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) { g.floors.push({...f, o, by: me}); if (g.feast && g.feast === f.kind){ g.bonus = (g.bonus || 0) + tbHigh(f); r.gold = tbHigh(f); g.floors[g.floors.length - 1].gold = 1; } } }
   if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.solo && !left) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: g.solo ? -1 : 1 - me, fell: 1}; return r; }
@@ -86,8 +87,17 @@ const tbAfter = (g, l, o) => l - (g.ledge ? g.ledge.side * g.ledge.tip : 0) + (g
 /* picky: {every: how many times they'll put up with it}: two floors of the same kind in a row (Homes, Food...) gets a complaint,
    and one too many loses you the job */
 const tbSame = (g, f) => !!g.picky && !!f && f.kind === g.floors[g.floors.length - 1].kind;
+/* plan: {every}: every so many floors, the building plan says what kind has to go in. ask: {at, kind}: which floor that is, and you
+   always know the next one, so you can keep one back. The wrong kind gets sent away again and the turn's gone */
+const tbDue = g => !!g.ask && g.floors.length === g.ask.at, tbOff = (g, f) => tbDue(g) && !!f && f.kind !== g.ask.kind;
+function tbPlan(g, rnd){
+  if (!g.plan) return; const H = g.hands[0], any = () => H[Math.floor(rnd() * H.length)].kind; if (!H.length){ g.ask = null; return; }
+  if (!g.ask || g.floors.length > g.ask.at) g.ask = g.fixed && H.length < g.plan.every ? null : {at: g.floors.length - 1 + g.plan.every, kind: any()}; else if ((g.fixed || tbDue(g)) && !H.some(f => f.kind === g.ask.kind)) g.ask.kind = any();
+}
 function tbTwist(g, rnd){
-  const r = {}; if (g.over) return r; if (g.picky && g.floors.length > (g.seenUp || 1)){ const F = g.floors, k = F[F.length - 1].kind; if (k === F[F.length - 2].kind){ r.fuss = g.fuss = (g.fuss || 0) + 1; r.kind = k; if (g.fuss > g.picky.every){ g.over = {win: -1, quit: 1, fussy: 1}; return r; } } } g.seenUp = g.floors.length; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; if (g.down){ r.sunk = tbSinks(tp); g.sunk = (g.sunk || 0) + r.sunk; } tbSky(g, rnd);
+  const r = {}; if (g.over) return r;
+  if (g.ask && g.floors.length - 1 === g.ask.at){ const f = g.floors[g.ask.at]; if (f.kind === g.ask.kind) r.pass = 1; else { r.back = f; r.kind = g.ask.kind; g.floors.pop(); g.lean = g.before; g.sent = (g.sent || 0) + 1; if (g.fixed) g.hands[0].push({...tbKind(f.n)}); tbSky(g, rnd); tbPlan(g, rnd); return r; } }
+  if (g.picky && g.floors.length > (g.seenUp || 1)){ const F = g.floors, k = F[F.length - 1].kind; if (k === F[F.length - 2].kind){ r.fuss = g.fuss = (g.fuss || 0) + 1; r.kind = k; if (g.fuss > g.picky.every){ g.over = {win: -1, quit: 1, fussy: 1}; return r; } } } g.seenUp = g.floors.length; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; if (g.down){ r.sunk = tbSinks(tp); g.sunk = (g.sunk || 0) + r.sunk; } tbSky(g, rnd); tbPlan(g, rnd);
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: -1, fell: 1}; return r; }
   g.maxr = Math.max(g.maxr, tbRatio(g)); if (g.job && g.job.calm != null && tbRatio(g) > TB_EDGE){ r.strike = ++g.strikes; if (g.strikes > g.job.calm) g.over = {win: -1, quit: 1}; } return r;
 }
@@ -100,7 +110,7 @@ function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => {
 // the best moment to let go of f. Returns {ph, bad, l}
 function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5){ const ph = Math.asin(o / s.a), r = tbRisk(g, f, s, ph, hand), v = r.bad * 10 + r.l * .25; if (!b || v < b.v) b = {ph, v, ...r}; } return b; }
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)
-function tbPick(g, s, hand, bold = .5){ let b = -1, v = -1e9; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = (tbSame(g, f) ? -3 : 0) + (g.feast && g.feast === f.kind ? tbHigh(f) * .25 : 0) - r.bad * (g.solo ? 14 : 10) - r.l * .25 + f.w * (g.solo ? .35 * bold * 2 : .22); if (x > v){ v = x; b = i; } }); return b; }
+function tbPick(g, s, hand, bold = .5){ let b = -1, v = -1e9; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = (tbSame(g, f) ? -3 : 0) + (!g.ask || f.kind !== g.ask.kind ? (tbDue(g) ? -9 : 0) : tbDue(g) || g.hands[g.who].filter(y => y.kind === f.kind).length > 1 ? 0 : -1.5) + (g.feast && g.feast === f.kind ? tbHigh(f) * .25 : 0) - r.bad * (g.solo ? 14 : 10) - r.l * .25 + f.w * (g.solo ? .35 * bold * 2 : .22); if (x > v){ v = x; b = i; } }); return b; }
 function tbSpite(g, s, hand){ let b = -1, v = -1; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = r.bad * 10 + r.l * .25 + f.w * .01; if (x > v){ v = x; b = i; } }); return b; }
 const tbSee = (g, hand) => g.mist ? hand * 1.6 : hand;   // how much worse everyone is when they can't see
 const tbNoise = (hand, rnd) => hand * (rnd() + rnd() + rnd() - 1.5) * 2;
@@ -111,4 +121,4 @@ function tbTurn(b, top, rnd){
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
   const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(tbSee(g, b.hand), rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbSame, tbSee, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
+if (typeof module !== 'undefined') module.exports = {TB, tbDue, tbOff, tbPlan, tbSame, tbSee, tbRock, tbSinks, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};
