@@ -30,7 +30,7 @@ function tbNew(rnd, solo, first, o){
 function tbFloor(g, h, rnd){
   const want = g.job && tbNeeds(g).find(n => !g.hands[h].some(f => f.n === n)); if (want) return {...tbKind(want)};   // what the order needs is never missing for long
   let k = 0, w; do w = 1 + Math.floor(rnd() * 5); while (k++ < 20 && g.hands[h].filter(x => x.w === w).length > 1);
-  const own = g.local && rnd() < .5 ? g.local.filter(f => f.w === w) : [], L = own.length ? own : (g.pool || TB_FLOORS).filter(f => f.w === w), held = [...g.hands[0], ...g.hands[1]].map(f => f.n), up = g.floors.slice(-6).map(f => f.n), A = L.filter(f => !held.includes(f.n) && !up.includes(f.n)), B = L.filter(f => !held.includes(f.n)), P = A.length ? A : B.length ? B : L; return {...P[Math.floor(rnd() * P.length)]};
+  const held = [...g.hands[0], ...g.hands[1]].map(f => f.n), own = g.local && rnd() < .5 ? g.local.filter(f => f.w === w && !held.includes(f.n)) : [], L = own.length ? own : (g.pool || TB_FLOORS).filter(f => f.w === w), up = g.floors.slice(-6).map(f => f.n), A = L.filter(f => !held.includes(f.n) && !up.includes(f.n)), B = L.filter(f => !held.includes(f.n)), P = A.length ? A : B.length ? B : L; return {...P[Math.floor(rnd() * P.length)]};
 }
 const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; if (g.tune) return Math.max(TB.min1, g.tune.hold - n * g.tune.tight); return g.solo ? Math.max(TB.min1, TB.hold1 - n * TB.tight1) : Math.max(3, 5.8 - n * .13); };   // how far it can lean
 // the swing for one drop: a: how far either side, w: how fast. ok: the question was answered right
