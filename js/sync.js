@@ -16,7 +16,7 @@
 
 const SYNC_FILE = 'focus-bench-sync.json', SYNC_DESC = 'Focus Desk sync', SYNC_API = 'https://api.github.com';
 const SYNC_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=' + encodeURIComponent('Focus Desk sync');
-const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Jan 1 · 599';
+const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Jan 1 · 600';
 let syncRemoteSum = null;
 const RANKED_LOCAL = new Set(['cur', 'lastSim', 'lastSlice', 'simV', 'rar', 'rv', 'para', 'v', 'bots', 'prev', 'last']);
 let SYNC = store.get('fb.sync', {});                     // {token, gist, login, last, err}
@@ -124,7 +124,9 @@ function mergeGuide(a, b){                     // a is the newer version; keep q
     const seen = new Map(); [...(o.hist || []), ...(q.hist || [])].forEach(h => { if (h && h.at && !seen.has(h.at)) seen.set(h.at, h); });
     q.hist = [...seen.values()].sort((x, y) => x.at - y.at).slice(-500);
     q.hist.slice(0, Math.max(0, q.hist.length - 50)).forEach(h => { delete h.it; });
-    q.tries = Math.max(q.tries || 0, o.tries || 0);
+    // each question's record (seen, right, in the mistake bank) comes from whichever device answered it last
+    const ost = new Map((o.questions || []).map(x => [x.id, x.st])); (q.questions || []).forEach(x => { const b2 = ost.get(x.id); if (b2 && (!x.st || (b2.last || 0) > (x.st.last || 0))) x.st = clone(b2); });
+    q.tries = Math.max(q.tries || 0, o.tries || 0, q.hist.length);
     if (o.best != null) q.best = q.best == null ? o.best : Math.max(q.best, o.best);
     if ((o.scores || []).length > (q.scores || []).length) q.scores = o.scores;
   });

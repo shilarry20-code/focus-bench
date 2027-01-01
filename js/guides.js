@@ -320,17 +320,20 @@ function parseGuides(text, fileName){
   const pieces = starts.length ? starts.map((s, k) => ({meta: s.meta, body: text.slice(s.end, k + 1 < starts.length ? starts[k + 1].at : text.length)}))
     : [{meta: {}, body: text}];
   if (starts.length && starts[0].at > 0 && text.slice(0, starts[0].at).trim()) pieces.unshift({meta: {}, body: text.slice(0, starts[0].at)});
-  return pieces.map(p => {
+  const lostAll = [];
+  const out = pieces.map(p => {
     let body = p.body.replace(/^\n+|\s+$/g, ''), title = p.meta.title;
     const h1 = body.match(/^#\s+(.+)\n?/);
     if (!title && h1) title = h1[1].trim();
     if (h1 && title && h1[1].trim().toLowerCase() === title.toLowerCase()) body = body.slice(h1[0].length).replace(/^\n+/, '');
     // practice quizzes can ride along at the end of a guide, each starting with a "quiz:" front-matter block
-    const qAt = quizStart(body), quizzes = qAt >= 0 ? parseQuizzes(body.slice(qAt)) : [];
+    const qAt = quizStart(body), quizzes = qAt >= 0 ? parseQuizzes(body.slice(qAt)) : []; if (qAt >= 0) lostAll.push(...QZ_LOST);
     if (qAt >= 0) body = body.slice(0, qAt).replace(/\s+$/, '');
     const g = makeGuide({...p.meta, title: title || base || 'Imported guide', body}); g.quizzes = quizzes;
     return g;
   }).filter(g => g.body.trim() || g.quizzes.length || g.title !== 'Imported guide');
+  if (typeof QZ_LOST !== 'undefined') QZ_LOST = lostAll;
+  return out;
 }
 function importGuides(list, replace){
   let added = 0, replaced = 0;
@@ -796,6 +799,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - A {{blank}} hides one key term, number or short fact worth remembering (never a phrase like "which element" or "it gets smaller"), and a sentence holds at most one. Each blank becomes its own flashcard and game question, shown with the rest of its sentence.
 - In a practice quiz, make at least 80% of the questions multiple choice, calculations included (each wrong choice is the number a real mistake would give, and every choice of a number question is a plain number with the unit in the question, since the app sometimes asks those typed), and most of the rest true/false. A short-answer question (an "Answer:" line with no choices, which I type in) is only for an answer that is one exact number, at most 1 question in 20, and none in a quiz of fewer than 20. The app's games are played with multiple-choice and true/false questions.
 - Add pictures wherever one would help me understand faster than words: structures and their parts, cycles and processes, graphs and curves, maps, timelines, layouts, how pieces fit together. Most units should have at least one. Use real images from the web, written as ![caption](link) on a line of its own, with a caption that says what to look at. Don't draw pictures yourself. Each link must go straight to the image file (ending in .png, .jpg, .jpeg, .gif, .svg or .webp), not to a web page about it. Prefer Wikimedia Commons (links that start with https://upload.wikimedia.org/), because those links last. Only use a link you have checked or are sure exists, since a made-up link shows a broken picture; if you can't find a real image for something, leave the picture out.
+- Get every fact right, because I learn from this guide. Before you finish, check every fact, number, worked example, check and quiz answer again (redo the calculations), and make sure each Why agrees with its answer. If my materials leave something unclear or disagree with the usual answer in the field, follow my materials and say so in the guide instead of guessing. In a quiz, never name a choice by its letter in a Why or Why not line, since the app shuffles the choices.
 - Be complete without padding: explain, don't repeat.`;
 const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
 
@@ -841,7 +845,7 @@ function openImport(){
   const show = () => {
     const n = gImportFound.length, btn = $('#gImpModal [data-gi="go"]');
     $('#gImpFound').innerHTML = n ? `<b>${n} guide${n === 1 ? '' : 's'} found</b><ul>${gImportFound.map(g => { const p = guideProgress(g), ex = GUIDES.some(x => x.title.toLowerCase() === g.title.toLowerCase() && (x.cls || '').toLowerCase() === (g.cls || '').toLowerCase());
-      return `<li><b>${esc(g.title)}</b>${g.cls ? ` · ${esc(g.cls)}` : ''}${g.exam ? ` · exam ${esc(g.exam)}` : ''}<small>${[p.total ? `${p.total} checklist items` : '', p.qa ? `${p.qa} questions` : '', ex ? 'already exists' : 'new'].filter(Boolean).join(' · ')}</small></li>`; }).join('')}</ul>` : '';
+      return `<li><b>${esc(g.title)}</b>${g.cls ? ` · ${esc(g.cls)}` : ''}${g.exam ? ` · exam ${esc(g.exam)}` : ''}<small>${[p.total ? `${p.total} checklist items` : '', p.qa ? `${p.qa} questions` : '', (g.quizzes || []).length ? `${g.quizzes.length} practice quiz${g.quizzes.length === 1 ? '' : 'zes'} (${g.quizzes.reduce((t, q) => t + q.questions.length, 0)} questions)` : '', ex ? 'already exists' : 'new'].filter(Boolean).join(' · ')}</small></li>`; }).join('')}</ul>${typeof qzCheckHtml === 'function' ? qzCheckHtml(gImportFound.flatMap(g => g.quizzes || [])) : ''}` : '';
     btn.disabled = !n; btn.textContent = n ? `Import ${n} guide${n === 1 ? '' : 's'}` : 'Import';
   };
   $('#gImpText').oninput = () => { gImportFound = $('#gImpText').value.trim() ? parseGuides($('#gImpText').value) : []; show(); };
