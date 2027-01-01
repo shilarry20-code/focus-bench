@@ -2,7 +2,8 @@
    Plain blocks, to find out whether the game is any good before there's art. Not in the app yet: it runs from
    tools/tower-test. The rules are in js/gmtowrules.js. Three modes, one way to build:
    answer, pick a floor (or have it picked for you), then let go of it as it swings on the crane.
-   Battle (two builders, one tower), Climb (alone) and Skyline (a lobby of eight, everyone on their own tower). */
+   Battle (two builders, one tower), Climb (alone) and Skyline (a lobby of eight, everyone on their own tower).
+   Story is Climb with a job to do: its levels are in js/gmtowworld.js and its maps in js/gmtowstory.js. */
 {
 const $ = s => document.querySelector(s), cv = $('#cv'), cx = cv.getContext('2d');
 const NP = 8, SH = 20, PX = f => tbWide(f) * NP, HT = f => tbHigh(f) * SH, FALL = .2;
@@ -11,7 +12,7 @@ const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) 
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const NAMES = ["sarah_bernier", "sher13", "corduroy_canvas", "bauble.jamison", "process.ptsd", "window.pastel", "SpudTiny", "graphic_raccoon", "akuvalis", "maidatorp02", "meredith.h4", "Cyclonez7", "KingTorris793", "larry.eigenvalue", "lil_turkey", "idellahirthe", "xX_Alexanne_Xx", "Chukwub413", "itsclotilde", "supplyruinedme02", "xX_Mavshade_Xx", "krebs_d2205", "freudian_m07", "Daxrin02TTV", "friesicebreaker", "raspberry.lox", "XxTroyxX", "jack_b07", "nachocod11", "CyranTTV", "filmenjoyer06", "dotinghustle", "Ozzyfeta", "shany.marquardt", "tempuraknuckle39", "skimmed_it_all", "parfaitquail", "lunar_cinema", "modernruinedme", "Ploofendive", "Eldzar3k_TTV", "faint_velocity", "grizzledelver", "3amsnack"];   // a few of the app's players, for the test page
-let W = 0, H = 0, G = null, save = Object.assign({city: [], acc: [], seen: {}, climb: 0, wins: 0, sky: 0}, store.get('tw.v5', {}));
+let W = 0, H = 0, G = null, save = Object.assign({city: [], acc: [], seen: {}, climb: 0, wins: 0, sky: 0, story: {}}, store.get('tw.v5', {}));
 let CALM = store.get('tw.calm', matchMedia('(prefers-reduced-motion:reduce)').matches);
 const keep = () => store.set('tw.v5', save), storyN = n => `${n} stories`;
 
@@ -34,15 +35,20 @@ const fx = {thud: w => noise(.28, 130 + 60 * (3 - w), .5 + .15 * w), crack: () =
 const look = () => ({ld: 0, tilt: 0, shake: 0, bits: null, drop: null, puff: [], roof: 0, sw: null, loosebit: null});   // ld: the lean as it's drawn. sw: the swing going on (tbSwing), ph how far through it is
 const myAcc = () => save.acc.length > 5 ? save.acc.reduce((a, b) => a + b, 0) / save.acc.length : .72;
 const near = d => clamp(myAcc() - .02 + (rnd() - .5) * d, .5, .92);
-function start(mode){
+// floors from the countries you've finished a landmark in turn up in the other modes too
+const pool = () => [...TB_FLOORS, ...TS_LANDS.filter(l => l.cities.some(c => TS_LEVELS[c.id] && save.story[`${c.id}/7`] && c.id !== 'hometown')).flatMap(l => l.floors)];
+function start(mode, lv){
+  if (mode === 'story' && !lv) return ST.show();
+  dress(lv ? lv.city : null);
   const nm = NAMES.slice().sort(() => rnd() - .5);
-  G = {mode, t: null, v: look(), deck: [], hov: -1, pick: null, phase: '', busy: true, cam: 0, zone: 0, missed: [], back: [], turn: 0, asked: 0, right: 0, over: false, note: null};
+  G = {mode, t: null, v: look(), deck: [], hov: -1, pick: null, phase: '', busy: true, cam: 0, zone: 0, missed: [], back: [], turn: 0, asked: 0, right: 0, over: false, note: null, lv, pool: pool()};
   if (mode === 'battle') G.foe = {n: nm[0], acc: near(.16), hand: .06 + rnd() * .06};
-  if (mode === 'sky') G.lobby = nm.slice(0, TB.lobby - 1).map(n => ({n, g: tbNew(rnd, true), acc: near(.3), hand: .05 + rnd() * .08, bold: .2 + rnd() * .8, v: look()}));
+  if (lv){ G.L = TS_LEVELS[lv.city][lv.i]; const r = G.L.rival; if (r) G.lobby = [{n: r.n || TS_WHO[r.who][0], g: tbNew(rnd, true, 0, tsOpts(lv.city, lv.i, true)), acc: r.acc, hand: r.hand, bold: .5, v: look()}]; }
+  if (mode === 'sky') G.lobby = nm.slice(0, TB.lobby - 1).map(n => ({n, g: tbNew(rnd, true, 0, {pool: G.pool}), acc: near(.3), hand: .05 + rnd() * .08, bold: .2 + rnd() * .8, v: look()}));
   document.body.dataset.mode = mode; raise();
 }
 function raise(){
-  const g = G, solo = g.mode !== 'battle'; g.t = tbNew(rnd, solo, solo || rnd() < .5 ? 0 : 1); g.v = look(); g.cam = g.eye = g.pan = g.panTo = 0; g.q = 1; whole(false); wide(false); g.hov = -1; g.phase = ''; g.busy = true; hud();
+  const g = G, solo = g.mode !== 'battle'; g.t = tbNew(rnd, solo, solo || rnd() < .5 ? 0 : 1, g.lv ? tsOpts(g.lv.city, g.lv.i) : {pool: g.pool}); g.v = look(); g.cam = g.eye = g.pan = g.panTo = 0; g.q = 1; whole(false); wide(false); g.hov = -1; g.phase = ''; g.busy = true; hud();
   if (solo){ myTurn(g); return; }
   card(`<h1>You against ${esc(g.foe.n)}</h1><p>One tower, and you take turns building it. Use up all your floors first to win. Knock it over and you lose.</p><p>${g.t.who ? `${esc(g.foe.n)} goes first.` : 'You go first.'}</p>${go('go', 'Start building')}`, () => { if (g.t.who) foeTurn(g); else myTurn(g); }, 'face');
 }
@@ -75,6 +81,7 @@ async function say(s, ms = 1500){ const e = $('#say'), n = ++sayN; e.textContent
 async function myTurn(g){
   g.busy = true; g.phase = 'ask'; g.turn++; hud(); await wait(g.turn > 1 ? 250 : 0); if (G !== g) return; await hear(g); if (G !== g) return;
   const old = g.back.length && g.back[0].at <= g.turn ? g.back.shift() : null, q = old ? old.q : nextQ(), ok = await ask(q, old ? 'You missed this one before' : ''); if (G !== g) return; let i;
+  if (!ok && !g.t.hands[0].length){ g.back.push({q, at: g.turn + TB.back}); say('You lose a turn', 1400); await wait(1100); if (G === g) after(g); return; }   // nothing left to pick but the roof
   if (ok) i = await choose(g, 'mine'); else { g.back.push({q, at: g.turn + TB.back}); i = await sent(g, tbSpite(g.t, tbSwing(g.t, false), .09), g.foe ? 'They pick for you' : 'The wind picks for you'); }
   if (G !== g) return; await drop(g, i, ok); if (G === g) after(g);
 }
@@ -100,13 +107,26 @@ async function drop(g, i, ok){
   if (r.slip){ v.loosebit = {f: roof ? null : f, x: top.x + o * NP, y: top.y - HT(f) / 2, a: 0, vx: Math.sign(o) * 130, vy: 60, vr: Math.sign(o) * 2.4}; fx.crack(); g.note = {s: 'It slid off!', at: 0}; if (!me && !r.fell) pop('face-worried', 1500); } else { fx.thud(f.w); v.puff.push({k: 0}); v.roof = roof ? {o} : 0; }
   v.shake = .2 * f.w; hud(); if (r.extra && !r.fell){ g.note = null; say(`${r.slip ? 'It slid off! ' : 'Too crooked! '}${me ? 'They' : 'You'} get an extra floor`, 2000); } await wait(r.extra ? 1700 : r.slip ? 1100 : 750); if (G !== g) return;
   if (r.fell) return topple(g);
-  if (roof && !r.slip){ say('The roof is on!', 1600); pop('cheer', 2800); if (g.lobby) wide(true); else whole(true); await wait(3000); }   // and a look at the whole thing, or at everybody's
+  if (g.lv && !t.over){ await place2(g); if (G !== g) return; if (t.over && t.over.fell) return topple(g); }
+  if (roof && !r.slip){ say('The roof is on!', 1600); pop('cheer', 2800); if (g.lobby && !g.lv) wide(true); else whole(true); await wait(3000); }   // and a look at the whole thing, or at everybody's
+}
+// Story: what the place does to your tower once the floor's down, and what the customer thinks of it
+async function place2(g){
+  const r = tbTwist(g.t, rnd); if (r.gust){ G.gustN = {d: r.gust.d, k: 0}; fx.wind(); say(r.gust.d < 0 ? 'A gust to the left!' : 'A gust to the right!', 1500); g.v.shake = .5; await wait(1300); } else if (g.t.soft && Math.abs(r.moved) > .05){ noise(.5, 110, .4); g.note = {s: 'The ground gives…', at: 0}; await wait(700); }
+  if (G !== g) return; hud(); if (r.strike && !r.fell){ pop('face-worried', 1900); say(g.t.over ? 'That’s it, they’re leaving!' : g.t.job.calm > r.strike ? 'Too wobbly!' : 'Too wobbly! One more and they’ll walk away', 2100); await wait(1700); }
 }
 async function topple(g){
   const d = Math.sign(g.t.lean) || 1; fx.crack(); say(['Whoa…', 'Hold on…', 'Oh no…'][Math.floor(rnd() * 3)], 900); await tween(1000, k => { g.v.tilt = d * (2 * k + .4 * Math.sin(k * 22)); }); if (G !== g) return; await tween(420, k => { g.v.tilt = d * (2 + 6 * k * k); }); if (G !== g) return;
   pop(g.foe && g.t.over.win === 0 ? 'cheer' : 'uhoh'); collapse(g.t, g.v, cxOf(), 1, g.eye / g.K); await wait(1900);
 }
-function after(g){ if (g.mode === 'sky') return lobbyGo(g); if (g.t.over) return ended(g); hud(); g.t.who ? foeTurn(g) : myTurn(g); }
+// Story, against somebody: they take their turn when yours is over, and the first roof on wins
+async function rivalGo(g){
+  const x = g.lobby[0]; if (g.t.over || x.g.over) return g.t.over ? ended(g) : myTurn(g); g.busy = true; const was = tbTall(x.g), r = tbTurn(x, 0, rnd), o = x.g.over; hud();
+  if (o && o.fell){ collapse(x.g, x.v, x.x || 0, g.K, g.eye); say(`${x.n} knocked it over!`, 2000); await wait(1700); if (G === g) myTurn(g); return; }
+  if (o && o.roof){ x.v.roof = {o: 0}; g.t.over = {win: -1, late: 1}; say(`${x.n} finished first`, 2200); pop('uhoh', 2400); await wait(2300); if (G === g) ended(g); return; }
+  await wait(500); if (G === g) myTurn(g);
+}
+function after(g){ if (g.lv && g.lobby) return rivalGo(g); if (g.mode === 'sky') return lobbyGo(g); if (g.t.over) return ended(g); hud(); g.t.who ? foeTurn(g) : myTurn(g); }
 
 /* ---- Skyline: everyone else takes their turn at once ---- */
 const best = g => { let b = null; for (const x of all(g)) if (x.g.over && x.g.over.roof && (!b || tbTall(x.g) > tbTall(b.g) || (tbTall(x.g) === tbTall(b.g) && x.at < b.at))) b = x; return b; };
@@ -129,10 +149,16 @@ function ended(g){
     const w = t.over.win, F = esc(g.foe.n), h = t.over.out ? (w ? `${F} used up their floors first` : 'You used up all your floors!') : w ? 'You brought it down' : `${F} brought it down!`;
     if (!w){ save.wins++; built(g, 1); } return card(`<h1>${w ? `${F} wins` : 'You win!'}</h1><p>${h}${h.endsWith('!') ? '' : '.'}</p><p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('battle', 'Rematch')}${go('menu', 'Pick another mode', 1)}`, null, w ? 'uhoh' : 'cheer');
   }
-  const ok = !!t.over.roof; built(g, ok);
+  const ok = !!t.over.roof; if (g.lv) return storyEnd(g, ok, n); built(g, ok);
   if (g.mode === 'climb'){ const rec = ok && n > save.climb; if (rec) save.climb = n; keep(); return card(`<h1>${ok ? 'The roof is on' : 'It all came down'}</h1>${nums}<p>${rec ? 'That’s your tallest one yet.' : ok ? `Your tallest is ${save.climb}.` : `No roof, so it doesn’t count.${save.climb ? ` Your tallest is still ${save.climb}.` : ''}`}</p>${missedL(g)}${go('climb', 'Build another')}${go('menu', 'Pick another mode', 1)}`, null, ok ? 'cheer' : 'uhoh'); }
   const b = best(g); if (b && b.me){ save.sky++; keep(); }
   card(`<h1>${!b ? 'Nobody got a roof on' : b.me ? 'Tallest on the skyline!' : `${esc(b.n)} wins`}</h1><p>${!b ? 'Eight towers and not one of them finished.' : b.me ? `Your ${n} stories beat everyone.` : `They finished at ${tbTall(b.g)} stories. ${ok ? `Yours stopped at ${n}.` : `Yours came down at ${n}.`}`}</p>${board(g)}<p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('sky', 'Play again')}${go('menu', 'Pick another mode', 1)}`, null, b && b.me ? 'cheer' : ok ? 'face' : 'uhoh');
+}
+function storyEnd(g, ok, n){
+  const {city, i} = g.lv, L = g.L, k = `${city}/${i}`, old = save.story[k], o = g.t.over, s = [ok, ...L.stars.map(x => ok && tsGot(x, {g: g.t, missed: g.asked - g.right}))], last = i === 7;
+  if (ok){ const c = g.t.floors.flatMap(f => Array(tbHigh(f)).fill(f.kind)); save.story[k] = {s: s.map((x, j) => x || !!(old && old.s[j])), t: Math.max(n, old ? old.t : 0), c: old && old.t > n ? old.c : c}; keep(); }
+  const land = tsLand(tsCity(city).land), first = ok && !old && last && city !== 'hometown', why = o.late ? `${g.lobby[0].n} got a roof on first.` : o.quit ? 'It wobbled too much, so they found another builder.' : 'It all came down.';
+  card(`<div class="big3">${s.map(x => ST.star(x)).join('')}</div><h1>${ok ? last && !old ? `${tsCity(city).n} is finished!` : 'Job done!' : 'No luck this time'}</h1><p>${ok ? `${n} stories, and you got ${g.right} of ${g.asked} questions right.` : `${why} You got ${g.right} of ${g.asked} right.`}</p>${ok ? `<ul class="gl end">${L.stars.map((x, j) => `<li>${ST.star(s[j + 1])}<span>${esc(TS_STAR[x[0]](x[1]))}</span></li>`).join('')}</ul>` : ''}${first ? `<p class="unl"><b>New floors for every mode:</b> ${land.floors.map(f => `${f.ic} ${f.n}`).join(', ')}</p>` : ''}${ok && !old && L.after ? ST.lines(L.after) : ''}${missedL(g)}${ok ? go('map', 'Back to the map') + go('again', 'Build it again', 1) : go('again', 'Try again') + go('map', 'Back to the map', 1)}`, null, ok ? 'cheer' : 'uhoh');
 }
 let onGo = null;
 const DOL = n => `assets/tower/dolores/${n}.webp`; ['cheer', 'uhoh', 'face', 'face-worried', 'talk'].forEach(n => { new Image().src = DOL(n); });
@@ -140,13 +166,17 @@ const DOL = n => `assets/tower/dolores/${n}.webp`; ['cheer', 'uhoh', 'face', 'fa
 let popT = 0; function pop(n, ms = 2200){ const e = $('#pop'); e.src = DOL(n); e.classList.add('on'); clearTimeout(popT); popT = setTimeout(() => e.classList.remove('on'), ms); }
 // who: Dolores on top of the card
 function card(h, f, who){ $('#pop').classList.remove('on'); $('#card').innerHTML = (who ? `<img class="dol" src="${DOL(who)}" alt="">` : '') + h; $('#over').classList.toggle('with', !!who); onGo = f || null; $('#over').classList.add('on'); $('#over').scrollTop = 0; tip(); const b = $('#card .go'); if (b) b.focus({preventScroll: true}); }
-$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu'){ if (!TM.covers()) menu(); return; } $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
+$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu'){ if (!TM.covers()) menu(); return; } if (k === 'map') return toMap(); $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (k === 'again') start('story', G.lv); else if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
 let TM = null;   // the main menu (js/gmtowmenu.js)
+const clearG = () => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); };
+// the story's maps, and going back to them from a level
+const ST = towerStory({save: () => save, keep, noise, calm: () => CALM, start: (city, i) => { start('story', {city, i}); ST.hide(); }, leave: () => { menu(); setTimeout(() => ST.hide(), 430); }});
+async function toMap(){ const {city, i} = G.lv; await towerTown.ready(); ST.show(city, i); clearG(); }
 function menu(){
   if (!TM) TM = towerMenu({save: () => save, start, snd: () => snd, setSnd: () => $('#bSnd').click(), tips: () => { save.seen = {}; keep(); }, calm: () => CALM, setCalm: () => { CALM = !CALM; store.set('tw.calm', CALM); }, noise, COL});
-  else TM.show(); setTimeout(() => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); }, G ? 460 : 0);
+  else TM.show(); setTimeout(() => { clearG(); }, G ? 460 : 0);
 }
-$('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go('menu', 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo, 'face-worried'); }
+$('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go(G && G.lv ? 'map' : 'menu', G && G.lv ? 'Back to the map' : 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo, 'face-worried'); }
 // look up and down the tower: the mouse wheel, the arrow keys, or the button (and V) for all the way down to the street and back
 function whole(on){ if (!G) return; G.panTo = on ? G.cam : 0; panB(); }
 // the round buttons: their name, and which of their two pictures shows
@@ -167,17 +197,24 @@ function board(g){
   const dead = x => x.g.over && !x.g.over.roof ? 1 : 0, L = all(g).slice().sort((a, b) => dead(a) - dead(b) || tbTall(b.g) - tbTall(a.g) || (a.at || 99) - (b.at || 99));
   return `<ol class="brd">${L.map(x => { const o = x.g.over; return `<li class="${x.me ? 'me' : ''}${dead(x) ? ' out' : ''}"><i class="${o ? (o.roof ? 'rf' : 'dn') : ''}"></i><span>${esc(x.n)}</span><b>${o && o.fell ? 'fell' : tbTall(x.g)}</b></li>`; }).join('')}</ol>`;
 }
+// Story: the order, ticked off as you go, and what the wind's about to do
+function jobs(g){
+  const t = g.t, J = t.job, n = tbTall(t), x = g.lobby && g.lobby[0], li = (ok, s, c = '') => `<li class="${ok ? 'ok' : ''} ${c}"><i></i><span>${s}</span></li>`, miss = g.asked - g.right;
+  const star = ([k, v]) => { const bad = k === 'slip' ? t.slips : k === 'steady' ? t.maxr > TB_EDGE : k === 'smart' ? miss > v : k === 'few' ? t.floors.length - 1 - (t.start ? t.start.length : 0) > v : 0; return `<li class="s${bad ? ' bad' : ''}">${ST.star(!bad && (k !== 'tall' || n >= v))}<span>${esc(TS_STAR[k](v))}</span></li>`; };
+  return `<ul class="jl">${t.fixed ? li(!t.hands[0].length, `${t.hands[0].length} floor${t.hands[0].length === 1 ? '' : 's'} left to use`) : ''}${J.tall ? li(n >= J.tall, `${Math.min(n, 999)} of ${J.tall} stories`) : ''}${(J.order || []).map(c => li(tbMet(t, c), esc(tsSay(c)))).join('')}${J.level != null ? li(Math.abs(t.lean) <= J.level, 'Standing straight') : ''}${J.calm != null ? li(0, t.strikes ? 'In the yellow once already' : 'Into the yellow once at most', t.strikes ? 'warn' : 'note') : ''}</ul>${x ? `<p class="riv"><b>${esc(x.n)}</b>${x.g.over && x.g.over.fell ? 'fell down' : `${tbTall(x.g)} of ${x.g.job.tall}`}</p>` : ''}<ul class="jl st2">${g.L.stars.map(star).join('')}</ul>${t.wind ? `<p class="wnd${t.gust ? ' up' : ''}">${t.gust ? `<svg viewBox="0 0 24 24" aria-hidden="true"${t.gust.d < 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M4 12H19M13 6L19.5 12L13 18"/></svg>Gust to the ${t.gust.d < 0 ? 'left' : 'right'} after this floor` : 'No wind this turn'}</p>` : ''}`;
+}
 // a floor as a button, drawn to size
 // the floors' pictures (assets/tower/floors), by name; the ones that aren't drawn yet stay plain blocks
 const ART = Object.fromEntries(['Whale tank', 'Dragon’s nest', 'Bowling alley', 'Roller coaster', 'Cinema', 'Clock works', 'Pizza kitchen', 'Penthouse', 'Arcade', 'Haunted hotel', 'Meteorite museum', 'Print shop', 'Fancy restaurant', 'Newsroom', 'Aviary', 'Dance studio', 'Greenhouse', 'Family flat', 'Dentist', 'Wizard’s study', 'Cat hotel', 'Noodle bar', 'Grandma’s parlor', 'Bakery', 'Flower shop', 'Juice stand', 'Tailor', 'Student digs', 'Beehives', 'Studio flat'].map(n => { const im = new Image(); im.src = `assets/tower/floors/${n.toLowerCase().replace(/’/g, '').replace(/ /g, '-')}.webp`; return [n, im]; }));
 // the lobby, the roof and the crane (assets/tower/parts)
 const PART = Object.fromEntries(['lobby', 'roof', 'hook', 'weight', 'mast', 'arm'].map(n => { const im = new Image(); im.src = `assets/tower/parts/${n}.webp`; return [n, im]; })); ART.Lobby = PART.lobby;
+for (const l of TS_LANDS) for (const f of l.floors) if (['us', 'it'].includes(l.id)) ART[f.n] = towerRoom(f, TS_PAL[f.kind]);   // the countries' floors, until they're drawn
 const pic = (im, x, y, w, h) => { if (im.naturalWidth) cx.drawImage(im, x, y, w, h); };
 const roofW = f => PX(f) + 22, roofH = f => roofW(f) * .33;   // the roof fits whatever floor it lands on; its height without the flag
-const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .4}px;height:${HT(f) * .4}px;background:${ART[f.n] ? `url(${ART[f.n].src}) 0 0/100% 100%` : COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
+const tk = (f, i, live) => `<button class="tk" data-t="${i}"${live ? '' : ' disabled'}><i style="width:${PX(f) * .4}px;height:${HT(f) * .4}px;background:${ART[f.n] ? `url(&quot;${ART[f.n].src}&quot;) 0 0/100% 100%` : COL[f.kind]}"></i><span><strong>${f.w}</strong>${f.n}</span></button>`;
 function hud(){
   const g = G, t = g.t; if (!t) return; const dr = g.phase === 'drop', pk = g.phase === 'mine' || g.phase === 'theirs', s = $('#side'), F = g.foe && esc(g.foe.n), H = $('#hand');
-  if (g.mode === 'battle') s.innerHTML = `<div class="left">${[0, 1].map(k => `<p>${k ? F : 'You'}<b>${t.hands[k].length}</b></p><div>${t.hands[k].slice().sort((a, b) => a.w - b.w).map(f => `<b class="c${k}">${f.w}</b>`).join('')}</div>`).join('')}</div>`; else if (g.mode === 'sky') s.innerHTML = board(g); else s.innerHTML = `<div class="nums"><div><b>${save.climb}</b>your tallest so far</div></div>`; s.style.display = g.mode === 'climb' && !save.climb ? 'none' : '';
+  if (g.lv) s.innerHTML = jobs(g); else if (g.mode === 'battle') s.innerHTML = `<div class="left">${[0, 1].map(k => `<p>${k ? F : 'You'}<b>${t.hands[k].length}</b></p><div>${t.hands[k].slice().sort((a, b) => a.w - b.w).map(f => `<b class="c${k}">${f.w}</b>`).join('')}</div>`).join('')}</div>`; else if (g.mode === 'sky') s.innerHTML = board(g); else s.innerHTML = `<div class="nums"><div><b>${save.climb}</b>your tallest so far</div></div>`; s.style.display = g.mode === 'climb' && !save.climb ? 'none' : ''; s.classList.toggle('job', !!g.lv);
   $('#turn').innerHTML = (g.over || t.over ? '' : (dr ? '<span>Click to drop it</span>' : pk ? `<span>${g.phase === 'mine' ? 'Pick a floor' : 'Pick one of their floors'}</span>` : t.solo ? `<span>${storyN(tbTall(t))}</span>` : `<span>${t.who ? (g.v.hook ? `${F} is dropping this one` : `${F}’s turn`) : 'Your turn'}</span>`) + (t.solo ? `${dr || pk ? `<span class="tn">${storyN(tbTall(t))}</span>` : ''}` : '')); $('#turn').style.display = $('#turn').textContent ? '' : 'none';
   const show = pk || g.phase === 'sent', key = show ? g.phase + t.hands[t.who].map(f => f.n).join() : ''; H.classList.toggle('on', show); H.classList.toggle('foe', !!t.who);
   if (show){ const box = t.who ? $('#rgt') : $('#lft'); if (t.who) box.style.top = s.getBoundingClientRect().bottom + 12 + 'px'; if (H.parentNode !== box) box.prepend(H); }   // your floors on the left, theirs on the right
@@ -193,17 +230,22 @@ document.addEventListener('keydown', e => { if (G && G.drop && (e.key === ' ' ||
 
 /* ---- the level: how far the tower leans. In the red, it falls ---- */
 function level(){
-  const t = G.t, v = G.v, S = 26, lim = tbHolds(t), X = x => clamp(x, -9, 9) * S; v.nd = lerp(v.nd || 0, t.lean, .12);
+  const t = G.t, v = G.v, S = t.tune ? 22 : 26, lim = tbHolds(t), X = x => clamp(x, -231 / S, 231 / S) * S; v.nd = lerp(v.nd || 0, t.lean, .12);
   // three strips of paper, each laid over the last: red, yellow, then green, in a brass frame with a pointer riding over it
   const n = X(v.nd), strip = (w, c) => `<rect x="${-w}" y="15.5" width="${w * 2}" height="32" rx="3" fill="#201a34" opacity=".28"/><rect x="${-w}" y="14" width="${w * 2}" height="32" rx="3" fill="${c}"/><rect x="${-w + 1}" y="14.6" width="${w * 2 - 2}" height="1.4" fill="#fff" opacity=".35"/>`;
-  const h = `<rect x="-240" y="9" width="480" height="47" rx="11" fill="#201a34" opacity=".3"/><rect x="-240" y="5" width="480" height="48" rx="11" fill="#8f5d10"/><rect x="-240" y="4" width="480" height="47" rx="11" fill="#e3ab3f"/><rect x="-233" y="11" width="466" height="36" rx="6" fill="#8f5d10"/><rect x="-231" y="13" width="462" height="33" rx="4" fill="#d9574a"/>${strip(X(lim), t.solo ? '#86c98f' : '#f6c750')}${t.solo ? '' : strip(X(lim * TB.yellow), '#86c98f')}<path d="M0 14V21M0 39V46" stroke="#2c2a45" stroke-width="3" stroke-linecap="round" opacity=".55"/><g transform="translate(${n.toFixed(1)} 0)"><path d="M-13 1H13L4 17V46L0 52L-4 46V17Z" transform="translate(1 2.5)" fill="#201a34" opacity=".35"/><path d="M-13 -1H13L4 15V46L0 52L-4 46V15Z" fill="#2d2e4a"/><path d="M-9 1.5H9L2.2 13V44L0 47L-2.2 44V13Z" fill="#ffcf66"/></g>`;
+  // Story: the yellow shows when the job's about staying out of it, and a pale pointer shows where the coming gust would push it
+  const yel = G.L && (t.job.calm != null || G.L.stars.some(x => x[0] === 'steady')), gx = t.gust && !t.over ? X(v.nd + t.gust.d * t.gust.f) : 0, ghost = t.gust && !t.over ? `<path d="M${n} 30H${gx}" stroke="#2d2e4a" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/><path d="M${gx - 9} 9H${gx + 9}L${gx + 3} 19V44H${gx - 3}V19Z" fill="#fff6e2" stroke="#2d2e4a" stroke-width="1.6" opacity=".92"/>` : '';
+  const h = `<rect x="-240" y="9" width="480" height="47" rx="11" fill="#201a34" opacity=".3"/><rect x="-240" y="5" width="480" height="48" rx="11" fill="#8f5d10"/><rect x="-240" y="4" width="480" height="47" rx="11" fill="#e3ab3f"/><rect x="-233" y="11" width="466" height="36" rx="6" fill="#8f5d10"/><rect x="-231" y="13" width="462" height="33" rx="4" fill="#d9574a"/>${strip(X(lim), t.solo && !yel ? '#86c98f' : '#f6c750')}${t.solo && !yel ? '' : strip(X(lim * (t.solo ? TB_EDGE : TB.yellow)), '#86c98f')}${ghost}<path d="M0 14V21M0 39V46" stroke="#2c2a45" stroke-width="3" stroke-linecap="round" opacity=".55"/><g transform="translate(${n.toFixed(1)} 0)"><path d="M-13 1H13L4 17V46L0 52L-4 46V17Z" transform="translate(1 2.5)" fill="#201a34" opacity=".35"/><path d="M-13 -1H13L4 15V46L0 52L-4 46V15Z" fill="#2d2e4a"/><path d="M-9 1.5H9L2.2 13V44L0 47L-2.2 44V13Z" fill="#ffcf66"/></g>`;
   const el = $('#lev'); if (el._h !== h){ el._h = h; el.innerHTML = h; }
 }
 
 /* ---- Dolores, on the job: she says each thing once, when it first comes up ----
    'ask' ones come before a question and wait for "Got it"; the rest sit beside the tower while you wait to drop */
 const TIPS = [
-  ['start', 'ask', () => 1, () => (G.foe ? 'You two are building the same tower. Use up all your floors before they do, and don’t be the one who knocks it over.' : 'Build as high as you dare. It only counts once the roof’s on, and it gets harder every floor.') + ' You answer a question before every floor.'],
+  ['gust', 'ask', () => G.t.gust, () => `The wind’s about to push the whole building ${G.t.gust.d < 0 ? 'left' : 'right'}. Land your floor on the other side and it’ll even out. The pale pointer shows where it’d end up if you did nothing.`, '#lev'],
+  ['soft', 'ask', () => G.t.soft, () => 'The ground’s soft here. Whichever way the building’s leaning, it sinks a little more after every floor. Get it back to the middle before it goes too far.', '#lev'],
+  ['order', 'mine', () => G.lv && tbNeeds(G.t).length, () => 'That’s what the customer asked for, up in the corner. The floors you need for it keep coming back until you’ve used them.', '#side'],
+  ['start', 'ask', () => !G.lv, () => (G.foe ? 'You two are building the same tower. Use up all your floors before they do, and don’t be the one who knocks it over.' : 'Build as high as you dare. It only counts once the roof’s on, and it gets harder every floor.') + ' You answer a question before every floor.'],
   ['pick', 'mine', () => 1, () => 'You got it right, so you choose. The number’s how heavy the floor is. Heavy ones are bigger and pull the building harder.', '#hand'],
   ['drop', 'drop', () => 1, () => 'Click when the floor’s where you want it, and it’ll drop straight down. There’s no rush, it’ll keep swinging.'],
   ['lean', 'drop', () => Math.abs(G.t.lean) > 1, () => `See how the building’s leaning ${G.t.lean < 0 ? 'left' : 'right'}? Land this one ${G.t.lean < 0 ? 'right' : 'left'} of the middle and its weight will pull it back.`, '#lev'],
@@ -212,8 +254,9 @@ const TIPS = [
   ['theirs', 'theirs', () => 1, () => 'They got it wrong, so you get to choose which of their floors they have to drop. Give them a hard one.', '#hand'],
   ['small', 'drop', () => G.t.floors[G.t.floors.length - 1].w < 3, () => 'Careful, that top floor’s a small one. If the middle of yours misses it, it’ll slide right off.'],
   ['whole', 'ask', () => G.cam > 60, () => 'Want to see the rest of the building? Scroll down and have a look. You can zoom out and see the whole street too.', '#bAll'],
-  ['green', 'ask', () => tbUp(G.t) >= (G.foe ? 6 : 4), () => 'Notice the green getting smaller? The taller the building, the less it can lean before it goes.', '#lev'],
-  ['roof', 'mine', () => tbCanRoof(G.t), () => 'You can put the roof on now if you like, instead of a floor. Once it’s on you’re finished, so be sure it’s tall enough.', '#roof'],
+  ['green', 'ask', () => !G.lv && tbUp(G.t) >= (G.foe ? 6 : 4), () => 'Notice the green getting smaller? The taller the building, the less it can lean before it goes.', '#lev'],
+  ['rooft', 'mine', () => G.lv && tbCanRoof(G.t), () => 'That’s everything they wanted. Put the roof on and you’re done, or keep going if you’re after another star.', '#roof'],
+  ['roof', 'mine', () => !G.lv && tbCanRoof(G.t), () => 'You can put the roof on now if you like, instead of a floor. Once it’s on you’re finished, so be sure it’s tall enough.', '#roof'],
   ['lobby', 'ask', () => G.mode === 'sky' && G.turn > 2, () => 'That’s everyone else over there. A red roof means they’re finished, and that’s the height you’ve got to beat.', '#side']];
 let tipNow = null, heard = null;
 const lookAt = q => { document.querySelectorAll('.look').forEach(e => e.classList.remove('look')); if (q) document.querySelectorAll(q).forEach(e => e.classList.add('look')); };
@@ -267,6 +310,9 @@ const stars = Array.from({length: 90}, () => [rnd(), rnd() * .8, rnd()]), flakes
    yet is a plain fade */
 const BG = {sky: ['street-sky', 'sunset', 'clouds', 'night'], tint: [null, '#f2b79a', '#b9c4e6', '#56609e']}, bgPic = n => { const im = new Image(); im.src = `assets/tower/bg/${n}.webp`; return im; };
 BG.pic = BG.sky.map(n => n && bgPic(n)); BG.front = bgPic('street-front'); BG.cloud = bgPic('cloud'); BG.lit = [];
+let smoke = true; BG.home = BG.front; BG.top = 424;
+// a story city's own street and skyline
+function dress(city){ const im = city && city !== 'hometown' ? towerScene(city) : BG.home; if (BG.front === im) return; BG.front = im; BG.top = im === BG.home ? 424 : 124; BG.lit = []; smoke = im === BG.home; }
 function street(i){   // the street in the light of sky i
   const im = BG.front; if (!i) return im; if (BG.lit[i]) return BG.lit[i]; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = BG.tint[i]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return BG.lit[i] = c;
 }
@@ -292,12 +338,12 @@ function scene(dt){
   // the pavement (612 down the 768 of the picture) lines up with the bottom of the tower. Everyone's tower stands on it
   if (G) skyLife(dt);
   const im = BG.front, drop = G ? G.eye : 0, q = G ? G.q || 1 : 1, mid = cxOf(); if (im.naturalWidth && drop < H){
-    const k0 = Math.max(W / 1376, gy() / 612, (H - gy()) / 150), x0 = clamp(mid - 685 * k0, W - 1376 * k0, 0), k = k0 * q, w = 1376 * k, X0 = mid + (x0 - mid) * q, y = gy() - (612 - 424) * k + drop, h = im.naturalHeight / (im.naturalWidth / 1376) * k;
+    const k0 = Math.max(W / 1376, gy() / 612, (H - gy()) / 150), x0 = clamp(mid - 685 * k0, W - 1376 * k0, 0), k = k0 * q, w = 1376 * k, X0 = mid + (x0 - mid) * q, y = gy() - (612 - BG.top) * k + drop, h = im.naturalHeight / (im.naturalWidth / 1376) * k;
     if (y + h < H){ cx.fillStyle = '#94b18d'; cx.fillRect(0, y + h - 2, W, H - y - h + 3); }
     for (let n = Math.floor(-X0 / w); X0 + n * w < W; n++){   // zoomed out, the town carries on to both sides
       const x = X0 + n * w, flip = n & 1; cx.save(); if (flip){ cx.translate(2 * x + w, 0); cx.scale(-1, 1); } cx.drawImage(street(a), x - .5, y, w + 1, h); if (u > .01){ cx.globalAlpha = u; cx.drawImage(street(a + 1), x - .5, y, w + 1, h); } cx.restore();
       // smoke from the chimneys
-      if (!CALM && BG.cloud.naturalWidth) for (const [X, Y, o] of [[84, 484, 0], [262, 470, .4], [456, 474, .7], [872, 492, .2], [1062, 470, .55], [1290, 478, .85]]) for (let i = 0; i < 3; i++){ const t = (cloud * .02 + o + i / 3) % 1, m = (10 + 26 * t) * k; cx.globalAlpha = .75 * Math.min(1, t * 6) * (1 - t); cx.drawImage(BG.cloud, x + (flip ? 1376 - X : X) * k + (t * t * 34 + Math.sin(t * 7 + o * 9) * 3) * k - m / 2, y + (Y - 424 - t * 62) * k - m * .4, m, m * .5); } cx.globalAlpha = 1;
+      if (smoke && !CALM && BG.cloud.naturalWidth) for (const [X, Y, o] of [[84, 484, 0], [262, 470, .4], [456, 474, .7], [872, 492, .2], [1062, 470, .55], [1290, 478, .85]]) for (let i = 0; i < 3; i++){ const t = (cloud * .02 + o + i / 3) % 1, m = (10 + 26 * t) * k; cx.globalAlpha = .75 * Math.min(1, t * 6) * (1 - t); cx.drawImage(BG.cloud, x + (flip ? 1376 - X : X) * k + (t * t * 34 + Math.sin(t * 7 + o * 9) * 3) * k - m / 2, y + (Y - 424 - t * 62) * k - m * .4, m, m * .5); } cx.globalAlpha = 1;
     }
     if (G) streetLife(dt, drop);
   }
@@ -347,20 +393,22 @@ function crane(){
   if (G.foe && v.hook){ const s = t.who ? G.foe.n : 'You'; cx.font = '600 18px Fredoka, Nunito, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const q = cx.measureText(s).width + 22; cx.fillStyle = t.who ? '#cf4b3d' : '#3f74ad'; cx.beginPath(); cx.roundRect(cp.x - q / 2, jy - 18, q, 28, 6); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(s, cp.x, jy - 3); }
 }
 function frame(now){
-  if (TM && TM.covers()){ last = 0; return requestAnimationFrame(frame); }
+  if ((TM && TM.covers()) || ST.covers()){ last = 0; return requestAnimationFrame(frame); }
   const dt = Math.min(.04, (now - (last || now)) / 1000); last = now; const R = devicePixelRatio || 1; if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)){ cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); } W = innerWidth; H = innerHeight; cx.setTransform(R, 0, 0, R, 0, 0); scene(dt);
   if (G && G.t){
     G.time = (G.time || 0) + dt; G.dt = dt; const t = G.t;
     if (G.lobby){ const k = G.K; G.lobby.forEach((x, i) => {
-      x.x = cxOf() + (W * [.05, .15, .25, .35, .76, .85, .94][i] - cxOf()) * G.q; tower(x.g, x.v, x.x, k, dt, G.eye); const top = x.v.bits ? gy() + G.eye - 60 : (x.v.top ? x.v.top.y : 0) - (x.v.roof ? 62 : 14) * k - 4; if (top < -20 || top > H + 20 || (G.q < .75 && Math.abs(mouse.x - x.x) > W * .045 * G.q)) return;   // zoomed out they'd run into each other, so only the one you point at
+      x.x = cxOf() + (W * (G.lv ? .895 : [.05, .15, .25, .35, .76, .85, .94][i]) - cxOf()) * G.q; tower(x.g, x.v, x.x, k, dt, G.eye); const top = x.v.bits ? gy() + G.eye - 60 : (x.v.top ? x.v.top.y : 0) - (x.v.roof ? 62 : 14) * k - 4; if (top < -20 || top > H + 20 || (G.q < .75 && Math.abs(mouse.x - x.x) > W * .045 * G.q)) return;   // zoomed out they'd run into each other, so only the one you point at
       const n = x.n.length > 13 ? x.n.slice(0, 12) + '…' : x.n; cx.font = '700 14px Fredoka, Nunito, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = Math.min(G.q < .75 ? 200 : W * .094, cx.measureText(n).width + 14); cx.fillStyle = '#fffdf6e6'; cx.beginPath(); cx.roundRect(x.x - w / 2, top - 20, w, 22, 6); cx.fill(); cx.fillStyle = '#24303a'; cx.fillText(n, x.x, top - 8, w - 8); }); }
     cx.save(); cx.translate(cxOf(), gy()); cx.scale(G.K, G.K); cx.translate(-cxOf(), -gy()); tower(t, G.v, cxOf(), 1, dt, G.eye / G.K); crane(); cx.restore(); level();
+    // a gust: pale streaks across the whole street
+    if (G.gustN){ const N = G.gustN; N.k += dt / 1.3; if (N.k > 1) G.gustN = null; else { cx.lineCap = 'round'; for (let i = 0; i < 26; i++){ const q = clamp(N.k * 1.9 - (i * .37 % .9), 0, 1); if (q <= 0 || q >= 1) continue; const x = N.d > 0 ? q * (W + 400) - 300 : W + 300 - q * (W + 400), y = (i * 97.3) % (H - 90) + 20; cx.strokeStyle = `rgba(255,255,255,${.75 * Math.sin(q * Math.PI)})`; cx.lineWidth = 2 + i % 3; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + 90, y - 10 + i % 5 * 5, x + 130 + i % 4 * 40, y); cx.stroke(); } cx.lineCap = 'butt'; } }
     if (G.note && G.v.top){ const N = G.note; N.at += dt; if (N.at > 1.8) G.note = null; else { cx.globalAlpha = Math.min(1, (1.8 - N.at) * 2); cx.font = '700 32px Fredoka, Nunito, sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 9; cx.lineJoin = 'round'; cx.strokeStyle = '#e8793a'; const nx = cxOf(), ny = gy() + (G.v.top.y - gy()) * G.K + 80 - N.at * 24; cx.strokeText(N.s, nx, ny); cx.fillStyle = '#fff1cf'; cx.fillText(N.s, nx, ny); cx.globalAlpha = 1; } }
   }
   requestAnimationFrame(frame);
 }
 let last = 0;
 function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(), g = G; (function go(){ if (G !== g) return r(); const k = Math.min(1, (performance.now() - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(go) : r(); })(); }); }
-window.TWT = {get G(){ return G; }};
+window.TWT = {get G(){ return G; }, ST, start};
 requestAnimationFrame(frame); menu();
 }

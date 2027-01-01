@@ -20,27 +20,30 @@ const TB_FLOORS = [
   [['Whale tank', '🐋', 3], ['Dragon’s nest', '🐉', 5], ['Bowling alley', '🎳', 4], ['Roller coaster', '🎢', 4], ['Cinema', '🎬', 4], ['Clock works', '🕰️', 2]]].flatMap((L, w) => L.map(([n, ic, k]) => ({n, ic, w: w + 1, kind: ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'][k]})));
 const tbHigh = f => f.w + 2, tbWide = f => tbHigh(f) * 3.43;   // how many stories a floor is, and how wide: they're all the same shape, and heavier ones are bigger
 const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + tbHigh(f), 0);   // floors added so far, and stories
-function tbNew(rnd, solo, first){
-  const g = {solo, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []]};
+// o: what a story level changes (see js/gmtowworld.js): tune, pool, local, job, wind, soft, lean, start, fixed
+function tbNew(rnd, solo, first, o){
+  const g = {solo, slips: 0, maxr: 0, strikes: 0, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []], ...o};
+  if (g.start) g.floors.push(...g.start.map(f => ({...f}))); if (g.wind) tbGust(g, rnd); if (g.fixed){ g.hands[0] = g.fixed.map(f => ({...f})); return g; }
   for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (solo ? TB.solo : TB.hand)) g.hands[h].push(tbFloor(g, h, rnd)); return g;
 }
 // a new floor for someone's hand: nothing they've just seen, and never more than two of a weight
 function tbFloor(g, h, rnd){
+  const want = g.job && tbNeeds(g).find(n => !g.hands[h].some(f => f.n === n)); if (want) return {...tbKind(want)};   // what the order needs is never missing for long
   let k = 0, w; do w = 1 + Math.floor(rnd() * 5); while (k++ < 20 && g.hands[h].filter(x => x.w === w).length > 1);
-  const L = TB_FLOORS.filter(f => f.w === w), held = [...g.hands[0], ...g.hands[1]].map(f => f.n), up = g.floors.slice(-6).map(f => f.n), A = L.filter(f => !held.includes(f.n) && !up.includes(f.n)), B = L.filter(f => !held.includes(f.n)), P = A.length ? A : B.length ? B : L; return {...P[Math.floor(rnd() * P.length)]};
+  const own = g.local && rnd() < .5 ? g.local.filter(f => f.w === w) : [], L = own.length ? own : (g.pool || TB_FLOORS).filter(f => f.w === w), held = [...g.hands[0], ...g.hands[1]].map(f => f.n), up = g.floors.slice(-6).map(f => f.n), A = L.filter(f => !held.includes(f.n) && !up.includes(f.n)), B = L.filter(f => !held.includes(f.n)), P = A.length ? A : B.length ? B : L; return {...P[Math.floor(rnd() * P.length)]};
 }
-const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; return g.solo ? Math.max(TB.min1, TB.hold1 - n * TB.tight1) : Math.max(3, 5.8 - n * .13); };   // how far it can lean
+const tbHolds = (g, n) => { n = n == null ? tbUp(g) : n; if (g.tune) return Math.max(TB.min1, g.tune.hold - n * g.tune.tight); return g.solo ? Math.max(TB.min1, TB.hold1 - n * TB.tight1) : Math.max(3, 5.8 - n * .13); };   // how far it can lean
 // the swing for one drop: a: how far either side, w: how fast. ok: the question was answered right
-const tbSwing = (g, ok) => ({a: TB.a * (ok ? 1 : g.solo ? 1.1 : TB.wide), w: g.solo ? Math.min(TB.max1, TB.w1 * (1 + tbUp(g) * TB.up1) * (ok ? 1 : TB.fast1)) : TB.w * (1 + Math.min(.6, tbUp(g) * TB.up)) * (ok ? 1 : TB.fast)});
+const tbSwing = (g, ok) => g.tune ? {a: TB.a * (ok ? 1 : 1.1), w: Math.min(TB.max1, g.tune.w * (1 + tbUp(g) * g.tune.up) * (ok ? 1 : TB.fast1))} : ({a: TB.a * (ok ? 1 : g.solo ? 1.1 : TB.wide), w: g.solo ? Math.min(TB.max1, TB.w1 * (1 + tbUp(g) * TB.up1) * (ok ? 1 : TB.fast1)) : TB.w * (1 + Math.min(.6, tbUp(g) * TB.up)) * (ok ? 1 : TB.fast)});
 const tbAt = (s, ph) => s.a * Math.sin(ph);
 const tbLean = (g, f, o) => g.lean + o * f.w * TB.pull, tbSlips = (g, o) => { const t = g.floors[g.floors.length - 1]; return Math.abs(o - t.o) > tbWide(t) / 2; };   // slips: its middle has nothing under it
 const tbSloppy = (g, was, l, n) => !g.solo && Math.abs(l) > tbHolds(g, n) * TB.yellow && Math.abs(l) > Math.abs(was) + .05;   // Battle: left it leaning into the yellow, and worse than they found it
 const tbKnock = (g, f, o) => g.lean + Math.sign(o) * f.w * .35;
 /* floor i (or the roof) comes down o from the middle. Returns {slip, fell} */
 function tbDrop(g, i, o, rnd, roof){
-  const me = g.who, r = {}, was = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
-  if (tbSlips(g, o)){ r.slip = 1; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) g.floors.push({...f, o, by: me}); }
-  if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.solo) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
+  const me = g.who, r = {}, left = g.fixed; was = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
+  if (tbSlips(g, o)){ r.slip = 1; if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) g.floors.push({...f, o, by: me}); }
+  if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.solo && !left) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: g.solo ? -1 : 1 - me, fell: 1}; return r; }
   if (roof && !r.slip){ g.over = {win: 0, roof: 1}; return r; }
   if (tbSloppy(g, was, g.lean, tbUp(g))){ r.extra = tbFloor(g, me, rnd); g.hands[me].push(r.extra); }
@@ -48,13 +51,37 @@ function tbDrop(g, i, o, rnd, roof){
   if (!g.solo) g.who = 1 - me;
   return r;
 }
-const tbCanRoof = g => g.solo && !g.over && g.floors.length >= TB.roof;
+const tbCanRoof = g => g.solo && !g.over && (g.job ? tbReady(g) : g.floors.length >= TB.roof);
+
+/* ---- story jobs ----
+   g.job: {tall, order, level, calm}. An order is a list of things that have to be true of the finished building:
+   ['has', X], ['above', X, Y] (X somewhere over Y), ['on', X, Y] (X right on top of Y) and ['top', X] (X is the last floor).
+   None of them can be spoiled for good: whatever's still needed keeps coming back to your hand */
+const tbKind = n => TB_KINDS[n], TB_KINDS = Object.fromEntries(TB_FLOORS.map(f => [f.n, f]));
+function tbMet(g, [k, X, Y]){
+  const N = g.floors.map(f => f.n); if (k === 'has') return N.includes(X); if (k === 'top') return N[N.length - 1] === X;
+  return N.some((n, i) => n === Y && (k === 'on' ? N[i + 1] === X : N.slice(i + 1).includes(X)));
+}
+function tbNeeds(g){
+  const out = [], N = g.floors.map(f => f.n); for (const c of g.job.order || []) if (!tbMet(g, c)){ const [k, X, Y] = c; if (Y && (k === 'on' ? N[N.length - 1] !== Y : !N.includes(Y))) out.push(Y); out.push(X); } return [...new Set(out)];
+}
+const tbReady = g => tbTall(g) >= (g.job.tall || 0) && (g.job.order || []).every(c => tbMet(g, c)) && (g.job.level == null || Math.abs(g.lean) <= g.job.level) && (!g.fixed || !g.hands[0].length);
+const TB_EDGE = .6, tbRatio = g => Math.abs(g.lean) / tbHolds(g);   // in the story, past this much of what it can take is the yellow
+/* What the place does to the tower after a floor lands. wind: {every, f}: a gust every so many floors, and you always know the
+   next one. soft: the ground gives on whichever side it's leaning */
+function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust = g.windN % w.every ? null : {d: rnd() < .5 ? -1 : 1, f: w.f * (.8 + rnd() * .4)}; }
+const tbAfter = (g, l) => l + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
+function tbTwist(g, rnd){
+  const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); g.lean = tbAfter(g, g.lean); r.gust = g.gust; r.moved = g.lean - was; if (g.wind) tbGust(g, rnd);
+  if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: -1, fell: 1}; return r; }
+  g.maxr = Math.max(g.maxr, tbRatio(g)); if (g.job && g.job.calm != null && tbRatio(g) > TB_EDGE){ r.strike = ++g.strikes; if (g.strikes > g.job.calm) g.over = {win: -1, quit: 1}; } return r;
+}
 
 /* ---- how the others play ----
    hand: how steady they are, in seconds off (about .05 is sharp, .12 is sloppy) */
 const TB_Q = [-1.6, -.9, -.4, 0, .4, .9, 1.6], TB_QW = [.09, .15, .17, .18, .17, .15, .09];
 // letting go of f at that point of the swing: the chance it brings the tower down (a slip counts a little), and where it'd leave the lean
-function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl = sl ? tbKnock(g, f, o) : tbLean(g, f, o); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
+function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft) nl = tbAfter(g, nl); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
 // the best moment to let go of f. Returns {ph, bad, l}
 function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5){ const ph = Math.asin(o / s.a), r = tbRisk(g, f, s, ph, hand), v = r.bad * 10 + r.l * .25; if (!b || v < b.v) b = {ph, v, ...r}; } return b; }
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)
@@ -64,8 +91,8 @@ const tbNoise = (hand, rnd) => hand * (rnd() + rnd() + rnd() - 1.5) * 2;
 // one whole turn for someone else, with no crane to watch. b: {g, acc, hand, bold (0 to 1: how much of a chance they'll take)}; top: the tallest finished tower
 function tbTurn(b, top, rnd){
   const g = b.g; if (g.over) return null; const ok = rnd() < b.acc, s = tbSwing(g, ok); let i = ok ? tbPick(g, s, b.hand, b.bold) : tbSpite(g, s, b.hand), f = g.hands[0][i], a = tbAim(g, f, s, b.hand), roof = false;
-  if (ok && tbCanRoof(g) && tbTall(g) > top){ const s2 = tbSwing(g, false), x = tbAim(g, g.hands[0][tbSpite(g, s2, b.hand)], s2, b.hand).bad; roof = b.acc * a.bad + (1 - b.acc) * x > TB.nerve + b.bold * TB.nerve * 2; }   // ahead of everyone finished: stop when going on looks too risky
+  if (g.job) roof = ok && tbCanRoof(g); else if (ok && tbCanRoof(g) && tbTall(g) > top){ const s2 = tbSwing(g, false), x = tbAim(g, g.hands[0][tbSpite(g, s2, b.hand)], s2, b.hand).bad; roof = b.acc * a.bad + (1 - b.acc) * x > TB.nerve + b.bold * TB.nerve * 2; }   // ahead of everyone finished: stop when going on looks too risky
   if (roof){ i = -1; f = {w: 1}; a = tbAim(g, f, s, b.hand); }
-  return {roof, ...tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(b.hand, rnd)), rnd, roof)};
+  const r = tbDrop(g, i, tbAt(s, a.ph + s.w * tbNoise(b.hand, rnd)), rnd, roof); if (g.job && !g.over) tbTwist(g, rnd); return {roof, ...r};
 }
-if (typeof module !== 'undefined') module.exports = {TB, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips};
+if (typeof module !== 'undefined') module.exports = {TB, tbNew, tbHolds, tbSwing, tbDrop, tbAt, tbAim, tbPick, tbSpite, tbNoise, tbTurn, tbCanRoof, tbTall, tbHigh, tbLean, tbSlips, tbTwist, tbNeeds, tbMet, tbReady, tbRatio, TB_FLOORS, TB_KINDS, TB_EDGE};

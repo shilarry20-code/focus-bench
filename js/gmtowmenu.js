@@ -2,7 +2,7 @@
    One tall building with an elevator, and a camera that travels through it. Plain blocks until the art's in. Its styles are
    in tools/tower-test/index.html.
      main    the street: Play, How to play, Your towers and Settings, under the lit sign
-     modes   a hundred floors up, above the clouds: Climb, Skyline, Battle
+     modes   a hundred floors up, above the clouds: Story, Climb, Skyline, Battle
      set     a hundred floors down, in the boiler room
      city    out of the building and back, back, back, until it's a map of the whole town
      how     into Dolores's office
@@ -20,6 +20,7 @@ function towerMenu(opt){
     play: () => `<g class="mv swing" style="transform-origin:180px 67px"><image href="assets/tower/menu/block.webp" x="161" y="67" width="36" height="60"/></g>`,
     sky: () => `<g class="mv lit"><image href="assets/tower/menu/lit-a.webp" x="0" y="0" width="336" height="160"/></g><g class="mv lit" style="animation-delay:-1.3s"><image href="assets/tower/menu/lit-b.webp" x="0" y="0" width="336" height="160"/></g>`,
     battle: () => `<g class="mv wob" style="transform-origin:192px 118px"><image href="assets/tower/menu/stack.webp" x="173" y="65" width="38" height="55"/></g>`,
+    story: () => `<g class="mv plane" style="transform-origin:196px 78px"><path d="M-16 2L18 -12L6 12L0 5Z" transform="translate(196 22)" fill="#1b173544"/><path d="M-16 0L18 -14L6 10L0 3Z" transform="translate(195 20)" fill="#fff6e2"/><path d="M0 3L18 -14L2 9Z" transform="translate(195 20)" fill="#d8c7a4"/></g>`,
     climb: () => `<g class="mv sway" style="transform-origin:14px 8px;animation-delay:0s"><image href="assets/tower/menu/cloud-a.webp" x="-7" y="9" width="45" height="68"/></g><g class="mv sway" style="transform-origin:72px 8px;animation-delay:-1.1s"><image href="assets/tower/menu/cloud-b.webp" x="44" y="9" width="53" height="46"/></g><g class="mv sway" style="transform-origin:114px 8px;animation-delay:-0.6s"><image href="assets/tower/menu/cloud-c.webp" x="97" y="9" width="35" height="61"/></g><g class="mv sway" style="transform-origin:263px 8px;animation-delay:-1.7s"><image href="assets/tower/menu/cloud-d.webp" x="239" y="9" width="54" height="57"/></g>`,
     how: () => `<radialGradient id="tgL"><stop stop-color="#fff3b8" stop-opacity="0.75"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></radialGradient><ellipse class="mv glow" cx="196" cy="84" rx="46" ry="30" fill="url(#tgL)"/>`,
     towers: () => `<rect x="136" y="35" width="105" height="109" fill="#27315f"/><circle cx="214" cy="56" r="9" fill="#ffe9b0"/><path d="M136 144V98H150V86H166V104H178V78H196V96H212V88H226V106H241V144Z" fill="#4d4a86"/><path d="M136 144V122H158V112H180V126H204V116H226V128H241V144Z" fill="#7a5f9c"/><path d="M144 128h5v6h-5zM166 118h5v6h-5zM186 88h4v6h-4zM210 122h5v6h-5zM156 94h4v6h-4z" fill="#ffd98a"/><image class="door dl" href="assets/tower/menu/door-l.webp" x="136" y="35" width="53" height="109"/><image class="door dr" href="assets/tower/menu/door-r.webp" x="189" y="35" width="52" height="109"/>`,
@@ -30,17 +31,18 @@ function towerMenu(opt){
   const pass = (h, n) => `<div class="tm-x pic" style="--h:${h};background-image:url(assets/tower/menu/${n}.webp)${n[0] === 'u' ? ';background-position:50% 100%' : ''}"></div>`;
   // what you can pick: name, height (in hundredths of the window), wall, what Dolores says, and your record
   const F = {
-    climb: ['Climb', 17.5, '#0000', 'Just you and the crane. Go as high as you dare, then get the roof on before it comes down.', s => s.climb ? `Your tallest: ${s.climb} stories` : ''],
-    sky: ['Skyline', 17.5, '#46568a', 'Eight of you, one tower each. The tallest one wins, but it doesn’t count without a roof.', s => s.sky ? `${s.sky} won` : ''],
-    battle: ['Battle', 17.5, '#b9684f', 'Two of you, one tower. Use up your floors before they do, and don’t be the one who knocks it over.', s => s.wins ? `${s.wins} won` : ''],
-    down: ['Back down', 17.5, '#544a78', 'Seen enough from up here? Hold on tight, it’s a fast ride down.'],
+    story: ['Story', 15.2, '#5a4a86', 'You, me and the crane, all the way around the world. Bring a warm coat.', s => { const n = towerStars(s); return n ? `${n} star${n > 1 ? 's' : ''}` : ''; }],
+    climb: ['Climb', 15.2, '#0000', 'Just you and the crane. Go as high as you dare, then get the roof on before it comes down.', s => s.climb ? `Your tallest: ${s.climb} stories` : ''],
+    sky: ['Skyline', 15.2, '#46568a', 'Eight of you, one tower each. The tallest one wins, but it doesn’t count without a roof.', s => s.sky ? `${s.sky} won` : ''],
+    battle: ['Battle', 15.2, '#b9684f', 'Two of you, one tower. Use up your floors before they do, and don’t be the one who knocks it over.', s => s.wins ? `${s.wins} won` : ''],
+    down: ['Back down', 15.2, '#544a78', 'Seen enough from up here? Hold on tight, it’s a fast ride down.'],
     play: ['Play', 17.5, '#6f5a8f', 'Ready to build? Hop in, the crane’s all the way at the top.'],
     how: ['How to play', 17.5, '#c09a56', 'This is my office. Come in and I’ll show you how it works.'],
     towers: ['Your towers', 17.5, '#8a93a0', 'I’ve got a map of the whole town. Yours are all marked on it.'],
     set: ['Settings', 17.5, '#4d4252', 'It’s all down in the boiler room, right at the bottom.'],
     up: ['Back up', 17.5, '#6b4540', 'It’s roasting down here. Say the word and I’ll take us back up.']};
-  const SEC = {main: ['play', 'how', 'towers', 'set'], modes: ['climb', 'sky', 'battle', 'down'], set: ['up']};
-  const ART = {play: 1, how: 1, towers: 1, set: 1, climb: 1, sky: 1, battle: 1, down: 1, up: 1};   // rooms with a picture. The right of it keeps its shape and the empty wall on the left stretches to fit
+  const SEC = {main: ['play', 'how', 'towers', 'set'], modes: ['story', 'climb', 'sky', 'battle', 'down'], set: ['up']};
+  const ART = {story: 1, play: 1, how: 1, towers: 1, set: 1, climb: 1, sky: 1, battle: 1, down: 1, up: 1};   // rooms with a picture. The right of it keeps its shape and the empty wall on the left stretches to fit
   const fl1 = k => `<button class="tm-f ${k}${ART[k] ? ' art' : ''}" data-f="${k}" tabindex="-1" style="--h:${F[k][1]};--c:${F[k][2]}">${ART[k] ? `<i class="rm" style="border-image-source:url(assets/tower/menu/${k}.webp)"></i>` : ''}<svg viewBox="${ART[k] ? '0 0 336 160' : '0 0 300 100'}" preserveAspectRatio="${ART[k] ? 'xMaxYMax' : 'xMidYMax'} meet" aria-hidden="true"></svg><b>${F[k][0]}</b><i class="dk"></i></button>`, fill = (h, svg) => `<div class="tm-x" style="--h:${h}"><svg viewBox="0 0 600 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${svg}</svg></div>`;
   const sw = (k, n, on) => `<button class="lev" role="switch" aria-checked="${on}" data-p="${k}"><span>${n}</span><i></i></button>`;
   // How to play: four drawings pinned up in the office
@@ -70,7 +72,7 @@ function towerMenu(opt){
   // the sky: sheets of colored paper, each one cut in a wave and laid over the last
   $('.tm-sky').innerHTML = `<svg viewBox="0 0 1600 1720" preserveAspectRatio="none" aria-hidden="true"><rect width="1600" height="1720" fill="#10163a"/>${['#161d47', '#1d2654', '#2b2f66', '#433c7a', '#62488a', '#8a5592', '#b36590', '#d47e88', '#eb9d80', '#f6bb86'].map((c, i) => { const y = 330 + i * 118 - i * i * 1.5, a = 26 + (i * 37) % 30, d = i % 2 ? 1 : -1, w = `M-20 ${y}Q${260 + i * 30} ${y - a * d * 2} ${620 + (i * 90) % 300} ${y}T1620 ${y - a * d}V1740H-20Z`; return `<path d="${w}" transform="translate(0 -7)" fill="#00000022"/><path d="${w}" transform="translate(0 -3)" fill="#00000022"/><path d="${w}" fill="${c}"/>`; }).join('')}</svg>`;
   root.querySelectorAll('.tm-f').forEach(f => { floors[f.dataset.f] = f; f.querySelector('svg').innerHTML = ROOM[f.dataset.f](); });
-  let at = 'title', sec = 'main', sel = 'play', y = 0, v = 0, cam = 0, spd = 0, geo = null, last = 0, shown = '', moving = false, on = true, raf = 0, back = 0, prime = false, trip = null, mode = 'battle', clock = 0;
+  let at = 'title', sec = 'main', sel = 'play', y = 0, v = 0, cam = 0, spd = 0, geo = null, last = 0, shown = '', moving = false, on = true, raf = 0, back = 0, prime = false, trip = null, mode = 'story', clock = 0;
   const ding = () => { if (!opt.snd()) return; try { const a = ding.a = ding.a || new AudioContext(), t = a.currentTime; [[880, 0], [698, .16]].forEach(([f, d]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.05, t + d + .01); g.gain.exponentialRampToValueAtTime(.0005, t + d + .7); o.connect(g).connect(a.destination); o.start(t + d); o.stop(t + d + .75); }); } catch(e){} };
   /* The building, top to bottom, in pixels: the top, ten times around the homes, the street, eleven times around the
      basements, the boiler room. Sizes are read once (and again when the window changes), never while things move */
@@ -93,12 +95,12 @@ function towerMenu(opt){
     T(E['.top'], -cam); T(E['.mid'], g.midY - cam); T(E['.base'], g.baseY - cam); loop(E['.loop.up'], g.t, g.midY, g.hU, 3); loop(E['.loop.low'], g.midY + g.m, g.baseY, g.hL, 3);
     T(E['.tm-earth'], g.ground + Math.max(0, Math.floor((cam - g.ground) / (72 * u))) * 72 * u - cam); see(E['.tm-hot'], deep > .4 ? (deep - .4) / .6 : 0);
     T(E['.tm-s'], Math.max(12 * u, Math.min(g.end - g.shaft, 12 * u + Math.floor((cam - 100 * u - 12 * u) / (10 * u)) * 10 * u)) - cam);
-    const cy = y - cam, r0 = Math.max(-g.vh, 12 * u - cam); car.style.transform = `translate3d(${sh * .7}px,${cy}px,0) scaleY(${1 + s * .08})`; who.style.transform = `translate3d(0,${trip ? (trip.y1 > trip.y0 ? -16 : 8) * s : 0}%,0)`;   /* she floats on the way down and gets pressed into the floor on the way up */ rope.style.transform = `translate3d(0,${r0}px,0) scaleY(${Math.max(0, cy - r0) / g.vh})`; T(cw, geo.stop.climb + geo.stop.boil - y - cam);
+    const cy = y - cam, r0 = Math.max(-g.vh, 12 * u - cam); car.style.transform = `translate3d(${sh * .7}px,${cy}px,0) scaleY(${1 + s * .08})`; who.style.transform = `translate3d(0,${trip ? (trip.y1 > trip.y0 ? -16 : 8) * s : 0}%,0)`;   /* she floats on the way down and gets pressed into the floor on the way up */ rope.style.transform = `translate3d(0,${r0}px,0) scaleY(${Math.max(0, cy - r0) / g.vh})`; T(cw, geo.stop.story + geo.stop.boil - y - cam);
     see(E['.smear.a'], cam < g.midY && cam > g.t - g.vh * .5 ? s * .9 : 0); see(E['.smear.b'], cam > g.ground && cam < g.baseY - g.vh * .5 ? s * .9 : 0);
     see(E['.wind.a'], s * .8); see(E['.wind.b'], Math.max(0, s - .25) * .9); if (s > 0){ T(E['.wind.a'], -wrap(cam * .83, g.vh)); T(E['.wind.b'], -wrap(cam * 1.21, g.vh)); }
     see(E['.puffs'], s * Math.max(0, Math.min(1, high * 6 - 1.5, (1 - high) * 9))); if (s > 0) T(E['.puffs'], -wrap(cam * .45, 160 * u));
     const vis = (a, b) => b > cam - g.vh * .3 && a < cam + g.vh * 1.3; live(E['.top'], vis(-13 * u, g.t)); live(E['.mid'], vis(g.midY, g.midY + g.m)); live(E['.base'], vis(g.baseY, g.end)); live(E['.loop.up'], vis(g.t, g.midY)); live(E['.loop.low'], vis(g.midY + g.m, g.baseY));
-    const under = cam > g.ground + g.vh * .3; live(E['.tm-earth'], vis(g.ground, g.end + g.vh)); for (const q of ['.tm-sky', '.tm-star']) live(E[q], !under); live(E['.tm-moon'], high > .3); live(E['.tm-sea'], high > .62); live(E['.tm-far'], high < .9 && !under); live(E['.tm-near'], high < .7 && !under); live(cw, vis(geo.stop.climb + geo.stop.boil - y, geo.stop.climb + geo.stop.boil - y + 9 * u));
+    const under = cam > g.ground + g.vh * .3; live(E['.tm-earth'], vis(g.ground, g.end + g.vh)); for (const q of ['.tm-sky', '.tm-star']) live(E[q], !under); live(E['.tm-moon'], high > .3); live(E['.tm-sea'], high > .62); live(E['.tm-far'], high < .9 && !under); live(E['.tm-near'], high < .7 && !under); live(cw, vis(geo.stop.story + geo.stop.boil - y, geo.stop.story + geo.stop.boil - y + 9 * u));
     T(say, Math.max(16, Math.min(g.vh - g.say - 16, cy + g.c / 2 - g.say / 2)));
   }
   // the doors: shut while it moves, a crack open at the floor you're pointing at, and wide open once you click
@@ -119,7 +121,7 @@ function towerMenu(opt){
   const ride = to => new Promise(done => { if (calm()){ shut(); cam = view(to); y = home(to); return done(); } root.classList.add('ride'); shut(); trip = {t: 0, d: 2.1, y0: cam, y1: view(to), c0: y, c1: home(to), ride: true, done: () => { root.classList.remove('ride'); done(); }}; });
   function words(){ if (shown === sel) return; shown = sel; const f = F[sel], p = $('.tm-say p'); p.textContent = f[3]; $('.tm-say em').textContent = f[4] ? f[4](opt.save()) : ''; geo.say = say.offsetHeight; if (!calm()) p.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 240, easing: 'ease-out'}); }
   const light = k => { for (const n in floors) floors[n].classList.toggle('on', n === k); };
-  function pick(k, focus){ if (at !== 'menu' || !SEC[sec] || !SEC[sec].includes(k)) return; if (k !== sel || !floors[k].classList.contains('on')){ sel = k; if (['climb', 'sky', 'battle'].includes(k)) mode = k; light(k); words(); opt.noise(.12, 300, .12); } if (focus) floors[k].focus({preventScroll: true}); }
+  function pick(k, focus){ if (at !== 'menu' || !SEC[sec] || !SEC[sec].includes(k)) return; if (k !== sel || !floors[k].classList.contains('on')){ sel = k; if (['story', 'climb', 'sky', 'battle'].includes(k)) mode = k; light(k); words(); opt.noise(.12, 300, .12); } if (focus) floors[k].focus({preventScroll: true}); }
   // what can be reached with the keyboard is only what's on screen
   function reach(){ for (const n in floors) floors[n].tabIndex = at === 'menu' && SEC[sec] && SEC[sec].includes(n) ? 0 : -1; $('.box').inert = sec !== 'set'; $('.tm-in').inert = sec !== 'how'; map.inert = sec !== 'city'; $('.tm-q').tabIndex = sec === 'main' ? 0 : -1; root.dataset.sec = sec; $('.boil').classList.toggle('on', sec === 'set'); }
   function wake(){ if (at !== 'title') return; opt.noise(.25, 200, .3); root.classList.add('first'); set('menu'); reach(); light(''); pick(sel, true); setTimeout(() => root.classList.remove('first'), 1300); }
@@ -147,16 +149,11 @@ function towerMenu(opt){
   /* The map: a town seen from up high, on a grid of blocks. This building's in the middle, your towers fill the lots around
      it (newest closest), all to the same scale, and the rest is houses, parks and a river. It's painted once onto a canvas, so
      backing away from it stays smooth */
-  const TOWN = Object.fromEntries(['hq', 'roof', 'lot', 'house-a', 'house-b', 'house-c', 'flats', 'shop', 'teal', 'clock', 'tree', 'pine', 'trees', 'park', 'car', 'boat', 'walls'].map(n => { const i = new Image(); i.src = `assets/tower/town/${n}.webp`; return [n, i]; })), KIND = ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'];
-  const ready = () => Promise.race([Promise.all(Object.values(TOWN).map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1500))]);
-  // the town around yours is a little faded, so your own towers are what you see first
-  const faded = {}, fade = n => { if (faded[n]) return faded[n]; const i = TOWN[n], e = document.createElement('canvas'); e.width = e.naturalWidth = i.naturalWidth; e.height = e.naturalHeight = i.naturalHeight; if (!e.width) return i; const g = e.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#cdbfd84f'; g.fillRect(0, 0, e.width, e.height); return faded[n] = e; };
+  const {TOWN, ready} = towerTown;
   function draw(){
     const s = opt.save(), L = s.city.filter(c => c.c).slice(-14).reverse(), A = 92, B = 46, X = (i, j) => 800 + (i - j) * A, Y = (i, j) => 520 + (i + j) * B, tall = Math.max(42, ...L.map(c => c.c.length)), h = 230 / tall, w = 37;
     const cv = document.createElement('canvas'), k = Math.min(2, Math.max(1, Math.max(innerWidth, innerHeight * 16 / 9) / 1600 * (devicePixelRatio || 1))); cv.width = 1600 * k; cv.height = 900 * k; const c = cv.getContext('2d'); c.scale(k, k); c.imageSmoothingQuality = 'high';
-    const flat = (x, y, a, f) => { c.fillStyle = f; c.beginPath(); c.moveTo(x, y - a / 2); c.lineTo(x + a, y); c.lineTo(x, y + a / 2); c.lineTo(x - a, y); c.fill(); };
-    // a cut-out standing on the spot x, y, with its shadow falling to the right
-    const put = (n, x, y, z, sh = 1, own = 0) => { const i = own ? TOWN[n] : fade(n), W = i.naturalWidth * z, H = i.naturalHeight * z; if (!W) return; if (sh){ c.fillStyle = '#1b17352e'; c.beginPath(); c.ellipse(x + W * .3, y + W * .02, W * .5, W * .2, 0, 0, 7); c.fill(); } c.drawImage(i, x - W / 2, y + W * .25 - H, W, H); };
+    const {flat, put, tower} = towerTown.on(c, h, w);
     const LOT = [[2, -1], [-1, 2], [2, 0], [0, 2], [3, -2], [-2, 3], [3, -1], [-1, 3], [3, 0], [0, 3], [4, -1], [-1, 4], [4, -2], [-2, 4]], lots = {}; LOT.forEach(([i, j], n) => { lots[i + ',' + j] = n; }); let tags = '';
     const cells = []; for (let i = -12; i <= 13; i++) for (let j = -12; j <= 13; j++){ const x = X(i, j), y = Y(i, j); if (x > -120 && x < 1720 && y > -60 && y < 1060) cells.push([i, j, x, y]); } cells.sort((a, b) => a[3] - b[3] || a[2] - b[2]);
     const river = (i, j) => i - j === -7 || i - j === -8, hash = (i, j) => Math.abs((i * 73 + j * 151 + i * j * 31) % 97);
@@ -165,14 +162,10 @@ function towerMenu(opt){
     for (const [i, j, x, y] of cells) if (!river(i, j)){ const r = hash(i, j); flat(x + 1, y + 5, 81, '#2b254a55'); flat(x, y, 80, '#d8cbd6'); flat(x, y + 1.5, 71, '#4c6b5255'); flat(x, y, 70, ['#97b98a', '#9ebf90', '#90b383', '#a5c496'][r % 4]); }
     // the river: two sheets of blue with a darker bank showing under them
     { const a = X(-8, 0) - 56, b = X(-7, 0) + 56, wave = (x, d) => { c.moveTo(x, -10); for (let y = -10; y < 910; y += 46) c.quadraticCurveTo(x + d * ((y / 46 & 1) ? 13 : -13), y + 23, x, y + 46); }; for (const [o, f] of [[0, '#3f6f9a'], [9, '#5b97c4'], [30, '#74aed4']]){ c.fillStyle = f; c.beginPath(); wave(a + o, 1); c.lineTo(b - o, 910); for (let y = 910; y > -10; y -= 46) c.quadraticCurveTo(b - o + ((y / 46 & 1) ? 13 : -13), y - 23, b - o, y - 46); c.fill(); } }
-    const tower = (x, y, kinds) => {   // one painted block for every floor: the same kind in a row is one floor
-      let n = 0; while (n < kinds.length){ let e = n + 1; while (e < kinds.length && kinds[e] === kinds[n] && e - n < 7) e++; const H = (e - n) * h, top = y - e * h, q = Math.max(0, KIND.indexOf(kinds[n])) * 160, W = TOWN.walls; c.save(); c.transform(w / 240, w / 480, 0, H / 160, x - w, top); c.drawImage(W, 1, q + 1, 238, 158, 0, 0, 241, 161); c.restore(); c.save(); c.transform(w / 240, -w / 480, 0, H / 160, x, top + w / 2); c.drawImage(W, 241, q + 1, 238, 158, 0, 0, 241, 161); c.restore(); n = e; }
-      const z = w * 2 / 238, i = TOWN.roof; c.drawImage(i, x - i.naturalWidth * z / 2, y + w / 2 + 1.5 - kinds.length * h - i.naturalHeight * z, i.naturalWidth * z, i.naturalHeight * z);
-    };
     for (const [i, j, x, y] of cells){
       const r = hash(i, j), n = lots[i + ',' + j]; if (river(i, j)){ if (r % 9 === 2) put('boat', x + 20, y, .5); continue; }
       if (!i && !j){ flat(x, y, 70, '#e9dcc0'); c.fillStyle = '#1b173538'; c.beginPath(); c.moveTo(x, y + 23); c.lineTo(x + 120, y - 20); c.lineTo(x + 100, y - 50); c.lineTo(x, y - 22); c.fill(); put('hq', x, y, .52, 0, 1); put('tree', x - 56, y + 2, .26, 1, 1); put('tree', x + 56, y + 2, .26, 1, 1); continue; }
-      if (n != null){ const t = L[n]; if (!t){ put('lot', x, y + 4, .47, 0); continue; } flat(x, y, 70, '#e9dcc0'); c.fillStyle = '#1b173533'; c.beginPath(); c.moveTo(x, y + w / 2); c.lineTo(x + w * 2.4, y - w * .5); c.lineTo(x + w * 1.9, y - w); c.lineTo(x, y - w / 2); c.fill(); tower(x, y, t.c); put('tree', x - 54, y + 2, .2, 1, 1); put('pine', x + 54, y + 2, .2, 1, 1); tags += `<b style="left:${x / 16}%;top:${(y - 40 - t.c.length * h) / 9}%">${t.c.length}</b>`; continue; }
+      if (n != null){ const t = L[n]; if (!t){ put('lot', x, y + 4, .47, 0); continue; } flat(x, y, 70, '#e9dcc0'); tower(x, y, t.c); put('tree', x - 54, y + 2, .2, 1, 1); put('pine', x + 54, y + 2, .2, 1, 1); tags += `<b style="left:${x / 16}%;top:${(y - 40 - t.c.length * h) / 9}%">${t.c.length}</b>`; continue; }
       if (r % 13 === 0){ put('park', x, y + 2, .6, 0); continue; }
       if (r % 11 === 1){ put('trees', x - 26, y - 6, .42); put('clock', x + 22, y - 2, .5); put('tree', x - 2, y + 20, .34); continue; }
       for (const [dx, dy, q] of [[0, -18, 2], [-36, 0, 1], [36, 0, 4], [0, 18, 3]]){ const e = (((i * 31 + j * 17) * (q * 7 + 1)) ^ (r * q + q * q * 5)) & 15, t = ['house-a', 0, 'house-b', 'tree', 'flats', 0, 'house-c', 'trees', 'teal', 0, 'house-a', 'shop', 'pine', 0, 'house-b', 'house-c'][e]; if (t) put(t, x + dx, y + dy, {tree: .36, pine: .36, trees: .42, shop: .43}[t] || .47); }
