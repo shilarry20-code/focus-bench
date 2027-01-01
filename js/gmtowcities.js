@@ -1,6 +1,6 @@
 'use strict';
 /* The story's cities, written short. TS_TEXT[country] holds them in travel order, and tsRead turns them into levels.
-     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums, an f brings fog, an l puts a cliff on the right (on the left if it's under 0): how much room it leaves, and how much the building tips away from it after each floor; more than one with a space between) | lean | soft | scene | ground
+     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow, a k makes it sink, a d brings drums, an f brings fog, a p makes them picky (and how many times they'll put up with it), an l puts a cliff on the right (on the left if it's under 0): how much room it leaves, and how much the building tips away from it after each floor; more than one with a space between) | lean | soft | scene | ground
      @ key Name | skin | hair | clothes | hairstyle                    a customer (they can turn up again in later cities)
      kind | the job's name | who: what they say // who: more | the floors
    kinds: tall, order, calm, fixed, rescue, race, side (always the 7th, and it can be skipped), mark (always the 8th).
@@ -1136,6 +1136,208 @@ race|Mercer sells the fog|mercer: I've been putting it in jars. Genuine fog, fiv
 rescue|The windmill|nigel: It used to be a windmill. They took the sails off, and they put some floors on, and nobody told the building. It still turns to face the wind.|R Umbrella shop,Hat maker,Tea room
 side|The sinking coast|pem: The sea takes a little bit more of it every year. There's a whole town out there under the water, and they do say that on a quiet night you can hear the church bells. I'd keep well back from the edge, dear.
 mark|The Last Cup|pem: I think that we should all sit down together, before you go. Tea room, with every chair we can find, and a clock works on the very top, set a little bit slow, so you needn't leave just yet. // dolores: I'm not crying. It's foggy.|+Tea room;Clock works ! => pem: There's always a bed for you at mine, dear. Mind how you go. // dolores: That's six countries. We've had a letter from Paris. It's four pages long, and as far as I can tell, it's about a cheese.
+`, fr: `
+= paris | .31 | p2 | 0 | 0 | rows | green
+@ fournier Madame Fournier|#f2cdb0|#1a1a1f|#2a2a33|short
+@ bastien Bastien|#e6b48c|#6b4a30|#5f86b5|short
+tall|Madame has notes|fournier: I'm the critic for the newspaper. I saw your work in London. It was foggy, which was the best thing about it. Here, you don't put two of the same thing next to each other. Food on top of food! Were you raised in a barn? // dolores: So mix them up. They'll let a couple go by, and then they walk.
+order|A room to starve in|bastien: I'm a painter, and I'm very poor, and it's wonderful. I want a painter's attic, and a crêpe stand somewhere under it. I don't have any money, but I can smell for free.|Painter's attic > Crêpe stand
+calm|The portrait|bastien: She's been sitting still for three hours, and I've nearly got the nose. Please. It's the first nose I've ever got.
+race|The other critic|fournier: He writes for the other newspaper. He gave a soufflé four stars. I was there. It was a two. Now he thinks that he knows about buildings.|fournier:the other critic
+fixed|After the fashion show|fournier: It lasted eleven minutes, and it cost four million, and they've left it all on the sidewalk. Typical. Take it away, but do take it away in the right order.|Fashion studio,Perfume shop,Painter's attic,Crêpe stand,Dance studio,Flower shop
+rescue|An artistic lean|bastien: My friend says it isn't crooked, it's a feeling. I lived in it for a winter. The feeling was that all of my soup went to one end.|R Crêpe stand,Painter's attic,Tailor
+side|The lot behind the cabaret|bastien: They change the show every night, and they want it all different, every floor. They won't put up with a thing. I painted their sign once. They sent it back nine times.
+mark|The Little Iron Tower|fournier: We already have a very tall tower. We hated it, you know. We wrote letters. Give us a ballroom, and a painter's attic on the very top, and I'll tell you in a hundred years if I like it.|+Ballroom;Painter's attic ! => fournier: I've written the review. It says, "It could have been worse." People are stopping you in the street to shake your hand. That's why.
+
+= reims | .32 | p2 | 0 | 0 | gothic | green
+@ petit Monsieur Petit|#f0c6a2|#e6e0da|#4a5a7a|slick
+tall|Bubbles|petit: Good day! Monsieur Petit, of the Hotel Petit. It isn't a small hotel, that's only my name. Everybody's disappointed when they see me, too. I'd like a taller one, please.
+order|The cellars|petit: We've got two hundred kilometers of cellars under this town, all full of bottles. I want a cheese cellar, and a ballroom somewhere above it. You know how it goes. First you have a little cheese.|Ballroom > Cheese cellar
+calm|Don't shake the bottles|petit: There are nine thousand bottles of champagne just behind that wall. If one goes, its neighbor goes, and then that one's neighbor goes. My uncle was in there in 1962. They found his hat.
+fixed|The coronation box|petit: They used to crown the kings here. Nobody's been crowned for two hundred years, and somebody still has to dust it all. It's me. I'm tired of the dusting.|Hat maker,Ballroom,Crêpe stand,Clock works,Painter's attic,Greenhouse
+race|The Grand Hotel|petit: It's across the square, and it's called the Grand, and it's smaller than mine! I've measured it at night. Let's show them which one of us is petit.|petit:the Grand Hotel
+rescue|Popped|petit: It was my uncle's house. I don't need to tell you what he kept in the basement.|L Perfume shop,Crêpe stand,Studio flat
+side|Above the old chalk mine|fournier: I've come for the champagne, and I've stayed to complain. The ground's all holes, and the neighbors are all experts. I'd hurry. I've told them that you're coming.
+mark|The Tall Petit|petit: All my life they've called me the little one. So I'd like a cinema in there, and a penthouse on the very top, and my name on the bell. Just the name. They can work it out for themselves.|+Cinema;Penthouse ! => petit: A man looked all the way up it, and he said, which one of you is Petit? I said, I am. And he took off his hat.
+
+= lille | .32 | p2 | 0 | 0 | rows | green
+@ colette Colette|#f2cdb0|#c9a06a|#d9b45a|bun
+tall|It smells stronger up here|colette: Hello, my darlings! I sell cheese, and I sell the strong ones. The stronger it smells, the more I love it. They won't let me on the train anymore. So I'd like somewhere high, with a breeze.
+order|Cheese first|colette: A cheese cellar, of course. And then a flower shop right on top of it. That was my neighbors' idea. They all signed it.|Flower shop ^ Cheese cellar
+calm|The giant's parade|colette: We've got giants here, made of wicker, eight meters high, and they get married and have children. One of them's going past your crane now, and the man inside him can't see a thing.
+race|The mustard man|colette: He says that cheese doesn't need to smell, it needs mustard. He said that to my face! In front of the goats! Build, my darlings, build like the wind.|colette:the mustard man
+fixed|The biggest flea market in Europe|petit: It goes on for a hundred kilometers, and I only came for a teaspoon. I've been walking since Friday. Will you please take this? My arms have gone.|Painter's attic,Cheese cellar,Hat maker,Arcade,Crêpe stand,Aviary
+rescue|The neighbors leaned away|colette: I was only storing a few wheels of it on that side. Just the little ones. And over the years, the whole house sort of turned its face the other way.|R Cheese cellar,Tailor,Studio flat
+side|Next to the town hall|colette: The mayor's office looks right out on it, and she's got opinions, my darlings. She sent back a fountain. But I know what she likes. She likes a bit of everything, and she likes it quick.
+mark|The Big Cheese|colette: I want to put this town on the map, and I want them to be able to find it with their noses. Cheese cellar in it, and a greenhouse on the very top, with the windows open. That's for the neighbors.|+Cheese cellar;Greenhouse ! => colette: They've let me back on the train! I had to ride in the last car, by myself. But the conductor came by, and he bought a small one.
+
+= rouen | .33 | p2 | 0 | 0 | gothic | green
+tall|The same church, thirty times|bastien: There was a painter who came here and painted the same church thirty times, in different light. I've been here since the morning, and I've done the door. I need to get higher. I need to see more door.
+calm|The light's changing|bastien: It's pink! It's only pink for about four minutes! Nobody walk in front of it. Nobody breathe on it. It's going, it's going. Oh, it's so good.
+order|The clock in the street|petit: There's a clock over the main street, and it's only got one hand, and it's been right since 1389. I'd like a clock works, and a crêpe stand somewhere below it, so we can be on time for something nice.|Clock works > Crêpe stand
+fixed|The prop room|bastien: The opera's moving, and they said I could have the scenery I painted for them. I painted a tree. They've given me all this, and the tree. I do like the tree.|Perfume shop,Ballroom,Painter's attic,Clock works,Bakery,Whale tank
+race|The thirty-first painting|bastien: There's an American, and he's going to do all thirty in one weekend. He's got a folding chair, and a cooler. He's putting up a platform. I can't let him have my light.|bastien:the American painter
+rescue|Crooked beams|petit: All of these houses are five hundred years old, and not one of them's straight. That's the charm of it. But that one's started to charm the house next door.|L Crêpe stand,Tailor,Painter's attic
+side|The quay|fournier: The tide comes up the river as far as here, and so do the tourists. I've been asked to judge it. I've bought a new pen for it. That ought to worry you.
+mark|The House of Light|bastien: I'd like a tower that looks different every hour of the day. Crêpe stand in there for the smell, and a painter's attic on the very top, with glass all the way around.|+Crêpe stand;Painter's attic ! => bastien: I sold one! I sold a painting! It's the door. A lady bought it. She said that it looked like a door.
+
+= rennes | .33 | p2 | 0 | 0 | rows | green
+@ yann Yann|#dca57c|#8a5a34|#3a4a7a|cap
+tall|Crêpe country|yann: I'm Yann. I'm from the coast. I've come inland for a crêpe, and I don't mind telling you, I don't like not being able to see the sea. Can you get me high enough?
+order|The right way around|yann: There are two kinds of crêpe, and one's got ham in it. If you mix them up, they'll ask you to leave. Crêpe stand, please, with a dance studio right on top of it. We've got a lot of dances, and they're all in a ring.|Dance studio ^ Crêpe stand
+calm|The bagpipes are resting|yann: We've got bagpipes here, too. He's just put them down. He's gone for a drink of water. If we're very, very quiet, he might not remember where he left them.
+fixed|Saturday market|colette: I came for the market, my darlings, and there were three hundred stalls, and I said yes at every single one. I can't say no. I've got the face for it.|Crêpe stand,Flower shop,Cheese cellar,Print shop,Dance studio,Painter's attic
+race|The students|yann: It's sixty thousand students, and they've all got tomorrow off. They're building something in the square. I don't think that they know what it is. That's what scares me.|yann:the students
+rescue|The ring dance|yann: They were all up there, holding hands and going around to the left. Always to the left. I did say, should we go to the right for a bit? Nobody heard me. It was the bagpipes.|R Crêpe stand,Dance studio,Flower shop
+side|Behind the parliament|petit: There was a fire here in the old days, and they've been careful ever since. They'd like every floor to be different, and they've sent a gentleman with a checklist. He's got the same mustache as me. We're getting along.
+mark|The Ring|yann: I want to dance in a big ring around the top of something, and see the sea. Crêpe stand for afterward, and a dance studio on the very top. And no bagpipes. All right. One bagpipe.|+Crêpe stand;Dance studio ! => yann: I saw it. It was a thin blue line, right at the edge. I stopped, and then the whole ring stopped, and we all just looked at it for a while.
+
+= brest | .34 | p2 3,1 | 0 | 0 | harbor | green
+tall|Where the land runs out|yann: That's better. Salt in your face. This is the end of the country, and the next thing's America. It blows a bit. My mother never once got her hat home.
+order|Hot crêpes, cold sailors|yann: The boats get in at any hour. They want something hot, and then they want to lie down. Crêpe stand, and a studio flat right on top of it. It's twelve stairs. I've counted it out for them.|Studio flat ^ Crêpe stand
+calm|The tall ships|yann: There are sixty old sailing ships coming in, and there's no engine on any of them. They're all holding their breath, and so's the wind, for once. Don't startle the wind.
+race|The navy|yann: The navy's got a shipyard, nine cranes, and a band. I asked if they wanted a race, and they laughed. And the band laughed! Well, I've got a striped shirt, and I'm not afraid of a trombone.|yann:the navy
+fixed|What the tide left|yann: My father always said that the sea gives back what it takes. It's taken four hats and an umbrella. I don't know who lost the bowling alley.|Hat maker,Bowling alley,Crêpe stand,Whale tank,Studio flat,Clock works
+rescue|It only leans in the winter|yann: The fella who owns it says that it goes back in the spring. I've known him for twenty years. I've never seen it go back.|L Crêpe stand,Studio flat,Flower shop
+side|The last lighthouse|yann: There's a rock out there, with a lighthouse, and the waves go right over the top of it. Next to it, there's another rock. Nobody's ever used the other rock. I've always felt a bit sorry for it.
+mark|The Sailor's Mother|yann: My mother used to wait on the wall with a lamp. Every night, for thirty years. I'd like there to be somebody waiting. Grandma's parlor in it, and a clock works on the very top, with a light behind the face.|+Grandma's parlor;Clock works ! => yann: I came in last night in the rain, and I could see the time from nine miles out. I wasn't late. I wanted to tell her that.
+
+= nantes | .34 | p2 | 0 | .1 | chateau | green
+@ hugo Hugo|#f2cdb0|#c9954a|#d9574a|short
+tall|The giant elephant|hugo: There's an elephant here, and it's as big as a house, and it's made of wood, and it walks! And it squirts water at people! It got me! Can you build something so that I can squirt it back?
+calm|The elephant's asleep|hugo: They turn it off at night, and it closes its eyes. Look. It's got eyelashes! The man said that if there's a big bang, it thinks it's morning.
+order|The inventor|hugo: I'm going to be an inventor. I need a wizard's study, and a print shop somewhere under it, for my plans. I've got eleven plans. Nine of them are elephants.|Wizard's study > Print shop
+fixed|The machine workshop|yann: My cousin makes the machines. He's run out of room, because of the heron. It's a very large heron. He says you can take whatever isn't moving.|Aviary,Clock works,Painter's attic,Roller coaster,Crêpe stand,Print shop
+race|The big kids|hugo: They're twelve. They said that I can't come in their fort, because I'm nine. I don't want to go in their fort! I want a better one, and I want them to have to ask me!|hugo:the big kids
+rescue|The elephant leaned on it|hugo: It wasn't on purpose! Its foot got stuck. The driver said a word, and then he said that I didn't hear it. I did, though. I can spell it.|R Print shop,Painter's attic,Crêpe stand
+side|The wet island|colette: It used to be an island, and then they filled in the river, and I don't think the river's been told. It's soft, my darlings, and there's a lady on the corner who says she'll be watching for repeats.
+mark|The Elephant's Friend|hugo: I think that it's lonely, because there's only one. So can you make a building that looks at it? Aviary in it, and a wizard's study on the very top, and that'll be me. I'll wave.|+Aviary;Wizard's study ! => hugo: It waved back! It put its trunk up! The driver said it wasn't him! He said it twice!
+
+= bordeaux | .35 | p2 | 0 | 0 | rows | green
+tall|Notes of oak|petit: They taste the wine here, and then they spit it out. I didn't know that you were supposed to spit it out. I've had a wonderful morning. How tall would you like it?
+order|Lunch is a serious matter|petit: I'd like a fancy restaurant, and I'd like a perfume shop somewhere above it. They told me that it's all in the nose. I've been smelling things ever since. You smell of crane.|Perfume shop > Fancy restaurant
+calm|The blindfold tasting|fournier: There are twelve of us, and we've each got a blindfold on, and nobody's spoken for an hour. If anybody drops anything, they'll write it down as "a hint of thunder."
+fixed|The wine merchant's cellar|petit: He was going to retire, and he wanted to sell it all, and then he had a taste, and now he's keeping the wine. It's just the rest of it that's for sale.|Cheese cellar,Hat maker,Painter's attic,Cinema,Fancy restaurant,Greenhouse
+race|The beer people|petit: Somebody's opened a brewery. In Bordeaux! The whole town's stopped speaking to each other about it. They're building a tasting tower. I've never heard a silence like it.|petit:the brewery
+rescue|One glass too many|petit: I said to the builder, a little to the left. And he said, hic.|L Fancy restaurant,Hat maker,Painter's attic
+side|On the mirror of water|fournier: There's a square here that's covered in two centimeters of water, and everything's reflected in it. So they'll see your mistakes twice. I've brought a chair.
+mark|The Quiet Table|fournier: I've eaten in nine thousand restaurants, and every one of them wanted something from me. I'd like one that doesn't. Fancy restaurant, with one table, and an aviary on the very top. Tell nobody.|+Fancy restaurant;Aviary ! => fournier: I had an egg. It was just an egg. I sat there until it got dark. I won't be writing about it.
+
+= biarritz | .35 | p2 4,.9 | 0 | 0 | cove | green
+@ solene Solène|#f2cdb0|#c4653f|#8fb58a|long
+tall|Sea air|solene: I make perfume, and I've come here to catch the smell of the sea. I've got it in a jar, but it keeps turning into fish. I need to go up higher, where it's cleaner.
+order|The nose|solene: My nose is insured, did you know that? I'd like a perfume shop, and a family flat right on top of it. And please, nobody fry anything on a Tuesday. Tuesday's when I do the roses.|Family flat ^ Perfume shop
+calm|The jar|solene: There are three hundred flowers in that one drop. It took me since April. I'm going to carry it across the room now. If I trip, this town will smell of violets until we're all dead.
+race|The surf school|yann: They let children stand on a plank in the sea and fall off it, and they charge money for that. I've been falling off things for free all my life. They're after the same bit of beach as us.|yann:the surf school
+fixed|The empress's summer house|solene: An empress used to spend her summers here. They've opened up her trunks, and there's a note in every one that says, "Not good enough." I think that we'd have got along.|Perfume shop,Ballroom,Hat maker,Flower shop,Studio flat,Crêpe stand
+rescue|The big wave|yann: The waves here come all the way from Canada. They've had a long time to think about it. That one thought about it, and it went in through the front door.|R Studio flat,Perfume shop,Flower shop
+side|The rock with the bridge|yann: There's a little iron bridge out to a rock, and you get soaked on the way there, and you get soaked on the way back. There's a lady who comes every day to see if we've repeated ourselves. She brings a towel.
+mark|The Blue Bottle|solene: I want to make the smell of a whole holiday. Sun, and salt, and someone you love shouting that the water's fine. Flower shop in there, and a perfume shop on the very top.|+Flower shop;Perfume shop ! => solene: I've done it! I gave it to an old man to smell. He closed his eyes, and he said a girl's name. I've called it that.
+
+= toulouse | .36 | p2 | 0 | 0 | plaza | south
+@ aicha Aïcha|#b97a50|#1f1a1f|#d0485a|bun
+@ jeanluc Jean-Luc|#dca57c|#4a3a30|#f0c83a|cap
+tall|The pink city|aicha: I design clothes. I was going to do everything in black this year, and then I saw this place at sunset. The whole city's pink! I've thrown out the black. So let's go, let's be bold.
+order|Dressed for dinner|aicha: I need a fashion studio, and it needs to be somewhere above a ballroom. They come down my stairs in something wonderful, and they're already at the party.|Fashion studio > Ballroom
+calm|The fitting|aicha: The bride's standing on the stool, and I've got forty pins in my mouth. I can't talk. I wrote this down earlier. If she jumps, I'll swallow the lot.
+race|The plane factory|jeanluc: I'm Jean-Luc! I'm cycling around the whole country! They build the biggest airplanes in the world here, and they say they'll have a tower up by lunch. I've got two wheels and a banana. Let's do it!|jeanluc:the plane factory
+fixed|The costume trunk|aicha: I made the costumes for a play that closed after one night. Everybody hated it except for the buttons. They've given me the theater's whole basement to say sorry.|Fashion studio,Painter's attic,Haunted hotel,Flower shop,Ballroom,Crêpe stand
+rescue|Too much on one side|aicha: It's all sleeve. That's the problem, darling, it's got no balance. You can't put everything into one sleeve. I learned that on my mother.|L Tailor,Crêpe stand,Studio flat
+side|Under the plane trees|fournier: I see that the girl who does the clothes has found you. She's good. I've never told her so. This lot's between two restaurants who aren't speaking, and they'll both be counting.
+mark|The Pink Tower|aicha: My mother sewed other people's dresses for forty years, in a room with no window. I want it to have all the windows. Ballroom in it, and a fashion studio on the very top, and the best chair's for her.|+Ballroom;Fashion studio ! => aicha: She sat down in the chair, and she looked out, and she said, it's very pink. And then she took out her needle, and she fixed my hem.
+
+= carcassonne | .36 | p2 | 0 | 0 | chateau | south
+tall|Two walls and fifty-two towers|hugo: It's a real castle! It's got fifty-two towers! I've been up nineteen of them, and then my grandma said that it was lunch. Let's make it fifty-three!
+order|The pig that saved the city|petit: The story goes that they were under siege, and they'd got nothing left, and so a lady threw a fat pig off the wall. The army thought, they must have plenty! And they went home. So, a cheese cellar right on top of a wizard's study. I want to be that clever.|Cheese cellar ^ Wizard's study
+calm|The jousting|hugo: They're about to run at each other on horses! With sticks! The horse is called Gérard. He gets scared if you drop things, and then he sits down.
+fixed|The armory|hugo: The man said I could have anything I could lift. I couldn't lift any of it. So then I asked him if YOU could have anything that you could lift.|Wizard's study,Clock works,Dragon's nest,Crêpe stand,Arcade,Aviary
+race|The other side of the wall|hugo: There's an inside wall and an outside wall, and there are some kids on the outside one. They've got a flag. We haven't got a flag! I'm using my sweater. I'm freezing! Hurry up!|hugo:the outside wall kids
+rescue|They took the good stones|jeanluc: People kept taking the stones from the bottom to build their own houses. For three hundred years! It's a lovely town. It's just that it's all made out of this.|R Wizard's study,Crêpe stand,Tailor
+side|Between the two walls|petit: There's a strip of grass between the walls, and for eight hundred years nobody's been allowed to put so much as a picnic on it. They've said yes to you. They've said it through their teeth.
+mark|The Fifty-Third Tower|hugo: This one's mine. I'm going to be the king of it, but a nice one. Dragon's nest in it, and a wizard's study on the very top. And everybody's allowed in, even the big kids, but they've got to say please.|+Dragon's nest;Wizard's study ! => hugo: They said please! All of them did! Even the one who's twelve and a half!
+
+= montpellier | .37 | p2 | 0 | 0 | aqueduct | south
+@ mamadou Mamadou|#5d3a28|#1a1a1f|#f0dfb8|bald
+tall|The sweetest man in France|mamadou: I make pastry. I make it very, very small. My whole life is about one millimeter of chocolate. So when my wife said, think bigger, I thought of you.
+order|Cake over coffee|mamadou: A coffee roaster, and a dance studio right on top of it. You drink the coffee, you eat my cake, and then you can go upstairs and say sorry to your body.|Dance studio ^ Coffee roaster
+calm|The sugar swan|mamadou: I've made a swan out of sugar. She's got four hundred feathers, and they're each as thin as your eyelid. I'm about to put the last one on. Don't even think anything heavy.
+race|The frozen cake factory|mamadou: They make nine thousand cakes an hour, and they all taste of the box. They told me that nobody can tell the difference. My daughter's six, and she could tell. She cried.|mamadou:the cake factory
+fixed|The medical school's attic|mamadou: It's the oldest medical school in the world that's still open. They've cleaned out the attic, and I only went up for a cake stand. I got the cake stand. I also got a skeleton, and he can stay there.|Dentist,Coffee roaster,Painter's attic,Beehives,Dance studio,Bakery
+rescue|A soft center|mamadou: You see what he's done? It's hard on the outside, and it's still runny in the middle. In my kitchen we'd call that a success. For a building, it's not so good.|L Bakery,Dentist,Painter's attic
+side|Under the aqueduct|jeanluc: I've cycled up here four times because I keep forgetting my water. It's an aqueduct! That's the joke. There are old men playing bowls underneath it, and they've each got a view on what goes next.
+mark|The Layer Cake|mamadou: I want it to be like the best cake. Every layer's different, and you don't understand it until you've had all of them at once. Bakery in there, and a flower shop on the very top, like a cherry.|+Bakery;Flower shop ! => mamadou: I made one of it out of sugar, this high, every floor. My daughter ate the lobby. She says that it's the best building she's ever had.
+
+= marseille | .38 | p2 3,1 | 0 | 0 | harbor | south
+tall|The whole world's for lunch|aicha: My grandparents got off the boat right there, with one suitcase. This city's loud, and it's hot, and it's the best place on earth, and if you disagree, somebody will come and discuss it with you.
+order|The soup|mamadou: You can't just make the fish soup here. There's a law about it. They wrote it down, with signatures! Fancy restaurant, please, and a whale tank somewhere under it. He's just there to inspire us.|Fancy restaurant > Whale tank
+calm|The card game|aicha: Those four men have been playing cards since 1981. The one in the hat's about to win for the first time. He doesn't know that we can see his hand. Don't. Say. Anything.
+fixed|Old harbor, new owner|aicha: A man at the harbor owed my grandfather a favor. Nobody knows what for. It's taken him fifty years, and it came on nine trucks.|Fashion studio,Whale tank,Crêpe stand,Dance studio,Studio flat,Noodle bar
+race|The football fans|aicha: They're building a tower to sing from. There are four thousand of them, and there's one song. It's very good, actually. I've started singing it. We've still got to win.|aicha:the football fans
+rescue|The sardine|yann: They've got a story here about a sardine so big that it blocked up the harbor. I said, that's impossible. And the man looked at me, and he pointed at that house.|R Crêpe stand,Studio flat,Whale tank
+side|The white cliffs|yann: It's nothing but white rock and blue water, and you can only get there by boat. They've got a wind here that's got its own name. They say that it makes people pick fights. I said, no, it doesn't! And then I said sorry.
+mark|The Suitcase House|aicha: I want a house for everybody who ever got off a boat with one suitcase. Family flat in it, and a fancy restaurant on the very top, where we put all the tables together.|+Family flat;Fancy restaurant ! => aicha: My grandfather's suitcase is in the lobby, in a glass box. It's tiny. I never knew that it was so tiny.
+
+= nice | .38 | p2 | 0 | 0 | deco | tropic
+tall|A very blue day|bastien: I came south for the blue. I've used up all of my blue. I've been to the shop, and they've used up all of theirs. I might have to go up and get some from the sky.
+order|Breakfast in the sun|solene: I come down for the jasmine. You've got to pick it before the sun's up. Perfume shop, and a juice stand somewhere above it. By seven in the morning I've done a day's work, and I'd kill for an orange.|Juice stand > Perfume shop
+calm|Sunbathing|bastien: I've been painting that gentleman on the beach for two hours. He's not a model. He doesn't know. He's just asleep. But he's got wonderful knees, and if he rolls over, it's ruined.
+fixed|The film star's villa|fournier: She was the most beautiful woman in the world, and she never threw away a hat. She's ninety now, and she's moving somewhere with fewer stairs. She told me to burn it all. I said that I'd lost my matches.|Hat maker,Cinema,Perfume shop,Juice stand,Penthouse,Aviary
+race|The yacht people|bastien: The man's got a yacht, and the yacht's got a smaller yacht inside it. He said he'd like a tower "about so big," and he held his hand out over the edge of the deck. I haven't even got a boat on a picture. I ran out of blue.|bastien:the man with the yacht
+rescue|The flower parade|solene: They throw flowers at each other here, in February, tons of them. They had to keep them somewhere the night before, and they kept them all at one end.|L Juice stand,Perfume shop,Flower shop
+side|The hill with the view|fournier: Everyone who has ever held a brush has stood on this hill and painted that bay. It's been painted enough. They want it finished quickly, and they want it finished well, and they're all behind you with an easel.
+mark|The Color Blue|bastien: I've got one idea left. It's a building with the sea at the bottom, and the sky at the top, and you go up through every blue there is. Whale tank in it, and a painter's attic on the very top.|+Whale tank;Painter's attic ! => bastien: I found it. It was on the eleventh floor, at about ten past six. I didn't even paint it. I just stood in it.
+
+= ajaccio | .39 | p2 2,.9 | 0 | 0 | cove | tropic
+@ odile Tante Odile|#e6b48c|#d9d4cc|#2a2a33|bun
+tall|The island doesn't hurry|odile: Sit down. You'll have a coffee. Then you'll have another one. Then perhaps we'll talk about a building. I'm eighty-eight, and I've never once been late, because I've never once said when.
+calm|The siesta|odile: It's two o'clock. You don't build at two o'clock. What's that? You do? Then you'll do it so quietly that my chickens don't know about it.
+order|My kitchen's my kitchen|odile: Grandma's parlor, right on top of a cheese cellar. We've got a cheese here that moves by itself. I like it underneath me, where I can hear what it's up to.|Grandma's parlor ^ Cheese cellar
+race|The cousin on the other side of the mountain|odile: There's a cousin. We don't talk about it. It was about a goat, and it was in 1951. He's building. So now we're building. That's all that you need to know.|odile:the cousin
+fixed|My mother's house|odile: It's been shut up since she died. I'm the only one who's got the key. You can take what's in it, and you'll take care of it, and you'll come back on Sunday and tell me where you put it.|Grandma's parlor,Weaving studio,Beehives,Cheese cellar,Hat maker,Wizard's study
+rescue|The goat|odile: That's his house. The cousin's. I didn't do anything to it. I'm just saying that God sees a goat thief, and God took his time.|R Cheese cellar,Studio flat,Hat maker
+side|The red rocks|yann: The whole coast's red, and it goes straight down. I took the boat past it. There's an old fella at the top with a shotgun and a cup of coffee. He says we can build, but he doesn't want to see the same thing twice.
+mark|The Sunday Table|odile: I'm too old for a feud. I want a long table, and I want him to sit at the other end of it, and I want him to say sorry about the goat. Family flat in it, and grandma's parlor on the very top. They'll just have to put something between them.|+Family flat;Grandma's parlor ! => odile: He brought a goat. He didn't say anything. He just tied it to my chair and sat down. So I gave him the big potato.
+
+= lyon | .4 | p2 | 0 | 0 | bridges | green
+tall|The stomach of France|mamadou: This is where you come to eat. I trained here. My teacher never told me that anything was good. Once, he said, "Hm." I called my mother. We celebrated.
+order|Silk and butter|aicha: They've made silk in this city for five hundred years, and they've made lunch for even longer. I want a fashion studio, and a fancy restaurant right underneath it, with very, very good napkins.|Fashion studio ^ Fancy restaurant
+calm|The judges are eating|mamadou: It's the biggest pastry competition in the world, and they've got my spoon in their mouths right now. All eleven of them. Nobody's chewing. Why's nobody chewing?
+race|My teacher|mamadou: He's eighty now. He heard I was in town, and he's come out of retirement to beat me. He didn't say hello. He looked at my shoes. I've never wanted to win anything so badly, and I've never wanted to lose so badly.|mamadou:his old teacher
+fixed|The puppet theater|hugo: There's a puppet here who hits policemen with a stick! He's two hundred years old, and my grandma laughed so much that she had to sit on the floor. They gave me his whole house!|Painter's attic,Arcade,Print shop,Crêpe stand,Haunted hotel,Greenhouse
+rescue|The secret passages|hugo: There are secret tunnels that go through everybody's houses! You go in one door and you come out on a different street! I think that somebody made one too many in this one.|L Print shop,Painter's attic,Crêpe stand
+side|Where two rivers meet|fournier: One of the rivers is quick, and the other's slow, and the food's better here than in Paris. If you repeat that, I'll say that you made it up. Now, hurry. I've got a table at eight.
+mark|The Festival of Lights|mamadou: Once a year, everybody here puts a candle in their window, and the whole city glows. I'd like one window to start it off. Fancy restaurant in it, and a clock works on the very top, all lit up.|+Fancy restaurant;Clock works ! => mamadou: He came up, and he tried the cake, and he looked out at all of the candles. And he said, "Good." Just like that. "Good." I've had to sit down on the stairs.
+
+= annecy | .41 | p2 4,1.1 | 0 | 0 | peaks | snow
+@ roux Madame Roux|#e6b48c|#8a5a3c|#c8453a|short
+tall|Clip yourself in|roux: I'm a mountain guide. I've been up that one four hundred times, and I've come down it four hundred times. The second number's the important one. Do up your helmet. Good. How high?
+order|After the climb|roux: You come down, and you eat melted cheese until you can't feel your legs. That's the rule. Cheese cellar, and a log cabin somewhere above it. You have to earn the stairs.|Log cabin > Cheese cellar
+calm|The ibex|roux: See him, on the cliff? He's standing on a ledge the width of your hand, and he's having a nap. If he can do that, you can put down a floor without making a fuss.
+race|The ski lift company|roux: They want to put a lift up my mountain, so that people can go up in their slippers. I don't like to lose my temper. I lost it once, on the north face, and it took me two days to find it.|roux:the ski lift company
+fixed|The mountain hut's closing|roux: It was going to slide off in the spring, so we've carried everything down. On our backs. I had the bowling alley. I don't want to talk about it.|Bowling alley,Log cabin,Cheese cellar,Aviary,Clock works,Wizard's study
+rescue|Spring snow|jeanluc: I slept in there last night, after the climb. I put my banana on the table, and it rolled off. Every time! I was so tired that I did it for an hour.|R Log cabin,Cheese cellar,Clock works
+side|The high pass|jeanluc: It's the hardest climb on the whole tour! Twenty-one bends, and there's a tiny flat bit at number nineteen, where I was sick. It's a beautiful spot. I'd love for there to be something there.
+mark|The Refuge|roux: When the weather turns, you want a light, and a door that isn't locked. I've needed one, and there wasn't one there. Log cabin in it, and an aviary on the very top. The birds always know first.|+Log cabin;Aviary ! => roux: Six people last night, and a dog. None of them would have made it down. They'll never know how close it was. I made them soup, and I didn't tell them.
+
+= dijon | .42 | p1 | 0 | 0 | rows | green
+tall|Mustard|colette: I've followed that mustard man home, my darlings. This is where he lives! The whole town does it! And I had some, on a bit of cheese, and I've got to tell you something terrible. It was perfect. // dolores: They're fussier here. They'll only let one go by.
+order|A change of heart|colette: So I'd like a cheese cellar, and a painter's attic somewhere under it. He paints, you know, the mustard man. Little birds. He showed me. I said that they were all right.|Cheese cellar > Painter's attic
+calm|The owl|petit: There's a little stone owl on the corner of the church. You touch it with your left hand, and you make a wish. I can't reach. There's a boy lifting me up. Please, not now.
+race|Two snail farmers|petit: They've each got forty thousand snails, and neither of them will say who's ahead. They're both building a snail house. I did tell them that the snails have got one.|petit:the other snail farmer
+fixed|The duke's kitchen|colette: There was a duke, and he had six chimneys in his kitchen, and he had an ox in each one. They don't need it anymore. They've got a microwave.|Cheese cellar,Painter's attic,Ballroom,Fashion studio,Bakery,Greenhouse,Haunted hotel
+rescue|He built it for two|colette: It's his. It's the mustard man's. He started on a house for two people, and then he got shy, and he stopped. All the weight's on the one side. Well, of course it is.|L Painter's attic,Cheese cellar,Tailor
+side|In the vineyard|fournier: There's a wall around these vines, and there's a monk who looks after it, and his vow of silence finished on Monday. He's got forty years of opinions to get through. You're first.
+mark|Cheese and Mustard|colette: It's for the both of us, if he'll ask me. He won't ask me. So I'm asking him. Cheese cellar in it, that's mine, and a flower shop on the very top, and that's for the day. // dolores: Oh, Colette.|+Cheese cellar;Flower shop ! => colette: He said yes! He said it so quietly that I made him say it again! And then I told the whole train.
+
+= strasbourg | .43 | p1 | 0 | .1 | gothic | green
+tall|Almost Germany|jeanluc: That's it! I've cycled all the way around! Four thousand kilometers, and eleven punctures, and one goose! I can see Germany from here. They're waving at us. They're doing it in a very straight line.
+order|The Christmas market|odile: I've never left my island before. They told me that there'd be snow, and there is, and it's ridiculous. I want a bakery, for the gingerbread, and grandma's parlor somewhere above it, for me. I'm staying until it stops.|Grandma's parlor > Bakery
+calm|The great clock|petit: At half past twelve, the little figures all come out, and a mechanical rooster crows. He's done it since 1574. He's taking a breath now. He's only got the one lung.
+fixed|Everybody's came at once|solene: We've each sent you something to remember us by. Mine's the perfume shop. That one's from Mamadou, so eat it first. The goat's from Tante Odile. She says that you'll know why.|Perfume shop,Painter's attic,Crêpe stand,Ballroom,Fashion studio,Cheese cellar,Aviary
+race|Mercer opens a bakery|mercer: I've got one loaf of bread, and I've charged eleven people to look at it. // fournier: I've tasted it. I didn't know that a man could be that wrong about flour. Beat him, please. I've never asked for anything.|mercer
+rescue|The storks|roux: They build their nests on the chimneys here, and the nests weigh half a ton. It's good luck. It's very good luck, if you're the house next door.|R Bakery,Tailor,Crêpe stand
+side|A shoe away from Germany|aicha: You could throw a shoe and hit Germany. I know, because I did. They've sent it back, and it's been polished. Both sides are going to be looking at this one, so make me proud.
+mark|The Last Review|fournier: They've asked me for one more review before I retire. So I'd like a fancy restaurant, and a ballroom somewhere above it, and everybody I've ever been rude to. I've made a list. It's long. We'll need the ballroom.|Ballroom > Fancy restaurant => fournier: They all came. All four hundred of them. So here it is, and you may quote me: I loved it. // dolores: She wrote it on a napkin. I've got it in my wallet. That's seven countries. We're off to Barcelona, and they've told us to bring earplugs.
 `};
 
 // the towers in a level get taller and the goals get harder with the city's number (e) and the kind of job
@@ -1144,7 +1346,7 @@ function tsRead(land, text){
   let c = null, cliff = 0, tip = 0, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
   for (const line of text.replace(/'/g, '’').split('\n')){
     if (!line.trim()) continue; const a = P(line.slice(line[0] === '=' || line[0] === '@' ? 1 : 0));
-    if (line[0] === '='){ cliff = 0; a[2] = a[2].replace(/l(-?[\d.]+),([\d.]+) ?/, (_, x, y) => { cliff = +x; tip = +y; return ''; }); c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum', f: 'fog'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
+    if (line[0] === '='){ cliff = 0; a[2] = a[2].replace(/l(-?[\d.]+),([\d.]+) ?/, (_, x, y) => { cliff = +x; tip = +y; return ''; }); c = a[0]; n++; E = +a[1]; W = !a[2] || a[2] === '-' ? [] : a[2].split(' ').map(x => [{s: 'snow', k: 'sink', d: 'drum', f: 'fog', p: 'picky'}[x[0]] || 'wind', ...x.replace(/^[a-z]/, '').split(',').map(Number)]); lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
     if (line[0] === '@'){ const i = a[0].indexOf(' '); TS_WHO[a[0].slice(0, i)] = [a[0].slice(i + 1), ...a.slice(1)]; continue; }
     const [kind, name, said, more = ''] = a, [say, after] = said.split(' => '), [what, after2] = more.split('=>').map(x => x.trim()), i = TS_LEVELS[c].length, s = TS_SHAPE[kind], T = Math.round((26 + E * 26) / 1) + s[1], way = (i + n) % 2 ? 1 : -1, L = {kind, e: +(E + s[0]).toFixed(3), n: name, say: talk(say), job: {}, stars: []};
     if (kind !== 'fixed') L.job.tall = T; if (kind === 'calm') L.job.calm = 1; if (kind === 'rescue') L.job.level = 1.2;
@@ -1153,7 +1355,7 @@ function tsRead(land, text){
     if (kind === 'rescue'){ const d = what[0] === 'L' ? -1 : 1; L.start = what.slice(2).split(',').map((x, k) => [x.trim(), d * [1.8, 3.4, 4.6][k]]); L.lean = d * 3.9; }
     if (kind === 'race'){ const [who, nm] = what.split(':'); L.rival = {who: who.trim(), ...(nm ? {n: nm.trim()} : {}), acc: .79 + E * .08, hand: .112}; }
     if (cliff) L.ledge = {side: Math.sign(cliff), room: Math.abs(cliff), tip: +(tip * (kind === 'side' ? 1.15 : kind === 'calm' ? .85 : kind === 'rescue' ? .75 : kind === 'mark' ? .88 : 1)).toFixed(2)};
-    for (const [what, every, f] of W) L[what] = {every: kind === 'side' ? (what === 'fog' ? 2 : 1) : every, ...(f ? {f: +(f * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)} : {})}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
+    for (const [what, every, f] of W) L[what] = {every: kind === 'side' ? (what === 'fog' ? 2 : what === 'picky' ? every : 1) : every, ...(f ? {f: +(f * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)} : {})}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
     L.stars = {tall: [['slip'], ['smart', 1]], order: [['smart', 1], ['tall', T + 10]], calm: [['steady'], [i % 2 ? 'slip' : 'smart', 1]], fixed: [['smart', 1], ['steady']], rescue: [['slip'], ['few', 4]], race: [['slip'], ['smart', 1]], side: [['smart', 0], i % 2 || n % 2 ? ['steady'] : ['tall', T + 10]], mark: [['smart', 1], ['tall', T + 9]]}[kind];
     const end = after || after2; if (end) L.after = talk(end); TS_LEVELS[c].push(L);
   }
