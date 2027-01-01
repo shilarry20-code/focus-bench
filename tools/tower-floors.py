@@ -9,7 +9,7 @@ src, names = sys.argv[1], sys.argv[2:]
 im = Image.open(src).convert('RGB'); a = np.asarray(im).astype(int); bg = int(np.median(a[:12].min(2)))   # some sheets come back a little gray
 m = nd.binary_closing(a.min(2) < min(238, bg - 9), iterations=3); l, n = nd.label(m)
 B = [(s[1].start, s[0].start, s[1].stop, s[0].stop) for s in nd.find_objects(l) if s[1].stop - s[1].start > im.width * .15]
-B.sort(key=lambda b: (round(b[1] / (im.height * .25)), b[0])); assert len(B) == len(names) == 6, B
+B.sort(key=lambda b: (round(b[1] / (im.height * .25)), b[0])); assert len(B) == len(names), B
 out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'floors')
 for (x0, y0, x1, y1), nm in zip(B, names):
     # where the ceiling sticks out past the walls, trim back to the walls
@@ -27,4 +27,5 @@ for (x0, y0, x1, y1), nm in zip(B, names):
         if side(x0): x0 += 1
         if side(x1 - 1): x1 -= 1
     c = im.crop((x0 + 5, y0 + 4, x1 - 5, y1 - 6));
+    if c.width > 430: c = c.resize((400, round(c.height * 400 / c.width)), Image.LANCZOS)   # a room drawn on its own
     c.save(os.path.join(out, ''.join(ch for ch in unicodedata.normalize('NFD', nm.lower()) if not unicodedata.combining(ch)).replace('’', '').replace(' ', '-') + '.webp'), quality=90, method=6); print(nm, c.size, round(c.width / c.height, 2))
