@@ -914,7 +914,7 @@ rescue|My brother's cheese house|hilario: He keeps all the cheese on one side, b
 side|The ledge with the windows|salas: There are hundreds of little windows cut into that cliff. They're tombs, and they're nearly two thousand years old. You'll have neighbors on one side, and they're very quiet.
 mark|The Brothers' House|hilario: We're too old to walk four days. So we'd like one house for the both of us. Alpaca barn, and grandma's parlor on the very top. It was her chair we always fought over.|+Alpaca barn;Grandma's parlor ! => hilario: He sits in it in the morning, and I sit in it in the afternoon. We found her recipe under the cushion. She'd written our birthdays on the back. He's older.
 
-= piura | .42 | l4.5,0.34 3,.9 | 0 | 0 | deco | desert
+= piura | .4 | l4.5,0.34 3,.9 | 0 | 0 | deco | desert
 tall|Summer all year|milagros: I followed the waves all the way up here. There's a wave that goes left, and it goes on for so long that you forget what you were doing. What were we doing? Oh, yeah. Tall!
 order|After the surf|gaston: I drove for fourteen hours to taste one fish stew. It was worth it. I want a fancy restaurant right on top of a juice stand. By the time people have climbed up, they'll be ready to understand it.|Fancy restaurant ^ Juice stand
 calm|The pelican|milagros: There's a pelican on your hook. He's got a fish, and he's trying to work out how to swallow it. He looks so worried. Let's give him a minute.
@@ -924,7 +924,7 @@ fixed|The fishing co-op|gaston: The fishermen paid her in whatever they had, for
 side|The pelicans' cliff|milagros: It's the cliff where all the pelicans sleep. So there's rock on that side, and wind on the other, and, um, you're going to want a hat. Not for the sun.
 mark|The Stew Pot|gaston: It's for her. Señora Elvira, eighty-one, the best cook I've ever met, and she's never had a real kitchen. Fancy restaurant in it, and a penthouse on the very top, so she can put her feet up.|+Fancy restaurant;Penthouse ! => gaston: I asked her for the recipe. She laughed at me for quite a long time. Then she gave me an apron, and she told me to start with the onions.
 
-= tarapoto | .43 | l-4.46,0.35 d3 | 0 | 0 | volcano | tropic
+= tarapoto | .4 | l-4.46,0.35 d3 | 0 | 0 | volcano | tropic
 @ rojas Capitán Rojas|#a9683f|#1a1a1f|#2f4a73|cap
 tall|Where the mountains end|rojas: Captain Rojas, at your service! I run a riverboat, and the river's two days that way. I had to park it. Ha! You've got a mountain on your left and a jungle on your right, and somebody's always drumming in it.
 calm|The smallest monkey|rojas: There's a monkey on my shoulder the size of my thumb. I don't know how long he's been there. He's fallen asleep, and I've got a cramp, and I'm not going to move until he does.
@@ -935,7 +935,7 @@ rescue|Under the waterfall|rojas: They built it next to a waterfall, for the sou
 side|The ledge by the falls|rojas: You've got wet rock on the one hand, and on the other you've got nothing whatsoever. And the frogs keep time, all night long. I slept there once. I woke up with a frog in each boot.
 mark|The Captain's Lookout|rojas: I've been on the river for thirty-five years, and I've only ever seen it from the bottom. Toucan house, and a star observatory on the very top. I'd like to see how we look to the stars.|+Toucan house;Star observatory ! => rojas: It's the same shape as the river! That bright bit in the sky, it bends the same way. I've been sailing under a map of it my whole life. I had to sit down.
 
-= iquitos | .44 | l4.42,0.35 3,.8 | 0 | .12 | harbor | tropic
+= iquitos | .4 | l4.42,.28 3,.7 | 0 | .08 | harbor | tropic
 tall|No road in|rojas: There's no road to this city! You come by boat, or you come by air, and everything you see had to be carried here by somebody like me. So I hope you packed light. Ha!
 order|The floating market|rojas: Half of the houses here float. When the river comes up, so do they. I want a potato stall, and a tailor right on top of it, and if it floats away, I'll tow it back.|Tailor ^ Potato stall
 calm|The manatee|kusi: Captain Rojas brought us on the boat! There's a baby manatee, and she's drinking out of a bottle, and she's holding it with her flippers! Look! Don't look too loud!
