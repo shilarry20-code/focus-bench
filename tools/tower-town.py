@@ -11,7 +11,8 @@ for n, (x0, y0, x1, y1) in BOX.items():
     c = f[y0:y1, x0:x1]; S, D = sat[y0:y1, x0:x1], c.min(2); m = ((S > (19 if n in CREAM else 26 if n == 'boat' else 40)) | (D < (150 if n in ('boat', 'car', 'pine', 'trees', 'tree') else 192))).astype('uint8'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3))); k, l, s, _ = cv2.connectedComponentsWithStats(m); m = (l == 1 + s[1:, 4].argmax()).astype('uint8')
     if n != 'lot': cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); m = cv2.drawContours(np.zeros_like(m), cs, -1, 1, -1)
     # take off the white around it: from the outside in, as long as it's pale and has no color, and the same in any gap it fills (fences, the crane)
-    s2 = c.max(2) - D; pale = (D > (238 if n in CREAM else 198)) & (s2 < (9 if n in CREAM else 20)); gap = (D > 232) & (s2 < 12) if n in ('lot', 'hq', 'roof') else np.zeros_like(pale); m[cv2.morphologyEx(gap.astype('uint8'), cv2.MORPH_OPEN, np.ones((2, 2))) > 0] = 0
+    s2 = c.max(2) - D; pale = (D > (238 if n in CREAM else 198)) & (s2 < (9 if n in CREAM else 20)); low = np.arange(len(m))[:, None] > len(m) * .62; pale |= low & (D > 140) & (s2 < 18) & (n not in ('clock', 'lot', 'hq', 'park', 'roof'))   # and its shadow on the sheet
+    gap = (D > 232) & (s2 < 12) if n in ('lot', 'hq', 'roof') else np.zeros_like(pale); m[cv2.morphologyEx(gap.astype('uint8'), cv2.MORPH_OPEN, np.ones((2, 2))) > 0] = 0
     for _ in range(14): m[(cv2.erode(m, np.ones((3, 3)), borderValue=0) == 0) & pale] = 0
     m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)), borderValue=0) if n not in ('lot',) else m
     # the pixels along the edge take their color from just inside, so none of the white is left mixed in
