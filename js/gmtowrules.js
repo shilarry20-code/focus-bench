@@ -23,7 +23,7 @@ const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n
 // o: what a story level changes (see js/gmtowworld.js): tune, pool, local, job, wind, soft, lean, start, fixed
 function tbNew(rnd, solo, first, o){
   const g = {solo, slips: 0, maxr: 0, strikes: 0, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []], ...o};
-  if (g.start) g.floors.push(...g.start.map(f => ({...f}))); if (g.wind) tbGust(g, rnd); if (g.fixed){ g.hands[0] = g.fixed.map(f => ({...f})); return g; }
+  if (g.start) g.floors.push(...g.start.map(f => ({...f}))); tbSky(g, rnd); if (g.fixed){ g.hands[0] = g.fixed.map(f => ({...f})); return g; }
   for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (solo ? TB.solo : TB.hand)) g.hands[h].push(tbFloor(g, h, rnd)); return g;
 }
 // a new floor for someone's hand: nothing they've just seen, and never more than two of a weight
@@ -70,9 +70,11 @@ const TB_EDGE = .6, tbRatio = g => Math.abs(g.lean) / tbHolds(g);   // in the st
 /* What the place does to the tower after a floor lands. wind: {every, f}: a gust every so many floors, and you always know the
    next one. soft: the ground gives on whichever side it's leaning */
 function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust = g.windN % w.every ? null : {d: rnd() < .5 ? -1 : 1, f: w.f * (.8 + rnd() * .4)}; }
-const tbAfter = (g, l) => l + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
+/* snow: {every, f}: it weighs f and lands on the top floor, so it pulls toward whichever side that floor sticks out (o: how far) */
+function tbSky(g, rnd){ if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
+const tbAfter = (g, l, o) => l + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
 function tbTwist(g, rnd){
-  const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); g.lean = tbAfter(g, g.lean); r.gust = g.gust; r.moved = g.lean - was; if (g.wind) tbGust(g, rnd);
+  const r = {}; if (g.over) return r; const was = g.lean; g.maxr = Math.max(g.maxr, tbRatio(g)); const tp = g.floors[g.floors.length - 1]; g.lean = tbAfter(g, g.lean, tp.o); r.gust = g.gust; if (g.flakes){ r.snow = 1; tp.snow = 1; } r.moved = g.lean - was; tbSky(g, rnd);
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: -1, fell: 1}; return r; }
   g.maxr = Math.max(g.maxr, tbRatio(g)); if (g.job && g.job.calm != null && tbRatio(g) > TB_EDGE){ r.strike = ++g.strikes; if (g.strikes > g.job.calm) g.over = {win: -1, quit: 1}; } return r;
 }
@@ -81,7 +83,7 @@ function tbTwist(g, rnd){
    hand: how steady they are, in seconds off (about .05 is sharp, .12 is sloppy) */
 const TB_Q = [-1.6, -.9, -.4, 0, .4, .9, 1.6], TB_QW = [.09, .15, .17, .18, .17, .15, .09];
 // letting go of f at that point of the swing: the chance it brings the tower down (a slip counts a little), and where it'd leave the lean
-function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft) nl = tbAfter(g, nl); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
+function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => { const o = tbAt(s, ph + s.w * hand * q), sl = tbSlips(g, o), nl0 = sl ? tbKnock(g, f, o) : tbLean(g, f, o); let nl = nl0; if (g.gust || g.soft || g.flakes) nl = tbAfter(g, nl, sl ? g.floors[g.floors.length - 1].o : o); bad += TB_QW[i] * (Math.abs(nl) > tbHolds(g, tbUp(g) + (sl ? 0 : 1)) ? 1 : sl || tbSloppy(g, g.lean, nl, tbUp(g) + 1) ? .15 : 0); l += TB_QW[i] * Math.abs(nl); }); return {bad, l}; }
 // the best moment to let go of f. Returns {ph, bad, l}
 function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5){ const ph = Math.asin(o / s.a), r = tbRisk(g, f, s, ph, hand), v = r.bad * 10 + r.l * .25; if (!b || v < b.v) b = {ph, v, ...r}; } return b; }
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)

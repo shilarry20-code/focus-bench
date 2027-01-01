@@ -1,6 +1,6 @@
 'use strict';
 /* The story's cities, written short. TS_TEXT[country] holds them in travel order, and tsRead turns them into levels.
-     = city | how hard (0-1) | wind: every, strength | lean | soft | scene | ground
+     = city | how hard (0-1) | wind: every, strength (an s in front makes it snow) | lean | soft | scene | ground
      @ key Name | skin | hair | clothes | hairstyle                    a customer (they can turn up again in later cities)
      kind | the job's name | who: what they say // who: more | the floors
    kinds: tall, order, calm, fixed, rescue, race, side (always the 7th, and it can be skipped), mark (always the 8th).
@@ -236,15 +236,207 @@ rescue|Surf's up|kai: My friends were building this one, and then the surf came 
 race|Cousins|leilani: I've got sixty-two cousins on this island, and every one of them says he can build. This one's got a truck, so we have to take him seriously.|leilani:Leilani's cousin
 side|The old volcano|kai: It hasn't done anything for a very long time. The ground's all loose, though, and the wind comes over the edge like you wouldn't believe. Great view.
 mark|The End of the Road|leilani: This is as far as you can go and still be home. So it ought to be a good one. Whale tank in it, and a flower shop on the very top. I'll make a lei for the building. // dolores: Twenty-five cities. I only ever planned on the one.|+Whale tank;Flower shop ! => leilani: You finished a whole country, and you've still got sand on your boots. Come and eat. Everybody's here. // dolores: I've been looking at the map. There's an awful lot of it left.
+`, ca: `
+= toronto | .28 | s3,3 | 0 | 0 | spire | snow
+@ chow Mr. Chow|#ecc49c|#a8a29c|#7a2f3a|cap
+@ ana Ana|#dca57c|#6b4a30|#c8453a|long
+tall|Welcome to winter|chow: You're new, so I'll tell you how snow works. It lands on top, and it's heavy. If your top floor's sticking out when it comes, the whole building goes with it. // dolores: So when it's about to snow, put that floor right in the middle.
+order|Game day|ana: My three boys play hockey, and I drive them to a rink an hour away at five in the morning. Build me a rink. And put the fries counter somewhere above it, because I've earned it.|Fries counter > Hockey rink
+calm|Between stops|chow: I've driven the streetcar for thirty-four years and I've never spilled a passenger's coffee. My last shift's today, and the track goes right past your crane.
+fixed|The storage locker|ana: We had to choose between the car and the garage full of stuff. The car won. So all of this needs to be gone before it snows again.|Syrup shack,Hockey rink,Tailor,Noodle bar,Dance studio,Arcade
+rescue|One and a half condos|chow: They sold every apartment in this building before they'd finished building it. Then they stopped building it. My niece bought the fourth floor. There isn't a fourth floor.|R Studio flat,Fries counter,Penthouse
+race|Overtime|ana: The dad from the other team builds houses. He's been telling everybody in the stands that he could do it faster. He's got no idea who he's talking to.|ana:the other team's dad
+side|Wind off the lake, snow off everything|chow: There's a lot by the water where it snows a little bit all day long. Every floor, some more snow. I wouldn't do it, but I also wouldn't have taken that job in 1989, and look how that went.
+mark|The Needle and Thread|ana: This city loves a tall skinny building. So let's have one with something in it. Hockey rink, and a penthouse on the very top, so my boys can see every other rink in town.|+Hockey rink;Penthouse ! => chow: I can see it from every stop on my old line. I rode the whole thing this morning, just to check.
+
+= niagarafalls | .29 | s4,3 | 0 | 0 | falls | snow
+tall|Bring a raincoat|chow: I retired on Friday, and I've come here for a rest. Nobody told me how loud it was. Get me up over the noise, would you?
+calm|The tightrope|ana: There's a man walking across the falls on a rope right now. I don't know why. I don't think he does either. But he's halfway, so let's not startle him.
+order|Honeymoon suite|chow: Everybody comes here to get married. Put a family flat right on top of a flower shop, and they'll have a whole life sorted out in one building.|Family flat ^ Flower shop
+rescue|Spray damage|ana: The falls froze last winter, and all the spray froze onto this. You should've seen it. It looked like a wedding cake. Then it melted, and now it looks like that.|L Flower shop,Arcade,Hockey rink
+fixed|The souvenir warehouse|chow: I asked for one postcard, and somehow I've bought the shop. There's no refund. My wife isn't speaking to me.|Syrup shack,Cinema,Flower shop,Haunted hotel,Log cabin,Juice stand
+race|The other side of the river|ana: There's another country over there, and they're building too. It's friendly. It's very friendly. But I've got my jersey on.|ana:the other side
+side|Right on the edge|chow: There's a bit of rock that hangs over the water. I stood on it. I got a photo, and then I got off it very quickly.
+mark|The Barrel|ana: People used to go over the falls in a barrel. I'd like to give them something better to do. Roller coaster inside, and a cinema somewhere above it, for anybody who'd rather sit down.|Cinema > Roller coaster => chow: I came here for some peace and quiet, and now there's a roller coaster. Do you know, I've been on it nine times.
+
+= ottawa | .29 | s3,3 | 0 | 0 | gothic | snow
+tall|Both official languages|ana: My sister works for the government here. The form for this was forty pages long, and then it was forty pages long again in French. You're approved twice.
+order|Skate to work|ana: In the winter the canal freezes and everybody skates to the office. So we need somewhere to get warm. Syrup shack right on top of the newsroom, and they can pour it down the stairs.|Syrup shack ^ Newsroom
+fixed|The gift shop of state|ana: Every time somebody important visits, they bring a present. Nobody knows what to do with them. My sister's been putting them in a hallway.|Beaver lodge,Wizard's study,Tailor,Meteorite museum,Aviary,Syrup shack
+calm|Question time|ana: They're all shouting at each other in there, which is normal. But if the ceiling moves, they'll blame each other for it, and then we'll be here until spring.
+race|Coalition|ana: Two ministers each promised a building by the same date. My sister works for the one who's behind. She's the one who told me to call you.|ana:the other minister
+rescue|Studied to death|ana: They put up three floors, and then they held a study to find out if they should. The study took six years. It says yes.|R Newsroom,Log cabin,Print shop
+side|Out on the ice|ana: They'll let you build on the canal as long as it's off by April. It's flat, I'll give it that. It's also ice, and it's snowing all day.
+mark|The Peace Lodge|ana: They want something everybody can agree on. It took all winter, and the only thing nobody argued with was beavers. Beaver lodge in there, and a clock works somewhere above it.|Clock works > Beaver lodge => ana: They voted to say thank you. It was very close.
+
+= montreal | .3 | s3,3.2 | 0 | 0 | rows | snow
+@ sylvie Sylvie|#f0c6a2|#2a2426|#3a4a6b|short
+tall|The stairs are outside|sylvie: In this city we put the stairs on the outside, where it snows. Nobody can tell you why. Please put mine on the inside, and make it tall.
+order|Bagels at three in the morning|sylvie: My bakery never closes. People come straight from the jazz club, so put the bakery right under it. They should be able to find me with their eyes shut.|Jazz club ^ Bakery
+calm|The soufflé|sylvie: It's in the oven. It's for a critic, and he's already here, and he's already unhappy. If you drop something, I lose my soufflé and he wins.
+race|Two bakers|sylvie: There's another baker on the next street. He says his bagels are older than mine. That's nothing to boast about in a bagel. Now he's building too.|sylvie:the other baker
+fixed|Moving day|sylvie: Here, everybody moves house on the same day. The whole city. It's madness, and this is what was left on my sidewalk at the end of it.|Dance studio,Studio flat,Fries counter,Flower shop,Fancy restaurant,Jazz club,Tailor
+rescue|The philosopher's house|sylvie: My neighbor says a building doesn't need to be straight, because what is straight? He's a philosopher. I'd still like you to fix it. I live next to it.|L Bakery,Print shop,Fries counter
+side|Up the mountain|sylvie: It isn't really a mountain. We only call it that so we can complain about walking up it. But it does snow more up there, I'm not making that up.
+mark|The Long Night|sylvie: I want one building where you can eat, dance and eat again without putting your coat on. Dance studio, with a fries counter somewhere above it. At four in the morning, nobody wants a salad.|Fries counter > Dance studio => sylvie: It's perfect. I've found four things wrong with it, but that's because I like it.
+
+= quebeccity | .31 | s3,3.2 | 0 | 0 | chateau | snow
+@ laurent Laurent|#efc4a0|#e8e2da|#8a5a3c|cap
+tall|Four hundred winters|laurent: This city's been here for four hundred winters, and every one of them was worse than the last. That's what my grandfather said, and I say it too. Build it strong.
+calm|The ice palace|laurent: I've carved a whole castle out of ice. It has a tower, and a throne, and a small duck. If the ground shakes, I lose the duck.
+order|Sugar season|laurent: When the sap runs, we eat outside in the snow. I'd like a syrup shack, and it has to be somewhere above a log cabin, so the smell goes up and the heat goes up after it.|Syrup shack > Log cabin
+fixed|The winter carnival|laurent: The carnival's finished. They've taken down the lights, and they've left me with the rest of it. I'm the only man in the city with a big enough sled.|Hockey rink,Log cabin,Syrup shack,Dance studio,Fries counter,Popcorn factory
+rescue|My first castle|laurent: I built this when I was young, out of snow. Then I thought, why not use real floors? Well. Now you can see why not.|R Log cabin,Haunted hotel,Hockey rink
+race|The uphill battle|laurent: My brother lives in the lower town, and I live in the upper town. We haven't agreed since 1974. He says he can build higher, from lower down. We'll see.|laurent:Laurent's brother
+side|On the old wall|laurent: There's a wall around the city to keep out armies. It doesn't keep out the snow. There's a flat part on the top where they used to put a cannon. You could put a tower there.
+mark|The Winter Castle|laurent: I've made ninety castles, and every one of them was gone by April. I'd like one that stays. Haunted hotel in it, because every good castle has a ghost, and the northern lights on the very top.|+Haunted hotel;Northern lights room ! => laurent: It's April. I went out this morning, and it was still there. I stood and looked at it until my coffee was cold.
+
+= halifax | .32 | s4,3 | 0 | 0 | harbor | snow
+@ macleod Captain MacLeod|#e6b48c|#b5542f|#2f4a73|cap
+tall|Up from the docks|macleod: I've spent thirty years at sea looking back at this town, and there's nothing to look at. Give me something I can see from the boat.
+order|The lobster supper|macleod: I catch them, and my wife cooks them. She wants a fancy restaurant. I want a fishing view, so put a whale tank somewhere under it. That's the closest you'll get on a street.|Fancy restaurant > Whale tank
+calm|Ship's cat|macleod: The ship's cat had kittens in the crane. They're about an hour old. I don't get soft about much, but go easy, all right?
+race|Before the tide|macleod: There's a crew across the harbor that says they'll be done before the tide turns. I know those fellas. They've never been on time for a tide in their lives.|macleod:the crew across the harbor
+rescue|Came in on a storm|macleod: This washed up on Sunday. I don't know who it belongs to, and nobody's come asking. It's mine now, I suppose, so I'd like it straight.|L Whale tank,Dentist,Pizza kitchen
+fixed|Cargo with no name|macleod: It's been sitting on the dock since October. There's a label on it, but a gull ate the important half.|Cat hotel,Whale tank,Juice stand,Newsroom,Hockey rink,Grandma's parlor
+side|The outer rocks|macleod: There's a rock a mile out with nothing on it but birds. I lost an argument once, and that's why I've got to ask you. Say no if you like.
+mark|The Harbor Mother|macleod: I want a light up there for anybody who's late getting home. Print shop, so the news gets out when they're in, and the greenhouse on the very top, lit up all night.|+Print shop;Greenhouse ! => macleod: I came in late last night, on purpose. I just wanted to see it from out there. You did a good job. That's all I'll say.
+
+= charlottetown | .32 | s4,3 | 0 | .1 | harbor | snow
+@ flora Flora|#f2cdb0|#cfc0a0|#d986a8|long
+tall|Red dirt|flora: You'll want to wipe your feet. The dirt's red here, and it gets into everything, and it's soft as butter when it's wet. Watch that she doesn't lean.
+order|Fries, obviously|flora: I grow potatoes. My father grew potatoes. So I want a fries counter, and a family flat right on top of it, and I'll never need to go outdoors again.|Family flat ^ Fries counter
+fixed|The church picnic|flora: It rained on the picnic, so we took everything indoors, and now the reverend would like his church back.|Bakery,Juice stand,Dance studio,Popcorn factory,Flower shop,Fries counter,Beehives
+calm|Prize potato|flora: See that? It's the biggest potato on the island, and the judge is coming at four. It's balanced on a fence post, because that's how it looks best.
+rescue|My brother's half|flora: My brother and I split the land, and we split the building. This is his half. I'm not going to say anything about it. I'm just going to let you look.|R Fries counter,Family flat,Greenhouse
+race|The county fair|flora: There's a ribbon for the best building this year. Mrs. Gallant's won every ribbon there is, and she doesn't even say thank you anymore.|flora:Mrs. Gallant
+side|Out past the lighthouse|flora: The very end of the island's all sand, and the sand keeps moving. My great-uncle built a shed out there. We think it's in the sea now, and doing well.
+mark|The Long Table|flora: I'd like everybody on the island to sit down to supper in the same building. Fancy restaurant in it, but not too fancy, and my greenhouse somewhere above.|Greenhouse > Fancy restaurant => flora: A hundred and forty people came. We ran out of chairs, and then we ran out of potatoes. I didn't know that could happen.
+
+= stjohns | .33 | s3,3.2 | 0 | 0 | harbor | snow
+@ bridie Bridie|#f2cdb0|#c4553f|#e0b43a|long
+tall|Every color there is|bridie: All the houses here are different colors, so the sailors can find their own one in the fog. Make ours tall, and I'll paint it something nobody can miss.
+calm|Kitchen party|bridie: There are thirty people dancing in a kitchen downstairs, and the floor's already bouncing. If you start bouncing as well, we'll all be in the basement.
+order|A bit of music|bridie: I play the fiddle, so I need a jazz club. It's the closest thing you've got. And a bakery somewhere under it. Nobody can dance on an empty stomach, they only think they can.|Jazz club > Bakery
+race|First to see the iceberg|bridie: An iceberg's coming past on Thursday. My cousin's building a place to watch it from, and she's selling tickets. I want to sell tickets!|bridie:Bridie's cousin
+fixed|Things that floated in|bridie: You'd be amazed what the sea brings you. My whole living room came off a beach. This lot was there this morning, and the tide wants it back by six.|Dentist,Jazz club,Whale tank,Log cabin,Flower shop,Arcade
+rescue|The crooked house|bridie: It was built by a man who'd spent forty years on a boat. He said it felt wrong if the floor wasn't tipping. He's moved out now, so could you fix it?|L Jazz club,Cat hotel,Bowling alley
+side|The edge of everything|bridie: This is as far east as you can get. After that rock it's just water until Ireland. The weather gets here first, and it's always in a mood.
+mark|The Fiddler|bridie: I want to hear music in every room, all the way up. Jazz club, and a dance studio right on top of it, so they can feel it in their feet.|Dance studio ^ Jazz club => bridie: They were still dancing at seven this morning! The mayor fell asleep in a chair, and he's still got his shoes on the wrong feet.
+
+= thunderbay | .33 | s3,3.3 | 0 | 0 | lake | snow
+@ pete Ranger Pete|#7a4a30|#a8a29c|#4f7a4a|cap
+tall|The sleeping giant|pete: That long hill across the water is a giant, lying on his back. That's the story, anyhow. Build as high as you like, but keep the noise down.
+order|Room for the beavers|pete: I've got a family of beavers that's been living in the parking lot. They need a proper lodge, and I need my log cabin somewhere above it, so I can keep an eye on them.|Log cabin > Beaver lodge
+calm|Moose on the road|pete: She's standing right next to your crane with a calf. If she stays calm, we stay calm. If she doesn't, I'll be up that tree, and you'd better be up the one next to it.
+fixed|The grain boat|pete: A boat got stuck in the ice, and they had to empty it to get it moving. So now I've got a forest with a bowling alley in it.|Bowling alley,Log cabin,Beehives,Syrup shack,Cinema,Beaver lodge
+rescue|Chewed|pete: I want to be fair to the beavers. They didn't knock it down. They just took the parts they liked.|R Beaver lodge,Bakery,Cinema
+race|The lumber camp|pete: The lumber camp over the ridge says they'll have a tower up before mine, out of real logs. They're good with logs. They're not so good with up.|pete:the lumber camp
+side|Out on the lake ice|pete: The lake makes its own snow. I've been a ranger for thirty-one years, and I still don't like the look of it. It'll come down on every floor.
+mark|The Fire Tower|pete: I've watched for fires from a wooden box on sticks since I was a young man. I'd like a better one. Beavers at the bottom somewhere, and a newsroom on the very top, so I can call it in.|+Beaver lodge;Newsroom ! => pete: I can see a hundred miles of trees from up there. I counted some of them. It was a nice afternoon.
+
+= winnipeg | .34 | s3,3.3 | 0 | 0 | prairie | snow
+@ amrit Amrit|#b97a50|#1f1a1f|#7a5a3c|cap
+tall|Minus forty|amrit: It's minus forty today. That's the same in both kinds of degrees, which is the only nice thing about it. If you drop a glove, just let it go.
+order|Halfway across the country|amrit: I drive a truck from one side of the country to the other, and this is the middle. I'd like a diner here. I know, I know, it's the other country that has diners. A noodle bar, then, with an arcade right on top of it.|Arcade ^ Noodle bar
+calm|Three days' sleep|amrit: There are nine truck drivers asleep in that parking lot. Each one of them's been awake since Vancouver. I'd count it as a personal favor.
+fixed|Unloading|amrit: I've got a full truck, and the address on the paperwork is a field. I phoned them. They said yes, it's the field. So I'm giving it all to you.|Hockey rink,Noodle bar,Print shop,Family flat,Tailor,Syrup shack,Cat hotel
+race|The long haul|amrit: There's another driver, Doug, who always gets everywhere before me. I don't know how he does it. Today I'd like him to get here and find me sitting down.|amrit:Doug
+rescue|Spring thaw|amrit: The ground freezes, and then it melts, and then it freezes again. This poor building's been through eleven of those. You'd lean too.|L Noodle bar,Arcade,Fries counter
+side|The windiest corner|amrit: There's a corner downtown that's famous for being the coldest one in the country. People take pictures of themselves there. Quick ones.
+mark|The Halfway House|amrit: I want every driver who comes through here to have somewhere warm to stop. Noodle bar, and a family flat somewhere above it, with the heat turned up as high as it goes.|Family flat > Noodle bar => amrit: There are forty trucks parked outside, and Doug's making the tea. He got here second.
+
+= regina | .34 | s4,3.3 | 0 | 0 | prairie | snow
+tall|Flat as a table|amrit: It's so flat here that if your dog runs away, you can watch him go for three days. So anything you build's going to be the tallest thing around.
+calm|Counting sheep|amrit: My friend's got four hundred sheep behind this lot. He's counting them, and he's got as far as three hundred and six. Please don't make them move.
+order|The general store|amrit: There's one shop for sixty miles, and it has to have everything. Put a bakery in there, and a tailor somewhere above it, and we'll work out the rest as we go.|Tailor > Bakery
+rescue|The wind break|amrit: They put this up to stop the wind. The wind won. To be honest with you, it wasn't close.|R Tailor,Bakery,Popcorn factory
+fixed|The auction|amrit: I scratched my nose at an auction. That's all I did. Now I own a roller coaster.|Roller coaster,Bakery,Beehives,Hockey rink,Flower shop,Log cabin
+race|Harvest time|amrit: Two farms, two barns, and they've both got a bet on. The losing farm has to cook for everybody, and I've eaten there, so please win.|amrit:the other farm
+side|Nothing in the way|amrit: There isn't one tree between here and the mountains. When the snow comes, it comes sideways, and it doesn't stop to ask.
+mark|The Exclamation Mark|amrit: On this whole flat line of a place, I'd like there to be one thing sticking up. Popcorn factory in it, and a penthouse on the very top. You'll be able to see tomorrow from there.|+Popcorn factory;Penthouse ! => amrit: I saw it from the road an hour and a half before I got to it. I talked to it the whole way.
+
+= saskatoon | .35 | s3,3.3 | 0 | 0 | bridges | snow
+@ mary Mary|#c98a5e|#4a4040|#6b4a8a|long
+tall|Under a big sky|mary: I teach school here, and I tell my students to look up. There's more sky in this place than anywhere else. Give us a good place to look from.
+order|The reading room|mary: My students will read anything if there's a beaver nearby. I've tested this. Beaver lodge, and a print shop right on top of it, please.|Print shop ^ Beaver lodge
+calm|Exam week|mary: They're all writing their exams, and it's the first quiet I've had since September. I'd like it to last until three o'clock.
+race|The other school|mary: The school across the river's building an observatory. We're too polite to call it a race. I've told my students it isn't a race. They're outside making signs.|mary:the other school
+fixed|The lost property box|mary: Thirty years of things my students left behind. I don't know how somebody forgets a dance studio, but her mother says she'd forget her own head.|Dance studio,Tailor,Wizard's study,Beaver lodge,Arcade,Juice stand
+rescue|The science project|mary: This got a very good mark for ideas. It got a different mark for building.|L Print shop,Wizard's study,Northern lights room
+side|The snow day|mary: They've closed the school, the roads and the airport. So all my students are free to come and watch you. They've brought snacks.
+mark|The Star Classroom|mary: My grandmother taught me the names of the stars, and they aren't the ones in the books. I'd like to teach them up where you can see. Wizard's study will do for a classroom, and the northern lights on the very top.|+Wizard's study;Northern lights room ! => mary: I didn't have to teach anything last night. They all just lay down and looked. It was my best class in thirty years.
+
+= edmonton | .35 | s3,3.4 | 0 | 0 | glass | snow
+tall|Inside is better|mary: In this city they built a mall so big that it has a beach in it. That's how much people here want to stay inside. So put plenty of inside in this one.
+fixed|The mall closed early|mary: My cousin runs one end of the big mall, and she's clearing it out. She asked if I wanted a few things. We don't agree on what a few is.|Roller coaster,Whale tank,Arcade,Fries counter,Tailor,Bowling alley
+order|Warm feet|mary: I want a hockey rink for the kids, and a greenhouse somewhere above it for the rest of us. You'd be amazed what one green leaf does for a person in February.|Greenhouse > Hockey rink
+calm|The storyteller|mary: My uncle's telling a story down in the lobby. He started on Tuesday. He's just come to the quiet part, and nobody's breathing.
+rescue|Frozen stiff|mary: They poured the base in January, and it never set. It only froze. Everybody was very pleased with it until about the middle of April.|R Hockey rink,Greenhouse,Tailor
+race|Battle of the cousins|mary: My cousin at the mall has heard about your tower, and she's putting one up in the food court. Indoors. I can't decide if that's cheating.|mary:Mary's cousin
+side|The river valley|mary: There's a hill here that everybody sleds down. At the bottom there's a lot nobody's ever wanted, because of the sleds. It gets all the snow from the top as well.
+mark|The Winter Garden|mary: I'd like somewhere people can go in January and remember what summer was. Whale tank, and a greenhouse right on top of it, so there's always warm water running underneath.|Greenhouse ^ Whale tank => mary: There's a woman who comes every day and sits by the tomatoes. She's brought a deck chair.
+
+= calgary | .36 | s4,3.4 | 0 | 0 | peaks | snow
+@ tuck Tuck|#dca57c|#b9954a|#2f9a9a|cap
+tall|Hold on to your hat|tuck: I ride bulls in the summer and I ski in the winter. Mom says I ought to get a job where I don't fall off anything. So how high are we going?
+order|Pancake breakfast|tuck: Every July the whole city has pancakes in the street. I don't want to wait for July. Syrup shack, and a dance studio somewhere under it, to work it off.|Syrup shack > Dance studio
+race|Eight seconds|tuck: My buddy Cole says he can stay on a bull longer than me, and he can. So I said, well, I bet I can build a tower faster. I don't know why I said that.|tuck:Cole
+rescue|Bucked off|tuck: Yeah, that was me. I thought you just put them on top of each other. Nobody told me they had to be over each other.|L Dance studio,Hockey rink,Syrup shack
+calm|The bull next door|tuck: He's called Buttercup, and he weighs two thousand pounds. He's fast asleep on the other side of that fence. It's not a great fence.
+fixed|Rodeo's over|tuck: They're packing up the rodeo, and I said I'd take care of it. I meant I'd call somebody. You're who I called.|Popcorn factory,Fries counter,Dance studio,Basketball court,Syrup shack,Tailor
+side|The warm wind|tuck: Once in a while a warm wind comes over the mountains, and all the snow goes at once. This isn't one of those days. This is the other kind.
+mark|The Saddle|tuck: I want the best seat in the whole west. Hockey rink in it for the winter, and a log cabin on the very top, where I can put my feet up. I've broken most of them.|+Hockey rink;Log cabin ! => tuck: I didn't fall off it! I went all the way up and all the way down, and I didn't fall off once. Mom's going to be so happy.
+
+= banff | .37 | s2,3 | 0 | 0 | peaks | snow
+tall|Fresh powder|tuck: It snows here every other day, and that's the best thing in the world, unless you're trying to build something. What are you up to this week?
+calm|Avalanche country|tuck: See all that snow up there? If you make a loud noise, it comes down here. I know that because I yodeled once. I've said I'm sorry.
+order|After the slopes|tuck: When you come in off the mountain, you want two things. A log cabin with a fire, and a pizza kitchen right underneath it. Warm feet and pizza. That's my whole plan for life.|Log cabin ^ Pizza kitchen
+fixed|Left on the chairlift|tuck: People drop all kinds of stuff off the chairlift. Gloves, mostly. Poles. One guy dropped a haunted hotel, and I've got a lot of questions about him.|Haunted hotel,Log cabin,Penthouse,Noodle bar,Syrup shack,Studio flat
+rescue|Wrong side of the hill|tuck: The sun only hits one side of this valley. So one side melted and the other side didn't. I learned that in school, and then I learned it again just now.|R Log cabin,Pizza kitchen,Penthouse
+race|Downhill|tuck: There's a ski team from Austria, and they're really good at everything. They're building, too. They've got matching jackets. We don't have matching anything.|tuck:the ski team
+side|The glacier|tuck: I know a flat spot way up on the ice. It moves about a foot a year, so if you're quick, you won't even notice. It does snow the whole time, though.
+mark|The Top Station|tuck: I want a place at the top where you can get warm before you go back down. Northern lights room in it, and a fancy restaurant somewhere above that, for people who bring their parents.|Fancy restaurant > Northern lights room => tuck: My mom came. She had the soup. She says she still wishes I'd been a dentist, but she gets it now.
+
+= vancouver | .38 | s5,2.6 | 0 | .12 | fjord | green
+@ hana Hana|#ecc49c|#2a2426|#d98aa0|long
+tall|Rain, mostly|hana: It doesn't snow very much here. It rains, and then it rains some more, so the ground gets soft. But once in a while it does snow, and the whole city stops and stares at it.
+order|The cherry trees|hana: I look after the cherry trees, and there are forty thousand of them. I'd like a flower shop, and a noodle bar somewhere under it. I go through a lot of soup in the spring.|Flower shop > Noodle bar
+calm|Blossom day|hana: They only stay open for about four days, and today's the best one. If you bump the trees, it'll all come down at once, and there'll be a lot of sad photographers.
+race|The film crew|hana: They're making a movie about New York here. They always do that. They're putting up a tower, and it's only a front with sticks behind it, but they're quick.|hana:the film crew
+rescue|Root trouble|hana: They built right on top of a tree. You can't win against a tree. It doesn't get angry, it just keeps on growing.|L Flower shop,Noodle bar,Aviary
+fixed|The seawall sale|hana: It's a rummage sale for the garden club, and nobody came, because it was raining. I can't carry it all home on my bicycle. I tried.|Greenhouse,Aviary,Tailor,Flower shop,Meteorite museum,Noodle bar,Beaver lodge
+side|The big cedar|hana: There's a clearing where a very old tree used to be. The ground's all moss and it goes down a long way. Please be kind to it.
+mark|The Garden Tower|hana: I'd like to grow something on every floor. Start me off with an aviary, for the birds to carry the seeds, and put the greenhouse on the very top. The rain can do the rest.|+Aviary;Greenhouse ! => hana: Something's growing out of the fourteenth floor, and I didn't plant it. I think that means it's working.
+
+= victoria | .38 | s5,2.8 | 0 | .1 | gothic | green
+tall|Tea at four|hana: My aunt lives on this island, and she has tea at four o'clock every day. She'd like you to be finished by then. She says it isn't a rule. It's a rule.
+calm|The bone china|hana: My aunt's put out the good cups. There are twelve of them, and they're so thin that you can see your fingers through them. She's watching you through the curtain.
+fixed|The garden club's other sale|hana: We had another sale, on this island, and it rained again. My aunt says it's a sign. I said of what? She said, of Vancouver.|Flower shop,Bakery,Cat hotel,Beehives,Clock works,Greenhouse,Grandma's parlor
+order|Whales before lunch|hana: You can see whales from here, if you're patient. My aunt isn't. So let's have a whale tank, and grandma's parlor right on top of it, and she won't even have to get up.|Grandma's parlor ^ Whale tank
+race|The hedge|hana: The man next door grew his hedge eleven feet tall to block my aunt's view. He says it's the law that he can. So we're going over it.|hana:the man next door
+rescue|Left in the rain|hana: My cousin started this, and then he went in to get an umbrella. That was two winters ago. He's all right, he just found something good on TV.|R Grandma's parlor,Bakery,Whale tank
+side|The very tip|hana: There's a garden right at the bottom of the island, where the road stops. It's beautiful and it's very, very wet. My aunt says no. I say we don't tell her.
+mark|The Tea Tower|hana: My aunt would like to have everybody to tea. I asked her how many, and she said everybody. Bakery in there, and grandma's parlor on the very top, with the good cups.|+Bakery;Grandma's parlor ! => hana: She didn't say she liked it. She poured you a second cup, though, and I've never seen her do that.
+
+= whitehorse | .4 | s2,3.4 | 0 | 0 | peaks | snow
+tall|North of nearly everything|pete: I came up here to retire, and then I got bored by lunchtime. It snows a lot, and it's quiet. You've got the whole place to yourself.
+order|A warm place for the dogs|pete: I've got eleven dogs now. I only went in for one. They need a cat hotel, and don't look at me like that, it's the only kind they had. Put the log cabin somewhere above it.|Log cabin > Cat hotel
+calm|Under the ice|pete: There's a bear asleep in that hill. He went in around October, and he's not due up until the spring. I'd really like to keep to his schedule.
+rescue|Gold fever|pete: Some fella dug a great big hole next to this, looking for gold. He didn't find any. He found out what holds up a building, though.|L Cat hotel,Family flat,Beaver lodge
+fixed|The last truck north|amrit: It's me! I drove four days to get here. They told me it was the end of the road, and it really is, it just stops. Here's everything I had left.|Northern lights room,Cat hotel,Bakery,Log cabin,Hockey rink,Syrup shack,Juice stand
+race|Mercer goes north|mercer: I was told there was gold up here. There isn't. So I'm building a hotel, and I'll tell everybody there is. // pete: Son, I've met bears I liked better.|mercer
+side|The longest night|pete: In December it's dark for nineteen hours a day, and the snow doesn't wait for the light. Bring a lamp. Bring two.
+mark|The Last Light|pete: I want somebody way out in the dark to be able to look up and know which way home is. Log cabin in the middle with a fire going, and the northern lights on the very top, in case the real ones are late. // dolores: They're never late, Pete. You just have to wait for them.|+Log cabin;Northern lights room ! => pete: They came out last night, the real ones, right over the top of yours. I couldn't tell you where one stopped and the other started. // dolores: That's two countries. There's a postcard here from Mexico City, and it's got a question mark on it. Just a question mark.
 `};
 
 // the towers in a level get taller and the goals get harder with the city's number (e) and the kind of job
 const TS_SHAPE = {tall: [0, 0], order: [.04, 2], calm: [.03, 0], fixed: [.1, 0], rescue: [.09, 8], race: [.1, 7], side: [.22, 3], mark: [.13, 22]};
 function tsRead(land, text){
-  let c = null, E, W, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
+  let c = null, E, W, snowy, lean, soft, n = 0; const P = s => s.split('|').map(x => x.trim()), talk = s => s.split(' // ').map(x => { const i = x.indexOf(': '); return [x.slice(0, i).trim(), x.slice(i + 2).trim()]; });
   for (const line of text.replace(/'/g, '’').split('\n')){
     if (!line.trim()) continue; const a = P(line.slice(line[0] === '=' || line[0] === '@' ? 1 : 0));
-    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; W = a[2] && a[2] !== '-' ? a[2].split(',').map(Number) : null; lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
+    if (line[0] === '='){ c = a[0]; n++; E = +a[1]; snowy = a[2][0] === 's'; W = a[2] && a[2] !== '-' ? a[2].replace('s', '').split(',').map(Number) : null; lean = +a[3] || 0; soft = +a[4] || 0; TS_LEVELS[c] = []; TS_LOOK[c] = [a[5], a[6]]; continue; }
     if (line[0] === '@'){ const i = a[0].indexOf(' '); TS_WHO[a[0].slice(0, i)] = [a[0].slice(i + 1), ...a.slice(1)]; continue; }
     const [kind, name, said, more = ''] = a, [say, after] = said.split(' => '), [what, after2] = more.split('=>').map(x => x.trim()), i = TS_LEVELS[c].length, s = TS_SHAPE[kind], T = Math.round((26 + E * 26) / 1) + s[1], way = (i + n) % 2 ? 1 : -1, L = {kind, e: +(E + s[0]).toFixed(3), n: name, say: talk(say), job: {}, stars: []};
     if (kind !== 'fixed') L.job.tall = T; if (kind === 'calm') L.job.calm = 1; if (kind === 'rescue') L.job.level = 1.2;
@@ -252,7 +444,7 @@ function tsRead(land, text){
     if (kind === 'fixed') L.fixed = what.split(',').map(x => x.trim());
     if (kind === 'rescue'){ const d = what[0] === 'L' ? -1 : 1; L.start = what.slice(2).split(',').map((x, k) => [x.trim(), d * [1.8, 3.4, 4.6][k]]); L.lean = d * 3.9; }
     if (kind === 'race'){ const [who, nm] = what.split(':'); L.rival = {who: who.trim(), ...(nm ? {n: nm.trim()} : {}), acc: .79 + E * .08, hand: .112}; }
-    if (W) L.wind = {every: kind === 'side' ? 1 : W[0], f: +(W[1] * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
+    if (W) L[snowy ? 'snow' : 'wind'] = {every: kind === 'side' ? 1 : W[0], f: +(W[1] * (kind === 'calm' ? .85 : kind === 'side' ? .9 : 1)).toFixed(2)}; if (soft) L.soft = kind === 'side' ? soft + .1 : soft; if (lean && !L.start) L.lean = lean * way; if (kind === 'side') L.lean = (lean + 1.4) * way;
     L.stars = {tall: [['slip'], ['smart', 1]], order: [['smart', 1], ['tall', T + 10]], calm: [['steady'], [i % 2 ? 'slip' : 'smart', 1]], fixed: [['smart', 1], ['steady']], rescue: [['slip'], ['few', 4]], race: [['slip'], ['smart', 1]], side: [['smart', 0], i % 2 || n % 2 ? ['steady'] : ['tall', T + 10]], mark: [['smart', 1], ['tall', T + 9]]}[kind];
     const end = after || after2; if (end) L.after = talk(end); TS_LEVELS[c].push(L);
   }
