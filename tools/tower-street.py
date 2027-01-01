@@ -1,6 +1,6 @@
 """Cuts a sheet of street pieces or landmarks (on plain white) into assets/tower/street/<country>.
    python3 tools/tower-street.py sheet.png us rowhouse flats ... watertank* ...   names in reading order; - skips a piece, and a *
-   means the sheet shows through it (legs, arches, spokes), so those gaps are cut out too; a + means it's pale gray itself, a % that it's brightly colored all over. --rows 3 if there aren't three rows"""
+   means the sheet shows through it (legs, arches, spokes), so those gaps are cut out too; a + means it's pale gray itself, a % that it's brightly colored all over, a ! that it's a plain building nearly as white as the sheet. --rows 3 if there aren't three rows"""
 import sys, os
 import numpy as np, cv2
 from PIL import Image
@@ -27,13 +27,15 @@ for key, nm in zip(K, names):
     if nm == '-': continue
     cut = 0
     if '/' in nm: nm, cut = nm.split('/'); cut = int(cut)   # name/9 takes 9 pixels off the bottom: a strip it was standing on
-    op = '*' in nm; pale = '+' in nm; vivid = '%' in nm; nm = nm.rstrip('*+%'); k = np.isin(l, cell[key]).astype('uint8'); raw = k.copy(); cs, _ = cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); k = cv2.drawContours(np.zeros_like(k), cs, -1, 1, -1)
+    op = '*' in nm; pale = '+' in nm; vivid = '%' in nm; box = nm.count('!'); nm = nm.rstrip('*+%!'); k = np.isin(l, cell[key]).astype('uint8'); raw = k.copy(); cs, _ = cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); k = cv2.drawContours(np.zeros_like(k), cs, -1, 1, -1)
     if op:
         gl, gn = nd.label(k & ((d < (14 if pale else 30)) & (sat < 12)).astype('uint8'))
         sz = nd.sum(np.ones_like(gl), gl, range(1, gn + 1)) if gn else []; k[np.isin(gl, [g + 1 for g, s in enumerate(sz) if s > 5])] = 0
     if vivid: k[(sat < 62) & (a.min(2) > 95)] = 0
     if cut: k[np.where(k.any(1))[0].max() - cut + 1:] = 0
-    for _ in range(6): k[(cv2.erode(k, np.ones((3, 3)), borderValue=1) == 0) & (d < (46 if pale else 105)) & (sat < 20) & (a.min(2) > 120)] = 0   # the pale rim and the shadow on the sheet
+    if box > 1: k = cv2.morphologyEx(k, cv2.MORPH_CLOSE, np.ones((61, 1)))   # name!!: and mend a wall with a bite out of it
+    if box: k = cv2.erode(k, np.ones((3, 3)), iterations=2)   # name!: nearly the color of the sheet, so just take an even edge off
+    for _ in range(0 if box else 6): k[(cv2.erode(k, np.ones((3, 3)), borderValue=1) == 0) & (d < (46 if pale else 105)) & (sat < 20) & (a.min(2) > 120)] = 0   # the pale rim and the shadow on the sheet
     k = cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((2, 2))); k = k if op else cv2.erode(k, cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)), borderValue=1)
     core = cv2.erode(k, np.ones((3, 3)), borderValue=1) > 0; core = core if core.sum() > 50 else k > 0; ix = nd.distance_transform_edt(~core, return_indices=True, return_distances=False); thin = nd.distance_transform_edt(~core) > 2.2; c = np.where((core | thin)[..., None], a, a[tuple(ix)]); al = cv2.GaussianBlur(k.astype(float), (0, 0), .6)
     ys, xs = np.where(k > 0); q = np.s_[max(0, ys.min() - 1):ys.max() + 1, max(0, xs.min() - 1):xs.max() + 2]; im = Image.fromarray(np.dstack([c, al * 255])[q].clip(0, 255).astype('uint8')); im.save(os.path.join(out, nm + '.webp'), quality=90, method=6); print(nm, *im.size)
