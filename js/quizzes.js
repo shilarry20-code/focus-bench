@@ -77,7 +77,7 @@ Rules:
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
 - Question types: the format above shows one of each type only so you know how to write it, not how many to make. Most of the bank, at least 80%, must be multiple choice. Use true/false for up to about 10%, select all for up to about 5%, and short answer for at most 1 question in 20 (none at all is fine, and none in a bank of fewer than 20). The app's games are played with multiple-choice and true/false questions, so the other types mostly can't be used there. Before you give me the quiz, count each type and turn any extra short-answer questions into multiple choice.
-- Calculations are multiple choice too: make each wrong choice the number I'd get from a real mistake (a skipped step, a flipped formula, the wrong figure), and say which mistake it was in its "Why not:" line. Write every choice of a number question as a plain number ($1,250, 3.5%, 0.48), with the unit in the question, not the choices: the app sometimes asks a number question typed instead of multiple choice, so the right choice has to work as a typed answer too.
+- Calculations are multiple choice too: make each wrong choice the number I'd get from a real mistake (a skipped step, a flipped formula, the wrong figure), and say which mistake it was in its "Why not:" line. Write every choice of a number question as a plain number ($1,250, 3.5%, 0.48, or for a very large or small number $$1.51 \\times 10^{24}$$ rather than asking for part of it), with the unit in the question, not the choices: the app sometimes asks a number question typed instead of multiple choice, so the right choice has to work as a typed answer too.
 - Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - Test the subject itself, the way the exam would. If my materials or study guide use everyday comparisons or stories to explain an idea, don't ask about them or build a question or a choice around them.
@@ -90,9 +90,9 @@ Rules:
 - Short answer (I type the answer in, with no choices) is ONLY for the rare question that really is better typed than chosen, and its answer must be a single exact number (42, $1,250, 3.5%, 0.25). Having a number for an answer isn't a reason by itself to use it. Never use short answer for definitions, terms, phrases, explanations, lists or anything that could be worded more than one way — make those multiple choice instead.
 - Under every wrong choice of a multiple-choice or select-all question, put a "Why not:" line explaining why that choice is wrong (what mistake or misunderstanding would lead someone to pick it). Every wrong choice needs one, with no exceptions.
 - Give every question a "Why:" line explaining why the correct answer is right. For true/false, also say why the other answer is wrong; for short answer, mention the most common wrong answer and why it's wrong.
-- Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$.
+- Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$. Write chemical formulas and reactions as plain text with small subscript digits and an arrow (2 H₂ + O₂ → 2 H₂O), not inside $$.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
-- Every answer must be right: I study from this, so a wrong answer key teaches me something false. Before you give me the quiz, work out every question again from the start, as if you hadn't written the answer, and check that the marked choice, its Why line and every Why not line all agree. Redo every calculation. If my materials and the usual answer in the field disagree, follow my materials and say so in the Why line. If my materials leave something unclear, leave that question out instead of guessing.
+- Every answer must be right: I study from this, so a wrong answer key teaches me something false. Before you give me the quiz, work out every question again from the start, as if you hadn't written the answer, and check that the marked choice, its Why line and every Why not line all agree. Redo every calculation. If my materials use a convention or definition that differs from the usual one in the field (a different standard value, a different method, a narrower meaning of a word), follow my materials and say so in the Why line. But if something in my materials looks like a plain mistake (it breaks a rule the same materials give, or an expert would call it wrong), don't build a question on it or teach it: test the correct idea instead, and tell me about the mistake after the code block. If my materials leave something unclear, leave that question out instead of guessing.
 - Never name a choice by its letter in a Why or Why not line ("b is right"), because the app shuffles the choices: name it by what it says.
 - Mark more than one choice right only in a question that asks me to select all that apply, and say so in the question.
 - Before you give me the quiz, also read every question once more as that expert and rewrite or drop any that breaks these rules.
@@ -239,7 +239,7 @@ function parseQuestions(L, rep){
       const wn = wnList(x.wn, x.choices.length);
       if (correct.length > 1 && !/\b(all|every|each|apply|select|choose|pick|mark)\b|\bwhich (two|three|four)\b/i.test(q)) warn(`${correct.length} choices are marked right, so it counts only if you pick all of them`);
       if (correct.length === x.choices.length && !tf) warn('every choice is marked right');
-      const seen = new Set(); if (x.choices.some(c => { const k = normAns(c); if (seen.has(k)) return true; seen.add(k); return false; })) warn('two choices say the same thing');
+      const seen = new Set(); if (x.choices.some(c => { const k = String(c).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) return true; seen.add(k); return false; })) warn('two choices say the same thing');
       if (!x.why) warn('it has no Why line');
       return {...out, type: correct.length > 1 ? 'multi' : tf ? 'tf' : 'mc', choices: x.choices, correct, ...(wn ? {wn} : {})};
     }
@@ -603,8 +603,10 @@ function itemQ(it){ const qz = runQuiz(it.q), x = qz && qz.questions[it.k]; retu
 // Number questions are interchangeable: a multiple-choice question whose choices are all plain numbers is sometimes asked
 // typed instead (about 1 in 4 times), marked like any typed number. The view shares the question's history (st), so the
 // answer counts toward it and the mistake bank as usual.
-const PLAIN_NUM = /^[-−]?\$?\d[\d,]*(\.\d+)?%?$/;
-const canType = x => x.type === 'mc' && x.correct.length === 1 && x.choices.length >= 2 && x.choices.every(c => PLAIN_NUM.test(String(c).replace(/\s+/g, '')));
+// a plain number: $1,250, 3.5%, 0.48, or one in scientific notation like 1.51 × 10^24 (also written in $$ … $$)
+const PLAIN_NUM = /^[-−]?\$?\d[\d,]*(\.\d+)?(×10\^?[-−]?\d+)?%?$/;
+const plainChoice = c => String(c).replace(/\$\$/g, '').replace(/\\times|\\cdot/g, '×').replace(/[{}\s]/g, '').replace(/(\d)[x*](?=10)/gi, '$1×');
+const canType = x => x.type === 'mc' && x.correct.length === 1 && x.choices.length >= 2 && x.choices.every(c => PLAIN_NUM.test(plainChoice(c)));
 const TYPE_ODDS = .25;
 function typedView(x){
   if (!x.st) x.st = {seen: 0, right: 0, lastOk: null, last: 0, streak: 0, missed: false};
