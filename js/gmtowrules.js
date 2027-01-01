@@ -19,7 +19,7 @@ const TB_FLOORS = [
   [['Pizza kitchen', '🍕', 1], ['Penthouse', '🛁', 0], ['Arcade', '🕹️', 4], ['Haunted hotel', '👻', 5], ['Meteorite museum', '☄️', 5], ['Print shop', '🖨️', 2]],
   [['Whale tank', '🐋', 3], ['Dragon’s nest', '🐉', 5], ['Bowling alley', '🎳', 4], ['Roller coaster', '🎢', 4], ['Cinema', '🎬', 4], ['Clock works', '🕰️', 2]]].flatMap((L, w) => L.map(([n, ic, k]) => ({n, ic, w: w + 1, kind: ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'][k]})));
 const tbHigh = f => f.w + 2, tbWide = f => tbHigh(f) * 3.43;   // how many stories a floor is, and how wide: they're all the same shape, and heavier ones are bigger
-const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + tbHigh(f), 0) - (g.sunk || 0);   // floors added so far, and stories
+const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n + tbHigh(f), 0) - (g.sunk || 0) + (g.bonus || 0);   // floors added so far, and stories
 // o: what a story level changes (see js/gmtowworld.js): tune, pool, local, job, wind, soft, lean, start, fixed
 function tbNew(rnd, solo, first, o){
   const g = {solo, slips: 0, maxr: 0, strikes: 0, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []], ...o};
@@ -46,7 +46,7 @@ const tbKnock = (g, f, o) => g.lean + (tbRock(g, o) ? -1 : 1) * Math.sign(o) * f
 /* floor i (or the roof) comes down o from the middle. Returns {slip, fell} */
 function tbDrop(g, i, o, rnd, roof){
   const me = g.who, r = {}, left = g.fixed; was = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
-  if (tbSlips(g, o)){ r.slip = 1; r.rock = tbRock(g, o); if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) g.floors.push({...f, o, by: me}); }
+  if (tbSlips(g, o)){ r.slip = 1; r.rock = tbRock(g, o); if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) { g.floors.push({...f, o, by: me}); if (g.feast && g.feast === f.kind){ g.bonus = (g.bonus || 0) + tbHigh(f); r.gold = tbHigh(f); g.floors[g.floors.length - 1].gold = 1; } } }
   if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.solo && !left) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: g.solo ? -1 : 1 - me, fell: 1}; return r; }
   if (roof && !r.slip){ g.over = {win: 0, roof: 1}; return r; }
@@ -78,8 +78,10 @@ function tbGust(g, rnd){ const w = g.wind; g.windN = (g.windN || 0) + 1; g.gust 
 /* sink: {every}: the building goes down into the ground, and the heavier the floor that just landed, the further. What's under the
    street doesn't count toward its height any more */
 const tbSinks = f => Math.ceil(f.w / 2);
+/* fest: {every}: a festival turn, when one kind of floor counts for twice its stories. You know a turn ahead that it's coming, and it's
+   always a kind you're holding */
 /* fog: {every}: it comes down over the top of the building and the balance bar for one turn, and you know a turn ahead */
-function tbSky(g, rnd){ if (g.fog){ g.fogN = (g.fogN || 0) + 1; g.mist = !(g.fogN % g.fog.every); g.fogNext = !((g.fogN + 1) % g.fog.every); } if (g.drum){ g.drumN = (g.drumN || 0) + 1; g.beat = !(g.drumN % g.drum.every); } if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
+function tbSky(g, rnd){ if (g.fest){ g.festN = (g.festN || 0) + 1; const H = g.hands[0]; g.feast = !(g.festN % g.fest.every) && H.length ? H[Math.floor(rnd() * H.length)].kind : null; g.festNext = !((g.festN + 1) % g.fest.every); } if (g.fog){ g.fogN = (g.fogN || 0) + 1; g.mist = !(g.fogN % g.fog.every); g.fogNext = !((g.fogN + 1) % g.fog.every); } if (g.drum){ g.drumN = (g.drumN || 0) + 1; g.beat = !(g.drumN % g.drum.every); } if (g.sink){ g.sinkN = (g.sinkN || 0) + 1; g.down = !(g.sinkN % g.sink.every); } if (g.wind) tbGust(g, rnd); if (g.snow){ g.snowN = (g.snowN || 0) + 1; g.flakes = g.snowN % g.snow.every ? null : {f: g.snow.f}; } }
 const tbAfter = (g, l, o) => l - (g.ledge ? g.ledge.side * g.ledge.tip : 0) + (g.flakes ? (o || 0) * g.flakes.f * TB.pull : 0) + (g.gust ? g.gust.d * g.gust.f : 0) + (g.soft && Math.abs(l) > .3 ? Math.sign(l) * g.soft : 0);
 /* picky: {every: how many times they'll put up with it}: two floors of the same kind in a row (Homes, Food...) gets a complaint,
    and one too many loses you the job */
@@ -98,7 +100,7 @@ function tbRisk(g, f, s, ph, hand){ let bad = 0, l = 0; TB_Q.forEach((q, i) => {
 // the best moment to let go of f. Returns {ph, bad, l}
 function tbAim(g, f, s, hand){ let b = null; for (let o = -10; o <= 10; o += .5){ const ph = Math.asin(o / s.a), r = tbRisk(g, f, s, ph, hand), v = r.bad * 10 + r.l * .25; if (!b || v < b.v) b = {ph, v, ...r}; } return b; }
 // which floor a builder picks for themselves, and which they'd pick for someone who missed (hand: the hand that has to drop it)
-function tbPick(g, s, hand, bold = .5){ let b = -1, v = -1e9; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = (tbSame(g, f) ? -3 : 0) - r.bad * (g.solo ? 14 : 10) - r.l * .25 + f.w * (g.solo ? .35 * bold * 2 : .22); if (x > v){ v = x; b = i; } }); return b; }
+function tbPick(g, s, hand, bold = .5){ let b = -1, v = -1e9; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = (tbSame(g, f) ? -3 : 0) + (g.feast && g.feast === f.kind ? tbHigh(f) * .25 : 0) - r.bad * (g.solo ? 14 : 10) - r.l * .25 + f.w * (g.solo ? .35 * bold * 2 : .22); if (x > v){ v = x; b = i; } }); return b; }
 function tbSpite(g, s, hand){ let b = -1, v = -1; g.hands[g.who].forEach((f, i) => { const r = tbAim(g, f, s, hand), x = r.bad * 10 + r.l * .25 + f.w * .01; if (x > v){ v = x; b = i; } }); return b; }
 const tbSee = (g, hand) => g.mist ? hand * 1.6 : hand;   // how much worse everyone is when they can't see
 const tbNoise = (hand, rnd) => hand * (rnd() + rnd() + rnd() - 1.5) * 2;
