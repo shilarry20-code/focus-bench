@@ -73,7 +73,7 @@ const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study ap
 ${QZ_FORMAT}
 
 Rules:
-- Write a question bank with as many questions as you can covering the whole topic, with a mix of difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
+- Write a question bank that covers every idea in the topic that could be tested, with a mix of difficulty: usually a few questions for each important idea, each from a different angle. Each attempt in the app draws a random set from the bank, so every attempt is different. Stop when the ideas worth testing run out: a smaller bank of good questions is better than a bigger one padded with filler.
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
 - Question types: the format above shows one of each type only so you know how to write it, not how many to make. Most of the bank, at least 80%, must be multiple choice. Use true/false for up to about 10%, select all for up to about 5%, and short answer for at most 1 question in 20 (none at all is fine, and none in a bank of fewer than 20). The app's games are played with multiple-choice and true/false questions, so the other types mostly can't be used there. Before you give me the quiz, count each type and turn any extra short-answer questions into multiple choice.
@@ -81,7 +81,10 @@ Rules:
 - Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - Test the subject itself, the way the exam would. If my materials or study guide use everyday comparisons or stories to explain an idea, don't ask about them or build a question or a choice around them.
-- Examples in my materials are there to teach an idea, so test the idea, not the example. Don't ask what happened in an example, who or what was in it, or what its numbers were, and don't reuse its names, story or numbers. When a question needs a situation, make up a new one of the kind an exam would use. Before keeping a question, ask: could someone who knows the subject well, but never saw my files, answer it? If not, leave it out. The exception is when the specific case is itself what the course teaches (a historical event, a landmark study, a named case or text) or my materials say it will be tested.
+- Ask only what someone who really knows the subject is expected to know: what the terms mean, how and why things work, how to use a rule, formula or method, how to tell similar ideas apart, and what would happen in a new situation. Before keeping a question, ask: would an expert in this subject (a good professor, or someone who uses it at work), who never saw my files or my guide, answer it without looking anything up, and say it's worth knowing? If not, leave it out.
+- No fun facts or trivia. Don't ask who discovered, invented or named something, when it was first done, where a name or abbreviation comes from, records ("the first", "the largest"), nicknames, or a figure that nothing else in the subject depends on. A name, date or number is fair only when knowing it is part of understanding the subject: a constant or threshold you calculate with, the order and causes of the main events in a history course, or a named law, theory, study or case the course itself teaches.
+- Every question needs exactly one answer that an expert would defend. Give it the details that settle it (the conditions, the assumptions, what "best" or "main" is judged by), and don't ask for something that differs between textbooks (how many stages, steps or layers there are, a convention one book uses) unless the question says which version it means.
+- Examples in my materials are there to teach an idea, so test the idea, not the example. Don't ask what happened in an example, who or what was in it, or what its numbers were, and don't reuse its names, story or numbers. When a question needs a situation, make up a new one of the kind an exam would use. The exception is when the specific case is itself what the course teaches (a historical event, a landmark study, a named case or text) or my materials say it will be tested.
 - Don't make the right answer obvious. Every wrong choice should be believable, the kind of answer someone who half knows the topic might pick, so I can't spot the right one at a glance. Keep all the choices about the same length and style, so the right one isn't the longest or most detailed, and skip joke or off-topic choices. Don't let the wording give it away either: only the right choice shouldn't spell out an abbreviation from the question or reuse its key words, and every choice should be written the same way (for example, if one says "Instruction Set Architecture: the set of instructions...", the others should name a real term and explain it too).
 - True/false or short answer: no choices, just an "Answer:" line.
 - Short answer (I type the answer in, with no choices) is ONLY for the rare question that really is better typed than chosen, and its answer must be a single exact number (42, $1,250, 3.5%, 0.25). Having a number for an answer isn't a reason by itself to use it. Never use short answer for definitions, terms, phrases, explanations, lists or anything that could be worded more than one way — make those multiple choice instead.
@@ -89,6 +92,7 @@ Rules:
 - Give every question a "Why:" line explaining why the correct answer is right. For true/false, also say why the other answer is wrong; for short answer, mention the most common wrong answer and why it's wrong.
 - Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
+- Before you give me the quiz, read every question once more as that expert and rewrite or drop any that breaks these rules.
 - No other text inside the code block.
 
 The quiz should be on: `;
@@ -483,6 +487,23 @@ function choicePerm(qz, x){
   if (qz.shuffle === false || x.type === 'tf' || x.type === 'short' || x.choices.some(c => POINTS_AT_OTHERS.test(c))) return ids;
   return shuffled(ids);
 }
+// A typed answer: true (right), false (wrong) or null (you mark it). Short answers are numbers now, so when both the answer and
+// what you typed are one number, the app marks it: the same value in any form ("$1,250", "1250", "8 neutrons", "6.022 x 10^23")
+// is right, a clearly different value is wrong, and one within 2% (maybe rounded differently) is left for you to mark.
+const SUP = {'⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': ''};
+function oneNum(s){
+  let t = String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\$\$/g, '').replace(/\\times|\\cdot/g, '×').replace(/[−–]/g, '-')
+    .replace(/\s*(?:×|\*|\bx\b)\s*10\s*\^?\s*\{?\s*([-+]?\d+)\s*\}?/gi, 'e$1').replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => 'e' + [...e].map(c => SUP[c]).join(''))
+    .replace(/\s*×\s*e/g, 'e').replace(/(\d),(?=\d{3}\b)/g, '$1');
+  const m = t.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi);
+  return m && m.length === 1 ? parseFloat(m[0]) : null;
+}
+function shortGrade(typed, answer){
+  if (normAns(typed) === normAns(answer)) return true;
+  const a = oneNum(answer), t = oneNum(typed); if (a == null || t == null || !isFinite(a) || !isFinite(t)) return null;
+  const d = Math.abs(a - t), big = Math.max(Math.abs(a), 1e-12);
+  return d <= Math.max(1e-9, big * 5e-4) ? true : d <= big * .02 ? null : false;
+}
 const normAns = s => String(s).toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9.%$=+\-]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
 // a question's text: its lines, with any | table | rows shown as a real table (a statement or data the question is about)
 function qInline(s){
@@ -758,7 +779,7 @@ function qxSubmit(btn){
   QR.items.forEach((it, i) => {
     const c = itemQ(it); if (!c) return; const {x} = c, a = QR.ans[i];
     let ok;
-    if (x.type === 'short') ok = !isAnswered(i) ? false : normAns(a) === normAns(x.answer) ? true : null;
+    if (x.type === 'short') ok = !isAnswered(i) ? false : shortGrade(a, x.answer);
     else { const p = (a || []).slice().sort((u, v) => u - v); ok = p.length === x.correct.length && p.every((v, j) => v === x.correct[j]); }
     QR.grade[i] = ok;
     if (ok !== null && recordAnswer(x, ok) === 'cleared') QR.cleared++;

@@ -411,7 +411,8 @@ function tlSeqs(g){
     const st = l.match(/^\+\+\+\s*(steps|order):\s*(.*)/i); if (st){ flush(); cur = {t: clean(st[2]) || head, items: [], kind: st[1].toLowerCase()}; return; }
     if (cur){ if (/^\+\+\+\s*$/.test(l)){ if (cur.kind === 'order' && cur.items.length >= 3) out.push(cur); cur = null; return; }
       if (cur.kind === 'order'){ const x = clean(l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')); if (x) cur.items.push(x); } return; }
-    const at = l.match(/^@\s*(.+?)\s+[—–-]\s+(.*)/); if (at){ if (!list || list.kind !== 'at') { flush(); list = {t: head ? `${head}` : 'Timeline', items: [], kind: 'at'}; } list.items.push(`${clean(at[1])}: ${clean(at[2])}`); return; }
+    // a timeline card shows the event without its date (a date would give the order away); a label that isn't a date stays
+    const at = l.match(/^@\s*(.+?)\s+[—–-]\s+(.*)/); if (at){ if (!list || list.kind !== 'at') { flush(); list = {t: head ? `${head}` : 'Timeline', items: [], kind: 'at'}; } list.items.push(/\d/.test(at[1]) ? clean(at[2]) : `${clean(at[1])}: ${clean(at[2])}`); return; }
     const m = l.match(/^\s*\d+[.)]\s+(?!\[[ xX]\])(.*)/); if (m){ if (!list || list.kind !== 'num'){ flush(); list = {t: head || 'Steps', items: [], kind: 'num'}; } list.items.push(clean(m[1])); return; }
     if (l.trim() && list) flush();
   });
