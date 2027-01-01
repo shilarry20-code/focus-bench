@@ -1770,7 +1770,7 @@ rescue|Everybody stood on the donkey|krause: It was four animals high, and then 
 side|The smallest street in town|swantje: There's a part of town where the streets are so narrow that you've got to walk sideways if you've had lunch! I've had lunch! There's a gap at the end that's been empty for four hundred years. I think it's because nobody could get to it.
 mark|The House of Four|emil: It's got to have a bit for the dog and a bit for the donkey and a bit for the cat, and then the CHICKEN! So, cat hotel in it, and an aviary on the very, very top. And it's got to make a noise.|+Cat hotel;Aviary ! => emil: It was so loud! Did you hear it? The robbers definitely heard it! // vogel: Pünktchen's moved in. She says she'll visit on Sundays. I've left the window open at home.
 
-= hanover | .33 | g3 | 0 | 0 | capital | green
+= hanover | .33 | g3 | 0 | 0 | gothic | green
 @ aylin Aylin|#c98f66|#2a1d1d|#2f8a86|bun
 tall|Perfectly ordinary|krause: People say that this city's boring. I was born here. The trains are on time, the lawns are square, and they speak the clearest German in the country. I don't see what else there is. Please build something sensible.
 order|The world's fair|aylin: Hi, I'm Aylin, I design engines. I came up for the big trade fair, and I've walked eighteen miles and I'm still in hall four. Can I get a car factory, and a clock works right on top of it? I've got a demo at noon.|Clock works ^ Car factory
