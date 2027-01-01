@@ -1,7 +1,8 @@
 /* ---------- Board game: the mini games ----------
    bhMini(kind, teams, ps, cv, hud) plays one on its canvas and resolves to each player's place (0 = first).
-   pillow: pillow fight, last one standing. bags: 2v2, carry your color's bags to your cart. floor: stand on the called
-   tile before the others drop. bhBell(a, b, ...) is the duel: hit the bell when the lamp turns green. */
+   Each belongs to a place on the map (BH_MINIAT in the rules). pillow: the old wing's corridor. bags: 2v2 at the bus stop.
+   floor: the ballroom over the old pool. raft: shove everyone off a shrinking raft in the pool. sun: one sunbed too few on the
+   beach. spray: jump the sprinklers in the gardens. bhBell(a, b, ...) is the duel: hit the bell when the lamp turns green. */
 const BH_PC = ['#e4572e', '#2f6fd6', '#f2b01e', '#8a4fc7'], BH_PD = ['#a33516', '#1c4796', '#b27a06', '#5f2f92'];
 // one guest: a peg body with a face and their own hat. f = facing (-1 or 1)
 function bhPawn(c, x, y, s, k, o = {}){
@@ -75,9 +76,9 @@ function bhMini(kind, teams, ps, cv, hud){ return new Promise(done => {
             if (p.x < box.l || p.x > box.r){ p.vx *= -.5; p.x = Math.max(box.l, Math.min(box.r, p.x)); p.by = null; } if (p.y < box.t || p.y > box.b){ p.vy *= -.5; p.y = Math.max(box.t, Math.min(box.b, p.y)); p.by = null; } }
           if (live().length <= 1 || S.t > 50) finish(places(), live().length === 1 ? `${ps[live()[0].k].name}${ps[live()[0].k].me ? ' win' : ' wins'} the pillow fight!` : 'Lights out!');
         },
-        under(){ c.fillStyle = '#35506f'; c.fillRect(0, 0, W, H); c.fillStyle = '#7d2f45'; c.fillRect(40, 80, W - 80, H - 100); c.strokeStyle = '#e0b35a'; c.lineWidth = 5; c.strokeRect(56, 96, W - 112, H - 132);
-          c.fillStyle = 'rgba(255,255,255,.07)'; for (let x = 110; x < 920; x += 90) for (let y = 130; y < 540; y += 90){ c.beginPath(); c.moveTo(x, y - 22); c.lineTo(x + 22, y); c.lineTo(x, y + 22); c.lineTo(x - 22, y); c.fill(); }
-          for (let i = 0; i < 4; i++){ const x = 130 + i * 215; c.fillStyle = '#6b4226'; c.fillRect(x, 8, 120, 70); c.fillStyle = '#f5f0e4'; c.fillRect(x + 8, 24, 104, 54); c.fillStyle = ['#d98b6a', '#7ba3c9', '#d9b65a', '#a58ac4'][i]; c.fillRect(x + 8, 50, 104, 30); c.fillStyle = '#fff'; c.fillRect(x + 30, 28, 60, 18); } },
+        under(){ c.fillStyle = '#4d3524'; c.fillRect(0, 0, W, H); c.fillStyle = '#6f8f7a'; c.fillRect(0, 0, W, 92); c.fillStyle = '#7f9f8a'; for (let x = 0; x < W; x += 40) c.fillRect(x, 0, 18, 92); c.fillStyle = '#8a5c38'; for (let y = 92; y < H; y += 34){ c.fillRect(0, y, W, 31); } c.fillStyle = '#7d2f45'; c.fillRect(40, 118, W - 80, H - 150); c.strokeStyle = '#e0b35a'; c.lineWidth = 5; c.strokeRect(54, 132, W - 108, H - 178);
+          c.fillStyle = 'rgba(255,255,255,.07)'; for (let x = 110; x < 920; x += 90) for (let y = 175; y < 520; y += 90){ c.beginPath(); c.moveTo(x, y - 22); c.lineTo(x + 22, y); c.lineTo(x, y + 22); c.lineTo(x - 22, y); c.fill(); }
+          for (let i = 0; i < 6; i++){ const x = 60 + i * 160; c.fillStyle = '#5b3722'; c.fillRect(x, 8, 76, 86); c.fillStyle = '#7a4a2c'; c.fillRect(x + 6, 14, 64, 80); c.fillStyle = '#e0b35a'; c.beginPath(); c.arc(x + 60, 58, 4, 0, 7); c.fill(); c.font = '800 15px "Nunito Sans", sans-serif'; c.textAlign = 'center'; c.fillText(31 + i, x + 38, 36); c.fillStyle = '#ffcf5e'; c.beginPath(); c.arc(x + 118, 34, 9, 0, 7); c.fill(); c.fillStyle = '#ffcf5e22'; c.beginPath(); c.arc(x + 118, 34, 30, 0, 7); c.fill(); } },
         item(){ for (const p of P){ c.save(); c.translate(p.x, p.y - (p.by != null ? 24 : 6)); c.rotate(p.by != null ? S.t * 14 : .3); c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, p.by != null ? 0 : 7, 20, 8, 0, 0, 7); c.fill(); c.fillStyle = '#fffaf0'; c.strokeStyle = '#c9bfa8'; c.lineWidth = 2; c.beginPath(); c.moveTo(-20, -12); c.quadraticCurveTo(0, -7, 20, -12); c.quadraticCurveTo(15, 0, 20, 12); c.quadraticCurveTo(0, 7, -20, 12); c.quadraticCurveTo(-15, 0, -20, -12); c.fill(); c.stroke(); c.restore(); } },
         side: k => '♥'.repeat(Math.max(0, A[k].lives)) + '♡'.repeat(3 - Math.max(0, A[k].lives))};
     })(),
@@ -103,6 +104,52 @@ function bhMini(kind, teams, ps, cv, hud){ return new Promise(done => {
           cart.forEach(([x, y], t) => { c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(x - 58, y + 34, 120, 14); c.strokeStyle = '#d4a63c'; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 50, y + 36); c.lineTo(x - 50, y - 60); c.quadraticCurveTo(x, y - 105, x + 50, y - 60); c.lineTo(x + 50, y + 36); c.stroke(); c.fillStyle = tc[t]; c.fillRect(x - 56, y + 20, 112, 20); c.fillStyle = '#fff'; c.font = '700 34px Limelight, serif'; c.textAlign = 'center'; c.strokeStyle = tc[t]; c.lineWidth = 8; c.strokeText(S.score[t], x, y - 18); c.fillText(S.score[t], x, y - 18); }); },
         item(){ for (const b of B){ const w = b.big ? 26 : 18, y = b.hold != null ? b.y - 78 : b.y; c.fillStyle = tc[b.team]; c.strokeStyle = '#2b2118'; c.lineWidth = 2; c.beginPath(); c.roundRect(b.x - w, y - w * .75, w * 2, w * 1.5, 5); c.fill(); c.stroke(); c.beginPath(); c.arc(b.x, y - w * .75, 7, Math.PI, 0); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; if (b.team) c.fillRect(b.x - w, y - 3, w * 2, 6); else { c.fillRect(b.x - w * .6, y - w * .75, 5, w * 1.5); c.fillRect(b.x + w * .4, y - w * .75, 5, w * 1.5); } } },
         ring: k => tc[team(k)], clock: 40, side: k => ''};
+    })(),
+    raft: (() => {
+      const cx = 500, cy = 335; let rx = 340, ry = 200; const rad = a => Math.hypot((a.x - cx) / rx, (a.y - cy) / ry);
+      return {ease: 2.6, free: true,
+        brain(a){ const r = rad(a), foe = live().filter(b => b !== a).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (r > .66 + a.skill * .1) return [...go(a, cx, cy), false]; if (!foe) return [0, 0, false];
+          const g = go(a, foe.x, foe.y), out = rad(foe) > r + .05, d = dist(a, foe); return [g[0] * (out ? 1 : .5), g[1] * (out ? 1 : .5), d < 105 && out && !a.cool && a.luck < a.skill * .09]; },
+        act(a){ if (a.dash || a.cool) return; a.dash = .2; a.cool = 1; BHS.whoosh(); },
+        step(dt){ const f = Math.max(.27, 1 - S.t / 48); rx = 340 * f; ry = 200 * f;
+          for (const a of live()) if (a.dash) for (const o of live()) if (o !== a && !o.safe && dist(a, o) < 42){ o.stun = .3; o.safe = .45; o.vx = a.fx * 500; o.vy = a.fy * 500; a.vx *= .3; a.vy *= .3; a.dash = 0; puff(o.x, o.y - 25, '#fff', 7); BHS.thump(); }
+          for (const a of live()) if (rad(a) > 1.02){ a.out = S.t; a.fall = .001; puff(a.x, a.y, '#dff6ff', 24); BHS.drop(); }
+          A.forEach(a => { if (a.fall) a.fall += dt; }); if (live().length <= 1) finish(places(), live().length ? `${ps[live()[0].k].name}${ps[live()[0].k].me ? ' are' : ' is'} the only one still dry!` : 'Everybody’s wet!'); },
+        under(){ c.fillStyle = '#eadfc4'; c.fillRect(0, 0, W, H); c.fillStyle = '#d9cba8'; for (let x = 0; x < W; x += 60) c.fillRect(x, 0, 2, H); for (let y = 0; y < H; y += 60) c.fillRect(0, y, W, 2); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(36, 66, W - 72, H - 96, 70); c.fill(); c.fillStyle = '#2aa9ca'; c.beginPath(); c.roundRect(50, 80, W - 100, H - 124, 60); c.fill();
+          c.strokeStyle = '#ffffff55'; c.lineWidth = 4; for (let i = 0; i < 14; i++){ const x = 90 + (i * 211) % 800, y = 110 + (i * 97) % 420, w = Math.sin(S.t * 1.6 + i) * 8; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 22, y - 9 + w, x + 44, y); c.quadraticCurveTo(x + 66, y + 9 - w, x + 88, y); c.stroke(); }
+          for (let i = 0; i < 4; i++){ const x = 150 + i * 232; c.fillStyle = '#fff'; c.fillRect(x, 18, 76, 34); c.fillStyle = ['#e4572e', '#2f6fd6', '#f2b01e', '#8a4fc7'][i]; for (let q = 0; q < 76; q += 20) c.fillRect(x + q, 18, 10, 34); }
+          const bob = Math.sin(S.t * 2) * 3; c.fillStyle = '#0b5f7a66'; c.beginPath(); c.ellipse(cx, cy + 22, rx + 24, ry + 18, 0, 0, 7); c.fill(); for (let i = 0; i < 24; i++){ c.fillStyle = i % 2 ? '#fff' : '#e4572e'; c.beginPath(); c.moveTo(cx, cy + bob); c.ellipse(cx, cy + bob, rx + 20, ry + 15, 0, i * Math.PI / 12, (i + 1) * Math.PI / 12 + .01); c.fill(); } c.fillStyle = '#ffe08a'; c.beginPath(); c.ellipse(cx, cy + bob, rx, ry, 0, 0, 7); c.fill(); c.strokeStyle = '#f0b93c'; c.lineWidth = 5; for (const q of [.72, .4]){ c.beginPath(); c.ellipse(cx, cy + bob, rx * q, ry * q, 0, 0, 7); c.stroke(); } },
+        item(){}, side: k => A[k].out ? 'out' : ''};
+    })(),
+    sun: (() => {
+      let B = [], phase = 'walk', left = 2.6, rd = 0; const COL = ['#e4572e', '#2f6fd6', '#f2b01e', '#8a4fc7'];
+      return {
+        brain(a, dt){ if (phase === 'walk') { const t = S.t * .7 + a.k * Math.PI / 2; return [...go(a, 500 + Math.cos(t) * 300, 335 + Math.sin(t) * 150).map(v => v * .7), false]; } if (a.seat) return [0, 0, false]; a.slow -= dt; if (a.slow > 0) return [0, 0, false];
+          const b = B.filter(b => b.by == null).sort((p, q) => dist(p, a) - dist(q, a))[0]; if (!b) return [0, 0, false]; const foe = live().find(o => o !== a && !o.seat && dist(a, o) < 48); return [...go(a, b.x, b.y), !!foe && a.luck < .02 + a.skill * .03]; },
+        act(a){ if (a.dash || a.cool || a.seat) return; a.dash = .18; a.cool = 1.2; BHS.whoosh(); },
+        step(dt){ left -= dt; for (const a of live()) if (a.seat){ a.vx = a.vy = 0; a.x = a.seat.x; a.y = a.seat.y + 4; }
+          for (const a of live()) if (a.dash) for (const o of live()) if (o !== a && !o.safe && !o.seat && dist(a, o) < 38){ o.stun = .45; o.safe = .9; o.vx = a.fx * 480; o.vy = a.fy * 480; BHS.thump(); }
+          if (phase === 'walk'){ S.beat = (S.beat || 0) - dt; if (S.beat <= 0){ S.beat = .34; BHS.note(); } if (left <= 0){ phase = 'run'; rd++; B = []; const n = live().length - 1; for (let t = 0; B.length < n && t < 400; t++){ const b = {x: 130 + R() * 740, y: 170 + R() * 340, by: null, c: COL[(B.length + rd) % 4]}; if (B.every(q => Math.hypot(q.x - b.x, q.y - b.y) > 150) && live().every(a => Math.hypot(a.x - b.x, a.y - b.y) > 90)) B.push(b); } A.forEach(a => { a.slow = .22 + (1 - a.skill) * .5 + R() * .15; }); BHS.bell(); } }
+          else if (phase === 'run'){ for (const b of B) if (b.by == null){ const a = live().filter(a => !a.seat && !a.stun && Math.hypot(a.x - b.x, a.y - b.y) < 34).sort((p, q) => dist(p, b) - dist(q, b))[0]; if (a){ b.by = a.k; a.seat = b; BHS.ding(); } } if (B.every(b => b.by != null)){ live().filter(a => !a.seat).forEach(a => { a.out = S.t; puff(a.x, a.y - 20, BH_PC[a.k], 14); }); phase = 'rest'; left = 1.3; if (live().length <= 1) finish(places(), `${ps[live()[0].k].name} ${ps[live()[0].k].me ? 'get' : 'gets'} the last sunbed!`); } }
+          else if (left <= 0){ live().forEach(a => { a.seat = null; }); B = []; phase = 'walk'; left = 2 + R() * 2.6; } if (S.t > 90) finish(places(), 'The sun’s gone in!'); },
+        under(){ c.fillStyle = '#f0d9a0'; c.fillRect(0, 0, W, H); c.fillStyle = '#e6cb8b'; for (let i = 0; i < 60; i++){ c.beginPath(); c.ellipse((i * 173) % W, 110 + (i * 89) % 480, 14, 4, 0, 0, 7); c.fill(); } c.fillStyle = '#2b93b8'; c.fillRect(0, 0, W, 66); c.fillStyle = '#58b7cc'; c.fillRect(0, 50 + Math.sin(S.t) * 4, W, 24); c.fillStyle = '#fff9'; for (let x = 0; x < W; x += 50){ c.beginPath(); c.ellipse(x + Math.sin(S.t) * 8, 76 + Math.sin(S.t) * 4, 30, 6, 0, 0, 7); c.fill(); }
+          for (const b of B){ c.save(); c.translate(b.x, b.y); c.fillStyle = 'rgba(90,60,10,.25)'; c.beginPath(); c.ellipse(4, 8, 48, 22, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-44, -22, 88, 40, 8); c.fill(); c.fillStyle = b.c; for (let q = -38; q < 36; q += 18) c.fillRect(q, -19, 9, 34); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(26, -19, 16, 34, 5); c.fill(); c.restore(); }
+          if (phase === 'walk'){ c.fillStyle = '#7a4a2c'; c.font = '700 30px serif'; c.textAlign = 'center'; for (let i = 0; i < 3; i++) c.fillText('♪', 440 + i * 60, 120 + Math.sin(S.t * 5 + i) * 9); } },
+        item(){}, side: k => A[k].out ? 'out' : ''};
+    })(),
+    spray: (() => {
+      const P = [[270, 250, 1], [730, 250, -1], [500, 445, 1]].map(([x, y, d], i) => ({x, y, d, a: i * 2.1, sp: .9 + i * .12, flip: 5 + i * 2})), LEN = 265;
+      const rel = (p, a) => { let q = Math.atan2(a.y - p.y, a.x - p.x) - p.a; q = ((q * p.d) % 6.2832 + 6.2832) % 6.2832; return q; };
+      return {
+        brain(a){ let jump = false, mv = go(a, a.tx, a.ty); for (const p of P){ const d = Math.hypot(a.x - p.x, a.y - p.y); if (d < 70) mv = [(a.x - p.x) / d, (a.y - p.y) / d]; if (d < LEN + 12 && rel(p, a) / (p.sp + S.t * .035) < .2 && a.luck < .5 + a.skill * .5) jump = true; } return [mv[0] * .6, mv[1] * .6, jump]; },
+        act(a){ if (a.jump || a.cool) return; a.jump = .55; a.cool = .7; BHS.step(); },
+        step(dt){ for (const a of A) a.jump = Math.max(0, (a.jump || 0) - dt);
+          for (const p of P){ const w = p.sp + S.t * .035, was = p.a; p.a += p.d * w * dt; p.flip -= dt; if (p.flip <= 0){ p.flip = 4 + R() * 5; p.d *= -1; }
+            for (const a of live()){ const d = Math.hypot(a.x - p.x, a.y - p.y); if (d > LEN || a.jump > .06 || a.safe) continue; let q = Math.atan2(a.y - p.y, a.x - p.x) - p.a; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) * d < 15 && Math.abs(q) < 1){ a.lives--; a.stun = .35; a.safe = 1.3; a.vx = (a.x - p.x) / d * 200; a.vy = (a.y - p.y) / d * 200; puff(a.x, a.y - 25, '#bfeaff', 20); BHS.drop(); if (!a.lives){ a.out = S.t; } } } }
+          if (live().length <= 1 || S.t > 45) finish(places(), live().length === 1 ? `${ps[live()[0].k].name}${ps[live()[0].k].me ? ' are' : ' is'} the last one dry!` : 'Somebody’s found the tap!'); },
+        under(){ c.fillStyle = '#4c9a55'; c.fillRect(0, 0, W, H); c.fillStyle = '#56a75f'; for (let x = 0; x < W; x += 120) c.fillRect(x, 0, 60, H); c.fillStyle = '#2f7a45'; c.beginPath(); c.roundRect(20, 20, W - 40, 62, 20); c.fill(); c.fillRect(20, 50, 34, H); c.fillRect(W - 54, 50, 34, H); for (let i = 0; i < 46; i++){ c.fillStyle = ['#ff8fa8', '#fff', '#ffd25e'][i % 3]; c.beginPath(); c.arc(40 + i * 20.5, 40 + i * 7 % 26, 6, 0, 7); c.fill(); } },
+        item(){ for (const p of P){ c.save(); c.translate(p.x, p.y); c.fillStyle = '#26323a'; c.beginPath(); c.ellipse(0, 3, 17, 11, 0, 0, 7); c.fill(); c.fillStyle = '#e0b35a'; c.beginPath(); c.arc(0, -6, 9, 0, 7); c.fill(); c.rotate(p.a); const g = c.createLinearGradient(0, 0, LEN, 0); g.addColorStop(0, '#e9fbff'); g.addColorStop(1, '#8fdcf522'); c.fillStyle = g; c.beginPath(); c.moveTo(6, -4); c.lineTo(LEN, -15); c.lineTo(LEN, 15); c.lineTo(6, 4); c.fill(); c.fillStyle = '#fff'; for (let i = 0; i < 8; i++){ c.beginPath(); c.arc((S.t * 420 + i * 34) % LEN, Math.sin(i * 3 + S.t * 9) * 8, 3, 0, 7); c.fill(); } c.restore(); } },
+        early: true, side: k => '♥'.repeat(Math.max(0, A[k].lives)) + '♡'.repeat(3 - Math.max(0, A[k].lives))};
     })(),
     floor: (() => {
       const cols = 6, rows = 4, tw = (box.r - box.l) / cols, th = (box.b - box.t) / rows; let T = [], call = 0, phase = 'look', left = 0, n = 0;
@@ -138,19 +185,19 @@ function bhMini(kind, teams, ps, cv, hud){ return new Promise(done => {
       let mx = 0, my = 0, act = false; if (!over && !a.stun){ if (a.me){ [mx, my] = bhMove(); act = bhTook(); } else [mx, my, act] = g.brain(a, dt); }
       if (mx || my){ if (!(act && !a.me && kind === 'pillow')){ a.fx = mx; a.fy = my; } a.walk += dt * 13; } else a.walk = 0;
       if (act) g.act(a);
-      const sp = a.stun ? 0 : a.dash ? 620 : (a.me ? 235 : 190 + a.skill * 40) * (a.held && a.held.big ? .62 : 1), ease = a.stun ? 4 : 14, tx = a.dash ? a.fx * sp : mx * sp, ty = a.dash ? a.fy * sp : my * sp;
-      a.vx += (tx - a.vx) * Math.min(1, ease * dt); a.vy += (ty - a.vy) * Math.min(1, ease * dt); a.x = Math.max(box.l, Math.min(box.r, a.x + a.vx * dt)); a.y = Math.max(box.t + 10, Math.min(box.b, a.y + a.vy * dt)); }
+      const sp = a.stun ? 0 : a.dash ? 620 : (a.me ? 235 : 190 + a.skill * 40) * (a.held && a.held.big ? .62 : 1), ease = a.stun ? 4 : a.dash ? 14 : g.ease || 14, tx = a.dash ? a.fx * sp : mx * sp, ty = a.dash ? a.fy * sp : my * sp;
+      a.vx += (tx - a.vx) * Math.min(1, ease * dt); a.vy += (ty - a.vy) * Math.min(1, ease * dt); a.x += a.vx * dt; a.y += a.vy * dt; if (!g.free){ a.x = Math.max(box.l, Math.min(box.r, a.x)); a.y = Math.max(box.t + 10, Math.min(box.b, a.y)); } }
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++){ const a = A[i], b = A[j]; if (a.out || b.out) continue; const d = dist(a, b) || 1; if (d < 30){ const m = (30 - d) / 2; a.x -= (b.x - a.x) / d * m; a.y -= (b.y - a.y) / d * m; b.x += (b.x - a.x) / d * m; b.y += (b.y - a.y) / d * m; } }
     if (!over) g.step(dt);
     for (let i = puffs.length - 1; i >= 0; i--){ const p = puffs[i]; p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.vx *= .97; if (p.t <= 0) puffs.splice(i, 1); }
   }
   function draw(){
-    g.under(); if (kind === 'pillow') g.item();
+    g.under(); if (kind === 'pillow' || g.early) g.item();
     [...A].sort((a, b) => a.y - b.y).forEach(a => { if (a.fall){ if (a.fall < .6) bhPawn(c, a.x, a.y + a.fall * 90, sz * (1 - a.fall * 1.4), a.k, {sad: 1}); return; } if (a.out) return;
       if (g.ring || a.me){ c.strokeStyle = g.ring ? g.ring(a.k) : '#fff'; c.lineWidth = 4; c.beginPath(); c.ellipse(a.x, a.y, 25, 11, 0, 0, 7); c.stroke(); } if (a.safe && Math.floor(S.t * 14) % 2 && !a.stun) c.globalAlpha = .45;
-      bhPawn(c, a.x, a.y, sz, a.k, {f: a.fx < 0 ? -1 : 1, hop: Math.abs(Math.sin(a.walk)) * 7, rot: a.stun ? Math.sin(S.t * 22) * .25 : 0, sad: a.stun > 0}); c.globalAlpha = 1;
+      bhPawn(c, a.x, a.y, sz, a.k, {f: a.fx < 0 ? -1 : 1, hop: a.jump ? Math.sin(a.jump / .55 * Math.PI) * 62 : a.seat ? 8 : Math.abs(Math.sin(a.walk)) * 7, rot: a.stun ? Math.sin(S.t * 22) * .25 : 0, sad: a.stun > 0}); c.globalAlpha = 1;
       if (a.me){ c.fillStyle = '#fff'; c.beginPath(); c.moveTo(a.x - 8, a.y - 88); c.lineTo(a.x + 8, a.y - 88); c.lineTo(a.x, a.y - 77); c.fill(); } });
-    if (kind !== 'pillow') g.item(); for (const p of puffs){ c.globalAlpha = Math.min(1, p.t * 2); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } c.globalAlpha = 1;
+    if (kind !== 'pillow' && !g.early) g.item(); for (const p of puffs){ c.globalAlpha = Math.min(1, p.t * 2); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } c.globalAlpha = 1;
   }
   draw(); hud.ready().then(() => { bhHit = 0; last = 0; requestAnimationFrame(frame); });
 }); }
