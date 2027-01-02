@@ -7,7 +7,7 @@ import sys, os
 import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as nd
-src, names = sys.argv[1], sys.argv[2:]; PALE = {n[:-1] for n in names if n[-1] == '+'}; HOOP = {n[:-1] for n in names if n[-1] == '*'}; TALL = {n[:-1] for n in names if n[-1] == '%'}; names = [n.rstrip('+*%') for n in names]; out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'people'); os.makedirs(out, exist_ok=True)
+src, names = sys.argv[1], sys.argv[2:]; PALE = {n.rstrip('+*%') for n in names if '+' in n}; HOOP = {n.rstrip('+*%') for n in names if '*' in n}; TALL = {n.rstrip('+*%') for n in names if '%' in n}; names = [n.rstrip('+*%') for n in names]; out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'tower', 'people'); os.makedirs(out, exist_ok=True)
 a = np.asarray(Image.open(src).convert('RGB')).astype(float); H, W = a.shape[:2]; bg = np.median(a[:8], axis=(0, 1)); d = bg.min() - a.min(2); sat = a.max(2) - a.min(2)
 m = ((d > 26) | (sat > 16)).astype('uint8'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3))); cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); m = cv2.drawContours(np.zeros_like(m), cs, -1, 1, -1)
 l, n = nd.label(m); S = [s for i, s in enumerate(nd.find_objects(l)) if (l[s] == i + 1).sum() > H * W * .004]
