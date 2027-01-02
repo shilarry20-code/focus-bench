@@ -16,7 +16,7 @@
 
 const SYNC_FILE = 'focus-bench-sync.json', SYNC_DESC = 'Focus Desk sync', SYNC_API = 'https://api.github.com';
 const SYNC_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=' + encodeURIComponent('Focus Desk sync');
-const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Jan 1 · 602';
+const SYNC_DELAY = 30000, DEAD_DAYS = 180, SYNC_VER = 'Jan 2 · 603';
 let syncRemoteSum = null;
 const RANKED_LOCAL = new Set(['cur', 'lastSim', 'lastSlice', 'simV', 'rar', 'rv', 'para', 'v', 'bots', 'prev', 'last']);
 let SYNC = store.get('fb.sync', {});                     // {token, gist, login, last, err}
@@ -83,12 +83,16 @@ const SECTIONS = {
     put: o => { if (typeof GM === 'undefined') return; const log = {}, scars = {}, more = {pet: {}, deco: {}, sight: {}}; Object.entries(o).forEach(([k, v]) => { const [t, a, ...b] = k.split('|'); if (t === 'log') log[a] = v; else if (more[t]) more[t][a] = v; else if (t === 'scar') (scars[a] || (scars[a] = {}))[b.join('|')] = v; });
       const F = GM.rec['fishing-frenzy'] || (GM.rec['fishing-frenzy'] = {plays: 0}); F.log = log; F.scars = scars; F.pets = more.pet; F.deco = more.deco; F.sight = more.sight; gmSave(); }
   },
+  tower: {         // Tower: one item per story level, and one each for the rest
+    items: () => { const s = store.get('fb.tower', null), o = {}; if (!s) return o; Object.entries(s).forEach(([k, v]) => { if (k !== 'story') o[k] = v; }); Object.entries(s.story || {}).forEach(([k, v]) => { o['story|' + k] = v; }); return o; },
+    put: o => { if (!Object.keys(o).length) return; const s = {story: {}}; Object.entries(o).forEach(([k, v]) => { if (k.startsWith('story|')) s.story[k.slice(6)] = v; else s[k] = v; }); store.set('fb.tower', s); if (typeof GM_TOWER === 'object') GM_TOWER.reload(); }
+  },
   guides: {
     items: () => { const o = {}; GUIDES.forEach(g => { if (g && g.id) o[g.id] = g; }); return o; },
     put: o => { const order = GUIDES.map(g => g.id); GUIDES.length = 0; Object.values(o).sort((a, b) => (order.indexOf(a.id) + 1 || 1e9) - (order.indexOf(b.id) + 1 || 1e9)).forEach(g => GUIDES.push(g)); saveGuidesRaw(); }
   }
 };
-const STORE_SECTION = {'fb.games': ['garden', 'fishing'], 'fb.chal': 'chal', 'fb.coins': 'coins', 'fb.log': 'log', 'fb.notes': 'notes', 'fb.settings': 'settings', 'fb.ranked': 'ranked'};
+const STORE_SECTION = {'fb.tower': 'tower', 'fb.games': ['garden', 'fishing'], 'fb.chal': 'chal', 'fb.coins': 'coins', 'fb.log': 'log', 'fb.notes': 'notes', 'fb.settings': 'settings', 'fb.ranked': 'ranked'};
 let syncFirstDone = false;     // Ranked waits for the first sync before bringing the world up to date
 
 // what each section looked like last time, to see which items changed
@@ -195,6 +199,7 @@ function mergePayload(L, Rm){
         if (!t && sec !== 'log' && JSON.stringify(a[k]) !== JSON.stringify(b[k])) t = Date.now();   // settle the tie for good
         if (sec === 'guides') v = mergeGuide(v, useB ? a[k] : b[k]);
         if (sec === 'chal') v = chalMerge(k, a[k], b[k], v);
+        if (sec === 'tower') v = k.startsWith('story|') ? {...v, s: (v.s || []).map((x, i) => !!(x || (a[k].s || [])[i] || (b[k].s || [])[i])), ...((o => ({t: o.t, c: o.c}))((a[k].t || 0) > (b[k].t || 0) ? a[k] : b[k]))} : ['climb', 'wins', 'sky'].includes(k) ? Math.max(a[k] || 0, b[k] || 0) : v;
       } else if (inA){ v = a[k]; t = ta; } else { v = b[k]; t = tb; }
       const dt = Math.max(da[k] || 0, db[k] || 0);
       if (dt && dt >= t) return;               // deleted after its last change

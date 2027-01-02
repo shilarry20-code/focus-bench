@@ -1,0 +1,10 @@
+/* Tower: the game is its own page in a frame (tower.html); these are the corner buttons around it, as brass elevator buttons */
+.gm-tower{background:#1d2450;padding:0;overflow:hidden}
+.tw-frame{display:block;width:100%;height:100%;border:0}
+body:has(.gm-tower) .gm-calcbtn{width:48px;height:48px;border-radius:50%;color:#2c2a45;background:url(../assets/tower/ui/grain.webp) 0 0/160px,radial-gradient(circle,#fff3d6 0 56%,#a86f12 57% 59%,#e3ab3f 60%);box-shadow:inset 0 1px 0 #ffe3a0,0 1px 0 #8f5d10,0 2px 0 #8f5d10,0 4px 6px #201a3455;transition:transform .12s}
+body:has(.gm-tower) .gm-calcbtn svg{width:22px;height:22px}
+body:has(.gm-tower) .gm-calcbtn:hover{transform:translateY(-1px);background:url(../assets/tower/ui/grain.webp) 0 0/160px,radial-gradient(circle,#ffdf8a 0 56%,#a86f12 57% 59%,#e3ab3f 60%)}
+body:has(.gm-tower) .gm-calcbtn:active{transform:translateY(2px)}
+body:has(.gm-tower) .gm-calcbtn:focus-visible{outline:3px solid #1769d2;outline-offset:2px}
+body:has(.gm-tower) .gm-snd{background:#fff6e2;color:#24303a;border:5px solid #e3ab3f;border-radius:10px;box-shadow:0 0 0 1px #8f5d10,0 8px 20px #201a3466;font-family:Nunito,sans-serif}
+body:has(.gm-tower) .gm-snd input[type=range]{accent-color:#d9622b}body:has(.gm-tower) .gm-snd .gm-snd-on.on{background:#2d8a58;color:#fff}

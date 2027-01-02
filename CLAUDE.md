@@ -31,7 +31,8 @@
    pick and a different way of opening. Don't fall back on "logo at the top left, a row of items along the bottom".
    Used so far: Kingdom (a row of banners hanging from a pole), Flower hangman (one giant flower whose petals are the
    options, with the name in its middle), Fishing frenzy (a tackle box that swings
-   open, with an object to pick in each compartment).
+   open, with an object to pick in each compartment), Tower (a building whose floors are the options,
+   with an elevator that rides between them).
    What characters say should fit who they are and the time and place they're from (a chancellor is formal, an old
    gardener is warm), but every line has to be something a real person in that role would actually say out loud, and
    make sense the first time you hear it. No riddles, no clipped half-sentences, no made-up sayings, no poetic hints.
@@ -52,6 +53,10 @@
   - `Documents\Focus Bench` on either computer is the old place for the notes. Everything in it was merged into Drive on Dec 25; don't read or update it.
   - Never open or ask for the antigravity folder (`.gemini\antigravity\scratch\focus-bench`); it's an old copy the owner doesn't want used.
 - The same Drive folder holds the code and art zips. After every merge to `main`, replace the code zip, and the art zip when art changed.
+- Tower: a page of its own (`tower.html`, `js/gmtow*.js`) shown in a frame on the game stage. `js/gmtowapp.js` is the only part that
+  touches the app (questions, players, the save in `fb.tower`, sound). Story levels are lines of text in `js/gmtowcities.js`. After
+  cutting new art run `tools/tower-pack.py`; `tools/tower-test/build.sh <folder>` makes the private test page (at most 512 files).
+  Built through Greece; Egypt, Morocco, Kenya, India, China, Japan and Australia have art but no levels yet.
 - Fishing frenzy: the trip, fish table and logbook are in `js/gmfishing.js`, the aquarium in `js/gmaquarium.js`, the art script is
   `tools/fishing-art.py`. Giants and the aquarium are there to be enjoyed: they never give bonuses to the fishing.
 - Chess themed modes (called "Worlds" on screen, never "themed" or "themes"; Fantasy, Superheroes, Cyberpunk, Pirates, Space): one entry per theme in `CHS_THEMES` (`js/gmchessthemes.js`: names, moves, extra rule,

@@ -1,51 +1,10 @@
 /* ---------- Games: Arcade (part 2) ----------
-   Tower, Café rush, Brick breaker, Stacker and Basketball use the arcade frame (gmarcade.js): the
+   Café rush, Brick breaker, Stacker and Basketball use the arcade frame (gmarcade.js): the
    answers are things in the world you drop, catch, serve, hit, stack or shoot at. Speed round is a 60-second
    quick-fire round on a game-show stage. */
 
 const azAns = (r, S, i, el) => { const ok = azHit(r, S, i); if (el) el.classList.add(ok ? 'right' : 'wrong'); return ok; };
 const azBar = (S, id, f) => { const b = S.querySelector(id); if (b) b.style.setProperty('--f', Math.max(0, Math.min(1, f))); };
-
-/* =========================================================================================
-   Tower: a building site above the city. The crane swings blocks carrying the answers; tap the right one to drop it
-   on your tower. A wrong block crashes and the tower wobbles; take too long and the crane moves on.
-   ========================================================================================= */
-GB['tower'] = (() => {
-  let R, S;
-  const COL = ['#e5383b', '#f0a500', '#3d7bf0', '#3fbf6a', '#8b5cf6', '#1fa3c9'];
-  function start(r, st){
-    R = r; S = st; r.h = 0;
-    azStart(r, st, {back: '← Climb down', tip: 'Tap the hanging block with the right answer to drop it on your tower. Before the crane’s timer runs out!', scene: `<svg class="az-bg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="twSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fc3ff"/><stop offset="1" stop-color="#d8f0ff"/></linearGradient></defs><rect width="1000" height="600" fill="url(#twSky)"/>
-      ${[[80, 360, 90], [200, 420, 70], [320, 380, 80], [700, 400, 90], [820, 340, 70], [930, 420, 60]].map(([x, y, w]) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${600 - y}" fill="#9bb4cc"/>${Array.from({length: 6}, (_, k) => `<rect x="${x - w / 2 + 10}" y="${y + 16 + k * 30}" width="${w - 20}" height="10" fill="#c9daea"/>`).join('')}`).join('')}
-      <rect y="560" width="1000" height="40" fill="#7a8a99"/><path d="M60 110 H940" stroke="#f0a500" stroke-width="14"/><path d="M60 110 H940" stroke="#1b1d24" stroke-width="14" stroke-dasharray="14 14" opacity=".35"/><rect x="40" y="100" width="40" height="500" fill="#f0a500"/><path d="M44 110 L76 150 M44 190 L76 150 M44 190 L76 230 M44 270 L76 230 M44 270 L76 310 M44 350 L76 310 M44 350 L76 390 M44 430 L76 390 M44 430 L76 470 M44 510 L76 470" stroke="#1b1d24" stroke-width="4"/></svg>
-      <div class="tw-crane" id="twC"></div><div class="tw-timer"><i id="twT"></i></div><div class="tw-stack" id="twS"></div>`});
-    S.querySelector('.rc-top').classList.add('tw-top');
-    gmLater(round, 600); azLoop(r, tick);
-  }
-  function round(){
-    const r = R; if (r.done) return; if (r.over){ azEnd(r, S, 'tower', {}); return; }
-    const q = azQ(r, S); r.t = 0; r.lim = Math.max(5, 12 / r.spd); r.ph = 0;
-    S.querySelector('#twC').innerHTML = gmShuffle(q.ch.map((c, i) => i)).map(i => `<button class="tw-b" data-gb="b${i}" style="--c:${COL[(i + r.h) % COL.length]}"><i class="tw-rope"></i><span class="tw-blk">${azTxt(q.ch[i])}</span></button>`).join('');
-  }
-  function tick(dt){
-    const r = R; if (r.res || r.t == null) return; r.t += dt; r.ph += dt;
-    S.querySelector('#twC').style.transform = `translateX(${Math.sin(r.ph * .9) * 3}%)`;
-    S.querySelectorAll('.tw-b').forEach((b, k) => b.style.transform = `rotate(${Math.sin(r.ph * 1.6 + k) * 4}deg)`);
-    azBar(S, '.tw-timer', 1 - r.t / r.lim);
-    if (r.t >= r.lim){ azMiss(r, S, 'The crane moved on!'); S.querySelector(`[data-gb="b${r.q.ok}"]`)?.classList.add('show'); gmLater(round, 1600); }
-  }
-  function stack(){ const r = R, n = r.h, el = S.querySelector('#twS');
-    el.innerHTML = Array.from({length: n}, (_, k) => `<i style="--c:${COL[k % COL.length]};--o:${(((k * 37) % 9) - 4)}px"></i>`).join('');
-    el.style.transform = `translate(-50%, ${Math.max(0, n - 7) * 34}px)`; }
-  function act(a){
-    const r = R; if (r.done || r.res || a[0] !== 'b') return; const i = +a.slice(1), b = S.querySelector(`[data-gb="b${i}"]`), ok = azAns(r, S, i, b);
-    b.classList.add(ok ? 'drop' : 'crash');
-    if (ok){ r.h++; gmLater(() => { stack(); const top = S.querySelector('#twS i:last-child'); if (top) top.classList.add('land'); }, 450); if (r.h % 10 === 0) gmEvent(S, {icon: 'flag', title: `${r.h} floors!`, tone: 'gold', text: 'Your tower towers over the city.', ms: 1100}); }
-    else { S.querySelector(`[data-gb="b${r.q.ok}"]`)?.classList.add('show'); const s = S.querySelector('#twS'); s.classList.remove('wob'); void s.offsetWidth; s.classList.add('wob'); }
-    gmLater(round, ok ? 1000 : 1800);
-  }
-  return {start, act, answer(){}, next(){}};
-})();
 
 /* =========================================================================================
    Café rush: behind the counter of a little café. Each customer’s order is a question; the dishes on the counter are
@@ -275,10 +234,9 @@ GB['speed-round'] = (() => {
 })();
 
 Object.assign(GM_HOW, {
-  'tower': 'The crane swings blocks carrying the answers. Tap the right one to drop it on your tower before the crane’s timer runs out. A wrong block crashes and the tower wobbles: that’s a life. Three lives; it speeds up every 5 right.',
   'caf-rush': 'Each customer’s order is a question; the dishes on the counter are the answers. Serve the right dish before their patience runs out. Faster service, bigger tips, and every 5 served upgrades your menu. A wrong dish or a walk-out costs a life.',
   'brick-breaker': 'Move the paddle with your mouse, finger or the arrow keys; tap or press space to launch. Four bricks carry the answers: smash the right one for big points and a new question. The wrong ones are steel; knocking one first counts as a wrong answer. Drop the ball and you lose a life.',
   'stacker': 'A block slides back and forth, showing a different answer each time it turns around. Tap to drop it while it shows the right answer, lined up over the block below: whatever hangs over the edge falls off. Drop a wrong answer and it lands crooked, which costs a life.',
   'basketball': 'Four hoops carry the answers. Tap the right hoop to shoot before the shot clock runs out. Each make in a row moves you further out and is worth more. Three misses and the game’s over.',
   'speed-round': 'As many right answers as you can in 60 seconds. Every 3 in a row adds 3 seconds to the clock. A wrong answer just costs you time.'});
-['tower', 'caf-rush', 'brick-breaker', 'stacker', 'basketball', 'speed-round'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
+['caf-rush', 'brick-breaker', 'stacker', 'basketball', 'speed-round'].forEach(id => { GM_PLAYS[id] = () => GB[id]; if (!GM_LEN[id]) GM_LEN[id] = []; });
