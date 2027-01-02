@@ -2,7 +2,7 @@
    The little paper buildings (assets/tower/town) and how to stand them on a canvas. Used by Your towers in the menu and by the
    story's city maps. */
 const towerTown = (() => {
-  const TOWN = Object.fromEntries(['hq', 'roof', 'lot', 'house-a', 'house-b', 'house-c', 'flats', 'shop', 'teal', 'clock', 'tree', 'pine', 'trees', 'park', 'car', 'boat', 'walls'].map(n => { const i = new Image(); i.src = `assets/tower/town/${n}.webp`; return [n, i]; })), KIND = ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'];
+  const TOWN = Object.fromEntries(['hq', 'roof', 'lot', 'house-a', 'house-b', 'house-c', 'flats', 'shop', 'teal', 'clock', 'tree', 'pine', 'trees', 'park', 'car', 'boat', 'walls', 'palm', 'cactus', 'snowpine', 'acacia', 'cherry', 'bamboo', 'cypress', 'rocks', 'tilehouse', 'mudhouse', 'japanhouse', 'hut'].map(n => { const i = new Image(); i.src = `assets/tower/town/${n}.webp`; return [n, i]; })), KIND = ['Homes', 'Food', 'Work', 'Nature', 'Fun', 'Odd'];
   const ready = () => Promise.race([Promise.all(Object.values(TOWN).map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1500))]);
   // the town around yours is a little faded, so your own towers are what you see first
   const faded = {}, fade = n => { if (faded[n]) return faded[n]; const i = TOWN[n], e = document.createElement('canvas'); e.width = e.naturalWidth = i.naturalWidth; e.height = e.naturalHeight = i.naturalHeight; if (!e.width) return i; const g = e.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#cdbfd84f'; g.fillRect(0, 0, e.width, e.height); return faded[n] = e; };

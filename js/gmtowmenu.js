@@ -65,7 +65,8 @@ function towerMenu(opt){
     <div class="puffs"></div><div class="wind a">${wind(34, 2, 1)}</div><div class="wind b">${wind(16, 5, 5)}</div>
     <div class="tm-map"><div class="sheet"></div><div class="bill"></div></div>
     <div class="tm-in"><div class="pins">${PIN.map(([t, d, g], i) => `<figure><svg viewBox="0 0 200 122" aria-hidden="true">${g}</svg><figcaption><b>${i + 1}. ${t}</b>${d}</figcaption></figure>`).join('')}</div><div class="dsk"><span aria-hidden="true"></span><div><p>Get a question wrong and somebody else picks your floor, and it swings faster too. If the needle goes into the red, the whole thing comes down.</p><button class="pb" data-p="tips">Teach me again in my next game</button></div><button class="exit" data-p="back"><i class="l"></i><i class="r"></i><b>Back to the elevator</b></button></div></div>
-    <div class="tm-say"><h2>Dolores</h2><p></p><em></em></div><button class="tm-any">Press any key</button><button class="tm-q">Quit</button></div>`);
+    <div class="tm-say"><h2>Dolores</h2><p></p><em></em></div><button class="tm-any">Press any key</button><button class="tm-q">Quit</button>${opt.study ? '<button class="tm-q tm-study"></button>' : ''}</div>`);
+  if (opt.study) $(".tm-study", document).textContent = `Questions: ${opt.questions()}`;
   const root = document.getElementById('tm'), zoom = $('.tm-z'), car = $('.car'), who = $('.car span'), rope = $('.rope'), cw = $('.cw'), say = $('.tm-say'), map = $('.tm-map'), floors = {};
   const E = Object.fromEntries(['.tm-sky', '.tm-star', '.tm-moon', '.tm-far', '.tm-near', '.tm-sea', '.tm-earth', '.tm-hot', '.tm-s', '.top', '.mid', '.base', '.loop.up', '.loop.low', '.smear.a', '.smear.b', '.puffs', '.wind.a', '.wind.b'].map(q => [q, $(q)]));
   $('.puffs').innerHTML = [0, 160].map(o => [[2, 6, 62, 'a'], [64, 40, 78, 'a'], [-8, 84, 52, 'b'], [56, 112, 70, 'c'], [30, 138, 44, 'b']].map(([x, y, w, n]) => `<img src="assets/tower/menu/puff-${n}.webp" alt="" style="left:${x}vw;top:${y + o}vh;width:${w}vh">`).join('')).join('');
@@ -123,13 +124,13 @@ function towerMenu(opt){
   const light = k => { for (const n in floors) floors[n].classList.toggle('on', n === k); };
   function pick(k, focus){ if (at !== 'menu' || !SEC[sec] || !SEC[sec].includes(k)) return; if (k !== sel || !floors[k].classList.contains('on')){ sel = k; if (['story', 'climb', 'sky', 'battle'].includes(k)) mode = k; light(k); words(); opt.noise(.12, 300, .12); } if (focus) floors[k].focus({preventScroll: true}); }
   // what can be reached with the keyboard is only what's on screen
-  function reach(){ for (const n in floors) floors[n].tabIndex = at === 'menu' && SEC[sec] && SEC[sec].includes(n) ? 0 : -1; $('.box').inert = sec !== 'set'; $('.tm-in').inert = sec !== 'how'; map.inert = sec !== 'city'; $('.tm-q').tabIndex = sec === 'main' ? 0 : -1; root.dataset.sec = sec; $('.boil').classList.toggle('on', sec === 'set'); }
+  function reach(){ for (const n in floors) floors[n].tabIndex = at === 'menu' && SEC[sec] && SEC[sec].includes(n) ? 0 : -1; $('.box').inert = sec !== 'set'; $('.tm-in').inert = sec !== 'how'; map.inert = sec !== 'city'; root.querySelectorAll('.tm-q').forEach(b => { b.tabIndex = sec === 'main' ? 0 : -1; }); root.dataset.sec = sec; $('.boil').classList.toggle('on', sec === 'set'); }
   function wake(){ if (at !== 'title') return; opt.noise(.25, 200, .3); root.classList.add('first'); set('menu'); reach(); light(''); pick(sel, true); setTimeout(() => root.classList.remove('first'), 1300); }
   // the elevator gets to that floor before anything else happens
   async function arrive(k){ for (let n = 0; n < 70 && (moving || Math.abs(geo.stop[k] - y) > 8); n++) await new Promise(r => setTimeout(r, 16)); }
   const aim = (k, mid) => { const f = floors[k].getBoundingClientRect(); zoom.style.transformOrigin = `${f.left + f.width * (mid ? .5 : .62)}px ${mid ? f.bottom : f.top + f.height / 2}px`; };
   async function enter(k){
-    if (at !== 'menu') return; pick(k, true); set('go'); const to = RIDE[k]; if (to) return goTo(to); await openUp(k);
+    if (at !== 'menu') return; if (k !== 'down' && (k === 'play' || SEC.modes.includes(k)) && opt.ready && !opt.ready()) return opt.study(); pick(k, true); set('go'); const to = RIDE[k]; if (to) return goTo(to); await openUp(k);
     if (k === 'towers') return out(); aim(k);
     if (k === 'how'){ await wait(120); sec = 'how'; root.classList.add('room'); reach(); await wait(520); set('menu'); $('.exit').focus({preventScroll: true}); return; }
     prime = true; opt.start(k); await frames(4); prime = false; await wait(200); await frames(1);   // the game's slow first frame is drawn while the doors open, before anything big moves
@@ -177,14 +178,15 @@ function towerMenu(opt){
   function settings(){ $('.sws').innerHTML = sw('snd', 'Sound', opt.snd()) + sw('calm', 'Less motion', opt.calm()); }
   root.addEventListener('click', e => {
     if (at === 'title') return performance.now() - back > 250 && wake();
-    if (e.target.closest('.tm-q')){ if (at !== 'menu') return; back = performance.now(); light(''); shown = ''; sel = 'play'; set('title'); reach(); $('.tm-any').focus({preventScroll: true}); return; }
+    if (e.target.closest('.tm-study')){ if (at === 'menu') opt.study(); return; }
+    if (e.target.closest('.tm-q')){ if (at !== 'menu') return; if (opt.quit) return opt.quit(); back = performance.now(); light(''); shown = ''; sel = 'play'; set('title'); reach(); $('.tm-any').focus({preventScroll: true}); return; }
     const b = e.target.closest('[data-p]'); if (b){ const k = b.dataset.p; if (k === 'back') return leave(); if (k === 'snd'){ opt.setSnd(); b.setAttribute('aria-checked', opt.snd()); opt.noise(.1, 900, .3); } if (k === 'calm'){ opt.setCalm(); b.setAttribute('aria-checked', calm()); root.classList.toggle('calm', calm()); opt.noise(.1, 900, .3); } if (k === 'tips'){ opt.tips(); b.textContent = 'I’ll go over it in your next game'; b.disabled = true; } return; }
     const f = e.target.closest('.tm-f'); if (f && SEC[sec] && SEC[sec].includes(f.dataset.f)) enter(f.dataset.f); });
   zoom.addEventListener('pointermove', e => { const f = e.target.closest('.tm-f'); if (f && f.dataset.f !== sel) pick(f.dataset.f, true); });
   zoom.addEventListener('focusin', e => { const f = e.target.closest('.tm-f'); if (f) pick(f.dataset.f); });
   document.addEventListener('keydown', e => {
-    if (root.hidden || e.ctrlKey || e.altKey || e.metaKey) return; if (at === 'title'){ if (e.repeat || ['Tab', 'Shift', 'Escape'].includes(e.key)) return; e.preventDefault(); return wake(); }
-    if (at !== 'menu'){ if (e.key !== 'Tab') e.preventDefault(); return; } if (e.key === 'Escape' || e.key === 'Backspace') return leave(); const d = {ArrowUp: -1, ArrowDown: 1, w: -1, s: 1}[e.key], L = SEC[sec]; if (d && L){ e.preventDefault(); pick(L[Math.max(0, Math.min(L.length - 1, L.indexOf(sel) + d))], true); } });
+    if (root.hidden || e.ctrlKey || e.altKey || e.metaKey) return; if (at === 'title'){ if (e.key === 'Escape' && opt.quit) return opt.quit(); if (e.repeat || ['Tab', 'Shift', 'Escape'].includes(e.key)) return; e.preventDefault(); return wake(); }
+    if (at !== 'menu'){ if (e.key !== 'Tab') e.preventDefault(); return; } if (e.key === 'Escape' && sec === 'main' && opt.quit) return opt.quit(); if (e.key === 'Escape' || e.key === 'Backspace') return leave(); const d = {ArrowUp: -1, ArrowDown: 1, w: -1, s: 1}[e.key], L = SEC[sec]; if (d && L){ e.preventDefault(); pick(L[Math.max(0, Math.min(L.length - 1, L.indexOf(sel) + d))], true); } });
   const snap = () => { measure(); const t = trip; trip = null; const s = t ? root.dataset.sec : sec; cam = view(s); y = home(s); v = 0; put(); if (t) t.done(); };
   addEventListener('resize', () => { if (root.hidden) return; snap(); if (sec === 'how') aim('how'); });
   root.classList.toggle('calm', calm()); settings(); reach(); snap(); run(); if (document.fonts) document.fonts.ready.then(() => { if (!trip) snap(); });

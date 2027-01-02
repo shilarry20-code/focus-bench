@@ -12,6 +12,8 @@ const gmSave = () => { try { store.set('fb.games', {sel: GM.sel, rec: GM.rec, op
 const GMF = {q: '', f: 'all', open: {}};
 // games that can be played so far; the rest show as coming soon
 const GM_PLAYS = {'boat-race': () => gmBoat, 'match': () => gmMatch, 'tug-of-war': () => gmTug};
+// games with a start of their own, so the shared start card is skipped (Tower's is its elevator menu, js/gmtowapp.js)
+const GM_OWN = new Set(['chess', 'tower']);
 const gmCan = id => !!GM_PLAYS[id];
 const gmGame = id => GM_LIST.find(x => x.id === id);
 const gmShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -182,6 +184,7 @@ function gmBadge(x){
   if (r && x.id === 'paper-planes' && r.far) return `<span class="gm-badge">Best ${r.far} m</span>`;
   if (r && r.best && x.sec === 'races') return `<span class="gm-badge">Best: ${gmOrd(r.best)}</span>`;
   if (x.id === 'chess') return `<span class="gm-badge">${r && r.plays ? `Won ${r.wins || 0} of ${r.plays}` : '3 modes'}</span>`;
+  if (r && x.id === 'tower' && r.best) return `<span class="gm-badge">Tallest: ${r.best} stories</span>`;
   return `<span class="gm-badge new">${x.solo ? 'Solo' : 'Play'}</span>`;
 }
 // Games only play on a computer. A phone or tablet is one whose main pointer is a finger (a narrow window or a touchscreen
@@ -312,17 +315,17 @@ function gmStart(g, id, replay, menu){
   GMR = {id, gid: g.id, pool: [], next: 0, log: [], timers: [], t0: Date.now(), done: false, len: 0};
   // every game opens on its own start screen (chess has its own); Play again goes straight in
   if (!replay && typeof GM_TITLE === 'object' && GM_TITLE[id] && menu !== 'setup') gmTitle(g, id, st, menu);   // a title and main menu first (js/gmtitle.js)
-  else if (!replay && id !== 'chess') gmSetup(g, id, st); else gmPlay(g, id, st, replay);
+  else if (!replay && !GM_OWN.has(id)) gmSetup(g, id, st); else gmPlay(g, id, st, replay);
 }
 function gmPlay(g, id, st, replay){
   const pool = gmPool(g, gmSel(g));
-  if (pool.length < 4 && id !== 'chess' && id !== 'fill-the-timeline'){ gmSetup(g, id, st); return; }
+  if (pool.length < 4 && !GM_OWN.has(id) && id !== 'fill-the-timeline'){ gmSetup(g, id, st); return; }
   Object.assign(GMR, {pool, next: 0, log: [], t0: Date.now(), done: false, len: GM.opt[id] || (GM_LEN[id] && GM_LEN[id][1] ? GM_LEN[id][1][1] : 0)});
   GMR.replay = !!replay;
   if (GMR.fresh && GM_TITLE[id]) GM_TITLE[id].wipe(g);   // a new game replaces the saved one only now that it starts
   GMR.fresh = false; GMR.at = 'play'; if (typeof gtChrome === 'function') gtChrome();
   delete GMR.mood;   // the start scene's song ends; the game says which of its songs fits from here
-  if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); if (id !== 'chess') gsPlay('start'); }
+  if (typeof gsWatch === 'function'){ GMR.sfx = gsWatch(st); if (!GM_OWN.has(id)) gsPlay('start'); }
   GM_PLAYS[id]().start(GMR, st);
   if (typeof GMUS === 'object') GMUS.start(id);
 }

@@ -1,6 +1,7 @@
-/* ---------- Tower: the rough version ----------
-   Plain blocks, to find out whether the game is any good before there's art. Not in the app yet: it runs from
-   tools/tower-test. The rules are in js/gmtowrules.js. Three modes, one way to build:
+/* ---------- Tower ----------
+   It's a page of its own (tower.html) that the app shows in a frame while you play. The questions, the other players, the
+   saves and the sound settings come from the app through APP (js/gmtowapp.js). Without it (the test page, made by
+   tools/tower-test/build.sh) it uses general questions instead. The rules are in js/gmtowrules.js. Three modes, one way to build:
    answer, pick a floor (or have it picked for you), then let go of it as it swings on the crane.
    Battle (two builders, one tower), Climb (alone) and Skyline (a lobby of eight, everyone on their own tower).
    Story is Climb with a job to do: its levels are in js/gmtowworld.js and its maps in js/gmtowstory.js. */
@@ -9,17 +10,20 @@ const $ = s => document.querySelector(s), cv = $('#cv'), cx = cv.getContext('2d'
 const NP = 8, SH = 20, PX = f => tbWide(f) * NP * (G && G.t && G.t.slim || 1), HT = f => tbHigh(f) * SH, FALL = .2;
 const COL = {Homes: '#e79a5b', Food: '#d9584a', Work: '#6d8fb3', Nature: '#5f9f62', Fun: '#d670a0', Odd: '#8368b3'};
 const rnd = Math.random, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
-const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
+let APP = null; try { if (parent !== window) APP = parent.TOWER_APP || null; } catch(e){}   // another site's page can't be looked into
+if (APP){ document.body.classList.add('app'); document.head.insertAdjacentHTML('afterbegin', '<link rel="stylesheet" href="assets/katex/katex.min.css">'); }
+const store = APP ? {get: (k, d) => APP.get(k, d), set: (k, v) => APP.set(k, v)} : {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const NAMES = ["sarah_bernier", "sher13", "corduroy_canvas", "bauble.jamison", "process.ptsd", "window.pastel", "SpudTiny", "graphic_raccoon", "akuvalis", "maidatorp02", "meredith.h4", "Cyclonez7", "KingTorris793", "larry.eigenvalue", "lil_turkey", "idellahirthe", "xX_Alexanne_Xx", "Chukwub413", "itsclotilde", "supplyruinedme02", "xX_Mavshade_Xx", "krebs_d2205", "freudian_m07", "Daxrin02TTV", "friesicebreaker", "raspberry.lox", "XxTroyxX", "jack_b07", "nachocod11", "CyranTTV", "filmenjoyer06", "dotinghustle", "Ozzyfeta", "shany.marquardt", "tempuraknuckle39", "skimmed_it_all", "parfaitquail", "lunar_cinema", "modernruinedme", "Ploofendive", "Eldzar3k_TTV", "faint_velocity", "grizzledelver", "3amsnack"];   // a few of the app's players, for the test page
 let W = 0, H = 0, G = null, save = Object.assign({city: [], acc: [], seen: {}, climb: 0, wins: 0, sky: 0, story: {}}, store.get('tw.v5', {}));
 let CALM = store.get('tw.calm', matchMedia('(prefers-reduced-motion:reduce)').matches);
+window.twReload = () => { Object.assign(save, store.get('tw.v5', {})); };   // another device's progress came in
 const keep = () => store.set('tw.v5', save), storyN = n => `${n} stories`;
 
 /* ---- sound: only knocks, cracks and wind, made from noise ---- */
-let AC = null, snd = store.get('tw.snd', true);
+let AC = null, snd = store.get('tw.snd', true); const sndOn = () => APP ? APP.vol() > 0 : snd;
 function noise(dur, f, vol, type = 'lowpass', f2){
-  if (!snd) return; try {
+  if (!sndOn()) return; if (APP) vol = Math.max(.0015, vol * APP.vol()); try {
     AC = AC || new AudioContext(); if (AC.state === 'suspended') AC.resume();
     const n = AC.sampleRate * dur | 0, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = AC.createBufferSource(), l = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime; s.buffer = b; l.type = type; l.frequency.setValueAtTime(f, t); if (f2) l.frequency.linearRampToValueAtTime(f2, t + dur);
@@ -40,7 +44,7 @@ const pool = () => [...TB_FLOORS, ...TS_LANDS.filter(l => l.cities.some(c => TS_
 function start(mode, lv){
   if (mode === 'story' && !lv) return ST.show();
   dress(lv ? lv.city : null);
-  const nm = NAMES.slice().sort(() => rnd() - .5);
+  const nm = APP ? APP.names(TB.lobby) : NAMES.slice().sort(() => rnd() - .5); if (APP) APP.begin();
   G = {mode, t: null, v: look(), deck: [], hov: -1, pick: null, phase: '', busy: true, cam: 0, zone: 0, missed: [], back: [], turn: 0, asked: 0, right: 0, over: false, note: null, lv, pool: pool()};
   if (mode === 'battle') G.foe = {n: nm[0], acc: near(.16), hand: .06 + rnd() * .06};
   if (lv){ G.L = TS_LEVELS[lv.city][lv.i]; const r = G.L.rival; if (r) G.lobby = [{n: r.n || TS_WHO[r.who][0], g: tbNew(rnd, true, 0, tsOpts(lv.city, lv.i, true)), acc: r.acc, hand: r.hand, bold: .5, v: look()}]; }
@@ -55,22 +59,22 @@ function raise(){
 
 /* ---- questions ---- */
 function nextQ(){
-  const out = new Set(G.back.map(b => b.q.id)); G.deck = G.deck.filter(q => !out.has(q.id));
+  const out = new Set(G.back.map(b => b.q.id)); if (APP) return APP.next(out); G.deck = G.deck.filter(q => !out.has(q.id));
   if (!G.deck.length){ G.deck = TW_TESTQ.filter(q => !out.has(q.id)); for (let i = G.deck.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [G.deck[i], G.deck[j]] = [G.deck[j], G.deck[i]]; } }
   return G.deck.shift();
 }
 function ask(q, about){
   return new Promise(done => {
-    const el = $('#q'), order = [0, 1, 2, 3].sort(() => rnd() - .5);
-    el.innerHTML = `${about ? `<div class="for">${esc(about)}</div>` : ''}<p>${esc(q.q)}</p>${order.map(i => `<button class="an" data-i="${i}">${esc(q.ch[i])}</button>`).join('')}`; el.scrollTop = 0; el.classList.add('on');
+    const el = $('#q'); if (APP) q = APP.again(q); const right = APP ? q.ok : 0, order = APP ? q.ch.map((_, i) => i) : [0, 1, 2, 3].sort(() => rnd() - .5);   // the app has shuffled its own already
+    el.innerHTML = `${about ? `<div class="for">${esc(about)}</div>` : ''}<p>${APP ? q.html : esc(q.q)}</p>${order.map(i => `<button class="an" data-i="${i}">${APP ? q.chHtml[i] : esc(q.ch[i])}</button>`).join('')}`; el.scrollTop = 0; el.classList.add('on');
     el.onclick = e => {
-      const b = e.target.closest('.an'); if (!b || b.disabled) return; const ok = b.dataset.i === '0';
-      el.querySelectorAll('.an').forEach(x => { x.disabled = true; if (x.dataset.i === '0') x.classList.add('ok'); }); if (!ok) b.classList.add('no');
-      G.asked++; if (ok) G.right++; else if (!G.missed.includes(q)) G.missed.push(q);
+      const b = e.target.closest('.an'); if (!b || b.disabled) return; const ok = +b.dataset.i === right;
+      el.querySelectorAll('.an').forEach(x => { x.disabled = true; if (+x.dataset.i === right) x.classList.add('ok'); }); if (!ok) b.classList.add('no'); if (APP) APP.answer(q, +b.dataset.i);
+      G.asked++; if (ok) G.right++; else if (!G.missed.some(m => m.id === q.id)) G.missed.push(q);
       save.acc = [...save.acc, ok ? 1 : 0].slice(-40); keep();
       const end = () => { el.classList.remove('on'); el.onclick = null; done(ok); };
       if (ok){ setTimeout(end, 700); return; }
-      el.insertAdjacentHTML('beforeend', `<div class="why">${esc(q.why)}</div><button class="go">${G.foe ? 'Let them pick' : 'Let the wind pick'}</button>`); el.querySelector('.go').onclick = end; el.querySelector('.go').focus({preventScroll: true}); el.scrollTop = el.scrollHeight;
+      el.insertAdjacentHTML('beforeend', `<div class="why">${APP ? APP.why(q, +b.dataset.i) : esc(q.why)}</div><button class="go">${G.foe ? 'Let them pick' : 'Let the wind pick'}</button>`); el.querySelector('.go').onclick = end; el.querySelector('.go').focus({preventScroll: true}); el.scrollTop = el.scrollHeight;
     };
   });
 }
@@ -145,10 +149,10 @@ async function lobbyGo(g){
 
 /* ---- the end of a tower ---- */
 const go = (a, s, alt) => `<button class="go${alt ? ' alt' : ''}" data-a="${a}">${s}</button>`;
-const missedL = g => g.missed.length ? `<ul>${g.missed.map(q => `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : '';
+const missedL = g => (g.missed.length ? `<ul>${g.missed.map(q => APP ? `<li>${q.html} <b>${q.chHtml[q.ok]}</b>${q.review ? `<small>Review: ${q.review}</small>` : ''}</li>` : `<li>${esc(q.q)} <b>${esc(q.ch[0])}</b></li>`).join('')}</ul>` : '') + (APP && g.asked ? '<button class="lnk" data-a="copy">Copy results</button><br>' : '');
 const built = (g, ok) => { save.city = [...save.city, ok ? {c: g.t.floors.flatMap(f => Array(tbHigh(f)).fill(f.kind))} : {r: 1}].slice(-14); keep(); };
 function ended(g){
-  g.over = true; hud(); const t = g.t, n = tbTall(t), nums = `<div class="nums"><div><b>${n}</b>stories</div><div><b>${g.right} of ${g.asked}</b>answered right</div></div>`;
+  g.over = true; hud(); const t = g.t, n = tbTall(t); if (APP) APP.done({mode: g.mode, n: t.over.roof ? n : 0, won: g.mode === 'battle' ? t.over.win === 0 : g.mode === 'sky' ? !!(best(g) || {}).me : !!t.over.roof}); const nums = `<div class="nums"><div><b>${n}</b>stories</div><div><b>${g.right} of ${g.asked}</b>answered right</div></div>`;
   if (g.mode === 'battle'){
     const w = t.over.win, F = esc(g.foe.n), h = t.over.out ? (w ? `${F} used up their floors first` : 'You used up all your floors!') : w ? 'You brought it down' : `${F} brought it down!`;
     if (!w){ save.wins++; built(g, 1); } return card(`<h1>${w ? `${F} wins` : 'You win!'}</h1><p>${h}${h.endsWith('!') ? '' : '.'}</p><p>You got ${g.right} of ${g.asked} right.</p>${missedL(g)}${go('battle', 'Rematch')}${go('menu', 'Pick another mode', 1)}`, null, w ? 'uhoh' : 'cheer');
@@ -170,14 +174,22 @@ const DOL = n => `assets/tower/dolores/${n}.webp`; ['cheer', 'uhoh', 'face', 'fa
 let popT = 0; function pop(n, ms = 2200){ const e = $('#pop'); e.src = DOL(n); e.classList.add('on'); clearTimeout(popT); popT = setTimeout(() => e.classList.remove('on'), ms); }
 // who: Dolores on top of the card
 function card(h, f, who){ $('#pop').classList.remove('on'); $('#card').innerHTML = (who ? `<img class="dol" src="${DOL(who)}" alt="">` : '') + h; $('#over').classList.toggle('with', !!who); onGo = f || null; $('#over').classList.add('on'); $('#over').scrollTop = 0; tip(); const b = $('#card .go'); if (b) b.focus({preventScroll: true}); }
-$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'menu'){ if (!TM.covers()) menu(); return; } if (k === 'map') return toMap(); $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (k === 'again') start('story', G.lv); else if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
+$('#card').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'copy') return APP.copy($('#card h1').textContent, t => { a.textContent = t; }); if (k === 'menu'){ if (!TM.covers()) menu(); return; } if (k === 'map') return toMap(); $('#over').classList.remove('on'); const f = onGo; onGo = null; if (k === 'tips'){ save.seen = {}; keep(); } if (k === 'again') start('story', G.lv); else if (['battle', 'climb', 'sky'].includes(k)) start(k); else if (k === 'go' && f) f(); tip(); cv.focus({preventScroll: true}); };
+// what the questions come from: the guide's quizzes and terms, as ticks on a clipboard
+function study(){
+  const el = $('#study'), was = document.activeElement, count = () => { const n = APP.count(), e = el.querySelector('.stn'); e.textContent = n < 4 ? 'Pick at least 4 questions.' : `${n} questions ready`; e.classList.toggle('few', n < 4); };
+  const L = APP.sources(); el.querySelector('.stl').innerHTML = L.length ? L.map(s => `<label><input type="checkbox" value="${esc(s.key)}"${s.on ? ' checked' : ''}><span>${esc(s.title)}</span><small>${esc(s.note)}</small></label>`).join('') : '<p>This guide has no quizzes or terms yet. Import a quiz in Practice quizzes, or add glossary terms (Term :: meaning) to the guide.</p>';
+  const shut = () => { el.hidden = true; if (was && was.focus) was.focus({preventScroll: true}); const b = document.querySelector('.tm-study'); if (b) b.textContent = `Questions: ${APP.count()}`; };
+  el.hidden = false; count(); el.querySelector('input, .go').focus(); el.onchange = () => { APP.pick([...el.querySelectorAll('input:checked')].map(i => i.value)); count(); };
+  el.querySelector('form').onsubmit = e => { e.preventDefault(); shut(); }; el.onclick = e => { if (e.target === el) shut(); }; el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') shut(); if (e.key === 'Tab'){ const F = [...el.querySelectorAll('input, .go')], i = F.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === F.length - 1){ e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } } };
+}
 let TM = null;   // the main menu (js/gmtowmenu.js)
 const clearG = () => { $('#over').classList.remove('on'); $('#q').classList.remove('on'); $('#hand').classList.remove('on'); $('#hand')._k = ''; delete document.body.dataset.mode; G = null; tip(); };
 // the story's maps, and going back to them from a level
 const ST = towerStory({save: () => save, keep, noise, calm: () => CALM, start: (city, i) => { start('story', {city, i}); ST.hide(); }, leave: () => { menu(); setTimeout(() => ST.hide(), 430); }});
 async function toMap(){ const {city, i} = G.lv; await towerTown.ready(); ST.show(city, i); setTimeout(clearG, 60); }
 function menu(){
-  if (!TM) TM = towerMenu({save: () => save, start, snd: () => snd, setSnd: () => $('#bSnd').click(), tips: () => { save.seen = {}; keep(); }, calm: () => CALM, setCalm: () => { CALM = !CALM; store.set('tw.calm', CALM); }, noise, COL});
+  if (!TM) TM = towerMenu({save: () => save, start, snd: sndOn, setSnd: () => APP ? APP.mute() : $('#bSnd').click(), quit: APP ? () => APP.quit() : null, study: APP ? study : null, questions: () => APP.count(), ready: () => !APP || APP.count() >= 4, tips: () => { save.seen = {}; keep(); }, calm: () => CALM, setCalm: () => { CALM = !CALM; store.set('tw.calm', CALM); }, noise, COL});
   else TM.show(); setTimeout(() => { clearG(); }, G ? 460 : 0);
 }
 $('#bMenu').onclick = menu2; function menu2(){ card(`<h1>Leave this one?</h1><p>The tower you’re on won’t be saved.</p>${go('x', 'Keep building')}${go(G && G.lv ? 'map' : 'menu', G && G.lv ? 'Back to the map' : 'Leave', 1)}${go('tips', 'Explain it to me again', 1)}`, onGo, 'face-worried'); }
@@ -455,5 +467,7 @@ function frame(now){
 let last = 0;
 function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(), g = G; (function go(){ if (G !== g) return r(); const k = Math.min(1, (performance.now() - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(go) : r(); })(); }); }
 window.TWT = {get G(){ return G; }, ST, start};
+if (APP){ APP.at(''); new MutationObserver(() => APP.at(document.body.dataset.mode || '')).observe(document.body, {attributes: true, attributeFilter: ['data-mode']}); addEventListener('pointerdown', () => APP.touched(), true);
+  addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyC' || e.code === 'KeyS')){ e.preventDefault(); APP.key(e.code); } if (e.key === 'Escape' && canPan() && !$('#over').classList.contains('on')){ e.preventDefault(); menu2(); } }); }
 requestAnimationFrame(frame); menu();
 }
