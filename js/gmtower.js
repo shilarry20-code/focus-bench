@@ -466,6 +466,8 @@ function frame(now){
 }
 let last = 0;
 function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(), g = G; (function go(){ if (G !== g) return r(); const k = Math.min(1, (performance.now() - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(go) : r(); })(); }); }
+// where you are, for the music: the main menu, a map, or building (by how high you've got, or against somebody)
+window.twPlace = () => TM && TM.covers() ? 'title' : ST.covers() ? 'map' : !G || !G.t ? 'title' : G.foe || (G.lv && G.lobby) ? 'battle' : (z => z > 2 ? 'night' : z > .8 ? 'sunset' : 'day')((G.cam / SH - 2) / 14);
 window.TWT = {get G(){ return G; }, ST, start};
 if (APP){ APP.at(''); new MutationObserver(() => APP.at(document.body.dataset.mode || '')).observe(document.body, {attributes: true, attributeFilter: ['data-mode']}); addEventListener('pointerdown', () => APP.touched(), true);
   addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyC' || e.code === 'KeyS')){ e.preventDefault(); APP.key(e.code); } if (e.key === 'Escape' && canPan() && !$('#over').classList.contains('on')){ e.preventDefault(); menu2(); } }); }

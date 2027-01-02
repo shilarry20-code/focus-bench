@@ -13,7 +13,7 @@
    (battle, boss, final stretch) that feels different, each written the same way. Battle music should stay clear
    enough to think over, not fast and busy.
    Chess is the exception: the owner wants no music in it, only sound effects during the match.
-   Fishing frenzy, Kingdom and Flower hangman use recordings the owner makes in Google Flow Music (one prompt at a time): run
+   Fishing frenzy, Kingdom, Flower hangman and Tower use recordings the owner makes in Google Flow Music (one prompt at a time): run
    `tools/loop-song.py song.mp3 out.mp3 --whole` (songs play in full, never cut into a loop) and give the track `file`, `to` and
    `fileVol`. Its written notes stay as the backup for when the file can't load.
    Flow Music prompts: short, and start with a real genre and era ("1960s Brazilian bossa nova"). A game's songs should
