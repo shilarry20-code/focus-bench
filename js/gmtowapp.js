@@ -35,7 +35,24 @@ const GM_TOWER = (() => {
     if (!['Escape', ' ', 'Enter', 'ArrowUp', 'ArrowDown', 'v', 'V', 'z', 'Z'].includes(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); f.focus(); const d = f.contentDocument; if (d) (d.activeElement || d.body).dispatchEvent(new f.contentWindow.KeyboardEvent('keydown', {key: e.key, code: e.code, bubbles: true, cancelable: true})); }, true);
   return {
     KEY, reload: () => { const f = mine() && frame(); if (f && f.contentWindow && f.contentWindow.twReload) f.contentWindow.twReload(); },
-    start(r, st){ fresh(); document.body.classList.add('gt-title'); st.innerHTML = '<iframe class="tw-frame" src="tower.html" title="Tower"></iframe>'; const f = frame(); f.addEventListener('load', () => f.focus()); }
+    start(r, st){ fresh(); r.mood = () => { const w = (frame() || {}).contentWindow, k = w && w.twPlace ? w.twPlace() : 'title'; return GM_MUSIC['tower'][k] ? k : 'title'; }; document.body.classList.add('gt-title'); st.innerHTML = '<iframe class="tw-frame" src="tower.html" title="Tower"></iframe>'; const f = frame(); f.addEventListener('load', () => f.focus()); }
   };
 })();
 GM_PLAYS['tower'] = () => GM_TOWER;
+
+/* ---- the music: 1970s city soul, one band for the whole game with a different lead in each place ----
+   Which song fits is the game's call (twPlace in js/gmtower.js): title, map, day, sunset, night or battle. A place whose
+   song isn't here yet keeps playing the main menu's. Recordings are made by the owner in Google Flow Music and prepared
+   with tools/loop-song.py; the notes under each one are only the backup.
+   The main menu, in words: an old elevator going up through a tall building at sunset, lights coming on floor by floor,
+     somebody humming; tenor saxophone over clavinet, finger bass and congas, F major, an easy walk. */
+GM_MUSIC['tower'] = {
+title: {   // recorded: "City Sunset", Google Flow Music (Jan 2)
+  file: 'assets/tower/music/title.mp3', from: .3, to: 208.71, fileVol: .5,
+  bpm: 94, lead: 'sax', leadVol: .85, vol: .9, pad: .5, compV: 'clav', comp: [3, 6, 10, 14], bassType: 'finger', bass: [[0, 0, 3], [6, 0, 2], [10, 7, 3], [14, 12, 2]],
+  drums: {k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', q: '...x..xx...x..x.'}, drumVol: .5,
+  chords: ['Fmaj7', 'Dm7', 'Gm7', 'C7', 'Fmaj7', 'Dm7', 'Gm7', 'C7', 'A#maj7', 'Am7', 'Gm7', 'C7', 'A#maj7', 'Am7', 'Gm7|C7', 'Fmaj7'],
+  mel: ['r:4 C4:2 F4:2 A4:6 G4:2', 'F4:4 D4:8 r:4', 'r:4 D4:2 F4:2 G4:4 A#4:4', 'A4:2 G4:2 E4:8 r:4', 'r:4 C4:2 F4:2 C5:6 A4:2', 'D5:4 C5:2 A4:6 r:4', 'A#4:4 A4:2 G4:2 F4:4 D4:4', 'E4:12 r:4',
+    'D5:6 C5:2 A#4:8', 'C5:6 A4:2 E4:8', 'A#4:4 G4:4 D4:4 G4:4', 'E4:4 G4:4 C5:8', 'D5:6 F5:2 D5:8', 'C5:4 E5:4 C5:8', 'A#4:4 G4:4 A4:2 G4:2 E4:4', 'F4:12 r:4'],
+},
+};
