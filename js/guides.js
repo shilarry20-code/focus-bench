@@ -100,12 +100,18 @@ function mdInline(t){
   let k = 0; const blanks = [...src.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]);
   s = s.replace(/\{\{(.+?)\}\}/g, (_, a) => {
     let id = '';
-    if (MD_ST && !MD_ST.noCards){ const me = k; let c = -1; const q = src.replace(/\{\{(.+?)\}\}/g, (__, x) => (++c === me ? '_____' : x)).replace(/^\s*([-*+]|\d+[.)])\s+(\[.\]\s+)?/, '');
+    if (MD_ST && !MD_ST.noCards){ const me = k; let c = -1; const q = blankSentence(src.replace(/\{\{(.+?)\}\}/g, (__, x) => (++c === me ? '\u0001' : x))).replace(/^\s*([-*+]|\d+[.)])\s+(\[.\]\s+)?/, '').replace('\u0001', '_____');
       const n = ++MD_ST.cn; MD_ST.cards.push({n, q: 'Fill in the blank: ' + q, a: blanks[me], h: MD_ST.head, kind: 'blank'}); id = ` id="fc${n}"`; }
     k++;
     return `<button type="button" class="g-cloze"${id} aria-label="Blank. Click to reveal"><span>${a}</span></button>`;
   });
   return s.replace(/\u0000(\d+)\u0000/g, (_, j) => keep[+j]);
+}
+// A blank's card shows only the sentence it's in (when that sentence is long enough to make sense alone), so a line with
+// several blanks doesn't print one blank's answer in another blank's card.
+function blankSentence(line){
+  const parts = line.split(/(?<=[.!?])\s+(?=["“(]?[A-Z0-9])/), one = parts.find(p => p.includes('\u0001'));
+  return parts.length > 1 && one && one.replace(/[\u0001\s]+/g, ' ').trim().length >= 20 ? one : line;
 }
 const CALLOUTS = {goal: 'Goal', 'learning goal': 'Goal', objective: 'Goal', tip: 'Tip', note: 'Note', warning: 'Warning', 'common mistake': 'Common mistake', example: 'Example', definition: 'Definition', 'exam tip': 'Exam tip', mnemonic: 'Mnemonic', important: 'Important', remember: 'Remember', 'key idea': 'Key idea', formula: 'Formula', summary: 'Summary', question: 'Think about it'};
 const CALL_KIND = {goal: 'goal', 'learning goal': 'goal', objective: 'goal', tip: 'tip', note: 'note', warning: 'warn', 'common mistake': 'warn', example: 'ex', definition: 'def', 'exam tip': 'exam', mnemonic: 'mn', important: 'warn', remember: 'key', 'key idea': 'key', formula: 'def', summary: 'note', question: 'ex'};
@@ -314,17 +320,20 @@ function parseGuides(text, fileName){
   const pieces = starts.length ? starts.map((s, k) => ({meta: s.meta, body: text.slice(s.end, k + 1 < starts.length ? starts[k + 1].at : text.length)}))
     : [{meta: {}, body: text}];
   if (starts.length && starts[0].at > 0 && text.slice(0, starts[0].at).trim()) pieces.unshift({meta: {}, body: text.slice(0, starts[0].at)});
-  return pieces.map(p => {
+  const lostAll = [];
+  const out = pieces.map(p => {
     let body = p.body.replace(/^\n+|\s+$/g, ''), title = p.meta.title;
     const h1 = body.match(/^#\s+(.+)\n?/);
     if (!title && h1) title = h1[1].trim();
     if (h1 && title && h1[1].trim().toLowerCase() === title.toLowerCase()) body = body.slice(h1[0].length).replace(/^\n+/, '');
     // practice quizzes can ride along at the end of a guide, each starting with a "quiz:" front-matter block
-    const qAt = quizStart(body), quizzes = qAt >= 0 ? parseQuizzes(body.slice(qAt)) : [];
+    const qAt = quizStart(body), quizzes = qAt >= 0 ? parseQuizzes(body.slice(qAt)) : []; if (qAt >= 0) lostAll.push(...QZ_LOST);
     if (qAt >= 0) body = body.slice(0, qAt).replace(/\s+$/, '');
     const g = makeGuide({...p.meta, title: title || base || 'Imported guide', body}); g.quizzes = quizzes;
     return g;
   }).filter(g => g.body.trim() || g.quizzes.length || g.title !== 'Imported guide');
+  if (typeof QZ_LOST !== 'undefined') QZ_LOST = lostAll;
+  return out;
 }
 function importGuides(list, replace){
   let added = 0, replaced = 0;
@@ -763,6 +772,7 @@ quiz: Practice quiz title     (optional: quizzes at the end
 ---                            go into this guide's quiz section)
 1. Question
 a) choice
+   Why not: what mistake leads to this choice
 *b) correct choice
 Why: explanation
 Review: what to study if you miss it`;
@@ -770,7 +780,7 @@ const GUIDE_TEACH = `How to write it (this matters most):
 - Teach the topic from zero. Assume I have never studied it and know nothing beyond everyday life. I should be able to learn the subject from this guide alone, not just review it.
 - Start with a "## Start here" unit that teaches the basics everything else builds on (the core vocabulary, the main idea of the subject, and any skill the later units use), even if my class covered them earlier.
 - Order the units so each one builds only on what came before. If a topic depends on an idea from a later chapter or an appendix (for example, a formula taught at the end of the course), teach that idea first, even if it means changing the order of the course materials.
-- Never use a term, abbreviation or symbol before you have explained it in plain words, and that includes the Goal line and table headings. Spell out every abbreviation the first time (and say what it means, not just what the letters stand for). Before a unit uses vocabulary, give a short "Words you'll need" part that explains each new term with a quick example, listed in alphabetical order (the app also sorts it) so a word is quick to find. If an earlier unit already taught it, remind me in a few words where it is used again.
+- Never use a term, abbreviation or symbol before you have explained it in plain words, and that includes the Goal line and table headings. Spell out every abbreviation the first time (and say what it means, not just what the letters stand for). Before a unit uses vocabulary, give a short "Words you'll need" part that explains each new term with a quick example, The app shows that list in alphabetical order so a word is quick to find, and since the words in it are shown together, an explanation there may use another word from the same list. If an earlier unit already taught it, remind me in a few words where it is used again.
 - Give every unit this shape:
   1. A "> Goal:" line: what I'll be able to do after it, in plain words.
   2. The big idea in plain language: what this is and what problem it solves or why it exists, in a few sentences, before any rule, formula or table.
@@ -780,14 +790,17 @@ const GUIDE_TEACH = `How to write it (this matters most):
   5. Then the rules, formulas and tables. Each one gets a sentence saying what it means and when to use it; a table or formula never stands alone.
   6. A worked example ("+++ steps:") where every step says why, not just what.
   7. A "> Common mistake:" for the misunderstanding people really have, and how to avoid it.
-  8. Two or three Q: / A: checks that test understanding, not just memory, using the subject's own terms and examples.
+  8. Two or three Q: / A: checks that test understanding, not just memory, using the subject's own terms, with a new situation when one is needed (not the example you just taught with).
 - Explain the reasoning behind each rule, so I could work it out instead of memorizing it. If you give a shortcut or mnemonic, say why it works.
 - Write like a patient tutor talking to me: short sentences, "you", no unexplained jargon, no bare lists of facts. A short paragraph that explains beats a bullet that only states.
 - Say how each new idea connects to ones already taught.
-- If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details.
+- If I give you course materials (slides, notes, a review sheet, an exam outline), cover everything in them that could be tested and follow what they say is on the exam, but still teach it this way. Don't make up exam details. The examples in them are there to teach an idea: you can use one to explain that idea, but its details (who was in it, what happened, its numbers) aren't facts to learn, so keep them out of the checklist, the key terms, the {{blanks}} and every question. The exception is when the specific case is itself what the course teaches (a historical event, a landmark study, a named case or text) or the materials say it will be tested.
 - If the subject uses formulas, end the guide with a "## Formula sheet" section: every formula from the guide, grouped under ### headings by topic or unit, each written as $$…$$ with a line saying what every letter stands for. It's the sheet I pull up while doing problems, so keep it to formulas and their symbols, no explanations.
-- Every check and practice quiz question (Q: / A:, quick checks, and any quiz at the end) tests the subject itself, the way the exam would. Never ask about the everyday comparisons or stories, and don't build a question or a choice around one. In a practice quiz, a short-answer question (an "Answer:" line with no choices, which I type in) is only for an answer that is a number, like a calculation or a count; ask about definitions, terms, names and explanations as multiple choice instead.
-- Add pictures wherever one would help me understand faster than words: structures and their parts, cycles and processes, graphs and curves, maps, timelines, layouts, how pieces fit together. Most units should have at least one. Use real images from the web, written as ![caption](link) on a line of its own, with a caption that says what to look at. Don't draw pictures yourself. Each link must go straight to the image file (ending in .png, .jpg, .jpeg, .gif, .svg or .webp), not to a web page about it. Prefer Wikimedia Commons (links that start with https://upload.wikimedia.org/), because those links last. Only use a link you have checked or are sure exists, since a made-up link shows a broken picture; if you can't find a real image for something, leave the picture out.
+- Every check and practice quiz question (Q: / A:, quick checks, and any quiz at the end) tests the subject itself, the way the exam would. Never ask about the everyday comparisons or stories, and don't build a question or a choice around one. The same goes for examples from my course materials: test the idea behind the example with a new situation, never the example's own names, story or numbers. Only ask what an expert in the subject, who never saw my files, would answer without looking anything up and call worth knowing. No fun facts or trivia: who discovered or named something, when it was first done, where a name comes from, records, nicknames and figures nothing else depends on can appear as background, but never as a check, a {{blank}}, a key term or a question, unless knowing them is part of the subject (a constant you calculate with, the order of the main events in a history course, a named law or case the course teaches). Every question needs exactly one answer an expert would defend, so give it the details that settle it.
+- A {{blank}} hides one key term, number or short fact worth remembering (never a phrase like "which element" or "it gets smaller"), and a sentence holds at most one. Each blank becomes its own flashcard and game question, shown with the rest of its sentence.
+- In a practice quiz, make at least 80% of the questions multiple choice, calculations included (each wrong choice is the number a real mistake would give, and every choice of a number question is a plain number with the unit in the question, since the app sometimes asks those typed; for a very large or small number write the choice as $$1.51 \\times 10^{24}$$), and most of the rest true/false. Put a "Why not:" line under every wrong choice saying what mistake leads to it. A short-answer question (an "Answer:" line with no choices, which I type in) is only for an answer that is one exact number, at most 1 question in 20, and none in a quiz of fewer than 20. The app's games are played with multiple-choice and true/false questions.
+- Add pictures wherever one would help me understand faster than words: structures and their parts, cycles and processes, graphs and curves, maps, timelines, layouts, how pieces fit together. Most units should have at least one. Use real images from the web, written as ![caption](link) on a line of its own, with a caption that says what to look at. Don't draw pictures yourself. Each link must go straight to the image file (ending in .png, .jpg, .jpeg, .gif, .svg or .webp), not to a web page about it. Prefer Wikimedia Commons (links that start with https://upload.wikimedia.org/), because those links last. Copy each link from the image's own page (on Commons, the "Original file" link), never build one from a file name, since a made-up link shows a broken picture; if you can't find a real image for something, leave the picture out. If you couldn't open an image itself to check it, say which ones after the code block.
+- Get every fact right, because I learn from this guide. Before you finish, check every fact, number, worked example, check and quiz answer again (redo the calculations), and make sure each Why agrees with its answer. If my materials use a convention or definition that differs from the usual one in the field (a different standard value, a different method, a narrower meaning of a word), follow my materials and say so in the guide. But if something in my materials looks like a plain mistake (it breaks a rule the same materials give, or an expert would call it wrong), don't teach it or test it: teach the correct version, point out the problem in the guide with a > Common mistake: or > Exam tip: line, and tell me about it after the code block. If my materials leave something unclear, leave it out of checks and questions instead of guessing. Write chemical formulas and reactions as plain text with small subscript digits and an arrow (2 H₂ + O₂ → 2 H₂O), not inside $$. In a quiz, never name a choice by its letter in a Why or Why not line, since the app shuffles the choices.
 - Be complete without padding: explain, don't repeat.`;
 const GUIDE_CLAUDE = `Make a study guide I can import into my Focus Desk study app.
 
@@ -833,7 +846,7 @@ function openImport(){
   const show = () => {
     const n = gImportFound.length, btn = $('#gImpModal [data-gi="go"]');
     $('#gImpFound').innerHTML = n ? `<b>${n} guide${n === 1 ? '' : 's'} found</b><ul>${gImportFound.map(g => { const p = guideProgress(g), ex = GUIDES.some(x => x.title.toLowerCase() === g.title.toLowerCase() && (x.cls || '').toLowerCase() === (g.cls || '').toLowerCase());
-      return `<li><b>${esc(g.title)}</b>${g.cls ? ` · ${esc(g.cls)}` : ''}${g.exam ? ` · exam ${esc(g.exam)}` : ''}<small>${[p.total ? `${p.total} checklist items` : '', p.qa ? `${p.qa} questions` : '', ex ? 'already exists' : 'new'].filter(Boolean).join(' · ')}</small></li>`; }).join('')}</ul>` : '';
+      return `<li><b>${esc(g.title)}</b>${g.cls ? ` · ${esc(g.cls)}` : ''}${g.exam ? ` · exam ${esc(g.exam)}` : ''}<small>${[p.total ? `${p.total} checklist items` : '', p.qa ? `${p.qa} questions` : '', (g.quizzes || []).length ? `${g.quizzes.length} practice quiz${g.quizzes.length === 1 ? '' : 'zes'} (${g.quizzes.reduce((t, q) => t + q.questions.length, 0)} questions)` : '', ex ? 'already exists' : 'new'].filter(Boolean).join(' · ')}</small></li>`; }).join('')}</ul>${typeof qzCheckHtml === 'function' ? qzCheckHtml(gImportFound.flatMap(g => g.quizzes || [])) : ''}` : '';
     btn.disabled = !n; btn.textContent = n ? `Import ${n} guide${n === 1 ? '' : 's'}` : 'Import';
   };
   $('#gImpText').oninput = () => { gImportFound = $('#gImpText').value.trim() ? parseGuides($('#gImpText').value) : []; show(); };

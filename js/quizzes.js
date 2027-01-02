@@ -63,7 +63,7 @@ b) A wrong choice
 Why: Why the right choice is right.
 Review: The section or topic to go back to
 
-5. A short-answer question whose answer is a number (for example, a calculation)?
+5. A short-answer question (rare: leave these out of most quizzes) whose answer is one exact number?
 Answer: 1,250
 Why: Why that's the answer.
 Review: The section or topic to go back to`;
@@ -73,19 +73,29 @@ const QZ_CLAUDE = `Make a practice quiz I can import into my Focus Desk study ap
 ${QZ_FORMAT}
 
 Rules:
-- Write a question bank with as many questions as you can covering the whole topic, with a mix of question types and difficulty. Each attempt in the app draws a random set from the bank, so every attempt is different.
+- Write a question bank that covers every idea in the topic that could be tested (if I give you course materials, everything in them that could be on the exam, so nothing is missing from the bank), with a mix of difficulty: usually a few questions for each important idea, each from a different angle. Each attempt in the app draws a random set from the bank, so every attempt is different. Stop when the ideas worth testing run out: a smaller bank of good questions is better than a bigger one padded with filler.
 - Start each quiz with the --- / quiz: Title / pick: 10 / --- block. pick is how many questions each attempt draws (use "all" for every question). Several quizzes can go one after another.
 - Number every question (1. 2. 3.).
+- Question types: the format above shows one of each type only so you know how to write it, not how many to make. Most of the bank, at least 80%, must be multiple choice. Use true/false for up to about 10%, select all for up to about 5%, and short answer for at most 1 question in 20 (none at all is fine, and none in a bank of fewer than 20). The app's games are played with multiple-choice and true/false questions, so the other types mostly can't be used there. Before you give me the quiz, count each type and turn any extra short-answer questions into multiple choice.
+- Calculations are multiple choice too: make each wrong choice the number I'd get from a real mistake (a skipped step, a flipped formula, the wrong figure), and say which mistake it was in its "Why not:" line. Write every choice of a number question as a plain number ($1,250, 3.5%, 0.48, or for a very large or small number $$1.51 \\times 10^{24}$$ rather than asking for part of it), with the unit in the question, not the choices: the app sometimes asks a number question typed instead of multiple choice, so the right choice has to work as a typed answer too.
 - Every question must stand on its own: the app draws questions at random and shows them one at a time, in quizzes and in games. If a question is about a statement, table, scenario, set of numbers or code, put all of it inside that question, on the lines right under the question line and before the choices (a table as | rows |). Never write "this statement", "the following", "the table above" or "the previous question" about anything that isn't inside the question itself, and never share one scenario between several questions: repeat it in each question that needs it.
 - Multiple choice: give each question 2 to 8 choices, lettered a) through h), and use more than four when the question calls for it. Put * directly in front of the correct letter, like *b). Mark several with * for a "select all" question.
 - Test the subject itself, the way the exam would. If my materials or study guide use everyday comparisons or stories to explain an idea, don't ask about them or build a question or a choice around them.
+- Ask only what someone who really knows the subject is expected to know: what the terms mean, how and why things work, how to use a rule, formula or method, how to tell similar ideas apart, and what would happen in a new situation. Before keeping a question, ask: would an expert in this subject (a good professor, or someone who uses it at work), who never saw my files or my guide, answer it without looking anything up, and say it's worth knowing? If not, leave it out.
+- No fun facts or trivia. Don't ask who discovered, invented or named something, when it was first done, where a name or abbreviation comes from, records ("the first", "the largest"), nicknames, or a figure that nothing else in the subject depends on. A name, date or number is fair only when knowing it is part of understanding the subject: a constant or threshold you calculate with, the order and causes of the main events in a history course, or a named law, theory, study or case the course itself teaches.
+- Every question needs exactly one answer that an expert would defend. Give it the details that settle it (the conditions, the assumptions, what "best" or "main" is judged by), and don't ask for something that differs between textbooks (how many stages, steps or layers there are, a convention one book uses) unless the question says which version it means.
+- Examples in my materials are there to teach an idea, so test the idea, not the example. Don't ask what happened in an example, who or what was in it, or what its numbers were, and don't reuse its names, story or numbers. When a question needs a situation, make up a new one of the kind an exam would use. The exception is when the specific case is itself what the course teaches (a historical event, a landmark study, a named case or text) or my materials say it will be tested.
 - Don't make the right answer obvious. Every wrong choice should be believable, the kind of answer someone who half knows the topic might pick, so I can't spot the right one at a glance. Keep all the choices about the same length and style, so the right one isn't the longest or most detailed, and skip joke or off-topic choices. Don't let the wording give it away either: only the right choice shouldn't spell out an abbreviation from the question or reuse its key words, and every choice should be written the same way (for example, if one says "Instruction Set Architecture: the set of instructions...", the others should name a real term and explain it too).
 - True/false or short answer: no choices, just an "Answer:" line.
-- Short answer (I type the answer in, with no choices) is ONLY for questions whose answer is a single exact number (like a calculation or a count: 42, $1,250, 3.5%, 0.25) or a single definitive value with only one possible way to write it. Keep short-answer questions rare; never use short answer for definitions, terms, phrases, explanations, lists or anything that could be worded more than one way — make those multiple choice instead.
+- Short answer (I type the answer in, with no choices) is ONLY for the rare question that really is better typed than chosen, and its answer must be a single exact number (42, $1,250, 3.5%, 0.25). Having a number for an answer isn't a reason by itself to use it. Never use short answer for definitions, terms, phrases, explanations, lists or anything that could be worded more than one way — make those multiple choice instead.
 - Under every wrong choice of a multiple-choice or select-all question, put a "Why not:" line explaining why that choice is wrong (what mistake or misunderstanding would lead someone to pick it). Every wrong choice needs one, with no exceptions.
 - Give every question a "Why:" line explaining why the correct answer is right. For true/false, also say why the other answer is wrong; for short answer, mention the most common wrong answer and why it's wrong.
-- Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$.
+- Write any math as LaTeX between $$ and $$ (for example $$\\frac{a}{b}$$, $$x^2$$, $$\\sqrt{b^2-4ac}$$) in questions, choices and explanations, so it shows as a real formula. Write money as plain text ($500), never inside $$. Write chemical formulas and reactions as plain text with small subscript digits and an arrow (2 H₂ + O₂ → 2 H₂O), not inside $$.
 - Give every question a "Review:" line saying exactly what to review if I get it wrong (chapter, section, or topic).
+- Every answer must be right: I study from this, so a wrong answer key teaches me something false. Before you give me the quiz, work out every question again from the start, as if you hadn't written the answer, and check that the marked choice, its Why line and every Why not line all agree. Redo every calculation. If my materials use a convention or definition that differs from the usual one in the field (a different standard value, a different method, a narrower meaning of a word), follow my materials and say so in the Why line. But if something in my materials looks like a plain mistake (it breaks a rule the same materials give, or an expert would call it wrong), don't build a question on it or teach it: test the correct idea instead, and tell me about the mistake after the code block. If my materials leave something unclear, leave that question out instead of guessing.
+- Never name a choice by its letter in a Why or Why not line ("b is right"), because the app shuffles the choices: name it by what it says.
+- Mark more than one choice right only in a question that asks me to select all that apply, and say so in the question.
+- Before you give me the quiz, also read every question once more as that expert and rewrite or drop any that breaks these rules.
 - No other text inside the code block.
 
 The quiz should be on: `;
@@ -106,14 +116,20 @@ function quizStart(text){
   const {lines, blocks} = frontBlocks(text, /^quiz$/);
   return blocks.length ? lines.slice(0, blocks[0].line).join('\n').length + (blocks[0].line ? 1 : 0) : -1;
 }
+// what the last read found wrong: per quiz (kept off the quiz itself so nothing extra is saved), and quizzes none of whose
+// questions could be read
+const QZ_CHECK = new WeakMap(); let QZ_LOST = [];
 function parseQuizzes(text, fileName){
+  QZ_LOST = [];
   text = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const base = (fileName || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
   if (/^\s*[\[{]/.test(text)){
     try {
       const j = JSON.parse(text);
       const arr = Array.isArray(j) ? (j.length && j[0] && (j[0].questions || j[0].quiz) ? j : [{questions: j}]) : Array.isArray(j.quizzes) ? j.quizzes : [j];
-      const out = arr.map(x => normQuiz(x, base)).filter(Boolean);
+      const out = arr.map(x => { const qz = normQuiz(x, base), raw = Array.isArray(x && x.questions) ? x.questions.length : 0;
+        if (qz && raw > qz.questions.length){ const d = raw - qz.questions.length; QZ_CHECK.set(qz, {skip: [{n: '', q: '', why: `${d} question${d === 1 ? '' : 's'} in this file couldn't be read (no right answer, or no question text)`}], warn: []}); }
+        return qz; }).filter(Boolean);
       if (out.length) return out;
     } catch(e){}
   }
@@ -126,10 +142,14 @@ function parseQuizzes(text, fileName){
     const body = p.body.slice();
     const h = body.findIndex(l => /^\s*#{1,3}\s+\S/.test(l));
     if (h >= 0 && !body.slice(0, h).some(l => l.trim())){ if (!title) title = body[h].replace(/^\s*#+\s+/, '').trim(); body.splice(h, 1); }
-    return normQuiz({title: title || base || 'Practice quiz', questions: parseQuestions(body), pick: p.meta.pick != null ? p.meta.pick : p.meta.questions_per_attempt, shuffle: p.meta.shuffle}, base);
+    const rep = {skip: [], warn: []};
+    const qz = normQuiz({title: title || base || 'Practice quiz', questions: parseQuestions(body, rep), pick: p.meta.pick != null ? p.meta.pick : p.meta.questions_per_attempt, shuffle: p.meta.shuffle}, base);
+    if (qz) QZ_CHECK.set(qz, rep); else if (rep.skip.length) QZ_LOST.push({title: title || base || 'Practice quiz', ...rep});
+    return qz;
   }).filter(Boolean);
 }
-function parseQuestions(L){
+function parseQuestions(L, rep){
+  rep = rep || {skip: [], warn: []};
   const qs = []; let cur = null, field = null;
   // Text between questions (a statement, table or scenario, often "Use this for questions 4–6:") belongs to the questions
   // after it, not to nobody: questions are drawn at random and shown alone, so each one carries its own copy.
@@ -161,8 +181,14 @@ function parseQuestions(L){
   const metaRe = /^\s*(Correct answer|Answer|Ans|Correct|A|Why|Explanation|Because|Reason|Review|Study|See)\s*:\s*(.*)$/i;
   const wnRe = /^\s*(?:[-+]\s+)?(?:Why not|Why it'?s wrong|Wrong because|Incorrect because|Wrong|Incorrect)\s*:\s*(.*)$/i;
   const flush = () => { if (cur) qs.push(cur); cur = null; field = null; };
+  // an answer key at the end ("Answer key: 1. b  2. c", or one "1. b" per line after it) fills in unmarked questions
+  const key = {}; let inKey = false;
+  const keyPairs = t => { const ps = [...t.matchAll(/(\d+)\s*[.):\-–]?\s*\(?(true|false|[a-h])\)?(?![a-z])/gi)]; return ps.length && t.replace(/(\d+)\s*[.):\-–]?\s*\(?(true|false|[a-h])\)?(?![a-z])/gi, '').replace(/[\s,;|]/g, '').length <= 2 ? ps : null; };
   for (const raw of L){
-    const line = raw.replace(/\*\*/g, '');
+    const line = raw.replace(/\\\*/g, '*').replace(/\*\*/g, '');   // \* is an escaped mark; **bold** is dropped
+    const km = line.match(/^\s*#*\s*(?:answer key|answers|key)\s*:?\s*(.*)$/i);
+    if (km){ const ps = km[1].trim() ? keyPairs(km[1]) : []; if (ps){ flush(); inKey = true; ps.forEach(p => { key[+p[1]] = p[2]; }); continue; } }
+    if (inKey){ const ps = line.trim() ? keyPairs(line) : []; if (ps){ ps.forEach(p => { key[+p[1]] = p[2]; }); continue; } if (line.trim()) inKey = false; }
     if (!line.trim() || /^\s*(---|\*\*\*|___)\s*$/.test(line) || /^\s*(```|~~~)/.test(line)){ field = null; if (lead.length) lead.push(''); continue; }
     if (/^\s*#{1,6}\s/.test(line)){ field = null; lead = []; continue; }
     let m;
@@ -183,28 +209,43 @@ function parseQuestions(L){
       cur.choices.push(m[3].trim()); if (m[1] || m[4]) cur.marked.push(cur.choices.length - 1); field = null; continue;
     }
     if (cur && !cur.choices.length && (m = line.match(tfRe))){ cur.tf.push({t: m[2], on: !!(m[1] || m[3])}); field = null; continue; }
-    if ((m = line.match(startRe))){ flush(); const pre = takeLead(m[1] != null ? +m[1] : null); cur = {q: [...pre, (m[2] != null ? m[2] : m[3]).trim()], choices: [], marked: [], tf: [], wn: [], ans: '', why: '', review: ''}; continue; }
+    if ((m = line.match(startRe))){ flush(); const pre = takeLead(m[1] != null ? +m[1] : null); cur = {num: m[1] != null ? +m[1] : qs.length + 1, q: [...pre, (m[2] != null ? m[2] : m[3]).trim()], choices: [], marked: [], tf: [], wn: [], ans: '', why: '', review: ''}; continue; }
     if (field === 'wn' && cur){ cur.wn[cur.wnAt] += ' ' + line.trim(); continue; }
     if (field && cur){ cur[field] += ' ' + line.trim(); continue; }
     if (!cur || isDone(cur)){ lead.push(line.trim()); continue; }
     if (!cur.choices.length) cur.q.push(line.trim());
   }
   flush();
-  return qs.map(x => {
+  // A question that can't be read is left out and reported (rep.skip), never imported with a guessed answer; one that imports
+  // but looks off is reported too (rep.warn), so the import preview can show both.
+  const clip = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 70 ? t.slice(0, 67) + '…' : t; };
+  return qs.map((x, n) => {
     const q = x.q.filter(Boolean).join('\n'), out = {q, why: x.why, review: x.review};
+    const skip = why => { rep.skip.push({n: x.num, q: clip(q), why}); return null; }, warn = why => rep.warn.push({n: x.num, q: clip(q), why});
     if (!q) return null;
+    const last = n === qs.length - 1;
+    if (!x.marked.length && !x.ans && !(x.tf.length && x.tf.some(t => t.on)) && key[x.num]){ x.ans = key[x.num]; warn('its answer came from the answer key at the end'); }
+    // a true/false question answered by a bare "True" or "False" line under it
+    if (x.tf.length === 1 && !x.tf[0].on && !x.ans && !x.choices.length){ x.ans = x.tf[0].t; x.tf = []; }
     if (x.tf.length && !x.choices.length){ x.choices = ['True', 'False']; const on = x.tf.find(t => t.on); if (on) x.marked = [/^t/i.test(on.t) ? 0 : 1]; }
     if (x.choices.length){
       let correct = x.marked.slice();
-      if (!correct.length && x.ans) correct = ansToIdx(x.ans, x.choices);
+      const byLine = x.ans ? ansToIdx(x.ans, x.choices) : [];
+      if (!correct.length) correct = byLine;
+      else if (byLine.length && byLine.join() !== [...new Set(correct)].sort((a, b) => a - b).join()) warn('the * mark and the Answer line disagree; the * mark was used');
       correct = [...new Set(correct)].sort((a, b) => a - b);
-      if (!correct.length) return null;
+      if (!correct.length) return skip(last && !x.why && !x.review ? 'it looks cut off (no right answer)' : x.ans ? `its Answer line (“${clip(x.ans)}”) doesn't match any choice` : 'no choice is marked right');
       const tf = x.choices.length === 2 && /^true$/i.test(x.choices[0]) && /^false$/i.test(x.choices[1]);
       const wn = wnList(x.wn, x.choices.length);
+      if (correct.length > 1 && !/\b(all|every|each|apply|select|choose|pick|mark)\b|\bwhich (two|three|four)\b/i.test(q)) warn(`${correct.length} choices are marked right, so it counts only if you pick all of them`);
+      if (correct.length === x.choices.length && !tf) warn('every choice is marked right');
+      const seen = new Set(); if (x.choices.some(c => { const k = String(c).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) return true; seen.add(k); return false; })) warn('two choices say the same thing');
+      if (!x.why) warn('it has no Why line');
       return {...out, type: correct.length > 1 ? 'multi' : tf ? 'tf' : 'mc', choices: x.choices, correct, ...(wn ? {wn} : {})};
     }
-    if (!x.ans) return null;
-    if (/^(true|false|t|f)\.?$/i.test(x.ans.trim())) return {...out, type: 'tf', choices: ['True', 'False'], correct: [/^t/i.test(x.ans.trim()) ? 0 : 1]};
+    if (!x.ans) return skip(last ? 'it looks cut off (no choices or answer)' : 'it has no choices and no Answer line');
+    if (/^(true|false|t|f)\.?$/i.test(x.ans.trim())) { if (!x.why) warn('it has no Why line'); return {...out, type: 'tf', choices: ['True', 'False'], correct: [/^t/i.test(x.ans.trim()) ? 0 : 1]}; }
+    if (oneNum(x.ans) == null) warn('its typed answer isn\'t a single number, so you\'ll mark it yourself');
     return {...out, type: 'short', answer: x.ans};
   }).filter(Boolean);
 }
@@ -359,7 +400,7 @@ function quizPage(g){
   return `<div class="g-qz-page">
     <div class="g-qz-top">${qs.length ? `<div class="pf-kv g-qz-sum"><span><b>${qs.length}</b><small>quiz${qs.length === 1 ? '' : 'zes'} · ${qn} questions</small></span><span><b>${sm.best != null ? sm.best + '%' : '–'}</b><small>average best score</small></span><span><b>${tries}</b><small>attempt${tries === 1 ? '' : 's'}</small></span></div>` : '<span class="g-bar-sp"></span>'}
       <div class="g-qz-new"><button class="small-btn" data-qz="new">+ New quiz</button><button class="small-btn accent" data-qz="import">Import quiz</button></div></div>
-    ${qs.length ? `${qtControl()}<div class="g-qz-cards2">${weakCard(g)}${mistakeCard(g)}${qs.length > 1 ? mixedCard(g) : ''}</div>${qs.length > 1 ? qzToolbar(g) : ''}<div class="g-qz-grid">${qs.map(card).join('')}</div><div class="card g-qz-none" hidden><b>No quizzes match</b><p class="hint">Try other words, or <button class="link-btn" data-qzf="clear">clear the search and filter</button>.</p></div>`
+    ${qs.length ? `${qtControl()}${resumeCard(g)}<div class="g-qz-cards2">${weakCard(g)}${mistakeCard(g)}${qs.length > 1 ? mixedCard(g) : ''}</div>${qs.length > 1 ? qzToolbar(g) : ''}<div class="g-qz-grid">${qs.map(card).join('')}</div><div class="card g-qz-none" hidden><b>No quizzes match</b><p class="hint">Try other words, or <button class="link-btn" data-qzf="clear">clear the search and filter</button>.</p></div>`
       : `<div class="card g-empty"><b>No practice quizzes yet</b><p>Write one yourself, or ask your AI for a question bank on this guide's topic and import the file it gives you. <b>Import quiz</b> has instructions you can copy straight to it.</p><div class="g-empty-btns"><button class="small-btn" data-qz="new">+ New quiz</button><button class="small-btn accent" data-qz="import">Import quiz</button></div></div>`}
   </div>`;
 }
@@ -411,6 +452,16 @@ $('#page-guides').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.id === 'qzSearch' && e.target.value){ e.target.value = ''; const g = guideById(gView); if (g){ qfOf(g).q = ''; qzFilter(); } } });
 
+// what the import preview shows about the quizzes it found: questions left out (and why), and ones to check
+function qzCheckHtml(list){
+  const rows = []; let skipN = 0, warnN = 0;
+  list.forEach(qz => { const r = QZ_CHECK.get(qz); if (!r) return; skipN += r.skip.length; warnN += r.warn.length;
+    r.skip.forEach(x => rows.push(`<li class="neg"><b>Left out${x.n ? ` #${x.n}` : ''}:</b> ${x.q ? `“${esc(x.q)}” ` : ''}${esc(x.why)}${list.length > 1 ? ` <small>(${esc(qz.title)})</small>` : ''}</li>`));
+    r.warn.forEach(x => rows.push(`<li><b>Check #${x.n}:</b> “${esc(x.q)}” ${esc(x.why)}${list.length > 1 ? ` <small>(${esc(qz.title)})</small>` : ''}</li>`)); });
+  QZ_LOST.forEach(l => { skipN += l.skip.length; l.skip.forEach(x => rows.push(`<li class="neg"><b>Left out${x.n ? ` #${x.n}` : ''}:</b> “${esc(x.q)}” ${esc(x.why)} <small>(${esc(l.title)}: nothing in it could be read)</small></li>`)); });
+  if (!rows.length) return '';
+  return `<div class="g-imp-check"><b>${skipN ? `${skipN} question${skipN === 1 ? '' : 's'} couldn't be read and will be left out.` : ''}${skipN && warnN ? ' ' : ''}${warnN ? `${warnN} to check.` : ''}</b>${skipN ? '<small class="hint">Fix them in the text (or ask your AI to resend them) and paste again, or import the rest and add them later with Edit.</small>' : ''}<ul>${rows.slice(0, 40).join('')}${rows.length > 40 ? `<li>…and ${rows.length - 40} more</li>` : ''}</ul></div>`;
+}
 /* ---- importing into a guide ---- */
 function openQuizImport(g){
   qImportFound = []; qImportGuide = g.id;
@@ -433,13 +484,13 @@ function openQuizImport(g){
         const types = {}; qz.questions.forEach(x => types[x.type] = (types[x.type] || 0) + 1);
         const tn = {mc: 'multiple choice', tf: 'true/false', multi: 'select all', short: 'short answer'};
         const ex = have.some(x => x.title.toLowerCase() === qz.title.toLowerCase());
-        return `<li><b>${esc(qz.title)}</b><small>${[`${qz.questions.length} questions`, Object.entries(types).map(([t, c]) => `${c} ${tn[t]}`).join(', '), ex ? 'already exists' : 'new'].join(' · ')}</small></li>`; }).join('')}</ul>` : '';
+        return `<li><b>${esc(qz.title)}</b><small>${[`${qz.questions.length} questions`, Object.entries(types).map(([t, c]) => `${c} ${tn[t]}`).join(', '), ex ? 'already exists' : 'new'].join(' · ')}</small></li>`; }).join('')}</ul>${qzCheckHtml(qImportFound)}` : qzCheckHtml([]);
     btn.disabled = !n; btn.textContent = n ? `Import ${n} quiz${n === 1 ? '' : 'zes'}` : 'Import';
   };
   $('#gImpText').oninput = () => { qImportFound = $('#gImpText').value.trim() ? parseQuizzes($('#gImpText').value) : []; show(); };
   $('#gImpFile').onchange = e => {
     const files = [...e.target.files]; if (!files.length) return;
-    Promise.all(files.map(f => f.text().then(t => parseQuizzes(t, f.name)))).then(lists => { qImportFound = lists.flat(); $('#gImpText').value = ''; show(); if (!qImportFound.length) toast("Couldn't find a quiz in that file."); });
+    const lost = []; Promise.all(files.map(f => f.text().then(t => { const r = parseQuizzes(t, f.name); lost.push(...QZ_LOST); return r; }))).then(lists => { qImportFound = lists.flat(); QZ_LOST = lost; $('#gImpText').value = ''; show(); if (!qImportFound.length) toast("Couldn't find a quiz in that file."); });
   };
   setTimeout(() => $('#gImpText').focus(), 30);
 }
@@ -475,10 +526,44 @@ function drawQuestions(qz, k = perAttempt(qz)){
 // Choices are shuffled unless the quiz says not to, it's true/false, or a choice points at the others
 // ("All of the above", "Both A and B"), in which case that question keeps its order.
 const POINTS_AT_OTHERS = /\b(above|below|of these|of the preceding)\b|\b(both|neither)\b|^\(?[a-h]\)?\s*(,|and|&|or)\s*\(?[a-h]\)?(\W|$)|\b[a-h] (and|or) [a-h]\b/i;
+// an explanation that names a choice by its letter ("b is right", "choice (c)") would point at the wrong one once shuffled
+const NAMES_A_LETTER = /\b(?:choices?|options?|answers?|letters?)\s*\(?[a-h]\)?(?![a-z])|(?:^|[\s,;])\(?[a-h]\)\s+(?:is|was|would|isn't|can't)\b|\b[a-h]\s+is\s+(?:right|correct|wrong|incorrect)\b/i;
 function choicePerm(qz, x){
   const ids = (x.choices || []).map((_, i) => i);
-  if (qz.shuffle === false || x.type === 'tf' || x.type === 'short' || x.choices.some(c => POINTS_AT_OTHERS.test(c))) return ids;
+  if (qz.shuffle === false || x.type === 'tf' || x.type === 'short' || x.choices.some(c => POINTS_AT_OTHERS.test(c)) || [x.why, ...(x.wn || [])].some(t => NAMES_A_LETTER.test(t || ''))) return ids;
   return shuffled(ids);
+}
+// A typed answer: true (right), false (wrong) or null (you mark it). When the answer and what you typed are each one number,
+// the app marks it. The same value in any form ("$1,250", "1250", "8 neutrons", "6.022 x 10^23", "3/4" for 0.75) is right,
+// and so is a more precise number that rounds to the answer (3.1416 for 3.14). Any other difference is wrong, however small
+// (1,250.5 for 1,250), except one that fits when the answer is rounded to the digits you typed (3.1 for 3.14): that one,
+// and a percent typed as a decimal (0.035 for 3.5%), is left for you to mark.
+const SUP = {'⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': ''};
+function numOf(s){
+  let t = String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\$\$/g, '').replace(/\\times|\\cdot/g, '×').replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+    .replace(/[−–]/g, '-').replace(/\\%/g, '%').replace(/[{}]/g, '')
+    .replace(/\s*(?:×|\*|\bx\b)\s*10\s*\^?\s*([-+]?\d+)/gi, 'e$1').replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => 'e' + [...e].map(c => SUP[c]).join(''))
+    .replace(/\s*×\s*e/g, 'e').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').trim();
+  // one number, maybe with $, %, a fraction, and words or a unit after it ("8 neutrons", "12 g/mol", "9.8 m/s^2")
+  const m = t.match(/^(?:[A-Za-z ]*[=:]\s*)?\$?\s*([-+]?(?:\d+\.?\d*|\.\d+))(?:e([-+]?\d+))?(?:\s*\/\s*(\d+(?:\.\d+)?))?\s*(%)?\s*(?:[A-Za-zµ°Ω][^\d]*(?:\^?\d+)?[^\d]*)?$/i);
+  if (!m) return null;
+  const digits = m[1], dec = (digits.split('.')[1] || '').length, exp = m[2] ? +m[2] : 0;
+  let v = parseFloat(digits) * Math.pow(10, exp), step = Math.pow(10, exp - dec);
+  if (m[3]){ const d = parseFloat(m[3]); if (!d) return null; v /= d; step = 0; }   // a fraction is exact
+  return isFinite(v) ? {v, step, pct: !!m[4], sci: !!m[2]} : null;
+}
+const oneNum = s => { const n = numOf(s); return n ? n.v : null; };
+function shortGrade(typed, answer){
+  const a = numOf(answer), t = numOf(typed);
+  if (!a || !t) return normAns(typed) === normAns(answer) && normAns(typed) ? true : null;   // text: only an exact match is marked
+  const near = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
+  if (near(a.v, t.v)) return true;
+  if (a.pct && !t.pct && near(a.v / 100, t.v)) return null;               // 0.035 typed for 3.5%
+  // more digits that round to the answer: right when the answer itself is rounded (it has decimals or is in scientific
+  // notation), but only yours to mark when it's a whole number, which is usually exact (1,249.9 for 1,250)
+  if (a.step && t.step < a.step && Math.abs(t.v - a.v) <= a.step / 2 + 1e-12 * Math.abs(a.v)) return a.step < 1 || a.sci ? true : null;
+  if (t.step > a.step && Math.abs(t.v - a.v) <= t.step / 2 + 1e-12 * Math.abs(a.v)) return null;          // fewer digits: maybe fine, you decide
+  return false;
 }
 const normAns = s => String(s).toLowerCase().replace(/<[^>]*>/g, '').replace(/[^a-z0-9.%$=+\-]+/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
 // a question's text: its lines, with any | table | rows shown as a real table (a statement or data the question is about)
@@ -514,15 +599,61 @@ function mistakePool(g){
 }
 
 const runQuiz = id => { const g = QR && guideById(QR.gid); return g ? guideQuizzes(g).find(x => x.id === id) : null; };
-function itemQ(it){ const qz = runQuiz(it.q), x = qz && qz.questions[it.k]; return x ? {qz, x} : null; }
+function itemQ(it){ const qz = runQuiz(it.q), x = qz && qz.questions[it.k]; return x ? {qz, x: it.ty && canType(x) ? typedView(x) : x} : null; }
+// Number questions are interchangeable: a multiple-choice question whose choices are all plain numbers is sometimes asked
+// typed instead (about 1 in 4 times), marked like any typed number. The view shares the question's history (st), so the
+// answer counts toward it and the mistake bank as usual.
+// a plain number: $1,250, 3.5%, 0.48, or one in scientific notation like 1.51 × 10^24 (also written in $$ … $$)
+const PLAIN_NUM = /^[-−]?\$?\d[\d,]*(\.\d+)?(×10\^?[-−]?\d+)?%?$/;
+const plainChoice = c => String(c).replace(/\$\$/g, '').replace(/\\times|\\cdot/g, '×').replace(/[{}\s]/g, '').replace(/(\d)[x*](?=10)/gi, '$1×');
+const canType = x => x.type === 'mc' && x.correct.length === 1 && x.choices.length >= 2 && x.choices.every(c => PLAIN_NUM.test(plainChoice(c)));
+const TYPE_ODDS = .25;
+function typedView(x){
+  if (!x.st) x.st = {seen: 0, right: 0, lastOk: null, last: 0, streak: 0, missed: false};
+  return {...x, type: 'short', answer: x.choices[x.correct[0]], choices: [], correct: [], wn: null, from: x};
+}
 function beginRun(g, base, items){
   const quizzes = guideQuizzes(g);
   items = items.filter(it => { const qz = quizzes.find(z => z.id === it.q); return qz && qz.questions[it.k]; });
   if (!items.length){ toast('No questions to practice.'); return; }
-  QR = {gid: g.id, ...base, items: items.map(it => { const qz = quizzes.find(z => z.id === it.q); return {q: it.q, k: it.k, perm: choicePerm(qz, qz.questions[it.k])}; }),
+  QR = {gid: g.id, ...base, items: items.map(it => { const qz = quizzes.find(z => z.id === it.q), x = qz.questions[it.k]; return {q: it.q, k: it.k, perm: choicePerm(qz, x), ...(canType(x) && Math.random() < TYPE_ODDS ? {ty: 1} : {})}; }),
     ans: items.map(() => null), grade: items.map(() => undefined), flags: new Set(), submitted: false, saved: false, cleared: 0, onlyMissed: false,
     clock: QT.mode !== 'off', t0: Date.now(), limit: QT.mode === 'limit' ? QT.per * items.length * 1000 : 0};
   MBV = null; MXV = null; HV = null; renderGuides(); window.scrollTo(0, 0);
+}
+// An unfinished attempt is kept on this device (fb.qrun) after every answer, so a reload, a closed tab or a crash doesn't lose
+// it: the guide's quiz page offers to pick it up again. Questions are matched by id, so editing the quiz in between is safe.
+function qrStash(){
+  if (!QR || QR.past || QR.saved || (QR.submitted && !QR.grade.some(v => v === null))) return;
+  const g = guideById(QR.gid); if (!g) return;
+  const items = QR.items.map(it => { const qz = guideQuizzes(g).find(z => z.id === it.q), x = qz && qz.questions[it.k]; return x ? {q: it.q, x: x.id, perm: it.perm, ...(it.ty ? {ty: 1} : {})} : null; });
+  store.set('fb.qrun', {gid: QR.gid, mode: QR.mode, qid: QR.qid || null, full: QR.full, bank: QR.bank, nQuizzes: QR.nQuizzes || 0, items, ans: QR.ans, flags: [...QR.flags],
+    clock: QR.clock, limit: QR.limit, spent: QR.submitted ? (QR.took || 0) : Date.now() - QR.t0, at: Date.now(),
+    ...(QR.submitted ? {submitted: true, grade: QR.grade, cleared: QR.cleared, timeUp: !!QR.timeUp} : {})});
+}
+const qrDrop = () => store.set('fb.qrun', null);
+function qrSaved(g){ const r = store.get('fb.qrun', null); return r && r.gid === g.id && Array.isArray(r.items) && r.items.length ? r : null; }
+function qrResume(g){
+  const r = qrSaved(g); if (!r) return;
+  const idx = [], items = [];
+  r.items.forEach((e, i) => { if (!e) return; const qz = guideQuizzes(g).find(z => z.id === e.q), k = qz ? qz.questions.findIndex(x => x.id === e.x) : -1; if (k < 0) return;
+    const n = (qz.questions[k].choices || []).length, ok = Array.isArray(e.perm) && e.perm.length === n && e.perm.every(v => v >= 0 && v < n);
+    items.push({q: e.q, k, perm: ok ? e.perm : choicePerm(qz, qz.questions[k]), ...(e.ty ? {ty: 1} : {})}); idx.push(i); });
+  if (!items.length){ qrDrop(); toast('The questions in that attempt are gone from the quiz.'); renderGuides(); return; }
+  QR = {gid: g.id, mode: r.mode, qid: r.qid, full: r.full && items.length === r.items.length, bank: r.bank, nQuizzes: r.nQuizzes, items,
+    ans: idx.map(i => r.ans[i] == null ? null : r.ans[i]), grade: items.map(() => undefined), flags: new Set(idx.map((i, j) => r.flags.includes(i) ? j : -1).filter(j => j >= 0)),
+    submitted: false, saved: false, cleared: 0, onlyMissed: false, clock: r.clock, t0: Date.now() - (r.spent || 0), limit: r.limit || 0};
+  // handed in but some typed answers still waiting for you to mark them: the rest were already scored and recorded
+  if (r.submitted && Array.isArray(r.grade) && items.length === r.items.length){ Object.assign(QR, {submitted: true, grade: idx.map(i => r.grade[i] === undefined ? false : r.grade[i]), cleared: r.cleared || 0, took: r.spent || 0, timeUp: !!r.timeUp}); }
+  else if (r.submitted){ qrDrop(); toast('That attempt changed too much to pick up.'); renderGuides(); return; }
+  MBV = null; MXV = null; HV = null; renderGuides(); window.scrollTo(0, 0);
+}
+function resumeCard(g){
+  const r = qrSaved(g); if (!r) return '';
+  const qz = r.qid && guideQuizzes(g).find(z => z.id === r.qid), name = r.mode === 'mistakes' ? 'Mistake bank practice' : r.mode === 'mixed' ? 'Mixed test' : qz ? qz.title : 'Practice quiz';
+  const done = (r.ans || []).filter(a => Array.isArray(a) ? a.length : a && String(a).trim()).length;
+  const left = r.submitted && Array.isArray(r.grade) ? r.grade.filter(v => v === null).length : 0;
+  return `<div class="card g-qz-resume"><div class="g-mb-info"><b>Unfinished: ${esc(name)}</b><small>${left ? `handed in · ${left} typed answer${left === 1 ? '' : 's'} to mark` : `${done} of ${r.items.length} answered`} · ${agoText(r.at)}</small></div><div class="g-mb-btns"><button class="small-btn" data-qz="discard">Discard</button><button class="small-btn accent" data-qz="resume">Pick up where you left off</button></div></div>`;
 }
 function startQuiz(g, qz, retry){
   if (retry) return beginRun(g, {mode: 'quiz', qid: qz.id, full: false, bank: qz.questions.length}, retry);
@@ -662,6 +793,9 @@ function qxCard(i){
       const wl = c => `<p class="qz-wn"><b>Why ${esc(shownLabel(it, x, c))} is wrong:</b> ${qInline(wn[c])}</p>`;
       fb = `<div class="qz-fb ${gr ? 'ok' : 'bad'}"><b>${gr ? 'Correct.' : answered ? 'Not quite.' : 'Not answered.'}</b>${gr && x.type !== 'short' ? '' : ` The answer is <b>${ans}</b>.`}
       ${mine.map(wl).join('')}${x.why ? `<p>${!gr && mine.length ? '<b>Why the answer is right:</b> ' : ''}${qInline(x.why)}</p>` : ''}${rest.length ? `<details class="qz-wnall"><summary>Why the other choices are wrong</summary>${rest.map(wl).join('')}</details>` : ''}`;
+      // asked typed: if what you typed is one of the wrong choices, say why that number is wrong
+      const hit = x.from && x.from.wn && answered && !gr ? x.from.choices.findIndex((c, k) => !x.from.correct.includes(k) && x.from.wn[k] && shortGrade(a, c) === true) : -1;
+      if (hit >= 0) fb = fb.replace('</b>.', `</b>.<p class="qz-wn"><b>Why ${esc(x.from.choices[hit])} is wrong:</b> ${qInline(x.from.wn[hit])}</p>`);
       fb += `${!gr && x.review ? `<p class="qz-rev"><b>Review:</b> ${qInline(x.review)}</p>` : ''}</div>`;
     }
   }
@@ -739,6 +873,7 @@ function qxCross(i, c){
   const btn = document.querySelector(`#qx-${i} .qz-xo[data-c="${c}"]`); btn && btn.focus({preventScroll: true});
 }
 function qxRefresh(i){
+  qrStash();
   const c = document.getElementById('qx-' + i); if (c) c.outerHTML = qxCard(i);
   const b = $('#qxBar'); if (b) b.innerHTML = qxBar();
 }
@@ -755,13 +890,13 @@ function qxSubmit(btn){
   QR.items.forEach((it, i) => {
     const c = itemQ(it); if (!c) return; const {x} = c, a = QR.ans[i];
     let ok;
-    if (x.type === 'short') ok = !isAnswered(i) ? false : normAns(a) === normAns(x.answer) ? true : null;
+    if (x.type === 'short') ok = !isAnswered(i) ? false : shortGrade(a, x.answer);
     else { const p = (a || []).slice().sort((u, v) => u - v); ok = p.length === x.correct.length && p.every((v, j) => v === x.correct[j]); }
     QR.grade[i] = ok;
     if (ok !== null && recordAnswer(x, ok) === 'cleared') QR.cleared++;
     if (QR.flags.has(i)) (x.st || (x.st = {seen: 0, right: 0, lastOk: null, last: 0, streak: 0, missed: false})).fl = Date.now();
   });
-  saveGuides(); qxFinish(); renderQuizRun(); window.scrollTo(0, 0);
+  saveGuides(); qxFinish(); if (QR.saved) qrDrop(); else qrStash(); renderQuizRun(); window.scrollTo(0, 0);
 }
 function qxFinish(){
   if (QR.saved || QR.grade.some(v => v === null)) return;
@@ -772,7 +907,7 @@ function qxFinish(){
     qz.last = pct; qz.best = qz.best == null ? pct : Math.max(qz.best, pct); qz.tries = (qz.tries || 0) + 1; qz.lastAt = Date.now();
     qz.scores = [...(qz.scores || []), pct].slice(-500);
     const rec = {at: Date.now(), r: QR.grade.filter(v => v === true).length, n: QR.items.length, ...(QR.took ? {time: Math.round(QR.took / 1000)} : {}), ...(QR.limit ? {lim: QR.limit / 1000} : {}), ...(QR.timeUp ? {up: 1} : {}),
-      it: QR.items.map((it, i) => { const c = itemQ(it); return {q: it.q, x: c ? c.x.id : null, a: QR.ans[i], g: QR.grade[i] === true ? 1 : 0, f: QR.flags.has(i) ? 1 : 0, p: it.perm}; })};
+      it: QR.items.map((it, i) => { const c = itemQ(it); return {q: it.q, x: c ? c.x.id : null, a: QR.ans[i], g: QR.grade[i] === true ? 1 : 0, f: QR.flags.has(i) ? 1 : 0, p: it.perm, ...(it.ty ? {t: 1} : {})}; })};
     const h = qz.hist || (qz.hist = []); h.push(rec);
     if (h.length > HIST_MAX) h.splice(0, h.length - HIST_MAX);
     h.slice(0, Math.max(0, h.length - HIST_FULL)).forEach(o => { delete o.it; });
@@ -834,7 +969,7 @@ function openAttempt(g, src, k){
   const items = r.it.map(e => {
     const qz = guideQuizzes(g).find(z => z.id === e.q), kk = qz ? qz.questions.findIndex(x => x.id === e.x) : -1, x = kk >= 0 ? qz.questions[kk] : null;
     const n = x ? (x.choices || []).length : 0, ok = Array.isArray(e.p) && e.p.length === n && e.p.every(v => v >= 0 && v < n);
-    return {q: e.q, k: kk, perm: ok ? e.p : Array.from({length: n}, (_, i) => i)};
+    return {q: e.q, k: kk, perm: ok ? e.p : Array.from({length: n}, (_, i) => i), ...(e.t && typeof e.a === 'string' ? {ty: 1} : {})};
   });
   const before = Math.max(0, (hs.o.tries || 0) - hs.h.length);
   QR = {gid: g.id, mode: src === 'mixed' ? 'mixed' : 'quiz', qid: src === 'mixed' ? null : src, full: true, bank: 0, items,
@@ -1088,6 +1223,8 @@ $('#page-guides').addEventListener('click', e => {
   const a = b.dataset.qz, g = gView && guideById(gView), qz = g && b.dataset.q && guideQuizzes(g).find(x => x.id === b.dataset.q);
   if (a === 'import' && g) openQuizImport(g);
   else if (a === 'take' && qz) startQuiz(g, qz);
+  else if (a === 'resume' && g) qrResume(g);
+  else if (a === 'discard' && g){ if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Click again to discard'; b.classList.add('danger'); return; } qrDrop(); renderGuides(); }
   else if (a === 'hist' && qz){ HV = {gid: g.id, src: qz.id}; renderGuides(); window.scrollTo(0, 0); }
   else if (a === 'new' && g) openQuizEditor(g, null);
   else if (a === 'edit' && qz) openQuizEditor(g, qz);
@@ -1141,7 +1278,7 @@ $('#page-guides').addEventListener('click', e => {
     if (QR.grade[i] !== null) return;
     const ok = b.dataset.ok === '1'; QR.grade[i] = ok;
     if (recordAnswer(itemQ(QR.items[i]).x, ok) === 'cleared') QR.cleared++;
-    saveGuides(); qxFinish(); const y = scrollY; renderQuizRun(); scrollTo(0, y);
+    saveGuides(); qxFinish(); if (QR.saved) qrDrop(); else qrStash(); const y = scrollY; renderQuizRun(); scrollTo(0, y);
   }
   else if (a === 'onlymissed'){ QR.onlyMissed = !QR.onlyMissed; renderQuizRun(); }
   else if (a === 'copy') copyQuizResults();
@@ -1155,12 +1292,13 @@ $('#page-guides').addEventListener('click', e => {
   }
   else if (a === 'quit'){
     if (!QR.submitted && QR.items.some((_, k) => isAnswered(k)) && !b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Leave? Answers won’t be saved'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = '← Back to quizzes'; b.classList.remove('danger'); } }, 3500); return; }
+    if (!QR.submitted || QR.saved) qrDrop();   // handed in with answers still to mark: keep it, so the card can finish it
     gView = QR.gid; setGuideTab(QR.gid, 'quizzes'); QR = null; renderGuides(); window.scrollTo(0, 0);
   }
 });
 $('#page-guides').addEventListener('input', e => {
   if (!QR || QR.submitted || e.target.dataset.qx !== 'short') return;
-  const i = +e.target.dataset.i, was = isAnswered(i); QR.ans[i] = e.target.value;
+  const i = +e.target.dataset.i, was = isAnswered(i); QR.ans[i] = e.target.value; qrStash();
   if (was !== isAnswered(i)){ const c = document.getElementById('qx-' + i); c && c.classList.toggle('done', isAnswered(i)); $('#qxBar').innerHTML = qxBar(); }
 });
 // Enter in a short answer moves on to the next question

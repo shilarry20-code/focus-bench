@@ -432,15 +432,26 @@ function saveRanked(now){
 const markBots = () => { botsDirty = true; botsEdit++; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && botsDirty) saveBots(true); });
 let botsSavedAt = Date.now();
+// Each save copies the whole world (about 100 MB), so there's only ever one at a time. Whatever changes while one is being
+// written goes into a single save after it. (Hundreds of saves in a row once took all of a computer's memory.)
+let botsPut = null;
+function putBots(rec){
+  const p = botsPut = IDB.set('bots', rec).finally(() => { if (botsPut === p){ botsPut = null; if (botsDirty) saveBots(); } });
+  return p;
+}
 function saveBots(force){
   if (!idbOk || !RK_READY || !BS) return;
   clearTimeout(botsSaveT);
+  if (botsPut){ botsDirty = true; return; }
   if (!force && !document.hidden && Date.now() - botsSavedAt < 10 * 60000){ botsSaveT = setTimeout(() => saveBots(), 10 * 60000 - (Date.now() - botsSavedAt) + 1000); return; }
   const write = () => {
+    if (botsPut){ botsDirty = true; return; }
     botsSavedAt = Date.now();
     botsDirty = false;
-    IDB.set('bots', botsRecord()).catch(e => { console.error(e); botsDirty = true; });
+    putBots(botsRecord()).catch(e => { console.error(e); botsDirty = true; });
   };
+  // a routine save while the page is hidden waits a moment, so a run of changes becomes one save
+  if (!force && document.hidden){ botsSaveT = setTimeout(write, 3000); return; }
   // when the page is being hidden or closed, write straight away: a timer may never get to run.
   // Otherwise copy the data out a few megabytes at a time, so saving doesn't freeze the page.
   if (document.hidden) write(); else botsSaveT = setTimeout(() => saveBotsSoft().catch(e => { console.error(e); botsDirty = true; }), 600);
@@ -463,12 +474,13 @@ async function saveBotsSoft(){
       else if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof ArrayBuffer) && !ArrayBuffer.isView(v)) for (const j of Object.keys(v)) if (big(v[j])) v[j] = await blobOf(v[j]);
     }
     botsSavedAt = Date.now(); botsDirty = false;
-    await IDB.set('bots', rec);
+    if (botsPut) throw 'changed';
+    await putBots(rec);
     softTries = 0;
   } catch(e){
     botsDirty = true; if (e !== 'changed') throw e;
     // the data changed while it was being copied: try again shortly, and after a few tries just write it in one go
-    if (++softTries >= 3){ softTries = 0; softSaving = false; botsSavedAt = Date.now(); botsDirty = false; return IDB.set('bots', botsRecord()); }
+    if (++softTries >= 3){ softTries = 0; softSaving = false; botsSavedAt = Date.now(); botsDirty = false; return putBots(botsRecord()); }
     botsSaveT = setTimeout(() => saveBots(true), 2000);
   }
   finally { softSaving = false; }

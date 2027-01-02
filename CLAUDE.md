@@ -42,9 +42,19 @@
 
 ## Where things are
 - Code: this GitHub repo. Start from the latest `main` here, not from a copy on the owner's computer.
-- Planning notes: the "Focus Bench" folder (an Obsidian vault) in the owner's Documents folder
-  (`Documents\Focus Bench`; the user name differs per computer, so check which one is connected). Never open or ask for
-  the antigravity folder (`.gemini\antigravity\scratch\focus-bench`); it's an old copy the owner doesn't want used.
-  Update the notes in Documents as features ship.
+- Planning notes: the owner's Obsidian vault is the Google Drive folder "Focus Bench code" (id `1naLW8dGif1AdIl0trutXH_1dvgvSpEgZ`),
+  and the notes are in "Focus Bench notes" inside it (id `1e9HSqsriHO5u1TTWalHBRlBh1seT2HvA`). Google Drive for desktop puts it on the
+  computer, on both the laptop and the PC at `G:\My Drive\Focus Bench code`, and syncs it by itself.
+  - Read the notes there before starting, and update them there in the same turn as the work. A task isn't finished until they are.
+  - With a computer connected, ask for that folder and edit the files in place. Without one, use the Google Drive connector: trash the
+    old file first, then create the new one. Never have two files with the same name at once: Drive renames one "Games (1).md" and
+    links to it break.
+  - `Documents\Focus Bench` on either computer is the old place for the notes. Everything in it was merged into Drive on Dec 25; don't read or update it.
+  - Never open or ask for the antigravity folder (`.gemini\antigravity\scratch\focus-bench`); it's an old copy the owner doesn't want used.
+- The same Drive folder holds the code and art zips. After every merge to `main`, replace the code zip, and the art zip when art changed.
 - Fishing frenzy: the trip, fish table and logbook are in `js/gmfishing.js`, the aquarium in `js/gmaquarium.js`, the art script is
   `tools/fishing-art.py`. Giants and the aquarium are there to be enjoyed: they never give bonuses to the fishing.
+- Chess themed modes (called "Worlds" on screen, never "themed" or "themes"; Fantasy, Superheroes, Cyberpunk, Pirates, Space): one entry per theme in `CHS_THEMES` (`js/gmchessthemes.js`: names, moves, extra rule,
+  engine rules, sounds), art cut by `tools/chess-theme.py` into `assets/chess/<id>`, look at the end of `css/chess.css`. After changing how
+  pieces move, compare the rules with the engine's `moves` command over random games: they must match exactly. The engine only
+  slides along rook and bishop lines; nightriders, grasshoppers and cannons need `tools/stockfish-live/patch.py` extended first.
