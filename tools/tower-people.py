@@ -17,7 +17,7 @@ for p in S:   # a white mustache can split a head from its shoulders: fill in ar
             o = (slice(p[0].start, q[0].stop), slice(min(p[1].start, q[1].start) - 9, max(p[1].stop, q[1].stop) + 9)); f = cv2.morphologyEx(((d[o] > 11) | (sat[o] > 9)).astype('uint8'), cv2.MORPH_CLOSE, np.ones((5, 5))); cs, _ = cv2.findContours(f, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); f = cv2.drawContours(np.zeros_like(f), cs, -1, 1, -1); f = cv2.morphologyEx(f, cv2.MORPH_OPEN, np.ones((3, 3))); y = p[0].stop - p[0].start; f[:y - 60] = 0; f[y + 25:] = 0; m[o] |= f
 l, n = nd.label(m)
 for i, o in enumerate(nd.find_objects(l)):   # somebody's braid touching the person below: thin the pair until they come apart
-    if o[0].stop - o[0].start > H * .42:
+    if o[0].stop - o[0].start > H * .47:
         q = (l[o] == i + 1).astype('uint8'); e = q
         for _ in range(14):
             e = cv2.erode(e, np.ones((3, 3)), borderValue=0); el, en = nd.label(e); bg2 = [j for j in range(1, en + 1) if (el == j).sum() > H * W * .004]
@@ -32,10 +32,10 @@ for (i, (sy, sx)), nm in zip(B, names):
         f = (~np.isin(vl, list(edge))).astype('uint8'); fl, _ = nd.label(f); f = (fl == np.argmax(np.bincount(fl.ravel())[1:]) + 1).astype('uint8'); f = cv2.morphologyEx(f, cv2.MORPH_OPEN, np.ones((3, 3))); k[:] = 0; k[w] = cv2.erode(f, np.ones((3, 3)), borderValue=1)
     yy, xx = np.where(k > 0); lw = xx[yy > yy.max() - 30]; mid = (lw.min() + lw.max()) / 2   # the middle of the shoulders, so of the face
     gap = ((d < 14) & (sat < 9)).astype('uint8') & k; gl, gn = nd.label(gap)   # the sheet showing through a hoop or behind a braid. Teeth and eyes are small
-    for g in range(1, 1 if nm in TALL or nm in PALE and nm not in HOOP else gn + 1):
+    for g in range(1, 1 if (nm in TALL or nm in PALE) and nm not in HOOP else gn + 1):
         q = gl == g
         gx = np.where(q)[1].mean()
-        if nm in HOOP and q.sum() > 14 and (abs(gx - mid) > 30 or np.ptp(np.where(q)[1]) > 60) or q.sum() > 14 and abs(gx - mid) > 52 or q.sum() > 24 and abs(gx - mid) > 26 and abs(np.where(q)[0].mean() - yy.min() - 95) > 45: k[q] = 0
+        if nm in HOOP and q.sum() > 14 and (abs(gx - mid) > 46 or np.ptp(np.where(q)[1]) > 60) or q.sum() > 14 and abs(gx - mid) > 52 or nm not in HOOP and q.sum() > 24 and abs(gx - mid) > 26 and abs(np.where(q)[0].mean() - yy.min() - 95) > 45: k[q] = 0
     full = cv2.erode(k, np.ones((5, 5)), borderValue=1)
     low75 = np.arange(H)[:, None] > yy.max() - 75   # pale sleeves look like the rim, so go easier on the shoulders
     for r in range(0 if nm in PALE else 6): k[(cv2.erode(k, np.ones((3, 3)), borderValue=1) == 0) & (d < 62) & (sat < 20) & (~low75 | (r < 2) | (d < 9))] = 0   # the pale rim and shadow, from the outside in
