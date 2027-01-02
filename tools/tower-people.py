@@ -28,11 +28,11 @@ for (i, (sy, sx)), nm in zip(B, names):
     if nm == '-': continue   # someone drawn twice
     k = (l == i).astype('uint8')
     if nm in PALE:   # everything the sheet's own white can't reach from outside, then in past the shadow
-        r = sy.start // (H // 3) if sy.stop - sy.start > H * .2 else (sy.start + sy.stop) // 2 // (H // 3); r = (sy.start + sy.stop) // 2 // (H // 3); w = (slice(max(0, r * H // 3 - 8), min(H, sy.stop + 3)), slice(max(0, sx.start - 12), sx.stop + 12)); v = (cv2.GaussianBlur(d, (0, 0), .8)[w] <= 8).astype('uint8'); vl, _ = nd.label(v); edge = set(np.unique(np.concatenate([vl[0], vl[:, 0], vl[:, -1]]))) - {0}
+        top = max([b[0].stop + 3 for _, b in B if b[0].stop <= sy.start + 20 and b[1].start < sx.stop and sx.start < b[1].stop] or [0]); w = (slice(top, min(H, sy.stop + 3)), slice(max(0, sx.start - 12), sx.stop + 12)); v = (cv2.GaussianBlur(d, (0, 0), .8)[w] <= 8).astype('uint8'); vl, _ = nd.label(v); edge = set(np.unique(np.concatenate([vl[0], vl[:, 0], vl[:, -1]]))) - {0}
         f = (~np.isin(vl, list(edge))).astype('uint8'); fl, _ = nd.label(f); f = (fl == np.argmax(np.bincount(fl.ravel())[1:]) + 1).astype('uint8'); f = cv2.morphologyEx(f, cv2.MORPH_OPEN, np.ones((3, 3))); k[:] = 0; k[w] = cv2.erode(f, np.ones((3, 3)), borderValue=1)
     yy, xx = np.where(k > 0); lw = xx[yy > yy.max() - 30]; mid = (lw.min() + lw.max()) / 2   # the middle of the shoulders, so of the face
     gap = ((d < 14) & (sat < 9)).astype('uint8') & k; gl, gn = nd.label(gap)   # the sheet showing through a hoop or behind a braid. Teeth and eyes are small
-    for g in range(1, 1 if nm in PALE or nm in TALL else gn + 1):
+    for g in range(1, 1 if nm in TALL or nm in PALE and nm not in HOOP else gn + 1):
         q = gl == g
         gx = np.where(q)[1].mean()
         if nm in HOOP and q.sum() > 14 and (abs(gx - mid) > 30 or np.ptp(np.where(q)[1]) > 60) or q.sum() > 14 and abs(gx - mid) > 52 or q.sum() > 24 and abs(gx - mid) > 26 and abs(np.where(q)[0].mean() - yy.min() - 95) > 45: k[q] = 0
