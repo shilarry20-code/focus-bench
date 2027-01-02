@@ -24,8 +24,10 @@ const tbUp = g => g.floors.length - 1, tbTall = g => g.floors.reduce((n, f) => n
 function tbNew(rnd, solo, first, o){
   const g = {solo, slips: 0, maxr: 0, strikes: 0, lean: 0, floors: [{n: 'Lobby', ic: '🛎️', kind: 'Homes', w: 5, o: 0}], turn: 0, who: first || 0, over: null, hands: [[], []], ...o};
   if (g.start) g.floors.push(...g.start.map(f => ({...f}))); tbSky(g, rnd); if (g.fixed){ g.hands[0] = g.fixed.map(f => ({...f})); tbPlan(g, rnd); return g; }
-  for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (solo ? TB.solo : TB.hand)) g.hands[h].push(tbFloor(g, h, rnd)); tbPlan(g, rnd); return g;
+  for (const h of solo ? [0] : [0, 1]) while (g.hands[h].length < (g.ferry || (solo ? TB.solo : TB.hand))) g.hands[h].push(tbFloor(g, h, rnd)); tbPlan(g, rnd); return g;
 }
+/* ferry: how many floors a boat brings. They've all got to be used before the next one comes, so the last is whatever's left */
+function tbBoat(g, h, rnd){ while (g.hands[h].length < g.ferry) g.hands[h].push(tbFloor(g, h, rnd)); }
 // a new floor for someone's hand: nothing they've just seen, and never more than two of a weight
 function tbFloor(g, h, rnd){
   const want = g.job && tbNeeds(g).find(n => !g.hands[h].some(f => f.n === n)); if (want) return {...tbKind(want)};   // what the order needs is never missing for long
@@ -51,7 +53,7 @@ const tbKnock = (g, f, o) => g.lean + (tbRock(g, o) ? -1 : 1) * Math.sign(o) * f
 function tbDrop(g, i, o, rnd, roof){
   const me = g.who, r = {}, left = g.fixed, was = g.before = g.lean, f = roof ? {w: 1} : g.hands[me][i]; g.turn++;
   if (tbSlips(g, o)){ r.slip = 1; r.rock = tbRock(g, o); if (!me) g.slips++; g.lean = tbKnock(g, f, o); } else { g.lean = tbLean(g, f, o); if (!roof) { g.floors.push({...f, o, by: me}); if (g.feast && g.feast === f.kind){ g.bonus = (g.bonus || 0) + tbHigh(f); r.gold = tbHigh(f); g.floors[g.floors.length - 1].gold = 1; } } }
-  if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.solo && !left) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
+  if (!roof && !r.slip){ g.hands[me].splice(i, 1); if (g.ferry && !left){ if (!g.hands[me].length){ tbBoat(g, me, rnd); r.boat = 1; } else if (g.job && g.job.tall && tbTall(g) >= g.job.tall) for (const n of tbNeeds(g)) if (!g.hands[me].some(f => f.n === n)) g.hands[me].push({...tbKind(n)}); } /* once it's tall enough, what goes on top needn't wait for a boat */ else if (g.solo && !left) g.hands[me].splice(i, 0, tbFloor(g, me, rnd)); }
   if (Math.abs(g.lean) > tbHolds(g)){ r.fell = 1; g.over = {win: g.solo ? -1 : 1 - me, fell: 1}; return r; }
   if (roof && !r.slip){ g.over = {win: 0, roof: 1}; return r; }
   if (tbSloppy(g, was, g.lean, tbUp(g))){ r.extra = tbFloor(g, me, rnd); g.hands[me].push(r.extra); }
